@@ -7,7 +7,7 @@ fn bytes(value: &Value) -> Vec<u8> {
 
 #[test]
 fn independent_v1_fixtures() {
-    let fixture: Value = serde_json::from_str(include_str!("../../../vectors/v1.json")).unwrap();
+    let fixture: Value = serde_json::from_str(include_str!("../tests/v1.json")).unwrap();
     assert_eq!(fixture["version"], 1);
     // The Rust and C suites apply these mutations independently.
     assert_eq!(
