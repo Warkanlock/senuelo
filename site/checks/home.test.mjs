@@ -49,8 +49,12 @@ test("Visitors can try a value locally, compare the database copy and run the in
   const input = demo.getByRole("textbox",{name:"Try a value"})
   const app = demo.getByRole("region",{name:"Your app"})
   const copy = demo.getByRole("region",{name:"A copied database"})
-  const map = page.getByRole("img",{name:/customer table.*reference.*separate table.*decoys/i})
-  const trace = page.getByRole("button",{name:"Trace the path"})
+  const how = page.locator("#how")
+  const graph = how.locator(".storage-graph")
+  const canvas = graph.locator(".react-flow")
+  const control = name => how.getByRole("button",{name,exact:true})
+  const node = id => canvas.locator('.react-flow__node[data-id="'+id+'"]')
+  const ids = ["input","decoys","seal","reference","record","open"]
   const preview = /^[0-9a-f]{8}…[0-9a-f]{8}$/
   const phone = "+12025550142"
 
@@ -132,27 +136,93 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.ok(await page.getByRole("banner").getByRole("link",{name:"Install"}).isVisible())
   })
 
-  await t.test("The storage illustration works on its own and replays without changing the saved value", async ()=>{
-    await page.goto(base+"locations.svg")
-    await map.waitFor()
-    assert.ok(await map.evaluate(svg=>[...svg.querySelectorAll("use")].every(node=>node.getBBox().width>0)))
-    const labels = await map.locator("text").allTextContents()
-    for (const label of ["Phone number","Decoys","Random reference","Encrypted record","Service with the key"]) {
-      assert.ok(labels.includes(label),"Missing diagram label: "+label)
-    }
+  async function checkLayout(expected) {
+    await canvas.waitFor()
+    // React Flow measures the nodes before fitting them to the canvas.
+    await page.waitForFunction(ids=>{
+      const frame = document.querySelector("#how .react-flow").getBoundingClientRect()
+      const nodes = [...document.querySelectorAll("#how .react-flow__node")].filter(el=>el.checkVisibility({visibilityProperty:true}))
+      return nodes.length===ids.length && nodes.every(el=>{
+        const box = el.getBoundingClientRect()
+        return ids.includes(el.dataset.id) && box.width>0 && box.height>0 &&
+          box.left>=frame.left-1 && box.top>=frame.top-1 &&
+          box.right<=frame.right+1 && box.bottom<=frame.bottom+1
+      })
+    },expected)
+  }
+
+  await t.test("The app and database views describe the same encrypted field", async ()=>{
     await page.goto(base+"#how")
-    assert.deepEqual(await map.locator("text").allTextContents(),labels)
+    await checkLayout(ids)
+    const inspector = graph.locator('.flow-inspector[role="status"]')
+    const labels = ["Input value","Decoys","Señuelo","Customer table","Separate table","Service"]
+    for (const [i,id] of ids.entries()) {
+      await node(id).getByRole("button",{name:labels[i],exact:true}).waitFor()
+    }
+    await node("input").locator("button").press("Enter")
+    const before = await inspector.innerText()
+    const editor = graph.getByRole("textbox",{name:"Change input value"})
+    await editor.fill("Fictional 508")
+    assert.equal(await input.inputValue(),"Fictional 508")
+    await compare("Fictional 508")
+    assert.ok((await node("open").innerText()).includes("Fictional 508"))
+    await editor.fill("")
+    assert.equal(await editor.getAttribute("aria-invalid"),"true")
+    assert.ok(await control("Encrypt again").isDisabled())
+    assert.ok(!(await graph.innerText()).includes("Fictional 508"))
+    await node("record").locator("button").press("Space")
+    assert.notEqual(await inspector.innerText(),before)
+
+    const value = "Private delivery note"
+    await input.fill(value)
+    const reference = await compare(value)
+    await control("Database copy").click()
+    assert.equal(await control("Database copy").getAttribute("aria-pressed"),"true")
+    await checkLayout(["reference","record"])
+    assert.equal(await canvas.locator(".react-flow__edge").count(),0)
+    const visible = await graph.innerText()
+    for (const secret of [value,phone]) assert.ok(!visible.includes(secret))
+    const entries = await copy.getByRole("listitem").allInnerTexts()
+    const hex = visible.match(/[0-9a-f]{8}…[0-9a-f]{8}/g)
+    assert.deepEqual(new Set(hex),new Set([reference,...entries]))
+    assert.doesNotMatch(visible,/\b[a-f0-9]{64}\b/i)
+
+    await control("App flow").click()
+    await checkLayout(ids)
+    assert.equal(await control("Database copy").getAttribute("aria-pressed"),"false")
+    assert.equal(await compare(value),reference)
+    await control("Encrypt again").click()
+    assert.notEqual(await compare(value),reference)
+  })
+
+  await t.test("Visitors can drag a node, zoom and restore the overview without changing the record", async ()=>{
+    await page.goto(base)
+    await checkLayout(ids)
     const reference = await compare(phone)
-    assert.ok(await trace.isHidden())
-    await page.emulateMedia({reducedMotion:"no-preference"})
-    await trace.waitFor()
-    await map.evaluate(svg=>svg.getAnimations({subtree:true}).forEach(animation=>animation.finish()))
-    await trace.press("Enter")
-    assert.ok(await map.evaluate(svg=>svg.getAnimations({subtree:true})
-      .some(animation=>animation.playState==="running")))
-    await page.emulateMedia({reducedMotion:"reduce"})
-    await trace.waitFor({state:"hidden"})
-    assert.equal(await map.evaluate(svg=>svg.getAnimations({subtree:true}).length),0)
+    const original = await node("input").boundingBox()
+    await control("Zoom in").click()
+    const zoomed = await node("input").boundingBox()
+    assert.ok(zoomed.width>original.width)
+    await control("Zoom out").click()
+    assert.ok((await node("input").boundingBox()).width<zoomed.width)
+    await control("Zoom in").click()
+    await control("Reset view").click()
+    await checkLayout(ids)
+    assert.ok(Math.abs((await node("input").boundingBox()).width-original.width)<1)
+
+    await canvas.evaluate(el=>el.scrollIntoView({block:"center"}))
+    const start = await node("input").boundingBox()
+    const neighbor = await node("decoys").boundingBox()
+    const x = start.x+start.width/2
+    const y = start.y+start.height/2
+    await page.mouse.move(x,y)
+    await page.mouse.down()
+    await page.mouse.move(x+32,y+20,{steps:8})
+    await page.mouse.up()
+    // Panning moves both nodes, dragging changes their distance.
+    const gap = (await node("decoys").boundingBox()).x-(await node("input").boundingBox()).x
+    assert.ok(gap<neighbor.x-start.x-5,"Dragging should move only the selected node")
+
     assert.equal(await compare(phone),reference)
   })
 
@@ -160,13 +230,11 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await page.setViewportSize({width,height:width>800 ? 950 : 844})
     await page.goto(base)
     await page.evaluate(()=>document.fonts.ready)
-    assert.ok(await map.evaluate(svg=>{
-      const bounds = svg.getBoundingClientRect()
-      return bounds.width>0 && [...svg.querySelectorAll("text, :scope > use")].every(node=>{
-        const box = node.getBoundingClientRect()
-        return box.width>0 && box.left>=bounds.left && box.right<=bounds.right
-      })
-    }),"Missing or clipped artwork at "+width+"px")
+    await checkLayout(ids)
+    await page.waitForFunction(()=>document.querySelectorAll("#how .react-flow__edge-path").length===6)
+    const clipped = await canvas.locator(".flow-step code,.flow-step strong").evaluateAll(nodes=>
+      nodes.filter(el=>el.clientHeight<el.scrollHeight || el.clientWidth<el.scrollWidth).map(el=>el.textContent))
+    assert.deepEqual(clipped,[],"Clipped graph text at "+width+"px")
     const headline = await page.getByRole("heading",{level:1}).innerText()
     assert.equal(headline.replace(/\s+/g," "), "Give attackers decoys, not data.")
     const start = page.locator("#storage").getByRole("link",{name:"Try it in your browser"})

@@ -69,7 +69,7 @@ The [Pages workflow](.github/workflows/pages.yml) builds the guide from TypeScri
 
 When changing a [record explorer example](site/src/start.tsx), edit the runnable file first. Copy its source and run command into the [README](README.md) and [wiki](docs/wiki/Examples.md). The [browser test](site/checks/showcase.test.mjs) checks both Markdown copies, syntax highlighting and clipboard text for every tab.
 
-Edit the [homepage storage illustration](site/src/storage-map.tsx) to update both the interactive figure and the standalone `locations.svg`. It shares the duck and reed artwork with the homepage.
+Edit the [interactive storage graph](site/src/storage-map.tsx) in React Flow. Keep its nodes and connections in sync with the [static graph](site/src/storage-static.tsx). The build renders the static graph as `locations.svg` for visitors without JavaScript.
 
 Edit the write, database read and in-memory open diagrams in `site/src/*.mmd`. The build renders Mermaid locally and uses node positions for buttons on these diagrams. Keep the node explanations in [examples.tsx](site/src/examples.tsx) in sync. Run `node site/checks/mermaid.mjs` to render the diagrams in the README, architecture guide and wiki.
 

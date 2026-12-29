@@ -13,7 +13,7 @@ export function MarshBank() {
   return <svg viewBox="0 0 640 124" width="100%" aria-hidden="true"><Shore/></svg>
 }
 
-export function Reeds() {
+function Reeds() {
   return <g stroke="currentColor" fill="currentColor">
     <path fill="none" strokeWidth="2" d="M0 0Q-11-117-43-180M4 0Q2-101-9-138M8 0Q23-89 41-102M-3 0Q-13-49-56-79"/>
     <path d="M-36-160q-7-11-10-22q-2-10 5-6q8 13 11 26q1 8-6 2ZM-13-136q0-6 5-5q4 2 6 27q-4 9-7 0ZM34-101q10-10 10-2l-12 19q-7 5-5-4Z"/>
@@ -24,7 +24,7 @@ export function Reeds() {
   </g>
 }
 
-export function LilyPad() {
+function LilyPad() {
   return <g fill="currentColor" stroke="none">
     <path d="M-8 1l-40-3C-42-18 52-12 50-1Q46 11-4 10Q-47 8-49 3Z"/>
     <path fill="none" stroke="#fdfcf8" strokeWidth="1.4" d="M-36-5l26 3m8-6l5 6m24-4L10-2m32 1L14 1m17 4L9 3m-5 4L2 3m-24 3l17-3"/>
