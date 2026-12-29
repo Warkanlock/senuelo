@@ -161,6 +161,40 @@ def check_pages(output):
                 raise SystemExit(f"Missing anchor {link} in {path.name}")
 
 
+def stage_assets(output):
+    for name in ("404.html", "share.png"):
+        (output / name).write_bytes(public_bytes(site / name))
+    flow = public_bytes(site / "node_modules/@xyflow/react/dist/base.css")
+    if re.search(rb"@import\b|url\s*\(", flow, re.IGNORECASE):
+        raise SystemExit("Unexpected resource in the React Flow stylesheet")
+    (output / "home.css").write_bytes(flow + b"\n" + public_bytes(site / "src/home.css"))
+    (output / "guides.css").write_bytes(public_bytes(site / "src/guides.css"))
+    (output / "senuelo.svg").write_bytes(public_bytes(root / "docs/assets/senuelo.svg"))
+    notices = [
+        public_bytes(site / "shadcn-LICENSE"),
+        public_bytes(site / "node_modules/lowlight/license"),
+        public_bytes(site / "node_modules/classcat/LICENSE.md"),
+    ]
+    for package in (
+        "@noble/ciphers", "@noble/hashes",
+        "highlight.js",
+        # react-compiler-runtime references the React repository's MIT notice.
+        "react", "react-dom", "scheduler", "@phosphor-icons/react",
+        "@xyflow/react", "@xyflow/system", "zustand",
+        "d3-color", "d3-dispatch", "d3-drag", "d3-ease", "d3-interpolate",
+        "d3-selection", "d3-timer", "d3-transition", "d3-zoom",
+        "@radix-ui/react-tabs", "@radix-ui/react-accordion", "@radix-ui/react-slot",
+    ):
+        license_text = public_bytes(site / "node_modules" / package / "LICENSE")
+        if license_text not in notices:
+            notices.append(license_text)
+    for name, filename in fonts.items():
+        source = site / "node_modules" / filename
+        (output / (name + ".woff2")).write_bytes(public_bytes(source))
+        notices.append(public_bytes(source.parents[1] / "LICENSE"))
+    (output / "licenses.txt").write_bytes(b"\n\n".join(notices))
+
+
 def stage(output):
     output = output.parent.resolve() / output.name
     tag = check_examples()
@@ -174,29 +208,7 @@ def stage(output):
             "guides.html", "guides.js", "senuelo.mjs", "example.mjs", "phone.mjs", "lookup.mjs", "configurable.mjs", "rows.mjs",
         ):
             (output / name).write_bytes(public_bytes(build / name))
-    for name in ("404.html", "share.png"):
-        (output / name).write_bytes(public_bytes(site / name))
-    (output / "home.css").write_bytes(public_bytes(site / "src/home.css"))
-    (output / "guides.css").write_bytes(public_bytes(site / "src/guides.css"))
-    (output / "senuelo.svg").write_bytes(public_bytes(root / "docs/assets/senuelo.svg"))
-    notices = [
-        public_bytes(site / "shadcn-LICENSE"),
-        public_bytes(site / "node_modules/lowlight/license"),
-    ]
-    for package in (
-        "@noble/ciphers", "@noble/hashes",
-        "highlight.js",
-        "react", "react-dom", "scheduler", "@phosphor-icons/react",
-        "@radix-ui/react-tabs", "@radix-ui/react-accordion", "@radix-ui/react-slot",
-    ):
-        license_text = public_bytes(site / "node_modules" / package / "LICENSE")
-        if license_text not in notices:
-            notices.append(license_text)
-    for name, filename in fonts.items():
-        source = site / "node_modules" / filename
-        (output / (name + ".woff2")).write_bytes(public_bytes(source))
-        notices.append(public_bytes(source.parents[1] / "LICENSE"))
-    (output / "licenses.txt").write_bytes(b"\n\n".join(notices))
+    stage_assets(output)
     # Use fixed ZIP metadata. Never include a directory recursively.
     with ZipFile(output / "verify-email.zip", "w") as archive:
         for name in ("Cargo.toml", "Cargo.lock", "src/main.rs", "src/email.json", "LICENSE"):

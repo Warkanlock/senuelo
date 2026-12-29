@@ -28,17 +28,24 @@ function compare(value:string):Preview {
   }
 }
 
-export function HomeDemo() {
-  const [preview, setPreview] = useState<Preview | null>(null)
-  useEffect(()=>setPreview(compare(phone.value)), [])
+export function useExample() {
+  const [{value,preview}, setExample] = useState<{value:string,preview:Preview|null}>({value:phone.value,preview:null})
+  const update = (value:string)=>setExample({value,preview:compare(value)})
+  useEffect(()=>update(phone.value), [])
   const result = preview && "recovered" in preview ? preview : null
   const error = preview && "error" in preview ? preview.error : ""
+  return {value, ready:!!preview, result, error, update}
+}
+
+export type Example = ReturnType<typeof useExample>
+
+export function HomeDemo({value,ready,result,error,update}:Example) {
   return <div className="home-demo">
     <div className="demo-input">
       <label htmlFor="demo-value">Try a value</label>
-      <input id="demo-value" type="text" defaultValue={phone.value} disabled={!preview}
+      <input id="demo-value" type="text" value={value} disabled={!ready}
         autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={!!error}
-        aria-describedby="demo-status demo-privacy" onChange={e=>setPreview(compare(e.target.value))}/>
+        aria-describedby="demo-status demo-privacy" onChange={e=>update(e.target.value)}/>
       <p className="demo-privacy" id="demo-privacy">Runs in your browser. Nothing is sent.</p>
       <p className="demo-status" id="demo-status" role="status">{error}</p>
       <noscript>Enable JavaScript to try the demo.</noscript>
