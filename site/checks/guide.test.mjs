@@ -30,6 +30,30 @@ const press = key => {
   }
 }
 
+// In Storage each stroke has a unique x position. Check the nonce, ciphertext
+// and tag against the public fixture, independently of the animation code.
+function checkStoredWave(record) {
+  const bytes = Buffer.from(record, "hex")
+  for (let slot = 0; slot < 4; slot++) {
+    const y = 70 + 70 * slot
+    const seen = new Set()
+    for (let shade = 0; shade < 4; shade++) {
+      const path = element(`.weave g[data-slot-index="${slot}"] path.shade${shade}`)
+      for (const stroke of path.getAttribute("d").split("M").slice(1)) {
+        const points = stroke.split(/[Q,\s]+/).map(Number)
+        const index = Math.round((points[0] - 36) * 295 / 628)
+        const x = Math.round((36 + 628 * index / 295) * 10) / 10
+        assert.deepEqual(points, [x, y-22, x, y, x, y+22])
+        assert.ok(index >= 0 && index < 296 && !seen.has(index))
+        seen.add(index)
+        const offset = 4 + slot * 296 + index
+        assert.equal(shade, bytes[offset] >> 6, "Wrong shade at byte " + offset)
+      }
+    }
+    assert.equal(seen.size, 296)
+  }
+}
+
 test("First render includes a usable verifier without JavaScript", () => {
   const title = "Señuelo | " + element("h1").textContent
   assert.equal(document.title, title)
@@ -77,36 +101,45 @@ test("The published controls update record layout, use cases and measurements", 
   }
 
   const fixture = JSON.parse(source("verify-email/src/email.json"))
-  for (let i=0;i<4;i++) {
-    const layer = element('[aria-label="Select slot '+i+'"]')
-    const cells = Array(256)
-    for (let shade=0;shade<4;shade++) {
-      const tiles = layer.querySelector(".shade"+shade).getAttribute("d")
-      for (const [,x,y] of tiles.matchAll(/M(\d+) (\d+)/g)) cells[+x/12+16*(+y/12)] = shade
-    }
-    const start = 4 + i*296 + 24
-    assert.deepEqual(cells,[...Buffer.from(fixture.record,"hex").subarray(start,start+256)].map(b => b >> 6))
-  }
-  const layer = element('[aria-label="Select slot 3"]')
-  layer.dispatchEvent(new win.MouseEvent("click", {bubbles:true}))
+  element('button[aria-label="Select slot 3"]').click()
   await waitFor(() => assert.equal(element(".record dd").textContent,"3"))
-  assert.match(element(".stack a").textContent, /slot 3/)
+  assert.match(element('.weave a[href="#limits"]').textContent, /slot 3/)
+  const slider = element('.weave svg[role="slider"]')
+  slider.focus()
+  const move = async (key, offset) => {
+    press(key)
+    await waitFor(() => assert.equal(slider.getAttribute("aria-valuenow"), String(offset)))
+    const hex = fixture.record.slice(2*offset, 2*offset+2)
+    assert.ok(slider.getAttribute("aria-valuetext").toLowerCase().includes("0x"+hex))
+  }
+  await move("Home", 892)
+  await move("ArrowLeft", 892)
+  await move("ArrowRight", 893)
+  await move("End", 1187)
+  await move("ArrowRight", 1187)
+  await move("ArrowLeft", 1186)
+
   const email = Buffer.from(fixture.value, "hex").toString("utf8")
   const activeText = () => element('.trace [role="tabpanel"][data-state="active"]').textContent
   assert.ok(activeText().includes(email))
-  const before = layer.style.transform
+  const wave = () => [...document.querySelectorAll(".weave g[data-slot-index] path")].map(path => path.getAttribute("d"))
+  const input = wave()
   await tab("#storage", "Storage")
-  assert.notEqual(layer.style.transform,before)
+  checkStoredWave(fixture.record)
+  const storage = wave()
+  assert.notDeepEqual(storage, input)
   for (const value of [fixture.code, fixture.token]) {
     assert.ok(activeText().includes(value.slice(0,8)+"…"+value.slice(-8)))
   }
   element(".advance").click()
   await selected(findTab("#storage", "Lookup"))
+  assert.notDeepEqual(wave(), storage)
+  assert.notDeepEqual(wave(), input)
   assert.ok(activeText().includes(email))
   assert.ok(activeText().includes(Buffer.from(fixture.context, "hex").toString("utf8")))
   element(".advance").click()
   await selected(findTab("#storage", "Input"))
-  assert.equal(layer.style.transform,before)
+  assert.deepEqual(wave(), input)
 
   let cursor = 4
   for (let i=0;i<4;i++) {

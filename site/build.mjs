@@ -18,8 +18,8 @@ const utf8 = hex => Buffer.from(hex, "hex").toString("utf8")
 // stay usable as standalone SVGs and Mermaid never ships to the browser.
 function diagram(name) {
   const svg = renderMermaidSVG(text("src/"+name+".mmd"), {
-    font: "Arial", bg: "#ffffff", fg: "#101831", line: "#7285b5", accent: "#254fe8",
-    border: "#a6bafd", surface: "#edf2ff", transparent: true, padding: 6, layerSpacing: 22
+    font: "Arial", bg: "#ffffff", fg: "#102f34", line: "#577c76", accent: "#07544f",
+    border: "#98cabc", surface: "#e5f5ed", transparent: true, padding: 6, layerSpacing: 22
   }).replace(/@import url\(.*?\);/g, "")
   if (/https?:\/\/(?!www.w3.org)/.test(svg)) throw Error("Unexpected external diagram resource")
   writeFileSync(join(output, name+".svg"), svg)

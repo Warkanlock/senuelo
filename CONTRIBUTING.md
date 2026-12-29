@@ -61,7 +61,7 @@ The [Pages workflow](.github/workflows/pages.yml) builds the guide from TypeScri
 
 Edit the write, database read and in-memory open diagrams in `site/src/*.mmd`. The build renders Mermaid locally and uses each node’s position to place its button. Keep the node explanations in [examples.tsx](site/src/examples.tsx) in sync. Run `node site/checks/mermaid.mjs` to render the diagrams in the README, architecture guide and wiki.
 
-The React controls use adapted [shadcn/ui](https://ui.shadcn.com/) tabs, buttons and accordions. The public bundle includes self-hosted Unbounded, Geist and IBM Plex Mono fonts, scripts, diagrams, styles, licenses and the standalone verifier. Each layer of the interactive record maps the top two bits of each ciphertext byte to one of four shades. The [site checks](site/checks/guide.test.mjs) compare every tile and hex view to the public email fixture.
+The React controls use adapted [shadcn/ui](https://ui.shadcn.com/) tabs, buttons and accordions. The public bundle includes self-hosted Instrument Sans and IBM Plex Mono fonts, scripts, diagrams, styles, licenses and the standalone verifier. Each band shows one 296-byte slot from the public email fixture. Stroke brightness encodes the top two bits of the corresponding byte. The [site checks](site/checks/guide.test.mjs) verify all 1,184 strokes and the hex viewer against that fixture.
 
 The Pages job checks the staged files in an offline Chrome context at widths from 320 to 1,440 pixels. It saves the screenshots in a separate `guide-layouts` artifact for three days. To reproduce with Chrome installed, run `SCREENSHOT_PATH="$(mktemp -d)" node checks/layout.mjs` in `site/` after building the guide.
 

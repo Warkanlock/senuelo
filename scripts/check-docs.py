@@ -14,8 +14,7 @@ from zipfile import ZipFile, ZipInfo
 root = Path(__file__).resolve().parents[1]
 site = root / "site"
 fonts = {
-    "unbounded": "@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2",
-    "geist": "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2",
+    "instrument-sans": "@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2",
     "ibm-plex-mono": "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2",
 }
 example = site / "verify-email"
@@ -57,8 +56,7 @@ def check_bundle(output):
         "open.svg",
         "senuelo.svg",
         "site.js",
-        "unbounded.woff2",
-        "geist.woff2",
+        "instrument-sans.woff2",
         "style.css",
         "verify-email.zip",
         "write.svg",

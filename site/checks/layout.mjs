@@ -9,7 +9,7 @@ const shots = resolve(process.env.SCREENSHOT_PATH || "screenshots")
 const files = new Map((await readdir(root)).map(name => ["/senuelo/" + name, join(root, name)]))
 const browser = await chromium.launch({ channel: "chrome" })
 try {
-  const context = await browser.newContext({offline: true, reducedMotion: "reduce"})
+  const context = await browser.newContext({offline: true, reducedMotion: "reduce", hasTouch: true})
   const errors = []
   await context.route("**/*", route => {
     const url = new URL(route.request().url())
@@ -59,7 +59,7 @@ try {
     await page.keyboard.press("Enter")
     await page.waitForURL(url => url.hash === "#main")
     await follow("#top", ".brand")
-    await follow("#limits", '.actions a[href="#limits"]')
+    await follow("#limits", '.caption a[href="#limits"]')
     const advanceTop = () => trace.locator(".advance").evaluate(el => el.offsetTop)
     const firstTop = await advanceTop()
     for (const name of ["Storage", "Lookup"]) {
@@ -74,11 +74,54 @@ try {
       await trace.locator(".advance").click()
       await trace.getByRole("tabpanel", {name}).waitFor()
     }
+    const wave = page.getByRole("slider", {name:"Inspect record bytes"})
+    await select("Storage")
+    assert.equal(await wave.evaluate(el => el.getAnimations({subtree:true}).length), 0)
+    await wave.scrollIntoViewIfNeeded()
+    const box = await wave.boundingBox()
+    const point = (x, y) => [box.x+x*box.width/700, box.y+y*box.height/350]
+    // The first and last strokes in Storage are at x=36 and x=664.
+    await page.touchscreen.tap(...point(36, 210))
+    await page.locator('.weave [aria-label="Select slot 2"][aria-pressed="true"]').waitFor()
+    assert.match(await wave.getAttribute("aria-valuetext"), /^Slot 2, Nonce, byte 59[67],/)
+    await wave.press("End")
+    assert.match(await wave.getAttribute("aria-valuetext"), /^Slot 2, Tag, byte 891,/)
+    await trace.getByRole("button", {name:"Play byte scan"}).click()
+    await page.waitForFunction(() => {
+      const now = Number(document.querySelector(".weave svg").getAttribute("aria-valuenow"))
+      return now > 596 && now < 891
+    })
+    await trace.getByRole("button", {name:"Pause byte scan"}).click()
+    const paused = await wave.getAttribute("aria-valuenow")
+    await trace.getByRole("button", {name:"Play byte scan"}).waitFor()
+    assert.equal(await wave.getAttribute("aria-valuenow"), paused)
+
+    if (width === 1440) {
+      await page.mouse.move(...point(36, 70))
+      await page.locator('.weave svg[aria-valuenow="4"]').waitFor()
+      assert.equal(await trace.locator(".weave a").textContent(), "Inspect slot 0")
+      await page.mouse.down()
+      await page.mouse.move(...point(664, 280), {steps:8})
+      await page.mouse.up()
+      await page.mouse.move(0, 0)
+      await page.locator('.weave [aria-label="Select slot 3"][aria-pressed="true"]').waitFor()
+      assert.match(await wave.getAttribute("aria-valuetext"), /^Slot 3, Tag, byte 1187,/)
+      // Exercise actual path interpolation with motion enabled.
+      await page.emulateMedia({reducedMotion:"no-preference"})
+      await select("Lookup")
+      const animated = await wave.evaluate(async el => {
+        const paths = el.getAnimations({subtree:true}).filter(a => a.transitionProperty === "d")
+        await Promise.all(paths.map(a => a.finished))
+        return paths.length
+      })
+      assert.equal(animated, 16)
+      await page.emulateMedia({reducedMotion:"reduce"})
+    }
     const slot = page.getByRole("button", {name:"Select slot 2"})
     await slot.focus()
     await page.keyboard.press("Enter")
-    await page.locator('.stack [aria-label="Select slot 2"][aria-pressed="true"]').waitFor()
-    await follow("#limits", ".stack a")
+    await page.locator('.weave [aria-label="Select slot 2"][aria-pressed="true"]').waitFor()
+    await follow("#limits", ".weave a")
     assert.equal(await page.locator(".record dd").first().textContent(), "2")
     await page.locator(".hex summary").click()
     await assertFits()

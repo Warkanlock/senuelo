@@ -1,94 +1,158 @@
-import { useState } from "react"
-import { ArrowRight, RotateCcw } from "lucide-react"
+import { useEffect, useState, type PointerEvent, type KeyboardEvent } from "react"
+import { ArrowRight, Pause, Play, RotateCcw } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
-import { Button } from "./ui/button"
 import { email, slots, type Selection } from "./fixture"
+import { layouts, nearest, path, slotSize, type Stage } from "./weave"
 
 const short = (hex: string) => hex.slice(0, 8) + "…" + hex.slice(-8)
 const steps = [
-  {id: "field", label: "Input", action: "Show storage", spacing: 70},
-  {id: "stored", label: "Storage", action: "Show lookup", spacing: 44},
-  {id: "lookup", label: "Lookup", action: "Start over", spacing: 61}
-]
+  {id: "field", label: "Input", action: "See where it’s stored"},
+  {id: "stored", label: "Storage", action: "Follow the lookup"},
+  {id: "lookup", label: "Lookup", action: "Start over"}
+] as const
 
-// One tile per encrypted byte, grouped by high bits to keep the SVG small.
-const tiles = slots.map(({ciphertext}) => {
-  const levels = ["", "", "", ""]
-  for (let i = 0; i < 256; i++) {
-    const byte = parseInt(ciphertext.slice(2*i, 2*i+2), 16)
-    levels[byte >> 6] += `M${(i%16)*12} ${Math.floor(i/16)*12}h11v11h-11Z`
+function Weave({selected, select, stage}: Selection & {stage: Stage}) {
+  const [byte, setByte] = useState(148)
+  const [preview, setPreview] = useState<{slot: number, byte: number} | null>(null)
+  const [pinned, setPinned] = useState(false)
+  const [playing, setPlaying] = useState(false)
+  const scanning = playing && byte < slotSize - 1
+  const slot = preview?.slot ?? selected
+  const index = preview?.byte ?? byte
+  const {start, nonce, ciphertext, tag} = slots[slot]
+  const value = "0x" + (nonce + ciphertext + tag).slice(index * 2, index * 2 + 2)
+  const region = index < 24 ? "Nonce" : index < 280 ? "Ciphertext" : "Tag"
+  const offset = start + index
+  const bands = layouts[stage]
+  const curve = bands[slot].strokes[index]
+  const [ax, ay, bx, by, cx, cy] = curve
+
+  const x = (ax + 2*bx + cx)/4
+  const y = (ay + 2*by + cy)/4
+
+  // Playback is opt-in and stops at the last tag byte. Never skip bytes
+  // to catch up when a background tab resumes.
+  useEffect(() => {
+    if (!scanning) return
+    const timer = setTimeout(() => setByte(byte + 1), 34)
+    return () => clearTimeout(timer)
+  }, [scanning, byte])
+
+  function toggleScan() {
+    if (!pinned || byte === slotSize - 1) setByte(0)
+    setPreview(null)
+    setPinned(true)
+    setPlaying(!scanning)
   }
-  return levels
-})
 
-function Stack({selected, select, step}: Selection & {step: typeof steps[number]}) {
-  return <figure className="stack">
-    <svg viewBox="0 0 540 436" role="group" aria-label="Select an encrypted slot">
-      <g className="guides" strokeDasharray="3 5">
-        <path d="M33 110V332M228 18V410M423 110V332"/>
-        <path d="M7 320L229 426L454 318M9 118L229 10L454 118"/>
-      </g>
-      {slots.map(({index}) => {
-        const dy = 214 + (index - 1.5)*step.spacing
-        return <g key={index} role="button" tabIndex={0}
-          className="plane" aria-label={`Select slot ${index}`} aria-pressed={selected === index}
-          style={{transform: `translate(228px, ${dy}px)`}}
-          onClick={() => select(index)}
-          onKeyDown={event => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault()
-              select(index)
-            }
-          }}>
-          <g transform="matrix(1 .46 -1 .46 0 -88)">
-            <rect x="-6" y="-6" width="204" height="204" rx="5" className="sheet"/>
-            {tiles[index].map((d, shade) => <path key={shade} d={d} className={"shade"+shade}/>)}
-          </g>
-          <path d="M-199 1 0 93 199 1" className="rim"/>
-          <path d="M203 0H238" className="leader"/>
-          <circle cx="208" cy="0" r="3"/>
-          <rect x="230" y="-21" width="80" height="42" rx="6" className="hit"/>
-          <text x="244" y="5">Slot {index}</text>
-          {step.id === "lookup" && <path className="verified" d="M222 0l4 4 7-9"/>}
+  function choose(slot: number, i: number) {
+    setPlaying(false)
+    setPreview(null)
+    setPinned(true)
+    select(slot)
+    setByte(i)
+  }
+
+  function inspect(event: PointerEvent<SVGSVGElement>) {
+    const svg = event.currentTarget
+    const matrix = svg.getScreenCTM()
+    if (!matrix || !event.isPrimary) return
+    if (scanning && event.type === "pointermove") return
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
+    const hit = nearest(stage, point.x, point.y)
+    if (event.type === "pointerdown") svg.setPointerCapture(event.pointerId)
+    if (svg.hasPointerCapture(event.pointerId)) choose(hit.slot, hit.byte)
+    else if (event.pointerType === "mouse") setPreview(hit)
+  }
+
+  function navigate(event: KeyboardEvent) {
+    const targets: Record<string, number> = {
+      ArrowRight: index + 1, ArrowUp: index + 1, ArrowLeft: index - 1, ArrowDown: index - 1,
+      PageUp: index + 16, PageDown: index - 16, Home: 0, End: slotSize - 1
+    }
+    if (!Object.hasOwn(targets, event.key)) return
+    event.preventDefault()
+    choose(slot, Math.min(slotSize - 1, Math.max(0, targets[event.key])))
+  }
+
+  return <figure className="weave" data-stage={stage} data-active={!!preview || pinned}>
+    <div className="wave-plot">
+      <svg viewBox="0 0 700 350" role="slider" tabIndex={0} aria-label="Inspect record bytes"
+        aria-describedby="wave-help" aria-valuemin={start} aria-valuemax={start + slotSize - 1}
+        aria-valuenow={offset} aria-valuetext={`Slot ${slot}, ${region}, byte ${offset}, ${value}`}
+        onPointerMove={inspect} onPointerDown={inspect} onPointerLeave={() => setPreview(null)}
+        onPointerCancel={() => setPreview(null)} onKeyDown={navigate}>
+        {bands.map(({shades}, i) => <g key={i} data-slot-index={i} data-selected={slot === i}>
+          {shades.map((d, shade) => <path key={shade} className={"shade"+shade} d={d}/>)}
+        </g>)}
+        <g key={stage} className="probe">
+          <path d={path(curve)}/>
+          <circle cx={x} cy={y} r="6"/>
         </g>
-      }).reverse()}
-    </svg>
+      </svg>
+      <span key={stage} className="wave-label" aria-hidden="true" style={{
+        left: `${x / 7}%`, top: `${y / 3.5}%`
+      }}>{value}</span>
+    </div>
     <figcaption>
-      <span>One tile per ciphertext byte</span>
-      <a href="#limits">Inspect slot {selected} <ArrowRight size={14}/></a>
+      <div className="band-picker" role="group" aria-label="Encrypted slot">
+        Slot
+        {slots.map(({index: i}) => <button type="button" key={i}
+          aria-label={"Select slot "+i} aria-pressed={selected === i}
+          data-preview={slot === i} onClick={() => choose(i, byte)}>{i}</button>)}
+      </div>
+      <div className="byte-value">
+        <button type="button" className="scan" onClick={toggleScan}
+          aria-label={scanning ? "Pause byte scan" : "Play byte scan"}
+          title={scanning ? "Pause byte scan" : "Play byte scan"}>
+          {scanning ? <Pause size={14} fill="currentColor"/> : <Play size={14} fill="currentColor"/>}
+        </button>
+        <span>{region}</span> <span>Byte {offset}</span> <code>{value}</code>
+      </div>
+      <a href="#limits" onClick={() => choose(slot, index)}>Inspect slot {slot}</a>
     </figcaption>
   </figure>
 }
 
-export function Walkthrough({selected, select}: Selection) {
+export function Walkthrough(selection: Selection) {
   const [index, setStep] = useState(0)
   const step = steps[index]
   return <>
-    <Stack step={step} selected={selected} select={select}/>
     <div className="walkthrough">
-      <Tabs className="trace" value={step.id} onValueChange={id => setStep(steps.findIndex(s => s.id === id))}>
-        <TabsList aria-label="Follow a billing email">
-          {steps.map(s => <TabsTrigger key={s.id} value={s.id}>{s.label}</TabsTrigger>)}
-        </TabsList>
-        <TabsContent value="field" forceMount>
-          <strong>{email.value}</strong>
-          <p>The app supplies this address and three decoys. Each gets its own encrypted slot.</p>
-        </TabsContent>
-        <TabsContent value="stored" forceMount>
-          <dl className="stored">
-            <div><dt>customers.email_ref</dt><dd>{short(email.code)}</dd></div>
-            <div><dt>senuelo_records.token</dt><dd>{short(email.token)}</dd></div>
-          </dl>
-        </TabsContent>
-        <TabsContent value="lookup" forceMount>
-          <strong>{email.value}</strong>
-          <p>Use the reference, key and <code>{email.context}</code> to find the record. Verify all four slots before returning the email.</p>
-        </TabsContent>
-      </Tabs>
-      <Button variant="outline" className="advance" aria-label={step.action}
-        onClick={() => setStep((index+1) % steps.length)}>
-        {index === 2 ? <RotateCcw size={18}/> : <ArrowRight size={18}/>}
-      </Button>
+      <div className="trace">
+        <Tabs value={step.id} onValueChange={id => setStep(steps.findIndex(s => s.id === id))}>
+          <TabsList aria-label="Follow a billing email">
+            {steps.map(s => <TabsTrigger key={s.id} value={s.id}>{s.label}</TabsTrigger>)}
+          </TabsList>
+          <TabsContent value="field" forceMount>
+            <p>Customer 42’s billing email</p>
+            <h2>{email.value}</h2>
+            <p>Your app supplies three decoy addresses. Señuelo encrypts each address in its own slot.</p>
+          </TabsContent>
+          <TabsContent value="stored" forceMount>
+            <dl className="stored">
+              <div><dt>customers.email_ref</dt><dd>{short(email.code)}</dd></div>
+              <div><dt>senuelo_records.token</dt><dd>{short(email.token)}</dd></div>
+            </dl>
+            <p>Keep the reference on the customer row. Store the four 296-byte slots together under the token.</p>
+          </TabsContent>
+          <TabsContent value="lookup" forceMount>
+            <p>Recovered email</p>
+            <h2>{email.value}</h2>
+            <p>Use the key, reference and context to find the record. Señuelo checks all four slots.</p>
+            <code>{email.context}</code>
+          </TabsContent>
+        </Tabs>
+        <button type="button" className="advance" onClick={() => setStep((index + 1) % steps.length)}>
+          {step.action}
+          {index === 2 ? <RotateCcw size={17}/> : <ArrowRight size={18}/>}
+        </button>
+      </div>
+      <Weave stage={step.id} {...selection}/>
+    </div>
+    <div className="caption">
+      <p id="wave-help">Each stroke represents one byte. Drag, tap or use the arrow keys to inspect the sample record.</p>
+      <a href="#limits">Alpha specification</a>
     </div>
   </>
 }

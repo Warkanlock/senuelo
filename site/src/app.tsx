@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { LockKeyhole, Download, SquareTerminal, BookOpen } from "lucide-react"
+import { LockKeyhole, Download, SquareTerminal } from "lucide-react"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./ui/accordion"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 import { Button } from "./ui/button"
@@ -122,12 +122,11 @@ export function App() {
     <main id="main">
       <section id="storage" className="hero">
         <div className="intro">
-          <h1>Encrypt a field. <br/>Store a reference.</h1>
-          <p>Señuelo encrypts a field and three decoys in one record. Keep a random 32-byte reference in your SQLite or PostgreSQL row. Use the key and field context to read it back.</p>
-          <div className="actions">
-            <Button asChild><a href="#start" className="primary"><SquareTerminal size={17}/>Run the example</a></Button>
-            <Button asChild variant="ghost"><a href="#limits"><BookOpen size={17}/>Alpha specification</a></Button>
+          <div>
+            <h1>Encrypt database fields</h1>
+            <p>Señuelo is a Rust library for SQLite and PostgreSQL. Replace a field with a random <span>32-byte</span> reference to an encrypted record.</p>
           </div>
+          <Button asChild><a href="#start" className="primary"><SquareTerminal size={18}/>View examples</a></Button>
         </div>
         <Walkthrough selected={selected} select={select}/>
       </section>
