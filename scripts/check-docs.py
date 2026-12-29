@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import tomllib
 from pathlib import Path
@@ -14,6 +15,7 @@ from zipfile import ZipFile, ZipInfo
 root = Path(__file__).resolve().parents[1]
 site = root / "site"
 fonts = {
+    "newsreader": "@fontsource-variable/newsreader/files/newsreader-latin-standard-normal.woff2",
     "instrument-sans": "@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2",
     "ibm-plex-mono": "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2",
 }
@@ -50,6 +52,7 @@ def check_bundle(output):
     # Keep the publication boundary independent of the build and copy steps.
     expected = {
         "ibm-plex-mono.woff2",
+        "newsreader.woff2",
         "index.html",
         "licenses.txt",
         "read.svg",
@@ -60,12 +63,19 @@ def check_bundle(output):
         "style.css",
         "verify-email.zip",
         "write.svg",
+        "spec/index.html",
+        "spec/reader.css",
+        "spec/reader.js",
+        "spec/v1.json",
+        "spec/senuelo-v1.zip",
     }
     staged = set()
-    for path in output.iterdir():
+    for path in output.rglob("*"):
+        if path == output / "spec" and path.is_dir() and not path.is_symlink():
+            continue
         if path.is_symlink() or not path.is_file():
             raise SystemExit(f"Expected a regular file at {path}")
-        staged.add(path.name)
+        staged.add(path.relative_to(output).as_posix())
     if staged != expected:
         raise SystemExit(f"Missing or unexpected public files: {sorted(staged ^ expected)}")
 
@@ -84,16 +94,64 @@ def check_bundle(output):
                 raise SystemExit(f"Download differs from source: {name}")
 
 
+def reference(output, build):
+    manual = output / "spec"
+    manual.mkdir()
+    archive = manual / "senuelo-v1.zip"
+    subprocess.run(
+        [sys.executable, root / "scripts/check-protocol.py", "--output", archive],
+        check=True,
+    )
+    # Feed the renderer the same bytes as the download. Do not copy a tree
+    # from the private checkout to Pages.
+    names = ("README.md", "SPEC.md", "vectors/v1.json", "docs/implementation-guide.md",
+             "docs/threat-model.md", "docs/prior-art.md", "LICENSE")
+    with ZipFile(archive) as kit:
+        approved = ["senuelo-v1/" + name for name in names]
+        if sorted(kit.namelist()) != sorted(approved):
+            raise SystemExit("Unexpected protocol archive contents")
+        for name in approved:
+            kit.extract(name, build)
+    source = build / "senuelo-v1"
+    (manual / "v1.json").write_bytes(public_bytes(source / "vectors/v1.json"))
+    subprocess.run(["node", "spec/render.mjs", source, manual], cwd=site, check=True)
+    (manual / "reader.css").write_bytes(public_bytes(site / "spec/reader.css"))
+    (manual / "reader.js").write_bytes(
+        public_bytes(site / "src/https.js") + b"\n" + public_bytes(site / "spec/reader.js")
+    )
+
+
+def check_pages(output):
+    pages = {path: path.read_text(encoding="utf-8") for path in output.rglob("*.html")}
+    for path, html in pages.items():
+        ids = re.findall(r' id="([^"]+)"', html)
+        if len(ids) != len(set(ids)):
+            raise SystemExit(f"Duplicate anchor in {path.name}")
+        for link in re.findall(r'(?:href|src)="([^"]+)"', html):
+            if link.startswith("https://"):
+                continue
+            relative, _, anchor = link.partition("#")
+            target = (path.parent / relative).resolve() if relative else path
+            if target.is_dir():
+                target = target / "index.html"
+            if not target.is_relative_to(output) or not target.is_file():
+                raise SystemExit(f"Missing or external site file {link}")
+            if anchor and f'id="{anchor}"' not in pages.get(target, ""):
+                raise SystemExit(f"Missing anchor {link} in {path.name}")
+
+
 def stage(output):
+    output = output.parent.resolve() / output.name
     tag = check_examples()
     with tempfile.TemporaryDirectory() as tmp:
         build = Path(tmp).resolve()
         subprocess.run(["node", "build.mjs", build, tag], cwd=site, check=True)
         output.mkdir()
+        reference(output, build)
         for name in ("index.html", "site.js", "write.svg", "read.svg", "open.svg"):
             (output / name).write_bytes(public_bytes(build / name))
-    for name in ("style.css", "senuelo.svg"):
-        (output / name).write_bytes(public_bytes(site / name))
+    (output / "style.css").write_bytes(public_bytes(site / "style.css"))
+    (output / "senuelo.svg").write_bytes(public_bytes(root / "docs/assets/senuelo.svg"))
     notices = [public_bytes(site / "shadcn-LICENSE")]
     for package in (
         "react", "react-dom", "scheduler", "lucide-react",
@@ -114,13 +172,7 @@ def stage(output):
             archive.writestr(ZipInfo("verify-email/" + name), public_bytes(source))
 
     check_bundle(output)
-    page = (output / "index.html").read_text(encoding="utf-8")
-    for target in re.findall(r'(?:href|src)="([^"]+)"', page):
-        if target.startswith("#"):
-            if page.count(f'id="{target[1:]}"') != 1:
-                raise SystemExit(f"Missing or duplicate anchor {target}")
-        elif not target.startswith("https://") and not (output / target).is_file():
-            raise SystemExit(f"Missing site file {target}")
+    check_pages(output)
     print("Verified local links and the public download")
 
 
@@ -136,8 +188,11 @@ if __name__ == "__main__":
             stage(generated)
             preview.mkdir(exist_ok=True)
             if preview.is_symlink() or any(
-                entry.is_symlink() or not entry.is_file() or not (generated / entry.name).is_file()
-                for entry in preview.iterdir()
+                entry.is_symlink() or not (
+                    (entry.is_file() and (generated / entry.relative_to(preview)).is_file())
+                    or (entry == preview / "spec" and entry.is_dir())
+                )
+                for entry in preview.rglob("*")
             ):
                 raise SystemExit("Unexpected files in site/dist. Choose a fresh output path.")
             shutil.copytree(generated, preview, dirs_exist_ok=True)

@@ -5,6 +5,14 @@ on:
     branches: [main]
     paths:
       - site/**
+      - SPEC.md
+      - protocol/README.md
+      - docs/implementation-guide.md
+      - docs/assets/senuelo.svg
+      - docs/threat-model.md
+      - docs/prior-art.md
+      - scripts/check-protocol.py
+      - scripts/test_protocol.py
       - scripts/check-docs.py
       - scripts/benchmark-chart.py
       - scripts/check-interfaces.sh
@@ -42,6 +50,8 @@ jobs:
           sparse-checkout: |
             site
             vectors
+            docs
+            protocol
             scripts
             crates
             cmd/senuelo
@@ -53,6 +63,7 @@ jobs:
         run: |
           npm ci --prefix site --ignore-scripts
           npm run --prefix site check
+          python3 -B scripts/test_protocol.py
           python3 scripts/check-docs.py --output public
           GUIDE_PATH="$PWD/public" npm test --prefix site
           python3 scripts/benchmark-chart.py --check
@@ -74,7 +85,7 @@ jobs:
         run: |
           unzip -q public/verify-email.zip -d "$RUNNER_TEMP"
           cargo run --locked --quiet --manifest-path "$RUNNER_TEMP/verify-email/Cargo.toml"
-          (cd public && sha256sum ./*)
+          (cd public && find . -type f -print0 | sort -z | xargs -0 sha256sum)
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: public

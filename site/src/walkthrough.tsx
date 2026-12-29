@@ -1,5 +1,6 @@
 import { useEffect, useState, type PointerEvent, type KeyboardEvent } from "react"
-import { ArrowRight, Pause, Play, RotateCcw } from "lucide-react"
+import { ArrowDown, ArrowRight, ArrowUpRight, Pause, Play, RotateCcw } from "lucide-react"
+import { Button } from "./ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 import { email, slots, type Selection } from "./fixture"
 import { layouts, nearest, path, slotSize, type Stage } from "./weave"
@@ -119,6 +120,15 @@ export function Walkthrough(selection: Selection) {
   const step = steps[index]
   return <>
     <div className="walkthrough">
+      <div className="intro">
+        <h1>Field encryption</h1>
+        <p>Keep a random <span>32-byte</span> reference in your SQLite or PostgreSQL row. Señuelo encrypts the field and three decoys in a separate record.</p>
+        <div className="hero-actions">
+          <Button asChild><a href="#start" className="primary">Try an example <ArrowDown size={16}/></a></Button>
+          <a className="text-link" href="./spec/#implementation-guide">Integration guide <ArrowUpRight size={16}/></a>
+        </div>
+      </div>
+      <Weave stage={step.id} {...selection}/>
       <div className="trace">
         <Tabs value={step.id} onValueChange={id => setStep(steps.findIndex(s => s.id === id))}>
           <TabsList aria-label="Follow a billing email">
@@ -143,16 +153,14 @@ export function Walkthrough(selection: Selection) {
             <code>{email.context}</code>
           </TabsContent>
         </Tabs>
-        <button type="button" className="advance" onClick={() => setStep((index + 1) % steps.length)}>
-          {step.action}
+        <button type="button" className="advance" aria-label={step.action} title={step.action} onClick={() => setStep((index + 1) % steps.length)}>
           {index === 2 ? <RotateCcw size={17}/> : <ArrowRight size={18}/>}
         </button>
       </div>
-      <Weave stage={step.id} {...selection}/>
     </div>
     <div className="caption">
-      <p id="wave-help">Each stroke represents one byte. Drag, tap or use the arrow keys to inspect the sample record.</p>
-      <a href="#limits">Alpha specification</a>
+      <p id="wave-help">One stroke per byte. Drag across a band or use the arrow keys to read the sample record.</p>
+      <a href="#limits">Record layout</a>
     </div>
   </>
 }

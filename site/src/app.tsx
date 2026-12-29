@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { LockKeyhole, Download, SquareTerminal } from "lucide-react"
+import { ArrowUpRight, Download } from "lucide-react"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./ui/accordion"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 import { Button } from "./ui/button"
@@ -16,8 +16,8 @@ const repo = "https://github.com/Warkanlock/senuelo"
 function Quickstart() {
   return <section id="start" className="spread">
     <div id="verify">
-      <h2>Try Señuelo</h2>
-      <p>Verify the sample email with <a href="https://rustup.rs/">Rust 1.93.1 or later</a>. You can run this example without a database or GitHub account.</p>
+      <h2>Try the verifier</h2>
+      <p>Reproduce the sample record with <a href="https://rustup.rs/">Rust 1.93.1 or later</a>. You can run this example without a database or GitHub account.</p>
       <Button asChild className="download"><a href="./verify-email.zip" download><Download size={17}/> Download Rust verifier (.zip)</a></Button>
       <p>Extract the archive, then run these commands from the folder containing <code>verify-email</code>.</p>
       <Snippet label="Terminal" code={"cd verify-email\ncargo run --locked --quiet"}/>
@@ -77,8 +77,9 @@ function Quickstart() {
 function Specification(selection: Selection) {
   return <section className="spread" id="limits">
     <div>
-      <h2>Specification</h2>
-      <p>The alpha specification defines wire format v1. Use synthetic data for interoperability testing pending independent review.</p>
+      <h2>Record layout</h2>
+      <p>Wire format v1 packs four slots behind a four-byte header. The specification is in alpha. Use synthetic data pending independent review.</p>
+      <a className="text-link" href="./spec/#3-binary-objects">Read the binary format <ArrowUpRight size={16}/></a>
       <RecordViewer {...selection}/>
     </div>
     <Accordion type="multiple" defaultValue={["layout"]}>
@@ -114,20 +115,13 @@ export function App() {
     <header>
       <a href="#top" className="brand"><img alt="" width="36" height="36" src="./senuelo.svg"/>Señuelo</a>
       <nav aria-label="Sections">
-        <a href="#start">Quickstart</a><a href="#uses">Use cases</a>
-        <a href="#limits">Specification</a><a href="#benchmarks">Performance</a>
+        <a href="#start">Examples</a><a href="#uses">Use cases</a>
+        <a href="#limits">Layout</a><a href="#benchmarks">Performance</a>
       </nav>
-      <a className="repo" href={repo}><LockKeyhole size={15}/> GitHub <span>(private)</span></a>
+      <a className="manual" href="./spec/">Specification <ArrowUpRight size={17}/></a>
     </header>
     <main id="main">
       <section id="storage" className="hero">
-        <div className="intro">
-          <div>
-            <h1>Encrypt database fields</h1>
-            <p>Señuelo is a Rust library for SQLite and PostgreSQL. Replace a field with a random <span>32-byte</span> reference to an encrypted record.</p>
-          </div>
-          <Button asChild><a href="#start" className="primary"><SquareTerminal size={18}/>View examples</a></Button>
-        </div>
         <Walkthrough selected={selected} select={select}/>
       </section>
       <Quickstart/>
@@ -135,10 +129,10 @@ export function App() {
       <Specification selected={selected} select={select}/>
       <Benchmark/>
     </main>
-    <footer id="access"><span>Private repository</span>
-      <nav aria-label="Private GitHub resources">
-        <a href={repo+"/wiki"}>Wiki</a><a href={repo+"/tree/main/protocol"}>Protocol and vectors</a>
-        <a href={repo+"/blob/main/docs/threat-model.md"}>Threat model</a>
+    <footer id="access"><a href={repo}>GitHub (private)</a>
+      <nav aria-label="Project resources">
+        <a href={repo+"/wiki"}>Wiki</a>
+        <a href="./spec/#threat-model">Threat model</a><a href="./spec/v1.json">Test vectors</a>
         <a href={repo+"/blob/main/crates/senuelo-ffi/README.md"}>C interface</a>
         <a href={repo+"/releases/tag/"+TAG}>Release {TAG}</a>
       </nav>

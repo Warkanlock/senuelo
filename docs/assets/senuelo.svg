@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44" role="img" aria-labelledby="title">
-  <title id="title">Señuelo</title>
-  <g fill="#254fe8">
-    <path d="M22 1 43 11 22 21 1 11Z"/>
-    <path id="layer" d="m1 18 5-2.4L22 23.2 38 15.6 43 18 22 28Z"/>
-    <use href="#layer" y="7"/>
-    <use href="#layer" y="14"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44" fill="none" role="img" aria-labelledby="name">
+  <title id="name">Señuelo</title>
+  <g stroke="#216451" stroke-width="3.5">
+    <path id="band" d="M2 17C16 -6 28 27 42 4"/>
+    <use href="#band" y="7.7"/>
+    <use href="#band" y="15.4"/>
+    <use href="#band" y="23.1"/>
   </g>
 </svg>

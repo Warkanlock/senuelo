@@ -1,0 +1,134 @@
+// Render only the documents in the independent protocol kit. Markdown parsing
+// and the HTML worker stay on the build machine.
+import {readFileSync, writeFileSync} from "node:fs"
+import {join, posix} from "node:path"
+import {Marked} from "marked"
+import {Window} from "happy-dom"
+
+const [input, output] = process.argv.slice(2)
+const sources = new Map([
+  ["SPEC.md", ""],
+  ["docs/implementation-guide.md", "implementation-guide"],
+  ["docs/threat-model.md", "threat-model"],
+  ["docs/prior-art.md", "prior-art"]
+])
+const escape = value => value.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;")
+const slug = text => text.toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu, "").replaceAll(" ", "-")
+const read = name => readFileSync(join(input, name), "utf8")
+const win = new Window({settings:{disableJavaScriptEvaluation:true}})
+const contents = []
+const ids = new Set()
+let edition
+
+function link(file, href) {
+  if (href.startsWith("https://")) return href
+  const [path, anchor] = href.split("#")
+  const name = path ? posix.join(posix.dirname(file), path) : file
+  if (name === "vectors/v1.json") return "./v1.json"
+  if (!sources.has(name)) throw Error("Unpublished link: " + href)
+  return "#" + ([sources.get(name), anchor].filter(Boolean).join("-") || "introduction")
+}
+
+function render(file, prefix) {
+  const markdown = new Marked({
+    gfm:true,
+    walkTokens(token) {
+      if (token.type === "html" || token.type === "image") throw Error("Unexpected markup in " + file)
+      if (token.type === "link") token.href = link(file, token.href)
+      if (token.type === "heading" && prefix) token.depth++
+    }
+  })
+  const article = win.document.createElement("article")
+  article.innerHTML = markdown.parse(read(file))
+  if (!prefix) {
+    const label = article.querySelector("h1 + p > strong")
+    const parts = label?.textContent.split(" · ")
+    if (parts?.length !== 2) throw Error("Missing specification maturity or wire version")
+    edition = parts.map(escape)
+    label.parentElement.remove()
+  }
+  for (const heading of article.querySelectorAll("h1,h2,h3,h4,h5,h6")) {
+    const level = Number(heading.tagName.slice(1))
+    const title = heading.textContent.trim()
+    const id = level === 1 ? "introduction" :
+      prefix && level === 2 ? prefix : [prefix, slug(title)].filter(Boolean).join("-")
+    if (!id || ids.has(id)) throw Error("Duplicate or empty heading: " + title)
+    ids.add(id)
+    heading.id = id
+    heading.tabIndex = -1
+    contents.push(`<a class="level-${level}" href="#${id}">${level === 1 ? "Introduction" : escape(title)}</a>`)
+    if (level === 1) continue
+    const anchor = win.document.createElement("a")
+    anchor.href = "#"+id
+    anchor.className = "permalink"
+    anchor.textContent = "#"
+    anchor.setAttribute("aria-label", "Link to " + title)
+    heading.append(anchor)
+  }
+  for (const table of article.querySelectorAll("table")) {
+    const frame = win.document.createElement("div")
+    frame.className = "table-frame"
+    frame.tabIndex = 0
+    table.replaceWith(frame)
+    frame.append(table)
+  }
+  for (const pre of article.querySelectorAll("pre")) pre.tabIndex = 0
+  return article.innerHTML
+}
+
+const [spec, ...guides] = Array.from(sources, ([file, prefix]) => render(file, prefix))
+const cases = JSON.parse(read("vectors/v1.json")).cases
+const vectors = cases.map(test => `<details id="vector-${escape(test.name)}">
+  <summary>${escape(test.name)} <span>${test.value.length / 2} bytes · Slot ${test.position_byte & 3}</span></summary>
+  <pre tabindex="0"><code>${escape(JSON.stringify(test, null, 2))}</code></pre></details>`).join("")
+const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Señuelo wire format v1. Binary layouts, field encryption and lookup algorithms, storage, key rotation, security assumptions and conformance vectors.">
+<meta name="referrer" content="no-referrer">
+<title>Señuelo field protection specification · Wire format v1</title>
+<link rel="canonical" href="https://blog.ignaciobrasca.com/senuelo/spec/">
+<link rel="icon" href="../senuelo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./reader.css">
+<script defer src="./reader.js"></script>
+</head>
+<body class="manual-page">
+<a class="skip" href="#introduction">Skip to specification</a>
+<header>
+  <a class="brand" href="../"><img src="../senuelo.svg" alt="" width="32" height="32">Señuelo</a>
+  <nav aria-label="Reference">
+    <a href="#implementation-guide">Implementation guide</a>
+    <a href="#fixtures">Vectors</a>
+    <a href="./senuelo-v1.zip" download>Offline kit ↓</a>
+  </nav>
+</header>
+<div class="book">
+  <aside>
+    <details class="index" open>
+      <summary>Contents</summary>
+      <label class="search" hidden><input type="search" aria-label="Search the reference" placeholder="Find a section or term" autocomplete="off"><kbd>/</kbd></label>
+      <span id="matches" role="status"></span>
+      <nav aria-label="Contents">${contents.join("")}<a class="level-2" href="#fixtures">Vector explorer</a></nav>
+    </details>
+  </aside>
+  <main>
+    <div class="edition">${edition[0]} <span>${edition[1]}</span></div>
+    <article>${spec}</article>
+    <div class="edition">Companion documents <span>Informative</span></div>
+    ${guides.map(guide => `<article>${guide}</article>`).join("")}
+    <article>
+      <h2 id="fixtures" tabindex="-1">Vector explorer<a href="#fixtures" class="permalink" aria-label="Link to vector explorer">#</a></h2>
+      <p>Each case lists the inputs to the test harness and the expected token and record. These keys and nonces are public test inputs. Never reuse them.</p>
+      <p><a href="./v1.json" download>Download all cases and rejection tests (JSON)</a></p>
+      ${vectors}
+    </article>
+    <footer><a href="#introduction">Back to the specification</a><a href="../">Señuelo home</a></footer>
+  </main>
+</div>
+</body></html>`
+writeFileSync(join(output, "index.html"), html)
+win.close()
+console.log("Rendered " + ids.size + " reference headings")
