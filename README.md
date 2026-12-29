@@ -4,29 +4,22 @@
 
 # Señuelo
 
-**Replace a field with a random reference. Recover the value with a key.**
+**Field encryption for Rust, SQLite and PostgreSQL**
 
-Señuelo is a Rust library for SQLite and PostgreSQL.<br>
-It encrypts a value and three decoys you supply in one record.<br>
-Your application keeps a 32-byte reference on the original row.
+Resolve a billing email by customer ID or a pickup phone number by order ID.<br>
+The application row holds a random 32-byte reference. A separate record holds<br>
+the encrypted value and three application-supplied decoys.
 
-[Get started](#getting-started) · [Install](#install) · [Examples](#applications) · [Benchmarks](#speed-and-flexibility) · [Wiki](https://github.com/Warkanlock/senuelo/wiki) · [Website](https://blog.ignaciobrasca.com/senuelo/)
+[Alpha specification](SPEC.md) · [Wire format v1](SPEC.md#3-binary-objects) · [Release v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0)
 
-<img src="docs/assets/field-flow.svg" width="640" alt="Customer 42 keeps an email reference. The senuelo_records table holds a lookup token and one encrypted record with four equal slots.">
+<img src="docs/assets/field-flow.gif" width="760" alt="The billing service stores a reference for customer 42, fetches the encrypted record by token and recovers billing@example.org.">
 
-A report can count invoices without reading email addresses.<br>
-The billing service uses the reference, field context and master key to recover the address.
-
-**Experimental.** Evaluate with synthetic data. Keep the master key outside the database.<br>
-[Threat model](docs/threat-model.md) · [Protocol v1](SPEC.md) · [Rust API](docs/rust-api.md) · [C API](crates/senuelo-ffi/README.md)
+[Getting started](#getting-started) · [Install](#install) · [Applications](#applications) · [Architecture](#store-and-retrieve) · [Benchmarks](#speed-and-flexibility) · [Wiki](https://github.com/Warkanlock/senuelo/wiki) · [Website](https://blog.ignaciobrasca.com/senuelo/)
 
 ## Getting started
 
-**No repository access?** [Download the standalone Rust example](https://blog.ignaciobrasca.com/senuelo/#verify).<br>
-It uses RustCrypto to verify the lookup token and all four slots of a synthetic email record.
-
-Run the [SQLite quickstart](crates/senuelo-sqlite/examples/quickstart.rs) from [v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0).<br>
-You need repository access, Git, [Rust via rustup](https://rustup.rs/) and a C compiler. The adapter builds SQLite.
+Run the [SQLite example](crates/senuelo-sqlite/examples/quickstart.rs) with Git, [Rust via rustup](https://rustup.rs/), a C compiler and repository access.<br>
+The adapter builds SQLite. The example uses an in-memory database and a temporary key.
 
 <table align="center"><tr><td align="left">
 
@@ -36,13 +29,6 @@ cd senuelo
 cargo run --locked -p senuelo-sqlite --example quickstart
 ```
 
-</td></tr></table>
-
-The example commits both rows in one transaction, reads customer 42's reference<br>
-and checks that the recovered email matches the input. The database lives in memory.
-
-<table align="center"><tr><td align="left">
-
 ```text
 Input  billing@example.org
 Read   billing@example.org
@@ -50,11 +36,12 @@ Read   billing@example.org
 
 </td></tr></table>
 
-[Follow the read](https://github.com/Warkanlock/senuelo/wiki/How-it-works) · [Troubleshoot a failed run](https://github.com/Warkanlock/senuelo/wiki/Troubleshooting)
+The example commits both rows, reads customer 42's reference and verifies the recovered address.<br>
+The [standalone verifier](https://blog.ignaciobrasca.com/senuelo/#verify) checks a synthetic v1 record without repository access.
 
 ## Install
 
-Run this command in your Rust application to add the core library and SQLite adapter.
+Add the core and one adapter in your Rust application. Commit the resulting `Cargo.lock`.
 
 <table align="center"><tr><td align="left">
 
@@ -66,44 +53,24 @@ cargo add --git https://github.com/Warkanlock/senuelo.git \
 </td></tr></table>
 
 For PostgreSQL, replace `senuelo-sqlite` with `senuelo-postgres`. For the core alone, omit the adapter.<br>
-Use the adapter's driver, `senuelo_sqlite::rusqlite` or `senuelo_postgres::postgres`.
-
-Commit your application's `Cargo.lock`. If Cargo cannot use your Git credentials,<br>
-retry with `CARGO_NET_GIT_FETCH_WITH_CLI=true`.
+Import driver types from `senuelo_sqlite::rusqlite` or `senuelo_postgres::postgres`.
 
 For C, run `cargo build --locked --release -p senuelo-ffi` in the checkout.<br>
-Include [`senuelo.h`](crates/senuelo-ffi/include/senuelo.h) and follow the [linker instructions](crates/senuelo-ffi/README.md#build-and-run) to run the [C example](crates/senuelo-ffi/examples/roundtrip.c).
+Include [`senuelo.h`](crates/senuelo-ffi/include/senuelo.h) and [link the C example](crates/senuelo-ffi/README.md#build-and-run).
 
-[Create a new Rust project](https://github.com/Warkanlock/senuelo/wiki/Getting-started) · [Check the C binding](crates/senuelo-ffi/README.md#check-the-binding) · [Upgrade safely](SECURITY.md)
+[New Rust project](https://github.com/Warkanlock/senuelo/wiki/Getting-started) · [Git credentials and build errors](https://github.com/Warkanlock/senuelo/wiki/Troubleshooting) · [Upgrades](SECURITY.md)
 
 ## Applications
 
-Use Señuelo when you know the row and need to recover one field.<br>
-Run these examples from the repository root.
-
 ### Check a simulated seat assignment
 
-The [seat example](crates/senuelo/examples/seat.rs) draws a seat and three decoys from the same 64 labels.<br>
-It verifies that opening the record returns the assigned seat. Repeated draws can select the same seat.
-
-<table align="center"><tr><td align="left">
-
-```sh
-cargo run --locked -p senuelo --example seat
-```
-
-```text
-Verified one synthetic seat assignment.
-```
-
-</td></tr></table>
+The [seat example](crates/senuelo/examples/seat.rs) draws one assignment and three decoys independently from 64 labels.<br>
+Run `cargo run --locked -p senuelo --example seat` on `v1.0.0` or `main`. Draws can repeat.
 
 ### Keep phone numbers out of a pickup queue
 
-The [pickup example](crates/senuelo-sqlite/examples/pickup.rs) queues only order ID 84. A worker recovers the synthetic phone number<br>
-and checks that the same reference fails with order 85's context. It sends no messages.
-
-The pickup example is available on `main` only. Switch branches in the checkout above.
+The [SQLite worker](crates/senuelo-sqlite/examples/pickup.rs) receives order ID 84, resolves the phone number and rejects order 85's context.<br>
+It sends no messages. Switch the checkout to `main` for this and the PostgreSQL example.
 
 <table align="center"><tr><td align="left">
 
@@ -112,25 +79,17 @@ git switch main
 cargo run --locked -p senuelo-sqlite --example pickup
 ```
 
-```text
-Verified pickup lookup and rejected a different order context.
-```
-
 </td></tr></table>
 
 ### Verify a billing address in PostgreSQL
 
-On `main`, [start a disposable PostgreSQL instance](CONTRIBUTING.md#postgresql) and set `SENUELO_POSTGRES_URL`.<br>
-Run `cargo run --locked -p senuelo-postgres --example billing`.<br>
-The [billing example](crates/senuelo-postgres/examples/billing.rs) commits both rows, reads the reference back and checks the email.<br>
-PostgreSQL drops both temporary tables when the connection closes.
-
-[Compare use cases](https://github.com/Warkanlock/senuelo/wiki/Use-cases) · [Choose decoys](docs/decoys.md)
+[Start a disposable PostgreSQL instance](CONTRIBUTING.md#postgresql) and set `SENUELO_POSTGRES_URL`.<br>
+Run `cargo run --locked -p senuelo-postgres --example billing` on `main`.<br>
+The [billing example](crates/senuelo-postgres/examples/billing.rs) verifies the address after commit. Both tables expire with the connection.
 
 ## Protect a field in Rust
 
-The [core example](crates/senuelo/examples/field.rs) seals and opens one billing address without a database.<br>
-Run `cargo run --locked -p senuelo --example field` to verify the round trip.
+Run `cargo run --locked -p senuelo --example field` to check the [core API](docs/rust-api.md) without SQL.
 
 <details>
 <summary>Show the complete Rust example</summary>
@@ -166,45 +125,47 @@ fn main() -> Result<(), Error> {
 
 </details>
 
-`MasterKey::generate()` creates a fresh key on every run. For persistent data, load the same<br>
-32-byte key from an external key manager with `MasterKey::new`. Rebuild the exact context on each read.
+`MasterKey::generate()` creates a fresh key on every call. For persistent fields, use `MasterKey::new`<br>
+with the same 32 bytes from an external key manager. Rebuild the exact context on each read.
+
+### In-place writes on `main`
+
+Run `cargo run --locked -p senuelo --example in_place` to [reuse one record buffer](crates/senuelo/examples/in_place.rs).<br>
+[`MasterKey::seal_in_place`](docs/rust-api.md#in-place-encryption-on-main) replaces the input with a 1,188-byte v1 record and returns the code word and token.<br>
+**Failure clears the entire buffer, including the input.** This Rust API is available only on `main`.
 
 ## Store and retrieve
 
-<table align="center">
-<thead>
-<tr><th>Operation</th><th>What your application does</th></tr>
-</thead>
-<tbody>
-<tr><td align="center"><code>seal</code></td><td align="center">Supply the field context, one value and three decoys of up to 253 bytes each.</td></tr>
-<tr><td align="center"><code>insert</code></td><td align="center">Save <code>field.code</code> on the application row.<br>Commit it with <code>field.token</code> and <code>field.record</code> in <code>senuelo_records</code>.</td></tr>
-<tr><td align="center"><code>resolve</code></td><td align="center">Pass the key, context and reference to the adapter.<br>It derives the token, fetches one record and verifies all four slots.</td></tr>
-</tbody>
-</table>
+```mermaid
+flowchart TB
+    Seal["MasterKey::seal"] -->|"code word"| Row
+    Seal -->|"token + record"| Records
+    subgraph DB["SQLite or PostgreSQL"]
+        Row[("customers.email_ref")]
+        Records[("senuelo_records")]
+    end
+    Row -->|"code word"| Read["resolve"]
+    Read -->|"derived token"| Records
+    Records -->|"full record"| Verify["Verify all four slots"]
+    Verify -->|"verified email"| App["Billing service"]
+```
 
-Each field uses 1,252 bytes before indexes and database overhead.<br>
-A fresh reference on each write rules out direct searches and uniqueness checks by email.
+Supply the key and trusted field context to both operations. Commit both rows in one transaction.<br>
+Each candidate holds up to 253 bytes. The three binary columns occupy **1,252 bytes** before indexes and database overhead.<br>
+The adapter fetches one record by token. The core verifies all four slots before releasing the value.
 
-The [snapshot model](docs/threat-model.md) assumes the observer has no master key. Live queries reveal repeated reads.<br>
-Restoring an older snapshot can restore an older value. The [protocol](SPEC.md#8-security-argument-and-limits) makes no claim<br>
-that decoys add confidentiality over a single padded, authenticated ciphertext.
+Each write creates a fresh reference. Searching by email or enforcing email uniqueness requires a separate index.<br>
+The [threat model](docs/threat-model.md) covers a database snapshot without the master key. Live queries reveal repeated reads.<br>
+A restored snapshot can return an older value. The [specification](SPEC.md#8-security-argument-and-limits) claims no confidentiality gain<br>
+from adding decoys to a single padded, authenticated ciphertext.
 
-[SQLite and PostgreSQL](https://github.com/Warkanlock/senuelo/wiki/Storage) · [Key rotation](https://github.com/Warkanlock/senuelo/wiki/Key-management) · [Test vectors](vectors/v1.json)
+[Architecture](docs/architecture.md) · [Storage](https://github.com/Warkanlock/senuelo/wiki/Storage) · [Decoy selection](docs/decoys.md) · [Key rotation](https://github.com/Warkanlock/senuelo/wiki/Key-management) · [Use cases](https://github.com/Warkanlock/senuelo/wiki/Use-cases)
 
 ## Speed and flexibility
 
-These charts cover `main`. The [v1.0.0 measurements](https://github.com/Warkanlock/senuelo/blob/v1.0.0/docs/benchmarks.md) cover the tagged release.
+[Compare interfaces and timings](https://blog.ignaciobrasca.com/senuelo/#benchmarks) for a 19-byte field. Core timings exclude SQL.<br>
+The [benchmark guide](docs/benchmarks.md) compares `main` with `v1.0.0` and reports [database operations](docs/benchmarks.md#database-reads) separately.
 
-The four-slot RustCrypto benchmark isolates authenticated encryption of four 256-byte buffers.<br>
-Señuelo also creates the reference, derives keys and a token, and handles slot placement and validation.<br>
-The single-value RustCrypto and ring benchmarks protect one 19-byte email. All timings below exclude SQL.
-
-<img src="site/comparison.svg" width="560" alt="Median seal and open times for Señuelo, RustCrypto with four slots, RustCrypto with one value and ring with one value.">
-
-<img src="site/capabilities.svg" width="560" alt="Señuelo supplies references, four slots and SQL adapters. The direct RustCrypto and ring interfaces support in-place encryption and larger fields.">
-
-[Run the benchmarks](docs/benchmarks.md) · [Inspect the measurements](site/measurements.csv) · [Compare database reads](docs/benchmarks.md#database-reads)
-
-[Contributing](CONTRIBUTING.md) · [CI](https://github.com/Warkanlock/senuelo/actions/workflows/ci.yml) · [MIT license](LICENSE) · [Citation](CITATION.cff)
+[Citation](CITATION.cff) · [Integration checks](https://github.com/Warkanlock/senuelo/wiki/Integration-checks) · [v1 test vectors](vectors/v1.json) · [C binding tests](crates/senuelo-ffi/README.md#check-the-binding) · [Local checks](CONTRIBUTING.md#local-checks) · [CI](https://github.com/Warkanlock/senuelo/actions/workflows/ci.yml) · [MIT license](LICENSE)
 
 </div>

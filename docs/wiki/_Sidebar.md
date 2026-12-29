@@ -4,6 +4,7 @@
 - [Use cases](Use-cases.md)
 - [Benchmarks](https://blog.ignaciobrasca.com/senuelo/#benchmarks)
 - [How it works](How-it-works.md)
+- [Architecture](https://github.com/Warkanlock/senuelo/blob/main/docs/architecture.md)
 - [Choosing decoys](Choosing-decoys.md)
 
 **Store a field**
@@ -17,5 +18,5 @@
 
 - [Rust and C](Integration-checks.md)
 - [Troubleshooting](Troubleshooting.md)
-- [Protocol v1](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md)
+- [Wire format v1](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md)
 - [Threat model](https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md)

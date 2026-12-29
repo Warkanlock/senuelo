@@ -1,30 +1,76 @@
 # Architecture
 
-[Protocol v1](../SPEC.md) defines the record layout, lookup and failure behavior. A [Cargo workspace](../Cargo.toml) keeps its Rust implementation independent of SQL drivers and the C ABI.
+The [Alpha specification](../SPEC.md) defines wire format **v1**. Both the [v1.0.0 software release](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) and `main` implement that format. Examples and implementation details below refer to `main`.
 
-| Package | Responsibility | Entry point |
-| --- | --- | --- |
-| `senuelo` | Key handling, lookup, sealing and authenticated reads | [Library](../crates/senuelo/src/lib.rs) |
-| `senuelo-sqlite` | SQLite schema and statements on a borrowed connection or transaction | [Adapter](../crates/senuelo-sqlite/src/lib.rs) |
-| `senuelo-postgres` | PostgreSQL schema and synchronous calls through a client or transaction | [Adapter](../crates/senuelo-postgres/src/lib.rs) |
-| `senuelo-ffi` | Caller-owned buffers, bounds checks and the versioned C ABI | [Header](../crates/senuelo-ffi/include/senuelo.h) |
+```mermaid
+flowchart TB
+    Rust["Rust application"] --> SQLite["senuelo-sqlite"]
+    Rust --> PG["senuelo-postgres"]
+    C["C application"] --> FFI["senuelo-ffi"]
+    SQLite --> Core["senuelo"]
+    PG --> Core
+    FFI --> Core
+    SQLite --> Lite[("SQLite")]
+    PG --> Server[("PostgreSQL")]
+```
 
-All three integration crates depend directly on `senuelo`. An application using SQLite does not build the PostgreSQL driver. See [the package decision](adr/0002-package-boundaries.md).
+The [workspace](../Cargo.toml) builds each adapter independently. A Rust application can also call the core directly or provide a custom store.
+
+| Package | Responsibilities |
+| --- | --- |
+| [`senuelo`](../crates/senuelo/src/lib.rs) | Derive keys and tokens, seal candidates, verify records and return the original field. |
+| [`senuelo-sqlite`](../crates/senuelo-sqlite/src/lib.rs) | Cache statements on a borrowed SQLite connection or transaction. |
+| [`senuelo-postgres`](../crates/senuelo-postgres/src/lib.rs) | Bind binary parameters through a synchronous PostgreSQL client or transaction. |
+| [`senuelo-ffi`](../crates/senuelo-ffi/include/senuelo.h) | Validate sizes and expose the core through a versioned C ABI with caller-owned buffers. |
 
 ## One write
 
-The application supplies an authoritative context, one field and three same-domain candidates. The core returns a code word, lookup token and complete record. The adapter inserts the pair of binary columns. The application owns the reference, uniqueness constraint and transaction. If either write fails it must roll back both writes. [Storage examples](wiki/Storage.md) show the transaction boundary.
+`MasterKey::seal` takes a trusted field context, one value and three [decoys](decoys.md). It returns three binary objects. The application opens a transaction and passes it to the adapter.
+
+```mermaid
+flowchart LR
+    Field["Sealed"] -->|"code · 32 B"| Row["Application row"]
+    Field -->|"token · 32 B"| Pair["senuelo_records"]
+    Field -->|"record · 1,188 B"| Pair
+    Row --> Check{"Both inserts succeed?"}
+    Pair --> Check
+    Check -->|Yes| Commit["Commit"]
+    Check -->|No| Rollback["Roll back"]
+```
+
+The application enforces code word uniqueness. The adapter uses the token as the primary key. A collision aborts the transaction. A retry starts with a new call to `seal`. See [replacement and deletion](wiki/Storage.md#replace-or-delete-a-field) for conditional updates.
+
+For a caller-owned record buffer, [`seal_in_place`](rust-api.md#in-place-encryption-on-main) uses the [same writer](adr/0007-in-place-writes.md) and returns the code word and token separately. Only this Rust entry point clears the caller’s record on failure.
 
 ## One read
 
-The application loads its key and reproduces the context. Both adapters call [`MasterKey::resolve_with`](adr/0004-record-resolution.md). The core derives the token once. A driver callback runs one query inside the caller’s connection or transaction and returns the entire record. The core verifies the record against the same token. A custom store can provide this callback without importing either SQL driver. The database receives no candidate-specific read. Timing, row counts, retries and token reuse remain observable. See [the leakage model](threat-model.md).
+```mermaid
+sequenceDiagram
+    participant A as Application
+    participant S as SQL adapter
+    participant K as Rust core
+    participant DB as Database
+    A->>DB: Read customer by ID
+    DB-->>A: Code word and key epoch
+    A->>S: resolve with key, context and code word
+    S->>K: resolve_with and fetch callback
+    K->>S: Invoke callback with derived token
+    S->>DB: Select record by token
+    DB-->>S: One complete record
+    S-->>K: 1,188 bytes
+    K->>K: Authenticate and validate all four slots
+    K-->>S: Verified value
+    S-->>A: Verified value
+```
 
-See [the v1 performance decision](adr/0005-v1-performance.md) for the key schedule, fixed-size padding scan and independent parser checks.
+The application selects the key for the stored epoch and reconstructs the context from the authorized request. [`resolve_with`](adr/0004-record-resolution.md) derives the token once and uses it for both lookup and authentication. An invalid context length fails before the callback. A missing record or failed check returns one error and no plaintext. Query timing and repeated token lookups [remain observable](threat-model.md).
 
-The [engineering review](engineering-review.md) ranks the storage, concurrency and test findings. [ADR 0006](adr/0006-database-statements.md) describes how SQLite and PostgreSQL handle statements and where the connection owner controls resource use.
+For a custom store, implement the synchronous callback in the [Rust API](rust-api.md). When the caller already has the record, call `MasterKey::open` directly.
 
 ## Extending the implementation
 
-Keep database drivers, connection management and migrations out of the core. New adapters should exercise insertion, duplicate rejection, atomic replacement, rollback, deletion and a real dump with synthetic input. Bindings should validate all caller sizes before returning data and consume the same [byte fixtures](../vectors/v1.json). Protocol changes require new specification text and independent expected bytes before implementation.
+- **Adapters** own their SQL statements. Applications own connections, migrations and transactions. Test duplicate rejection, conditional replacement, rollback, deletion and a dump with synthetic data.
+- **Bindings** must check buffer lengths before writing and preserve outputs on failure. Run the [v1 fixtures](../vectors/v1.json) through the binding.
+- **Wire changes** require a versioned specification and independently generated expected bytes. Run the [local checks](../CONTRIBUTING.md#local-checks), including Rust documentation tests and the [C smoke test](../crates/senuelo-ffi/tests/smoke.sh).
 
-The core and SQLite examples compile as documentation tests. CI also builds the C example against the actual shared library. See [local checks](../CONTRIBUTING.md#local-checks) and [measurement methodology](benchmarks.md).
+[Package boundaries](adr/0002-package-boundaries.md) · [Core implementation](adr/0005-v1-performance.md) · [Database statements](adr/0006-database-statements.md) · [Engineering review](engineering-review.md) · [Benchmarks](benchmarks.md)

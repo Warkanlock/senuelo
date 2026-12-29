@@ -1,12 +1,25 @@
 # Store and retrieve a protected field
 
-[Home](Home.md) · [Getting started](Getting-started.md) · [Key management](Key-management.md)
-
-Store a billing email for customer 42 in [SQLite](#sqlite) or [PostgreSQL](#postgresql). Both examples use synthetic data and start with an empty database.
+Store a billing email for customer 42 in [SQLite](#sqlite) or [PostgreSQL](#postgresql). These examples add a public [key epoch](Key-management.md) to the reference column from the [quickstart](Getting-started.md).
 
 ## Plan the two writes
 
-Your application creates `customers`. Call the adapter's `init` during setup to create `senuelo_records`. If that table already exists, check its schema yourself. Neither adapter migrates existing tables.
+Create `customers` in the application migration. Call the adapter's `init` to create `senuelo_records` if absent. Check any existing schema before use. Both adapters leave existing tables unchanged.
+
+```mermaid
+sequenceDiagram
+    participant App as Application
+    participant DB as SQLite or PostgreSQL
+    App->>App: Seal email and three decoys
+    App->>DB: BEGIN
+    App->>DB: Insert token and record into senuelo_records
+    App->>DB: Insert ID, reference and epoch into customers
+    alt Both writes succeed
+        App->>DB: COMMIT
+    else Either write fails
+        App->>DB: ROLLBACK
+    end
+```
 
 | Column | What to store | Constraint |
 | --- | --- | --- |
@@ -15,12 +28,9 @@ Your application creates `customers`. Call the adapter's `init` during setup to 
 | `senuelo_records.token` | Lookup token from `sealed.token` | Primary key, 32 bytes |
 | `senuelo_records.record` | All four encrypted slots from `sealed.record` | 1,188 bytes including the header |
 
-1. Build the context from the authorized tenant, customer ID, and field name. Here the exact bytes are `tenant/7/customer/42/billing-email`.
-2. Call `seal` in the application with the email and [three decoys](Choosing-decoys.md). Keep all four inputs out of SQL.
-3. Start a transaction. Pass it to `insert` to store the token and record. Write the code word and epoch to `customers` in that same transaction. Commit only if both writes succeed.
-4. To read the email, fetch the code word and epoch. Load the key for that epoch. Pass the key, original context, and code word to `resolve`.
+Build the context `tenant/7/customer/42/billing-email` from the authorized tenant, customer ID and field name. Keep the email and [three decoys](Choosing-decoys.md) out of SQL. Pass the same transaction to the adapter's `insert` and the customer write.
 
-Both `email_ref` and `token` occupy 32 bytes. A SQL join on them cannot resolve the email. The adapter [derives the lookup token](How-it-works.md) in your application and reads the complete record.
+To read the email, fetch the code word and epoch together. Pass the epoch's key, original context and code word to `resolve`. The adapter [derives the token](How-it-works.md) locally. A SQL join between `email_ref` and `token` cannot resolve the field.
 
 ## SQLite
 
@@ -66,13 +76,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-Run `cargo run`. The program exits without output if the email matches after commit. Keep this schema to try [key rotation](Key-management.md#rotate-one-field).
+Run `cargo run --locked`. The program exits without output if the email matches after commit. The [key rotation example](Key-management.md#rotate-one-field) uses this schema.
 
 For a new database dedicated to protected records, try `PRAGMA page_size = 8192` before creating the first table. In a [4,000-row test](https://github.com/Warkanlock/senuelo/blob/main/docs/benchmarks.md#sqlite-file-size), the median file used 6.45 MB with 8 KiB pages and 18.76 MB with 4 KiB pages. The setting affects every table. Measure your own workload before choosing it.
 
 ## PostgreSQL
 
-To run the [billing example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-postgres/examples/billing.rs), use the [local PostgreSQL setup](https://github.com/Warkanlock/senuelo/blob/main/CONTRIBUTING.md#postgresql) on `main`. It uses temporary tables on a loopback connection, commits the two writes and verifies the email with a separate read. Expect `Verified the billing email after commit.`
+The [billing example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-postgres/examples/billing.rs) requires `main`. Start a [disposable PostgreSQL instance](https://github.com/Warkanlock/senuelo/blob/main/CONTRIBUTING.md#postgresql) on loopback and set `SENUELO_POSTGRES_URL`.
+
+```sh
+cargo run --locked -p senuelo-postgres --example billing
+```
+
+The example uses temporary tables and prints `Verified the billing email after commit.` after a separate read.
 
 Add `senuelo` and `senuelo-postgres` to your project. Use a synchronous `Client` with a trusted schema in its search path. Run this migration once.
 
@@ -124,6 +140,6 @@ Check that the returned bytes match your input. Here `RETURNING email_ref` reads
 
 Roll back on any error. If a write conflicts, read the current state before retrying. Call `seal` again for each new attempt. Never overwrite a conflicting token.
 
-The [two-connection test](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-postgres/tests/database.rs) shows what happens when another writer commits first. The stale update matches zero rows. Rolling back discards that writer's new record and preserves the winner's value.
+In the [two-connection test](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-postgres/tests/database.rs), another writer commits first. The stale update matches zero rows. Rolling back discards the stale writer's new record and preserves the committed value.
 
-The SQLite example exposes driver errors locally. In a service, return one failure to callers. Check timing separately. A missing row and a failed verification can take different amounts of time in the database, application, and network. Keep plaintext, keys, tokens, and candidate details out of logs. See [Troubleshooting](Troubleshooting.md) for checks you can run with synthetic data.
+The SQLite example exposes driver errors locally. In a service, return one failure to callers and check timing separately. A missing row and failed verification may take different amounts of time. Keep plaintext, keys, tokens and candidate details out of logs. [Troubleshoot with synthetic data](Troubleshooting.md).

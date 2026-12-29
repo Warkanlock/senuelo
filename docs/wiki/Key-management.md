@@ -1,14 +1,12 @@
 # Manage the master key
 
-[Home](Home.md) · [Storage](Storage.md) · [Troubleshooting](Troubleshooting.md)
-
-The application needs the same master key after a restart to resolve stored fields. An **epoch** is a public integer that tells the application which version of the key to load. Store the epoch beside the code word. Keep the key outside the database.
+Store a public integer called an **epoch** beside each [code word](Storage.md). The epoch selects the master key in an external key manager. After a restart, load the same key to recover the field.
 
 ## Provision the first key
 
-For a disposable example, call `MasterKey::generate()?`. Each call generates a new key. Use a persistent key for any database you plan to reopen.
+Reserve `MasterKey::generate()?` for disposable examples. Each call generates a new key.
 
-1. Generate 32 uniformly random bytes once with the operating system's cryptographic random source. Version 1 takes no passwords.
+1. Generate 32 uniformly random bytes once with the operating system's cryptographic random source. Wire format v1 has no password input.
 2. Store the bytes under epoch 1 in an external key manager. Restrict access to authorized application instances. Back up the key separately from the database.
 3. Map each supported epoch to a key identifier in your application configuration. Reject unknown epochs. If a key is unavailable, fail the operation. Generating a replacement cannot recover existing data.
 4. Import the 32 bytes for the selected epoch with `MasterKey::new`.
@@ -26,6 +24,16 @@ pub fn import_epoch_key(provisioned: [u8; 32]) -> MasterKey {
 Before storing persistent data, write a synthetic field. Restart the application, reload epoch 1, and verify the value with the same context and stored code word.
 
 ## Prepare readers and writers
+
+```mermaid
+flowchart TD
+    Start["Provision epoch 2 alongside epoch 1"] --> Readers["Readers accept both epochs"]
+    Readers --> Writers["Writers use epoch 2"]
+    Writers --> Migrate["Rotate each epoch 1 field"]
+    Migrate --> Check{"Any clients, rows, replicas or backups need epoch 1?"}
+    Check -->|Yes| Keep["Retain both keys"]
+    Check -->|No| Retire["Retire epoch 1"]
+```
 
 1. Provision an independent key for epoch 2. Keep epoch 1 available.
 2. Deploy readers that can load either key. Fetch the epoch and code word together so they describe the same field version.
@@ -78,7 +86,7 @@ pub fn rotate_email(
 }
 ```
 
-The guard clears the recovered buffer when the inner block ends, including on an error. The conditional update checks both the old reference and the epoch. If another writer changed either, the update cannot replace that writer's value. Returning early drops the uncommitted transaction.
+The guard clears the recovered buffer when the inner block ends, including on error. Matching the old reference and epoch prevents a stale writer from overwriting a concurrent change. An early return drops the uncommitted transaction.
 
 After commit, fetch customer 42 again. Check that the epoch is `2` and that the new code word resolves to the original value under `next`.
 

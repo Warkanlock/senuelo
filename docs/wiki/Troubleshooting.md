@@ -2,6 +2,16 @@
 
 Use [the synthetic SQLite example](Getting-started.md) to reproduce a problem. Keep keys, tokens, plaintext, and decoys out of logs and issue reports.
 
+```mermaid
+flowchart TD
+    Stage{"Which step failed?"} -->|Fetch| Git["Check tag and Git credentials"]
+    Stage -->|Build| Build["Check toolchain and workspace"]
+    Stage -->|Write| Write["Roll back both writes"]
+    Write --> Inputs["Check byte limits and schema"]
+    Stage -->|Read| Read["Preserve both rows"]
+    Read --> Key["Check epoch, context and backup"]
+```
+
 ## Git cannot find the release
 
 Check whether your current Git credentials can read the tag.
