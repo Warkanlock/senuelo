@@ -109,6 +109,37 @@ test("The live demo stores the right reference, slots and token, then reveals on
   const waitFor = check => t.waitFor(check, {interval:5, timeout:2000})
   await waitFor(() => assert.equal(element('#benchmarks [role="tablist"]').tabIndex, 0))
   const submit = ()=>element("form.try").dispatchEvent(new win.Event("submit",{bubbles:true,cancelable:true}))
+  const worker=()=>element("#use-cases .worker-result")
+  const queue=()=>assert.deepEqual(JSON.parse(element("#use-cases .queue-payload").textContent),{order_id:84})
+  function checkHidden(values) {
+    for (const area of ["#flow","#use-cases",".stack figcaption"]) {
+      const content=element(area).textContent
+      for (const value of values) assert.ok(!content.includes(value), "Exposed a stored input in "+area)
+    }
+  }
+
+  // Use fresh draws here so a second write cannot masquerade as a retry.
+  const pickup=["+12025550142","+12025550173","+12025550126","+12025550191"]
+  assert.deepEqual([...document.querySelectorAll(".input-values code")].map(el=>el.textContent),pickup)
+  assert.equal(worker().dataset.outcome,"idle")
+  queue()
+  let storedIds
+  for (const attempt of ["other","match","other","match"]) {
+    element(`#use-cases [data-attempt="${attempt}"]`).click()
+    await waitFor(()=>assert.equal(worker().dataset.outcome,attempt==="match"?"opened":"miss"))
+    queue()
+    const ids=element("#use-cases .stores").textContent.match(/[0-9a-f]{8}…[0-9a-f]{8}/g)
+    assert.equal(ids?.length,2)
+    storedIds ??= ids
+    assert.deepEqual(ids,storedIds)
+    if (attempt==="other") checkHidden(pickup)
+    else assert.ok(worker().textContent.includes(pickup[0]))
+  }
+  submit()
+  await waitFor(()=>assert.equal(worker().dataset.outcome,"idle"))
+  assert.equal(element("#secret").value,pickup[0])
+  assert.equal(document.querySelector("#result"),null)
+
   // Mock only the platform draws in this process. No public random-input hook.
   let position=0
   t.mock.method(crypto,"getRandomValues",target=>{
@@ -117,14 +148,15 @@ test("The live demo stores the right reference, slots and token, then reveals on
     return target
   })
   const chooser=element(".chooser select")
-  assert.deepEqual([...chooser.options].map(option=>option.textContent),["API token","Member ID","Email"])
+  const contexts=["tenant/7/order/84/pickup-phone","tenant/7/deploy/16/token","tenant/7/member/28/id","tenant/7/alert/31/email"]
+  assert.deepEqual([...chooser.options].map(option=>option.textContent),["Pickup phone","API token","Member ID","Email"])
   for (position=0;position<4;position++) {
     const picker=element(".chooser select")
-    picker.value=String(position%3)
+    picker.value=String(position)
     picker.dispatchEvent(new win.Event("change",{bubbles:true}))
     await waitFor(()=>assert.equal(element(".chooser select").value,picker.value))
     const text=element("#secret").value
-    const context=["demo/deploy/token","demo/club/member","demo/alerts/email"][position%3]
+    const context=contexts[position]
     const labels=["Real value","Decoy 1","Decoy 2","Decoy 3"]
     assert.deepEqual([...document.querySelectorAll(".input-values dt")].map(el=>el.textContent),labels)
     const [real,...decoys]=[...document.querySelectorAll(".input-values code")].map(el=>el.textContent)
@@ -133,7 +165,8 @@ test("The live demo stores the right reference, slots and token, then reveals on
     const short=bytes=>Buffer.from(bytes).toString("hex").replace(/^(.{8}).*(.{8})$/,"$1…$2")
     submit()
     await waitFor(()=>assert.equal(element("#result").textContent,short(saved.reference)))
-    const stores=element(".stores").textContent
+    assert.equal(worker().dataset.outcome,"stored")
+    const stores=element("#use-cases .stores").textContent
     assert.ok(stores.includes(short(saved.reference)) && stores.includes(short(saved.token)))
     assert.equal(document.querySelectorAll(".slot-picks button").length,4)
     assert.equal(document.querySelector(".input-values"),null)
@@ -141,14 +174,13 @@ test("The live demo stores the right reference, slots and token, then reveals on
     assert.equal(document.querySelector("#slots [data-real]"),null)
     assert.equal(document.querySelector("#slots code"),null)
     assert.deepEqual([...document.querySelectorAll(".slot-picks b")].map(el=>el.textContent),Array(4).fill("Encrypted"))
-    for (const input of [text,...decoys]) {
-      assert.ok(!element("#flow").textContent.includes(input))
-      assert.ok(!element(".stack figcaption").textContent.includes(input))
-    }
+    checkHidden([text,...decoys])
     checkStack(Buffer.from(saved.record).toString("hex"))
 
     submit()
     await waitFor(()=>assert.equal(element("#result").textContent,text))
+    assert.equal(worker().dataset.outcome,"opened")
+    assert.ok(worker().textContent.includes(text))
     const choices=Array.from(document.querySelectorAll(".slot-picks button"))
     const expected=[...decoys]
     expected.splice(position,0,text)
@@ -174,7 +206,7 @@ test("The live demo stores the right reference, slots and token, then reveals on
     element("#slots button").click()
     await waitFor(()=>assert.equal(element("#slots").dataset.stage,"stored"))
     assert.equal(document.querySelector("#slots [data-real]"),null)
-    for(const input of expected) assert.ok(!element("#flow").textContent.includes(input))
+    checkHidden(expected)
     element("#slots button").click()
     await waitFor(()=>assert.equal(element("#result").textContent,text))
     assert.equal(element(".placement-note strong").textContent,"slot "+position)

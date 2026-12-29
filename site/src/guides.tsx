@@ -31,7 +31,7 @@ function Storage() {
   return <section id="storage" className="spread">
     <div>
       <h2>Store a field by reference</h2>
-      <p>A pickup worker needs a phone number to call the recipient. Send only the order ID through the queue. The worker can retrieve the number just before the call.</p>
+      <p>A store sends a text when an order is ready for pickup. Queue only the order ID. The notification worker can retrieve the phone number just before sending the text.</p>
       <dl className="locations">
         <div><dt>Order row</dt><dd>32-byte reference</dd></div>
         <div><dt>Separate table</dt><dd>32-byte lookup token<br/>1,188-byte record</dd></div>

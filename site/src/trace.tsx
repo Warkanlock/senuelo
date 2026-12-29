@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from "react"
-import { ArrowRightIcon, DatabaseIcon, KeyIcon, LockKeyIcon, TableIcon } from "@phosphor-icons/react/ssr"
+import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
 import { Placement } from "./placement"
-import { short, type Field, type Opened } from "./demo"
+import type { Opened } from "./demo"
 import type { StackProps } from "./stack"
 
 type Props = StackProps & {
-  field:Field, draft:string, opened:Opened | null, advance:()=>void, error:string
+  opened:Opened | null, advance:()=>void, error:string
 }
 
 // A single selectable hexagon for each of the 256 ciphertext bytes.
@@ -48,42 +48,6 @@ function HexMap({slot,cell,choose}:{slot:Props["sample"]["slots"][number],cell:n
   </svg>
 }
 
-function Route({stage,field,sample,opened,draft}:Props) {
-  const active=stage!=="field"
-  return <div className="route" data-state={stage}>
-    <div className="node">
-      <KeyIcon size={22}/><b>Your app</b>
-      <code>{active ? field.context : draft || "Enter a sample"}</code>
-      <span>{active?"Field identifier":"1 real value + 3 decoys"}</span>
-    </div>
-    <svg viewBox="0 0 100 200" preserveAspectRatio="none" aria-hidden="true">
-      <defs><marker id="tip" orient="auto" markerWidth="6" markerHeight="6" refX="5" refY="3">
-        <polygon points="0,0 6,3 0,6" fill="#708ad7" stroke="none"/>
-      </marker></defs>
-      <path markerEnd="url(#tip)" d="M0 100H20C64 100 30 47 76 47H98"/>
-      <path markerEnd="url(#tip)" d="M20 100C64 100 30 153 76 153H98"/>
-    </svg>
-    <div className="stores">
-      <div className="node"><TableIcon size={20}/><b>Application row</b>
-        <code>{active ? short(sample.code) : field.column}</code>
-        <span>32-byte reference</span>
-      </div>
-      <div className="node"><DatabaseIcon size={20}/><b>Record table</b>
-        <code>{active ? short(sample.token) : "Lookup token"}</code>
-        <span>{active?"Lookup token + four slots":"One row with four encrypted slots"}</span>
-      </div>
-    </div>
-    <svg viewBox="0 0 100 200" preserveAspectRatio="none" aria-hidden="true">
-      <path markerEnd="url(#tip)" d="M0 153H22C67 153 36 100 80 100M0 47H22C67 47 36 100 80 100H98"/>
-    </svg>
-    <div className="node">
-      <LockKeyIcon size={22}/><b>{opened?"Opened secret":"Authorized read"}</b>
-      <code>{opened?.value ?? "Key + reference + field"}</code>
-      <span>{opened?"All four slots verified":"Return one value"}</span>
-    </div>
-  </div>
-}
-
 function meaning(text:string, cell:number) {
   if (cell===0) return "The encrypted role marks this value as a secret or a decoy."
   if (cell<=2) return "This byte covers part of the two-byte length."
@@ -121,7 +85,7 @@ function Thread({index, cell}:{index:number,cell:number}) {
 }
 
 export function Trace(props:Props) {
-  const {field,opened,stage,sample,inspect,selected}=props
+  const {opened,stage,sample,inspect,selected}=props
   const [hover,point] = useState<number|null>(null)
   const index=hover ?? selected
   const slot=sample.slots[index]
@@ -133,12 +97,8 @@ export function Trace(props:Props) {
       <h2>How decoys work</h2>
       <a className="text-link" href="./spec/#31-record-layout">Record format <ArrowRightIcon size={16}/></a>
     </div>
-    <p className="decoy-intro">A decoy is a made-up value that fits the same field as your secret. Your app supplies three. Someone reading a database export sees four encrypted values and no label saying which one is real.</p>
+    <p className="decoy-intro">A decoy is a made-up value that fits the same field as your secret. Wire format v1 uses one secret and three decoys per record. A database export shows four encrypted values with no visible label identifying the real one.</p>
     <Placement {...props}/>
-    <h3 className="storage-heading">Where the data lives</h3>
-    <p>{field.use}</p>
-    <Route {...props}/>
-    <p className="hint">In SQLite and PostgreSQL, your app uses the reference, key and field details to calculate a lookup token. That token finds the row in <code>senuelo_records</code>. This demo keeps both rows in your browser’s memory.</p>
     {stage!=="field" &&
     <div id="bytes" className="hive spread">
       <Thread index={index} cell={cell}/>

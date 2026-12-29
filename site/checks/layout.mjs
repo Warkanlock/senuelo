@@ -103,6 +103,8 @@ try {
     await picker.selectOption({label:"Member ID"})
     assert.notEqual(await input.inputValue(), original)
     await picker.selectOption({label:"API token"})
+    assert.equal(await input.inputValue(),"demo_8142")
+    await picker.selectOption({label:"Pickup phone"})
     assert.equal(await input.inputValue(), original)
 
     // Each write draws a new position. Two writes may place the secret in the same slot.
@@ -114,7 +116,7 @@ try {
       await input.press("Enter")
       await trace.getByText(/253 UTF-8 bytes/).waitFor()
     }
-    const secret = "demo_9021"
+    const secret = "+12025550188"
     await input.fill(secret)
     assert.equal(await values.locator("code").first().textContent(),secret)
     const action = trace.locator(".advance")
@@ -192,6 +194,42 @@ try {
     await action.click()
     await input.waitFor()
     assert.equal(await result.count(), 0)
+
+    await follow("#use-cases")
+    const cases=page.locator("#use-cases")
+    for (const [scenario,field,message] of [
+      ["Pickup alerts","Pickup phone",{order_id:84}],
+      ["Deployments","API token",{deploy_id:16}],
+      ["Membership checks","Member ID",{member_row:28}],
+      ["Email delivery","Email",{alert_id:31}]
+    ]) {
+      const panel=await select(scenario)
+      await panel.locator('[data-outcome="idle"]').waitFor()
+      assert.equal(await picker.locator("option:checked").textContent(),field)
+      if (scenario==="Pickup alerts") await input.fill(secret)
+      const expected=await input.inputValue()
+      for (const attempt of ["other","match"]) {
+        await panel.locator('[data-attempt="'+attempt+'"]').click()
+        const outcome=attempt==="match" ? "opened" : "miss"
+        await panel.locator('[data-outcome="'+outcome+'"]').waitFor()
+        assert.deepEqual(JSON.parse(await panel.locator(".queue-payload").textContent()),message)
+        await page.waitForFunction(()=>{
+          const box=document.querySelector("#use-cases .worker-result").getBoundingClientRect()
+          return box.top>=0 && box.bottom<=innerHeight
+        })
+        const storedToken=await panel.locator(".stored-token").textContent()
+        const calculated=await panel.locator(".calculated").textContent()
+        assert.equal(calculated===storedToken,attempt==="match")
+        if (attempt==="match") {
+          assert.equal(await panel.locator(".worker-value").textContent(),expected)
+          assert.equal(await result.textContent(),expected)
+        } else assert.ok(!(await panel.textContent()).includes(expected))
+        await assertFits()
+        if (scenario==="Pickup alerts" && (width===1440 || width===390)) {
+          await cases.screenshot({path:join(shots,"case-"+outcome+"-"+width+".png")})
+        }
+      }
+    }
 
     await follow("#start")
     for (const file of ["senuelo.mjs","example.mjs"]) {
@@ -328,7 +366,7 @@ try {
     assert.equal(await page.locator("#implementation-guide").isVisible(), true)
     await assertFits()
     await page.close()
-    console.log(`Verified secret round trip, stack, costs, guides, reference search, vectors and print layout at ${width}px`)
+    console.log(`Verified secret round trip, four workflows, stack, costs, guides, reference search, vectors and print layout at ${width}px`)
   }
   assert.deepEqual(errors, [])
 } finally {

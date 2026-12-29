@@ -45,6 +45,7 @@ export function Navigation() {
       <button className="mast-toggle" ref={toggle} type="button" aria-controls="mast-links"
         aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen(!open)}/>
       <nav id="mast-links" aria-label="Sections">
+        <a href="#use-cases" onClick={close}>Use cases</a>
         <a href="#flow" onClick={close}>How it works</a>
         <a href="#start" onClick={close}>Get started</a>
         <a href="./guides.html" onClick={close}>Guides</a>

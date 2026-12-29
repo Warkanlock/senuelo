@@ -1,4 +1,4 @@
-import { ArrowRightIcon, ArrowCounterClockwiseIcon, CaretDownIcon,
+import { ArrowDownIcon, ArrowRightIcon, ArrowCounterClockwiseIcon, CaretDownIcon,
   CheckCircleIcon, DatabaseIcon, KeyIcon } from "@phosphor-icons/react/ssr"
 import { Button } from "./ui/button"
 import { Stack, type StackProps } from "./stack"
@@ -17,7 +17,7 @@ export function Walkthrough({field,changeField,draft,edit,opened,error,advance,.
       <div className="intro">
         <p className="medium"><span aria-hidden="true"/>Database field encryption</p>
         <h1>Store secrets<br/>by reference.</h1>
-        <p className="summary">Your app replaces a secret with a random reference. Señuelo encrypts the secret and three made-up values called decoys, then packs all four into one record.</p>
+        <p className="summary">{fields[field].summary}</p>
         <form className="try" onSubmit={e=>{e.preventDefault();advance()}} autoComplete="off">
           <div className="try-heading">
             <label htmlFor={input?"secret":"result"}>{input?"Real value":opened?"Recovered secret":"Saved reference"}</label>
@@ -39,11 +39,14 @@ export function Walkthrough({field,changeField,draft,edit,opened,error,advance,.
             </Button>
           </div>
           <p id="demo-help" className="hint" role="status">{error || (input ?
-            "Use test data only. The demo runs in this tab." : opened ?
+            "Use test data only. Everything runs in this tab. Nothing is sent." : opened ?
             `Your secret was in slot ${opened.position}. Señuelo checked all four slots and returned only your secret.` :
             "One record now holds all four encrypted values. Open it to see which slot holds your secret.")}</p>
         </form>
-        <a className="quick-link" href="#start">Use Señuelo in your app <ArrowRightIcon size={16}/></a>
+        <div className="demo-links">
+          <a className="quick-link" href="#use-cases">See who gets what <ArrowDownIcon size={16}/></a>
+          <a className="quick-link" href="#start">Get started <ArrowRightIcon size={16}/></a>
+        </div>
       </div>
       <Stack {...stack}/>
     </div>

@@ -2,18 +2,47 @@ import { generateKey, lookup, open } from "./sdk"
 import { sealDemo } from "./sdk/demo"
 import { decodeRecord } from "./fixture"
 
+// The pickup example uses the same test data and field identity as pickup.rs.
 export const fields = [
-  {name:"API token", context:"demo/deploy/token", column:"token_ref", value:"demo_8142",
-    decoys:["demo_9583","demo_2751","demo_6308"],
-    use:"A deployment job can carry a reference. Only the worker that needs the token opens it."},
-  {name:"Member ID", context:"demo/club/member", column:"member_ref", value:"MBR-2784",
-    decoys:["MBR-5607","MBR-1701","MBR-9825"],
-    use:"An enrollment service can check a membership without copying IDs into reports."},
-  {name:"Email", context:"demo/alerts/email", column:"email_ref", value:"alerts@example.org",
-    decoys:["lee@example.net","jobs@example.com","info@cove.example"],
-    use:"A queue can carry a reference. The delivery service opens the address when it sends the message."}
+  {
+    name:"Pickup phone", value:"+12025550142", decoys:["+12025550173","+12025550126","+12025550191"],
+    scenario:"Pickup alerts", row:"order", id:84, field:"pickup-phone", column:"orders.pickup_phone_ref",
+    messageKey:"order_id", worker:"Notification worker",
+    summary:"Support can retry a pickup text without seeing the customer’s phone number. The order holds a random reference. Señuelo encrypts the number and its decoys in a separate record.",
+    heading:"Keep phone numbers out of the queue",
+    use:"Support retries a failed text by order ID. An export of the orders table shows a reference in place of the phone number. The worker retrieves the number just before sending the text."
+  },
+  {
+    name:"API token", value:"demo_8142", decoys:["demo_9583","demo_2751","demo_6308"],
+    scenario:"Deployments", row:"deploy", id:16, field:"token", column:"deploys.token_ref",
+    messageKey:"deploy_id", worker:"Deployment runner",
+    summary:"Engineers can retry a deployment without copying an API token into job history. The job holds a random reference. Señuelo encrypts the token and its decoys in a separate record.",
+    heading:"Keep API tokens out of job history",
+    use:"A deployment times out. An engineer can inspect the job history and retry by ID. The authorized runner retrieves the API token just before it contacts the deployment service."
+  },
+  {
+    name:"Member ID", value:"MBR-2784", decoys:["MBR-5607","MBR-1701","MBR-9825"],
+    scenario:"Membership checks", row:"member", id:28, field:"id", column:"members.member_ref",
+    messageKey:"member_row", worker:"Eligibility service",
+    summary:"Staff can track eligibility checks without seeing membership numbers. The member row holds a random reference. Señuelo encrypts the number and its decoys in a separate record.",
+    heading:"Separate membership numbers from reports",
+    use:"Staff use internal row IDs to count pending checks and follow up on delays. The eligibility service retrieves the membership number only when it checks benefits with the provider."
+  },
+  {
+    name:"Email", value:"alerts@example.org", decoys:["lee@example.net","jobs@example.com","info@cove.example"],
+    scenario:"Email delivery", row:"alert", id:31, field:"email", column:"alerts.email_ref",
+    messageKey:"alert_id", worker:"Mail worker",
+    summary:"Operators can retry alerts without putting email addresses in a shared queue. Each alert holds a random reference. Señuelo encrypts the address and its decoys in a separate record.",
+    heading:"Retry alerts without copying addresses",
+    use:"An email provider goes offline. Operators can reschedule failed alerts by ID. The authorized mail worker retrieves each address when the provider comes back online."
+  }
 ]
 export type Field = typeof fields[number]
+
+export function contextFor(field:Field, id:number) {
+  return `tenant/7/${field.row}/${id}/${field.field}`
+}
+
 export const hex = (bytes:Uint8Array) => Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("")
 export const short = (id:string) => id.slice(0,8)+"…"+id.slice(-8)
 
@@ -29,20 +58,22 @@ export function describeValues(field:Field, value:string, position:number) {
 export function add(field:Field, input:string) {
   const key = generateKey()
   try {
-    const {reference,token,record,position} = sealDemo(key,field.context,input,field.decoys)
+    const context = contextFor(field,field.id)
+    const {reference,token,record,position} = sealDemo(key,context,input,field.decoys)
     const row = {reference}
     const records = new Map([[hex(token),record]])
     const sample = decodeRecord({
-      record:hex(record), token:hex(token), code:hex(reference), context:field.context
+      record:hex(record), token:hex(token), code:hex(reference), context
     })
     return {
       sample,
-      read() {
-        const index = lookup(key,field.context,row.reference)
-        const found = records.get(hex(index))
-        if (!found) throw Error("Field operation failed")
-        const value = open(key,field.context,row.reference,found)
-        return {value,position,candidates:describeValues(field,value,position)}
+      read(id=field.id) {
+        const requested = contextFor(field,id)
+        const token = hex(lookup(key,requested,row.reference))
+        const found = records.get(token)
+        if (!found) return {token,context:requested,opened:null}
+        const value = open(key,requested,row.reference,found)
+        return {token,context:requested,opened:{value,position,candidates:describeValues(field,value,position)}}
       },
       clear() { key.fill(0); records.clear() }
     }
@@ -53,4 +84,5 @@ export function add(field:Field, input:string) {
 }
 
 export type Stored = ReturnType<typeof add>
-export type Opened = ReturnType<Stored["read"]>
+export type Attempt = ReturnType<Stored["read"]>
+export type Opened = NonNullable<Attempt["opened"]>
