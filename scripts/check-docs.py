@@ -3,12 +3,12 @@
 import argparse
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import tempfile
 import tomllib
+from pathlib import Path
 from zipfile import ZipFile, ZipInfo
 
 root = Path(__file__).resolve().parents[1]
@@ -46,6 +46,43 @@ def public_bytes(path):
     return path.read_bytes()
 
 
+def check_bundle(output):
+    # Keep the publication boundary independent of the build and copy steps.
+    expected = {
+        "ibm-plex-mono.woff2",
+        "index.html",
+        "licenses.txt",
+        "read.svg",
+        "senuelo.svg",
+        "site.js",
+        "space-grotesk.woff2",
+        "style.css",
+        "verify-email.zip",
+        "write.svg",
+    }
+    staged = set()
+    for path in output.iterdir():
+        if path.is_symlink() or not path.is_file():
+            raise SystemExit(f"Expected a regular file at {path}")
+        staged.add(path.name)
+    if staged != expected:
+        raise SystemExit(f"Missing or unexpected public files: {sorted(staged ^ expected)}")
+
+    sources = {
+        "verify-email/Cargo.toml": example / "Cargo.toml",
+        "verify-email/Cargo.lock": example / "Cargo.lock",
+        "verify-email/src/main.rs": example / "src/main.rs",
+        "verify-email/src/email.json": example / "src/email.json",
+        "verify-email/LICENSE": root / "LICENSE",
+    }
+    with ZipFile(output / "verify-email.zip") as archive:
+        if sorted(archive.namelist()) != sorted(sources):
+            raise SystemExit("Missing, unexpected or duplicate file in verify-email.zip")
+        for name, source in sources.items():
+            if archive.read(name) != public_bytes(source):
+                raise SystemExit(f"Download differs from source: {name}")
+
+
 def stage(output):
     tag = check_examples()
     with tempfile.TemporaryDirectory() as tmp:
@@ -72,6 +109,7 @@ def stage(output):
             source = (root if name == "LICENSE" else example) / name
             archive.writestr(ZipInfo("verify-email/" + name), public_bytes(source))
 
+    check_bundle(output)
     page = (output / "index.html").read_text(encoding="utf-8")
     for target in re.findall(r'(?:href|src)="([^"]+)"', page):
         if target.startswith("#"):

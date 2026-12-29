@@ -1,21 +1,24 @@
-"""Run the published SQLite and key rotation examples after cargo fetch --locked."""
+"""Run the wiki database examples after cargo fetch --locked."""
 
+import argparse
 import json
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import tempfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def example(page, heading):
+def example(page, heading, language="rust"):
     source = (ROOT / "docs" / "wiki" / page).read_text(encoding="utf-8")
     section = source.partition(f"\n## {heading}\n")[2].split("\n## ", 1)[0]
-    blocks = re.findall(r"^```rust\n(.*?)^```$", section, re.M | re.S)
+    blocks = re.findall(
+        rf"^```{language}\n(.*?)^```$", section, re.MULTILINE | re.DOTALL
+    )
     if len(blocks) != 1:
-        raise SystemExit(f"Expected one Rust example under {heading} in {page}")
+        raise SystemExit(f"Expected one {language} block under {heading} in {page}")
     return blocks[0]
 
 
@@ -50,33 +53,85 @@ CHECK_ROTATION = """
 """
 
 
-def main():
+def sqlite_examples(src):
     storage = example("Storage.md", "SQLite")
     rotation = example("Key-management.md", "Rotate one field")
     setup, success, tail = storage.rpartition("    Ok(())")
     if not success:
         raise SystemExit("Expected a final Ok(()) in the SQLite example")
+    (src / "rotation.rs").write_text(rotation, encoding="utf-8")
+    return storage, "mod rotation;\n" + setup + CHECK_ROTATION + success + tail
+
+
+CHECK_POSTGRES = """
+mod local;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let url = std::env::var("SENUELO_POSTGRES_URL")
+        .map_err(|_| "Set SENUELO_POSTGRES_URL to a disposable local PostgreSQL database")?;
+    let mut db = local::config(&url)?.connect(senuelo_postgres::postgres::NoTls)?;
+    // Run both unqualified CREATE statements in this session's temporary schema.
+    db.batch_execute("SET search_path = pg_temp")?;
+    db.batch_execute(include_str!("customers.sql"))?;
+    senuelo_postgres::init(&mut db)?;
+
+    let key = MasterKey::generate()?;
+    let email = b"billing@example.org";
+    let decoys: [&[u8]; 3] = [b"a@example.org", b"b@example.org", b"c@example.org"];
+    assert_eq!(store_and_read(&mut db, &key, email, decoys)?, email);
+    assert!(store_and_read(&mut db, &key, email, decoys).is_err());
+    let row = db.query_one(
+        "SELECT epoch, (SELECT count(*) FROM pg_temp.senuelo_records)
+         FROM pg_temp.customers WHERE id = 42",
+        &[],
+    )?;
+    assert_eq!((row.get::<_, i32>(0), row.get::<_, i64>(1)), (1, 1));
+    Ok(())
+}
+"""
+
+
+def postgres_examples(src):
+    migration = example("Storage.md", "PostgreSQL", "sql")
+    (src / "customers.sql").write_text(migration, encoding="utf-8")
+    shutil.copyfile(ROOT / "crates/senuelo-postgres/support/local.rs", src / "local.rs")
+    return (example("Storage.md", "PostgreSQL") + CHECK_POSTGRES,)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument(
+        "--postgres",
+        action="store_true",
+        help="Use SENUELO_POSTGRES_URL instead of SQLite",
+    )
+    postgres = parser.parse_args().postgres
+    adapter = "senuelo-postgres" if postgres else "senuelo-sqlite"
     with tempfile.TemporaryDirectory() as directory:
         project = Path(directory)
         manifest = project / "Cargo.toml"
         manifest.write_text(
             '[package]\nname = "wiki-examples"\nversion = "0.0.0"\nedition = "2021"\n'
-            '[dependencies]\nzeroize = "1"\n'
+            "[dependencies]\n"
+            + ("" if postgres else 'zeroize = "1"\n')
             + "".join(
-                f'{name} = {{ path = {json.dumps(str(ROOT / "crates" / name))} }}\n'
-                for name in ("senuelo", "senuelo-sqlite")
+                f"{name} = {{ path = {json.dumps(str(ROOT / 'crates' / name))} }}\n"
+                for name in ("senuelo", adapter)
             ),
             encoding="utf-8",
         )
         shutil.copyfile(ROOT / "Cargo.lock", project / "Cargo.lock")
         src = project / "src"
         src.mkdir()
-        (src / "rotation.rs").write_text(rotation, encoding="utf-8")
+        programs = postgres_examples(src) if postgres else sqlite_examples(src)
         command = ["cargo", "run", "--offline", "--quiet", "--manifest-path", manifest]
-        for program in (storage, "mod rotation;\n" + setup + CHECK_ROTATION + success + tail):
+        for program in programs:
             (src / "main.rs").write_text(program, encoding="utf-8")
             subprocess.run(command, cwd=ROOT, check=True)
-    print("Verified SQLite storage, rotation rollback and retry from the wiki")
+    if postgres:
+        print("Verified PostgreSQL migration, read before commit and conflict rollback")
+    else:
+        print("Verified SQLite storage, rotation rollback and retry from the wiki")
 
 
 if __name__ == "__main__":

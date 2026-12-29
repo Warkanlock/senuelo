@@ -12,6 +12,7 @@ on:
       - crates/senuelo-sqlite/examples/quickstart.rs
       - vectors/v1.json
       - Cargo.toml
+      - LICENSE
       - .github/workflows/pages.yml
   workflow_dispatch:
 

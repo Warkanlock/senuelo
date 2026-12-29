@@ -1,17 +1,17 @@
 """Check the guide links and optionally render them for the GitHub wiki."""
 
 import argparse
-from pathlib import Path
 import re
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "docs" / "wiki"
 WIKI = "https://github.com/Warkanlock/senuelo/wiki/"
-LINK = re.compile(r"(?<=\]\()([\w-]+\.md)?(#[\w-]+)?(?=\))")
+LINK = re.compile(r"(?<=\]\()(?:(?:\./)?([\w-]+\.md))?(#[\w-]+)?(?=\))")
 
 
 def headings(content):
-    for title in re.findall(r"^#+ (.+)$", content, re.M):
+    for title in re.findall(r"^#+ (.+)$", content, re.MULTILINE):
         yield "#" + re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-")
 
 
@@ -36,7 +36,9 @@ def render():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, help="Write into a new staging directory")
+    parser.add_argument(
+        "--output", type=Path, help="Write into a new staging directory"
+    )
     options = parser.parse_args()
     rendered = render()
     if options.output:

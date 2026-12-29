@@ -7,6 +7,7 @@ Read the [architecture guide](docs/architecture.md) and [specification](SPEC.md)
 On Linux or macOS, install Git, rustup, a C11 compiler, Bash, Python 3.11 or newer, Node.js 24 or later with npm, the SQLite command line client, ShellCheck, and `shasum`. The [toolchain file](rust-toolchain.toml) pins Rust. Run these commands in the repository root.
 
 ```sh
+python3 -B scripts/test_wiki.py
 python3 scripts/wiki.py
 python3 scripts/benchmark-chart.py --check
 npm ci --prefix site --ignore-scripts
@@ -55,11 +56,12 @@ export SENUELO_POSTGRES_URL=postgresql://postgres:local-test-only@127.0.0.1:5543
 until docker exec senuelo-test pg_isready -U postgres -h 127.0.0.1; do sleep 1; done
 cargo run --locked -p senuelo-postgres --example billing
 cargo test --locked -p senuelo-postgres --test database -- --ignored
+python3 scripts/check-wiki-examples.py --postgres
 docker stop senuelo-test
 unset SENUELO_POSTGRES_URL
 ```
 
-The [billing example](crates/senuelo-postgres/examples/billing.rs) uses temporary tables. Expect `Verified the billing email after commit.` To [benchmark the adapter](docs/benchmarks.md#database-reads), run the measurements before stopping the container.
+The [billing example](crates/senuelo-postgres/examples/billing.rs) uses temporary tables. Expect `Verified the billing email after commit.` The wiki check runs the published migration and Rust example in a temporary schema and verifies rollback on a conflicting write. To [benchmark the adapter](docs/benchmarks.md#database-reads), run the measurements before stopping the container.
 
 ### Codec tests
 
@@ -73,6 +75,8 @@ cargo +nightly-2026-02-12 fuzz run slots -- -runs=10000 -max_len=1024 -len_contr
 ```
 
 ## Pull requests
+
+CI checks correctness on pull requests, including both database guides. Clippy checks the benchmark targets. Only pushes to `main` run the full timing suite and report the results in the job summary.
 
 Propose specification changes before code. Add a decision record under `docs/adr/` when there is a tradeoff. Include independently produced fixtures for new wire behavior. If the implementation disagrees with the specification, correct the implementation.
 

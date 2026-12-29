@@ -56,6 +56,7 @@ jobs:
           node-version: 24
       - name: Format and lint
         run: |
+          python3 -B scripts/test_wiki.py
           python3 scripts/wiki.py
           python3 scripts/benchmark-chart.py --check
           npm ci --prefix site --ignore-scripts
@@ -83,6 +84,7 @@ jobs:
         run: |
           cargo run --locked -p senuelo-postgres --example billing
           cargo test --locked -p senuelo-postgres --test database -- --ignored
+          python3 scripts/check-wiki-examples.py --postgres
       - name: Run C conformance checks
         run: ./crates/senuelo-ffi/tests/smoke.sh
       - name: Build documentation and examples
@@ -97,7 +99,8 @@ jobs:
           cargo run --locked -p senuelo-sqlite --example pickup
       - name: Compare independently built C libraries
         run: ./scripts/verify-build.sh
-      - name: Compile optimized targets and measure all workloads
+      - name: Measure workloads on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           SENUELO_POSTGRES_URL: postgresql://postgres:local-test-only@127.0.0.1:5432/postgres
         run: |
@@ -105,13 +108,17 @@ jobs:
           cargo bench --locked -p senuelo --bench comparison > "$RUNNER_TEMP/measurements.csv"
           python3 scripts/benchmark-chart.py --report "$RUNNER_TEMP/measurements.csv" >> "$GITHUB_STEP_SUMMARY"
           {
+            echo '### Field operations'
+            echo '```text'
+            cargo bench --locked --quiet -p senuelo --bench operations
+            echo '```'
             echo '### Single-connection database workloads'
             echo '```text'
             cargo bench --locked --quiet -p senuelo-sqlite --bench resolve
             cargo bench --locked --quiet -p senuelo-postgres --bench resolve
+            cargo bench --locked --quiet -p senuelo-sqlite --bench footprint
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          cargo bench --locked --quiet -p senuelo-sqlite --bench footprint
 
   codecs:
     runs-on: ubuntu-24.04
