@@ -58,7 +58,7 @@ jobs:
         run: |
           python3 -B scripts/test_wiki.py
           python3 scripts/wiki.py
-          python3 scripts/check-protocol.py
+          python3 -B scripts/test_protocol.py
           python3 scripts/benchmark-chart.py --check
           npm ci --prefix site --ignore-scripts
           npm run --prefix site check

@@ -8,7 +8,7 @@ Señuelo aims to protect a field when someone obtains every table, including the
 
 The application holds one high-entropy master key outside the database. It handles plaintext, generates decoys and resolves references. Its execution, randomness and key storage are trusted. The database receives only public metadata and protected representations of sensitive fields. The protocol, schema, decoy generator, implementation and every format are public. This is the Kerckhoffs assumption.
 
-Each successful field write receives a fresh opaque random **code word**. The application row holds that code word. The database indexes its **constellation** by a separate keyed token. This model allows a reader to know the correspondence, including through physical locality. Version 1 fixes the public width at $w = 4$. Exactly one slot holds the real value. The other slots hold synthetic values from the same application domain. All slots use the same encrypted format, fixed stored length and independently sampled nonces.
+Each successful field write receives a fresh opaque random **code word**. The application row holds that code word. The database indexes its **constellation** by a separate keyed token. This model allows a reader to know the correspondence, including through physical locality. Version 1 fixes the public width at `w = 4`. Exactly one slot holds the real value. The other slots hold synthetic values from the same application domain. All slots use the same encrypted format, fixed stored length and independently sampled nonces.
 
 A hidden selector and keyed lookup let the application resolve the real slot. The code word alone grants no authority. A correct authorized read following an honest committed write must return the last value written to that field, including its exact contents when a synthetic value happens to match it.
 
@@ -31,11 +31,11 @@ Neither profile permits protected plaintext, a real-slot marker, a value-depende
 
 ## Equal-leakage experiment
 
-Fix a security parameter, profile $P$, public configuration and leakage function $L_P$ before choosing histories. A history describes writes, their public contexts, protected values, the decoy policy and retained versions. Specify public scheduling and storage conditions independently of the secrets. Compare histories with identical allowed leakage, including the same public graph up to consistent renaming of fresh labels. For randomized storage layouts, require identical distributions of allowed leakage. Never define leakage after observing the challenge.
+Fix a security parameter, profile `P`, public configuration and leakage function `L_P` before choosing histories. A history describes writes, their public contexts, protected values, the decoy policy and retained versions. Specify public scheduling and storage conditions independently of the secrets. Compare histories with identical allowed leakage, including the same public graph up to consistent renaming of fresh labels. For randomized storage layouts, require identical distributions of allowed leakage. Never define leakage after observing the challenge.
 
-1. The observer supplies two valid histories $H_0,H_1$ and retains the same auxiliary information in both worlds. Require $L_P(H_0)=L_P(H_1)$.
-2. The challenger chooses a fair hidden bit $b$, samples a fresh master key and produces the complete profile view for $H_b$ with fresh randomness. The position experiment below conditions this sampling on the selected placement.
-3. The observer returns a bit $\hat b$. Its advantage is $\left|\Pr[\hat b=b]-1/2\right|$, over all random choices. The goal is negligible advantage for every probabilistic polynomial-time observer. A concrete specification must bound advantage for stated workloads and resources.
+1. The observer supplies two valid histories `H_0,H_1` and retains the same auxiliary information in both worlds. Require `L_P(H_0)=L_P(H_1)`.
+2. The challenger chooses a fair hidden bit `b`, samples a fresh master key and produces the complete profile view for `H_b` with fresh randomness. The position experiment below conditions this sampling on the selected placement.
+3. The observer returns a bit `b̂`. Its advantage is `|Pr[b̂ = b] − 1/2|`, over all random choices. The goal is negligible advantage for every probabilistic polynomial-time observer. A concrete specification must bound advantage for stated workloads and resources.
 
 Apply the experiment to each question independently.
 
@@ -45,7 +45,7 @@ Apply the experiment to each question independently.
 | Mapping confidentiality | Hold the public reference graph and set of real values fixed. Exchange which of two compatible protected fields receives which real value. Keep public context fixed. The hidden association runs from a public reference to a protected value. |
 | Payload confidentiality | Change the real value within the supported domain. Include histories where two fields have equal values in one world and different values in the other. Generate dependent decoys under the same public policy in each world. |
 
-The honest placement distribution must be uniform given the allowed leakage. Under this requirement the direct position-guessing target is success at most $1/w$ plus a negligible term. Apply the target to retained versions as well as current ones. A lookup token, selector record or index belongs in the view whenever it is stored.
+The honest placement distribution must be uniform given the allowed leakage. Under this requirement the direct position-guessing target is success at most `1/w` plus a negligible term. Apply the target to retained versions as well as current ones. A lookup token, selector record or index belongs in the view whenever it is stored.
 
 This formulation adapts [Bellare and Rogaway’s left-or-right experiment](https://www.cs.ucdavis.edu/~rogaway/classes/227/fall03/book/se.pdf#page=11) and [Curtmola et al.’s separation of search and access patterns](https://www.csd.uoc.gr/~hy590-82/juan-se.pdf). Those works supply definitions. They do not establish a result for Señuelo.
 
@@ -53,7 +53,7 @@ This formulation adapts [Bellare and Rogaway’s left-or-right experiment](https
 
 A plaintext candidate set needs a declared population, public context, sampling policy and treatment of duplicates, missing values and correlations. Each candidate must satisfy the same application constraints. Matching a field’s syntax alone says nothing about conditional frequencies or relationships to public fields.
 
-For a stronger plaintext claim, give an evaluator all candidates in random order and the declared auxiliary information. Require the joint distribution to be invariant under exchanging the real and synthetic roles given that context, or state and justify a bound on the evaluator’s success above $1/w$. This follows the [flatness criterion of Juels and Rivest](https://people.csail.mit.edu/rivest/pubs/JR13.pdf#page=5). An evaluator who already knows the real value can have a different baseline. Without a justified model, plaintext plausibility remains unclaimed. The snapshot experiments expose encrypted slots only.
+For a stronger plaintext claim, give an evaluator all candidates in random order and the declared auxiliary information. Require the joint distribution to be invariant under exchanging the real and synthetic roles given that context, or state and justify a bound on the evaluator’s success above `1/w`. This follows the [flatness criterion of Juels and Rivest](https://people.csail.mit.edu/rivest/pubs/JR13.pdf#page=5). An evaluator who already knows the real value can have a different baseline. Without a justified model, plaintext plausibility remains unclaimed. The snapshot experiments expose encrypted slots only.
 
 ## Beyond a single copy
 

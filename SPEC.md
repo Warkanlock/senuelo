@@ -1,91 +1,565 @@
 # Señuelo field protection specification
 
-**Alpha specification.** This draft defines wire format v1 for interoperability testing. The version byte identifies the record layout. Specification maturity and software releases are tracked separately. The words MUST, MUST NOT, SHOULD and MAY follow [BCP 14](https://www.rfc-editor.org/rfc/rfc8174). An implementation change cannot redefine these bytes.
+**Alpha specification · Wire format v1**
+
+Señuelo protects one field that an application can locate by identity. A billing service, for example, finds a customer by ID. The customer row holds a random 32-byte reference. A second table contains a 1,188-byte record under a 32-byte lookup token. With the key and the original field context, the service can retrieve the record and recover the billing address.
+
+This document defines the octets, operations and failure behavior shared by implementations. The [worked example](#92-worked-example) traces a complete field through the algorithms. Use synthetic data for interoperability testing pending independent review. The [wire version](#95-versioning), specification maturity and software release identify different things.
+
+**Contents**
+
+1. [Scope](#1-scope) covers the vocabulary, conformance language and operations.
+2. [Inputs and domain](#2-inputs-and-domain) specifies octets, field identity and randomness.
+3. [Binary objects](#3-binary-objects) gives the record, slot and plaintext layouts.
+4. [Derivation and lookup](#4-derivation-and-lookup) specifies keys, tokens and authenticated data.
+5. [Write](#5-write) defines candidate placement and record creation.
+6. [Read and failures](#6-read-and-failures) defines verification, resolution and rejection.
+7. [Storage and lifecycle](#7-storage-and-lifecycle) covers database transactions, key custody and rotation.
+8. [Security argument and limits](#8-security-argument-and-limits) states the observer, leakage and assumptions.
+9. [Conformance](#9-conformance) provides test vectors, an example, rejection cases and a checklist.
 
 ## 1. Scope
 
-An application replaces a field with a **code word**, an opaque public reference. A **constellation** is one protected record containing four slots. One slot contains the field. The other three contain **decoys**, synthetic fields supplied by the application. A **token** is the deterministic lookup index for a code word in its context.
+The unit of protection is one application field at one logical identity. The application authorizes each operation, chooses the key, constructs the field context and supplies three decoys. The core transforms byte strings. The storage layer indexes whole records. A deployment can implement these responsibilities in the same process.
 
-Kerckhoffs's principle applies. The only persistent secret is a 32-byte master key outside the database. Algorithms, schema, decoy policy, context and reference bytes are public. See the [threat model](docs/threat-model.md) for the observer and the [prior art](docs/prior-art.md) for the limits of each goal.
+Kerckhoffs's principle applies. The master key is the only persistent cryptographic secret for a key epoch. The observer can know the protocol, implementation, schema, context, decoy policy and every stored byte. The [snapshot model](#81-observer) even permits disclosure of the link between the two rows.
+
+### 1.1 Terminology
+
+| Term | Meaning |
+| --- | --- |
+| **Field** | A bounded byte string belonging to a logical identity. The real field value is `V`. |
+| **Context** | Public bytes `C` identifying the authorized tenant, logical record and field. |
+| **Master key** | Secret `K` held by the application outside the database. |
+| **Epoch** | Public application identifier for a key generation. It helps a reader select `K`. |
+| **Candidate** | Either `V` or one of the three values in the ordered decoy list `D`. |
+| **Decoy** | An application-supplied synthetic candidate subject to the same domain rules as `V`. |
+| **Code word** | The random public reference `W` on the application row. It carries no authority. |
+| **Token** | The deterministic, keyed binary index `T` for `K`, `C` and `W`. |
+| **Frame** | A 256-byte plaintext encoding of one role, length, candidate and padding. |
+| **Slot** | A nonce, encrypted frame and authentication tag at public index `i`. |
+| **Constellation** | The four slots for one field version. Exactly one frame has the real role. |
+| **Record** | The binary representation `R` of a constellation, including its version header. |
+
+### 1.2 Conformance language
+
+MUST, MUST NOT, SHOULD and MAY have the meanings defined by [RFC 2119](https://datatracker.ietf.org/doc/html/rfc2119) and [RFC 8174](https://datatracker.ietf.org/doc/html/rfc8174) when written in uppercase.
+
+The object layouts, algorithm results, validation rules and requirements for each applicable role are normative. Examples, counterexamples, rationale and the security argument are informative. Examples cannot override a layout or relax a rejection rule.
+
+Algorithms specify observable results and required processing constraints. Implementations MAY combine steps, use different names or reuse memory if they preserve the specified bytes, failure behavior, access pattern and secret-independent selection. An optimized implementation is subject to the same [conformance tests](#9-conformance).
+
+### 1.3 Operations
+
+| Operation | Inputs | Successful result |
+| --- | --- | --- |
+| [GenerateKey](#73-key-management) | Operating system randomness | `K` |
+| [Seal](#53-seal) | `K`, `C`, `V`, `D` and fresh randomness | `(W, T, R)` |
+| [Lookup](#43-lookup) | `K`, `C`, `W` | `T` |
+| [Open](#61-open) | `K`, `C`, `W`, `R` | `V` |
+| [Resolve](#62-resolve) | `K`, `C`, `W` and a record fetch operation | `V` |
+
+Each operation can instead return [Failure](#63-failure-behavior). For every successful `Seal(K, C, V, D)` returning `(W, T, R)`, a conforming reader with unchanged inputs satisfies the following identities.
+
+```text
+Lookup(K, C, W)         = T
+Open(K, C, W, R)        = V
+Resolve(K, C, W, fetch) = V    when fetch(T) returns exactly R
+```
+
+The three outputs of `Seal` are separate binary objects. V1 defines no combined file, RPC envelope, network transport, authorization mechanism or search by plaintext. The [relational profile](#71-relational-profile) specifies how to persist those objects.
 
 ## 2. Inputs and domain
 
-All lengths count octets. Indexes start at zero. Concatenation uses `||`. Integers use unsigned big-endian encoding. Quoted labels are exact ASCII with no terminator. No field undergoes Unicode normalization, compression or implicit conversion.
+### 2.1 Notation
 
-- The master key K MUST be sampled uniformly with an operating system CSPRNG.
-- Context C is 1 to 65,535 public bytes from an authoritative application source. It MUST unambiguously identify the tenant, logical record and field across reads. Use a fixed schema or length-prefix components. A value supplied solely by the stored row cannot independently authenticate that row's identity.
-- The input is one real value and three ordered decoys, each 0 to 253 bytes. Empty and repeated values are permitted. The caller MUST apply the same domain constraints to all four. The API never guesses an application distribution.
-- Clocks MUST NOT contribute to keys, placement, code words or nonces. All random draws MUST use the operating system CSPRNG and abort on failure.
+A byte is an octet. Byte offsets and array indexes start at zero. Numbers are decimal unless marked as hexadecimal. In byte sequences such as `01 00 13`, each pair of hexadecimal digits represents one byte. Spaces have no encoded representation. Quoted protocol labels stand for their exact ASCII bytes without a terminator.
+
+```text
+len(X)       number of bytes in X
+X[a:b]       bytes at indexes a through b - 1, with 0 <= a <= b <= len(X)
+X[i]         byte at index i interpreted as an unsigned integer
+X || Y       concatenate X and Y with no separator
+Bytes(n)     a string of exactly n bytes
+Zero(n)      n zero bytes, including the empty string when n = 0
+uint8(n)     one byte encoding an integer from 0 to 255
+uint16(n)    two bytes encoding an integer from 0 to 65535, most significant first
+```
+
+A range written as “through” includes both endpoints. A slice excludes its right endpoint. Arithmetic in pseudocode uses mathematical integers. Implementations MUST check bounds before converting lengths to a narrower type or using them as offsets.
+
+### 2.2 Input validation
+
+Validate the inputs required by the requested operation. Every length in the table counts bytes. Values outside the stated domain MUST fail.
+
+| Object | Permitted length or count | Interpretation |
+| --- | ---: | --- |
+| `K` | 32 bytes | Uniformly sampled master key |
+| `C` | 1 to 65,535 bytes | Authoritative [field context](#23-field-context) |
+| `V` | 0 to 253 bytes | Real value |
+| `D` | Exactly 3 entries | Ordered decoys `D[0]`, `D[1]`, `D[2]` |
+| Each `D[i]` | 0 to 253 bytes | One decoy |
+| `W` | 32 bytes | Code word |
+| `T` | 32 bytes | Full lookup token |
+| `R` | 1,188 bytes | One complete [record](#31-record-layout) |
+
+The protocol performs no text conversion, normalization, compression, trimming or implicit termination. An embedded zero byte is data. A successful empty result has length zero and is distinct from a missing field and from Failure. How an application represents absence is outside v1.
+
+The application MUST apply the same domain constraints to all four candidates. Equal values, including a decoy identical to `V`, are permitted. Implementations MUST preserve candidate bytes and decoy order. The encrypted role identifies the field even when every value is identical. The [limits on plausibility](#84-limits) apply independently of format validation.
+
+**Example.** A field consisting of the three bytes `41 00 42` has length three. An interface accepting only zero-terminated strings cannot represent this field without an explicit length.
+
+### 2.3 Field context
+
+`C` MUST unambiguously identify the authorized tenant, logical record and field across reads. The application constructs it from trusted identity information and supplies the same bytes to the writer and reader. An identity taken solely from the stored row cannot independently authenticate that row's identity.
+
+Use a fixed schema or length-prefix each variable-width component so there is only one possible decoding. If the application encodes text, the character encoding and normalization policy belong to that schema. A change to the context changes the [lookup input](#43-lookup). To migrate a field, read it under the original context and seal it again under the new one.
+
+**Example.** An application with canonical decimal IDs and a fixed field name can encode `tenant/8/customer/42/email` as 26 ASCII bytes. The token input includes the two-byte prefix `00 1a` immediately before those bytes.
+
+**Counterexample.** Concatenating variable-width decimal IDs without a delimiter encodes tenant `1` and customer `23` the same way as tenant `12` and customer `3`. A single length prefix on the entire context does not repair the ambiguity inside it.
+
+### 2.4 Randomness
+
+All protocol random draws MUST come from an operating system cryptographically secure pseudorandom number generator. A failed or incomplete draw MUST abort the operation. Time may appear as public application metadata. Clocks MUST NOT supply any part of a key, code word, position or nonce.
+
+| Draw | Bytes | Frequency |
+| --- | ---: | --- |
+| Master key `K` | 32 | Once per independent key generation |
+| Code word `W` | 32 | Once per write attempt |
+| Position byte `b` | 1 | Once per write attempt |
+| Nonces `N[0]` through `N[3]` | 4 × 24 | Once per write attempt, in slot order |
+
+The write draws are independent and uniform. An implementation MAY partition a single 129-byte random output into `W`, `b` and four nonces using disjoint slices in that order. An application supplies decoys separately. Never derive `W` from an identifier, the field contents, an earlier code word or a sequence number.
+
+Fixed random inputs belong only in a private [test harness](#91-test-vectors). They MUST NOT be exposed through a production write interface.
 
 ## 3. Binary objects
 
-A code word W is 32 fresh uniform bytes. A token T is 32 bytes. Both are opaque binary strings. A record R is exactly 1,188 bytes. There is no base64, text encoding or native structure padding on the wire.
+### 3.1 Record layout
 
-| Record offset | Length | Meaning |
-| ---: | ---: | --- |
-| 0 | 4 | Header H, hexadecimal `53 4e 4c 01` |
-| 4 | 296 | Slot 0 |
-| 300 | 296 | Slot 1 |
-| 596 | 296 | Slot 2 |
-| 892 | 296 | Slot 3 |
+The record is exactly one header followed by four slots. `H` is the sequence `53 4e 4c 01` in hexadecimal. The first three bytes are ASCII `SNL`. The fourth is the binary version byte `01`.
 
-Slot i starts at offset `4 + 296*i`. Relative offsets 0 through 23 hold a 24-byte nonce. Offsets 24 through 279 hold 256 ciphertext bytes. Offsets 280 through 295 hold the full 16-byte authentication tag.
+```text
+CodeWord = Bytes(32)
+Token    = Bytes(32)
+Record   = H || Slot[0] || Slot[1] || Slot[2] || Slot[3]
+Slot[i]  = N[i] || X[i] || U[i]
+N[i]     = Bytes(24)
+X[i]     = Bytes(256)
+U[i]     = Bytes(16)
+```
 
-| Plaintext offset | Length | Meaning |
-| ---: | ---: | --- |
-| 0 | 1 | Role, 1 for the real field or 0 for a decoy |
-| 1 | 2 | Value length n |
-| 3 | n | Exact value |
-| 3 + n | 253 − n | All zero bytes |
+| Object | Start | Last byte | Length |
+| --- | ---: | ---: | ---: |
+| Header | 0 | 3 | 4 |
+| Slot 0 | 4 | 299 | 296 |
+| Slot 1 | 300 | 595 | 296 |
+| Slot 2 | 596 | 891 | 296 |
+| Slot 3 | 892 | 1,187 | 296 |
 
-Unknown versions, trailing bytes, repeated nonces within one record, other roles, invalid lengths, nonzero padding and any real-slot count other than one MUST be rejected.
+Readers MUST reject an incorrect length, an incorrect magic prefix or an unknown version. In particular, accepting the first 1,188 bytes of a longer input would accept trailing data. No native structure padding, text wrappers, base64 or hexadecimal encoding appears in these binary objects.
+
+### 3.2 Slot layout
+
+For `i` from 0 through 3, set `s = 4 + 296*i`. The slot is `R[s:s+296]`. The first 24 bytes are the nonce `N[i]`, the next 256 are ciphertext `X[i]` and the final 16 are the complete authentication tag `U[i]`.
+
+| Slot | Nonce offsets | Ciphertext offsets | Tag offsets |
+| ---: | ---: | ---: | ---: |
+| 0 | 4–27 | 28–283 | 284–299 |
+| 1 | 300–323 | 324–579 | 580–595 |
+| 2 | 596–619 | 620–875 | 876–891 |
+| 3 | 892–915 | 916–1,171 | 1,172–1,187 |
+
+Offsets in this table are absolute and inclusive. The four nonces MUST be pairwise distinct within the record. The same layout applies at every position, regardless of the encrypted role.
+
+### 3.3 Plaintext frame
+
+Each slot protects exactly one 256-byte frame `P`. Let `n` be the unsigned integer encoded in `P[1:3]`.
+
+| Slice | Length | Valid contents |
+| --- | ---: | --- |
+| `P[0:1]` | 1 | `01` for the real field or `00` for a decoy |
+| `P[1:3]` | 2 | `uint16(n)` with `0 <= n <= 253` |
+| `P[3:3+n]` | `n` | Candidate bytes, unchanged |
+| `P[3+n:256]` | `253 - n` | All bytes zero |
+
+A valid constellation contains exactly one real role and three decoy roles. All frames, including decoys, MUST pass every check. A syntactically valid frame is insufficient without [authentication](#61-open).
+
+**Examples.** An empty real value gives `01 00 00` followed by 253 zero bytes. A decoy containing `41 00 42` gives `00 00 03 41 00 42` followed by 250 zero bytes. A 253-byte real field begins with `01 00 fd` and occupies the remainder of the frame without padding.
+
+**Counterexamples.** A frame beginning with `02 00 00` has an unknown role. A frame beginning with `01 00 fe` claims 254 bytes. In a frame beginning with `00 00 00`, any nonzero byte after offset 2 violates the padding rule.
 
 ## 4. Derivation and lookup
 
-Use [HKDF-SHA-256, RFC 5869 sections 2.2 and 2.3](https://www.rfc-editor.org/rfc/rfc5869#section-2) and [HMAC-SHA-256](https://www.rfc-editor.org/rfc/rfc2104). The salt is the code word. Two different labels separate the purposes.
+### 4.1 Primitives
+
+V1 fixes a single set of primitives. No algorithm negotiation or optional tag length appears in the record.
+
+| Purpose | Construction | Parameters |
+| --- | --- | --- |
+| Derive subkeys | [HKDF with SHA-256](https://datatracker.ietf.org/doc/html/rfc5869#section-2) | 32-byte salt, 32-byte input key material, two separate 32-byte expansions |
+| Index a record | [HMAC with SHA-256](https://datatracker.ietf.org/doc/html/rfc2104#section-2) | 32-byte key and full 32-byte output |
+| Protect a slot | [XChaCha20-Poly1305-IETF](https://doc.libsodium.org/secret-key_cryptography/aead/chacha20-poly1305/xchacha20-poly1305_construction) | 32-byte key, 24-byte nonce, 37-byte associated data, 256-byte frame, 16-byte tag |
+
+The extended-nonce construction is described in [draft-irtf-cfrg-xchacha-03, section 2](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha-03#section-2). It uses the [RFC 8439 authenticated encryption construction](https://datatracker.ietf.org/doc/html/rfc8439#section-2.8) internally. Use an established implementation of the 24-byte nonce variant. An API requiring a 12-byte caller nonce is incompatible with this profile.
+
+### 4.2 Derive
+
+`Derive(K, W)` accepts a validated master key and code word. It produces the lookup key `L` and slot key `E`. The salt is the code word. Both expansions start from the same pseudorandom key `PRK` and use different ASCII labels.
 
 ```text
 PRK = HKDF-Extract(salt=W, IKM=K)
-L   = HKDF-Expand(PRK, info="senuelo/v1/lookup", L=32)
-E   = HKDF-Expand(PRK, info="senuelo/v1/slots",  L=32)
-T   = HMAC-SHA-256(L, H || W || uint16(len(C)) || C)
+L   = HKDF-Expand(PRK, info="senuelo/v1/lookup", length=32)
+E   = HKDF-Expand(PRK, info="senuelo/v1/slots",  length=32)
 ```
 
-Compute T inside the trusted application. The lookup uses the entire token as an equality key. The store MUST return the entire R in a single logical read. There is no slot-specific query. T does not take the field value as input.
+| Key | Label length | Exact info bytes in hexadecimal |
+| --- | ---: | --- |
+| `L` | 17 | `73656e75656c6f2f76312f6c6f6f6b7570` |
+| `E` | 16 | `73656e75656c6f2f76312f736c6f7473` |
+
+The spelling in the labels is lowercase ASCII `senuelo`. Implementations MUST NOT append a zero terminator, expand one 64-byte stream and split it, or reuse one result for both purposes. An implementation MAY defer the expansion of `E` until a record is available. None of `PRK`, `L` and `E` belongs in the stored objects.
+
+### 4.3 Lookup
+
+`Lookup(K, C, W)` returns `T`. Validate the three inputs as specified in [input validation](#22-input-validation), then obtain `L` by [Derive](#42-derive). Compute the following inside the trusted application.
+
+```text
+M = H || W || uint16(len(C)) || C
+T = HMAC-SHA-256(key=L, message=M)
+```
+
+The length of `M` is `38 + len(C)`. Bytes 0 through 3 are the header, 4 through 35 are the code word, and 36 through 37 encode the context length. Context starts at offset 38. The index uses all 32 output bytes. Do not truncate, rehash or hex-encode the token before binding it as the binary equality key.
+
+Neither the field value nor a decoy enters the lookup message. Repeated lookups for the same `K`, `C` and `W` produce the same token. A successful lookup calculation does not establish that the record exists or authenticates.
+
+### 4.4 Associated data
+
+For slot `i`, where `0 <= i <= 3`, define `AssociatedData(T, i)` as follows.
+
+```text
+A[i] = H || T || uint8(i)
+```
+
+The last byte has value `00`, `01`, `02` or `03` in hexadecimal. The associated data is authenticated but occupies no extra space in the record. A reader MUST reconstruct it with the locally derived token and the public position of the slot being checked. The role byte is inside the encrypted frame.
 
 ## 5. Write
 
-1. Sample W. Draw one uniform byte and take its low two bits as the real position j. Each position has 64 preimages. Assign decoys in caller order to the remaining positions in increasing index order.
-2. Derive T and E. Draw four independent 24-byte nonces in slot order. Abort the write on an internal duplicate.
-3. For each i in increasing order, form the 256-byte plaintext above. Set associated data to `H || T || uint8(i)`. Encrypt with [XChaCha20-Poly1305-IETF](https://doc.libsodium.org/secret-key_cryptography/aead/chacha20-poly1305/xchacha20-poly1305_construction) using E, the slot nonce and that associated data. Append nonce, ciphertext and tag to H in order. The construction is [draft-irtf-cfrg-xchacha-03 section 2](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha-03), using the [RFC 8439 AEAD](https://www.rfc-editor.org/rfc/rfc8439#section-2.8) internally. XChaCha is an established library construction documented in a draft.
-4. Return W, T and R. Store W on the application row and insert the pair (T, R) into a separate relation atomically. Enforce uniqueness for T and for W within the application's reference namespace. A collision MUST abort the transaction. A retry starts with entirely fresh randomness. Never upsert over a conflicting token.
+### 5.1 Frame
 
-Generated reference randomness is independent of the record. For q draws the probability of a code word collision is at most q(q−1)/2^257 by the union bound. For q at most 2^32 this is below 2^-193. The probability of a repeated nonce among four draws is at most 6/2^192 per write. These are sampling bounds only.
+`Frame(role, value)` encodes a validated candidate using the [plaintext layout](#33-plaintext-frame).
+
+1. Require `role` to be 0 or 1.
+2. Set `n = len(value)`. Require `n <= 253`.
+3. Return `uint8(role) || uint16(n) || value || Zero(253 - n)`.
+
+A writer reusing storage MUST initialize the entire frame, including all padding. Bytes outside the current input length cannot carry through from an earlier write.
+
+### 5.2 Placement
+
+Let `b` be the random position byte. The index of the real slot is `j = b mod 4`, equivalently the low two bits of `b`. Each possible index has exactly 64 preimages among the 256 byte values. Place the decoys in their original order in the remaining positions.
+
+| `j` | Slot 0 | Slot 1 | Slot 2 | Slot 3 |
+| ---: | --- | --- | --- | --- |
+| 0 | `V` | `D[0]` | `D[1]` | `D[2]` |
+| 1 | `D[0]` | `V` | `D[1]` | `D[2]` |
+| 2 | `D[0]` | `D[1]` | `V` | `D[2]` |
+| 3 | `D[0]` | `D[1]` | `D[2]` | `V` |
+
+The table specifies the result. A fixed-access implementation can start with one real frame followed by the three decoy frames. For each `i` from 0 through 2, conditionally exchange the complete frames at `i` and `i + 1` when `i < j` using constant-time selection. Process every pair in that order. Assign nonces by final slot position. Neither `b` nor `j` is written separately.
+
+### 5.3 Seal
+
+`Seal(K, C, V, D)` produces a fresh code word, token and authenticated record.
+
+1. Require valid [inputs](#22-input-validation), including exactly three decoys.
+2. Obtain `W`, `b` and `N[0]` through `N[3]` as specified in [randomness](#24-randomness). If any two nonces are equal, return Failure.
+3. Compute `T = Lookup(K, C, W)` and obtain `E` from [Derive](#42-derive).
+4. Form one `Frame(1, V)` and three `Frame(0, D[i])` values. Apply [placement](#52-placement) to obtain `P[0]` through `P[3]`.
+5. Initialize `R` with `H`.
+6. For each `i` from 0 through 3, perform the following steps in order.
+   1. Set `A[i] = AssociatedData(T, i)`.
+   2. Encrypt `P[i]` with XChaCha20-Poly1305-IETF under `E` with nonce `N[i]` and associated data `A[i]`. Obtain ciphertext `X[i]` and tag `U[i]`.
+   3. Append `N[i] || X[i] || U[i]` to `R`.
+7. If all steps succeed, return `(W, T, R)`. Any failure discards the incomplete result.
+
+For a combined AEAD interface, the 272-byte encrypted output already contains `X[i] || U[i]`. Prefix the nonce once. A detached interface returns the same ciphertext and tag separately.
+
+The writer MAY reuse a caller-owned buffer for the record. Given identical test inputs and random draws, an in-place writer MUST produce the same objects as any other writer. Buffer ownership and zeroing guarantees on error belong to the interface. No interface may expose an incomplete write as a successful record.
+
+A successful `Seal` completes the byte transformation. Persistence requires a separate [atomic transaction](#72-transactions).
 
 ## 6. Read and failures
 
-Derive T and E from K, C and W. Retrieve R by T. Verify its framing and authenticate every slot with the associated data in section 5. Validate all four plaintexts and require one real role. Release only its value after complete verification. Implementations MUST avoid early return based on a secret role, use a library with constant-time tag checks, and avoid indexing memory or a database by the recovered position. Scan all four candidates and select the full padded buffer before truncation. The caller learns the output length.
+### 6.1 Open
 
-Expose one failure to an untrusted caller for a missing row, invalid context, unavailable record, authentication error or malformed value. Never return partial plaintext or reveal the failing slot. Do not log key material, plaintext, tokens or candidate-specific results. Equal error values do not equalize database, transport or process timing. Services MUST address those channels separately. Resource failures MUST fail closed.
+`Open(K, C, W, R)` recovers the original value from a record already available to the caller. It does not query storage. The implementation MUST use a library with constant-time tag verification.
+
+1. Validate `K`, `C` and `W`. Require exactly 1,188 bytes of `R` and the exact v1 header.
+2. Compute `T = Lookup(K, C, W)` and obtain `E` from [Derive](#42-derive).
+3. Parse the four [slots](#32-slot-layout). Set `valid` to whether the four nonces are pairwise distinct.
+4. For each `i` from 0 through 3, authenticate and decrypt `X[i]` with tag `U[i]` under `E`, nonce `N[i]` and `AssociatedData(T, i)`. Accumulate all four results into `valid`. A failed tag makes the final outcome Failure. No bytes from a failed decryption can be accepted as a frame.
+5. Check every authenticated [frame](#33-plaintext-frame) for a valid role, length and zero padding. Accumulate any invalid result into `valid`. The length check must precede any length-dependent slice.
+6. Scan all four candidates, require exactly one real role and select the entire 256-byte frame for that role. Reject the record if `valid` is false or the role count differs from one.
+7. Decode `n` from the selected frame. Only now return its bytes at `[3:3+n]`.
+
+The implementation MUST NOT terminate early on a secret role, fetch a particular slot by role or use the recovered position as a memory index. A fixed scan can count real roles and conditionally copy each full frame into a private buffer. A failed decryption can participate with an inert dummy frame while the operation retains its failure flag. The success path releases only `V` and its length.
+
+**Counterexample.** A reader that finds a valid real frame in slot 0 and returns immediately would accept the value even if the last slot's tag failed. This violates whole-record verification.
+
+### 6.2 Resolve
+
+`Resolve(K, C, W, fetch)` combines lookup, one logical record fetch and verification.
+
+1. Validate the key, context and code word. Invalid inputs fail before invoking `fetch`.
+2. Derive the lookup token with [Lookup](#43-lookup).
+3. Invoke `fetch(T)` once, using the complete binary token. Require exactly one whole `R`. An absent, ambiguous, incomplete or unavailable result is Failure.
+4. Return the result of [Open](#61-open) for `K`, `C`, `W` and the retrieved `R`. The verifier MAY reuse the token and key material derived for this operation.
+
+The fetch interface receives the token and returns a complete record or Failure. It never needs the key or candidate position. An application may first need a separate query to read `W` and the epoch. The [transaction rules](#72-transactions) describe the required relationship between those reads. One logical fetch makes no claim about the number of database pages, network packets or storage operations involved.
+
+### 6.3 Failure behavior
+
+Every failed operation returns a single public outcome, **Failure**. The mapping to an exception, status code or result type is language-specific. Untrusted callers MUST NOT receive partial plaintext, the failing slot, a candidate-specific status or an explanation distinguishing the conditions below.
+
+| Condition | Required behavior |
+| --- | --- |
+| Invalid input or unsupported record version | Reject. Never truncate or silently convert the input. |
+| Random source or primitive failure | Discard the result. Do not substitute a clock, counter or fixed value. |
+| Repeated nonce in a record | Reject the complete operation. |
+| Missing, ambiguous or unavailable lookup | Return Failure without releasing a field. |
+| Failed tag, bad frame or incorrect role count | Reject the entire record, including all otherwise valid slots. |
+| Transaction conflict or failed mutation | Roll back the transaction as described in [storage](#72-transactions). |
+| Resource exhaustion | Fail closed. An incomplete result is unusable. |
+
+Do not log master or derived keys, tokens, plaintext, decoys or candidate-specific results. Services MUST address response timing, transport and resource channels separately. A single public error value cannot equalize execution time or conceal database activity.
 
 ## 7. Storage and lifecycle
 
-The relational profile uses `senuelo_records(token, record)`. Use a unique non-null 32-byte binary token as primary key and one non-null 1,188-byte binary record. Enforce lengths and binary types. Do not persist roles, plaintext, slot lengths, keys or decoy-only metadata. Use bound binary parameters. A transaction-aware adapter must let callers insert or delete the protected row in the same transaction as the application reference. Read by T only. No application plaintext should ever enter database logs, temporary tables or migrations.
+### 7.1 Relational profile
 
-A key owner generates K once, stores it in an external key manager, limits access to the trusted application and backs it up separately. This version takes no passwords. Human passwords MUST NOT be used as keys. A password provisioning profile would require a separate specification with [Argon2id parameters](https://www.rfc-editor.org/rfc/rfc9106#section-4), salt and recovery policy.
+The application stores `W` on its own row. A separate relation, `senuelo_records`, stores the pair `(T, R)`. Together these objects require 1,252 bytes before application metadata, indexes and database overhead. The [implementation guide](docs/implementation-guide.md) includes example schemas and transaction sequences.
 
-Rotate by provisioning an independent K2 and a public application epoch. For each row in a transaction, verify under its current epoch, sample fresh decoys, seal under K2, insert the new pair, replace W and the epoch conditionally on the original reference, and remove the old pair. Roll back on any failure. Retry only unconverted rows. Keep both keys until all clients, replicas and required backups are accounted for. Remove retired keys from memory, key storage and recoverable backups according to the retention policy. Losing a key prevents normal recovery. Deleting a row alone cannot erase historical snapshots. An implementation SHOULD erase transient secret buffers when practical.
+| Location | Column | Constraint |
+| --- | --- | --- |
+| Application relation | Application-defined reference | Exactly 32 binary bytes for a protected field, unique within the reference namespace |
+| Application relation | Application-defined epoch | Public key identifier when the application uses multiple key generations |
+| `senuelo_records` | `token` | Non-null 32-byte binary primary key |
+| `senuelo_records` | `record` | Non-null 1,188-byte binary value |
+
+Use binary parameters and enforce binary types and lengths. Storage MUST enforce uniqueness on the token alone across the entire protected relation. A composite key permitting the same token with different records fails this requirement. The application owns code word uniqueness. Creating an absent table does not establish the constraints of an existing table.
+
+The application MUST NOT persist keys, candidate plaintexts, real-slot markers, candidate lengths or decoy-only metadata alongside the protected data. Keep plaintext out of database logs, temporary tables, migrations and error reports. A deployment migrating from plaintext must assess the earlier copies separately.
+
+### 7.2 Transactions
+
+A committed protected field pairs one application reference with one recoverable record. A transaction-aware adapter MUST let the application change both relations in one transaction. Roll back the whole transaction on a failed operation. Do not publish the results of a failed or incomplete transaction.
+
+**Insert.** Seal the field, insert the token and record, and store the reference and applicable epoch atomically. A code word or token collision MUST abort the transaction. Never overwrite an existing pair on conflict. A retry starts a new transaction with entirely fresh write randomness.
+
+**Read.** Authorize the request, read the reference and epoch, select the corresponding key and invoke [Resolve](#62-resolve) with the authoritative context. When a read can overlap a replacement or rotation, use one consistent snapshot for both queries. A reader that started before a rotation may finish with the previous field version. Keep the previous key available until such readers finish.
+
+**Example.** One [SQLite read transaction](https://www.sqlite.org/isolation.html) or a [PostgreSQL repeatable-read transaction](https://www.postgresql.org/docs/16/transaction-iso.html#XACT-REPEATABLE-READ) can supply this snapshot. PostgreSQL read-committed transactions can observe different snapshots on successive statements.
+
+**Replace.** Verify the current record, seal the new value with fresh inputs, insert the new pair, conditionally replace the original reference and applicable epoch, and remove the old pair. Each mutation must affect exactly one intended row. A stale comparison or ambiguous token is a failed operation. The [rotation procedure](#74-rotation) uses this sequence.
+
+**Delete.** Remove the application reference and corresponding token-record pair atomically. A missing or ambiguous target must not cause a multi-row deletion. Deleting a committed record does not erase earlier snapshots.
+
+### 7.3 Key management
+
+`GenerateKey()` returns 32 independent uniform bytes from the operating system random source or Failure. For persistent use, provision one key per epoch, retain it outside the database in a key manager, restrict access to authorized code and maintain separately protected backups. Restore the same bytes after a restart. A newly generated key under a reused epoch cannot recover an earlier field.
+
+Handle `PRK`, `L` and `E` as transient secrets. Implementations SHOULD erase transient secret buffers when practical. Language runtimes can retain copies. Include replicas, backups and recovery environments in the retention policy.
+
+Human passwords MUST NOT be used as master keys. V1 has no password-to-key operation. A future password provisioning profile would need its own parameters, salt encoding and recovery policy. [Argon2id guidance](https://datatracker.ietf.org/doc/html/rfc9106#section-4) is background for such a profile.
+
+### 7.4 Rotation
+
+To move protected fields from key `K1` to an independent key `K2`, provision a new public epoch and retain both keys during the transition. The public epoch selects a key. V1 carries no epoch inside `R`.
+
+For each field still under the old epoch, execute the following steps in one transaction.
+
+1. Read the current reference `W1` and epoch. Resolve and verify the value under `K1` with its original context.
+2. Generate three fresh decoys under the application policy. Seal the value under `K2` to obtain `(W2, T2, R2)`.
+3. Insert `(T2, R2)`. Replace `W1` and the epoch only if the original reference and epoch still match.
+4. Remove the old pair using `Lookup(K1, C, W1)`. Commit only after every mutation succeeds.
+
+After a failure, roll back. On resumption, check the committed epoch and retry only unconverted rows. If the outcome of a commit is uncertain, establish the committed state before retrying. Never reinsert a previously generated pair as a blind retry.
+
+Retire the old key only after accounting for active readers, writers, clients, replicas and required backups. Remove retired key material from memory, key storage and recoverable backups according to the retention policy. Loss of the last usable copy prevents normal recovery. Rotation cannot revoke access to data already copied with its key.
 
 ## 8. Security argument and limits
 
-Fix two histories with equal leakage in the [snapshot experiment](docs/threat-model.md). Give the observer even the association of application rows to constellations. Assume independent uniform randomness, HKDF outputs computationally indistinguishable from independent keys at distinct public salts and labels, HMAC a PRF, and nonce-respecting AEAD confidentiality and ciphertext integrity. These are assumptions about the libraries and their use. No new hardness assumption about decoys is needed.
+This section is informative. It summarizes the assumptions and scope of the [threat model](docs/threat-model.md). The [prior art](docs/prior-art.md) explains the choice of goals.
 
-Condition on distinct code words. Replace the two derived keys per code word by independent random keys, then replace keyed lookup outputs by consistent random labels. The cost is bounded by the corresponding multi-user HKDF and PRF distinguishing advantages. For each of q records with four distinct nonces, replace the encrypted plaintexts with equal-length zero strings under the same public associated data. This costs at most the sum of q four-query AEAD confidentiality advantages. The resulting view depends only on leakage and public randomness. In particular the role bit, order of the candidates, values and lengths no longer affect that view. A simulator can sample labels and encrypt zeros in this last experiment. The total distinguishing gap is bounded by those terms plus the sampling bounds in section 5, applied to both histories. Physical metadata must be simulatable from the declared leakage for this argument to extend to physical files. This is a conditional argument, not a certification of an engine.
+### 8.1 Observer
 
-Position guessing in that final view succeeds with probability 1/4. The same argument protects mapping and value equality in a snapshot, conditional on equal public information. Authentication binds the context through T, record position and header. Returning a fresh modified authenticated slot requires an AEAD forgery under these assumptions, absent a token or key collision. Replaying a complete earlier valid state remains possible. This protocol offers no freshness guarantee.
+The observer receives one committed database snapshot after honest operation. It knows the schema, algorithms and public inputs. It can have auxiliary information, including likely field values and known examples. It performs computationally bounded offline analysis without access to the master key, trusted process memory, live queries or a decryption service.
 
-The envelope hides a slot's role in the stated experiment. This alone does not establish that decoys add confidentiality over ordinary padded authenticated encryption. A plausible plaintext claim requires the independent population evidence in the threat model. Four equally formatted encrypted slots cannot supply that evidence. Queries reveal the token accessed, timing, frequency and result size. Updates, repeated observations, transaction locality, foreign keys and logs can link versions. There is no ORAM, coercion resistance, intrusion alarm or protection after key compromise.
+Fix the snapshot profile, public configuration, leakage function and auxiliary information before selecting histories. The observer presents two valid histories with equal allowed leakage. A challenger selects one by a fair coin, samples fresh keys and randomness according to this specification, and provides the resulting snapshot. The observer guesses which history was used. The distinguishing goal is negligible advantage over one half.
+
+The [equal-leakage experiment](docs/threat-model.md#equal-leakage-experiment) treats three questions separately.
+
+| Question | What changes between the two histories |
+| --- | --- |
+| Slot position | The real position of a target field, with honest placement conditioned on that position |
+| Mapping | Which protected value belongs to which of two compatible public references |
+| Payload | The value of a protected field, including whether two protected values are equal |
+
+Mapping here concerns the association between a reference and a **plaintext value**. The observer can already know which encrypted record goes with each reference. The protocol makes no general promise to hide that database join.
+
+### 8.2 Leakage
+
+| Observation | Information that may remain visible |
+| --- | --- |
+| Logical snapshot | Schema, versions, public identifiers and fields, contexts, epochs, timestamps, protected field presence, counts, widths, membership, order, slot indexes and repeated references |
+| Physical snapshot | Logical leakage plus sizes and locations of pages, allocation, reuse, transaction boundaries, ordering, retained versions, journals and recorded change timing |
+| Live operation | Accessed rows, tokens, lookup repetition, result sizes, timing, frequency, failures and retries |
+| Multiple captures | Which rows changed, links between versions, replacements and deletion history |
+
+Both snapshot views include the stored binary objects and public nonces. Fresh random labels are compared by occurrence and equality pattern when matching histories. Two equal values do not force identical references. Other public fields or known facts can still reveal that the values agree.
+
+Only the first two profiles concern the single-copy experiment. Physical protection additionally depends on storage behavior and historical contents. A database export test cannot establish what survives in free pages, journals or prior backups.
+
+### 8.3 Security argument
+
+Assume independent uniform draws, HKDF outputs computationally indistinguishable from independent keys for distinct public salts and labels, HMAC as a pseudorandom function, and nonce-respecting confidentiality and ciphertext integrity for the AEAD.
+
+For `q` record draws in one history, the union bound on a repeated code word is `q(q - 1) / 2^257`. At `q <= 2^32` this bound is below `2^-193`. Four nonce draws produce six unordered pairs, so the probability of an internal duplicate is at most `6 / 2^192` per write. These are sampling bounds. They do not measure the strength of the complete system.
+
+1. Condition on distinct code words. Replace the two derived keys per code word by independent random keys. The change in the observer's success is bounded by the corresponding multi-user HKDF distinguishing advantage.
+2. Replace lookup outputs with consistent random labels under each lookup key. The cost is bounded by the corresponding HMAC pseudorandom-function advantage.
+3. For each record, replace the four plaintext frames by equal-length zero strings under the same public associated data and distinct nonces. The cost is bounded by the sum of the four-query AEAD confidentiality advantages over the records.
+4. In this final experiment a simulator can sample the public labels and nonces and encrypt zeros. Given equal leakage, the hidden role, values and lengths no longer affect this view.
+
+The total gap is bounded by the sum of those terms and the sampling bounds for both histories. The final position-guessing probability is `1/4` for a uniformly placed field. The argument extends to physical files only when the extra metadata can be simulated from the declared leakage. It supplies no engine-specific certification.
+
+Authentication binds each slot to the header, derived token and position. The token incorporates the context and code word. Absent a token or key collision, accepting a fresh modified authenticated slot would require an AEAD forgery under the stated assumptions. A complete earlier valid state can still verify.
+
+### 8.4 Limits
+
+- **Freshness.** V1 cannot detect restoration of a complete earlier state. A freshness guarantee requires trusted state independent of the restored copy.
+- **Access patterns.** Whole-record retrieval avoids a slot-specific query. It provides neither oblivious access nor history hiding.
+- **Plaintext plausibility.** The test with encrypted slots does not show that decrypted decoys resemble real values. A separate population model must account for public information, dependencies, duplicates and selection bias. See the [plaintext experiment](docs/threat-model.md#plausibility-is-a-separate-claim).
+- **Added protection.** This specification makes no claim that three decoys provide more confidentiality than one padded, authenticated ciphertext.
+- **Compromise and availability.** Key or application compromise, coercion resistance, intrusion detection and recovery of missing records lie outside the snapshot guarantee.
 
 ## 9. Conformance
 
-[The v1 fixtures](vectors/v1.json) encode every octet string as lowercase hexadecimal. Arrays follow slot order. For fixtures only, replace the random draws with the provided code word, position byte and four nonces. Never expose this facility in the production interface. Implementations MUST reproduce the lookup token and complete record exactly, open the original bytes and reject the specified invalid cases. Compare all bytes independently of the implementation under test. Version changes require a new header, labels and fixtures.
+### 9.1 Test vectors
+
+The [v1 vector file](vectors/v1.json) supplies fixed inputs and expected bytes independently of the implementation under test. Its JSON object contains the integer `version` equal to 1, an array `cases` and an array `reject`. Each byte string uses two lowercase hexadecimal digits per byte. The empty string represents zero bytes. The test harness decodes the hexadecimal before performing protocol operations.
+
+| Case field | Interpretation |
+| --- | --- |
+| `name` | Test identifier |
+| `key`, `context`, `value` | `K`, `C` and `V` |
+| `decoys` | Three synthetic inputs in caller order |
+| `code` | Fixed code word draw `W` |
+| `position_byte` | Integer `b` from 0 through 255, before taking the low two bits |
+| `nonces` | Four 24-byte draws, in slot order |
+| `token` | Expected `T` |
+| `record` | Expected complete `R`, including the header |
+
+For each case, compute `Lookup` and compare all 32 bytes. In a test-only writer, substitute the fixed draws for randomness and compare `W`, `T` and all 1,188 bytes of `R`. Independently supply the fixture record to `Open` and compare the exact returned value, including its length. A round trip through a writer and reader with the same encoding error could otherwise appear to pass.
+
+| Case | Position byte | Real slot | What the case checks |
+| --- | ---: | ---: | --- |
+| `email` | 170 | 2 | Ordered placement and a 26-byte context |
+| `binary` | 255 | 3 | Two-byte context starting with zero, 253-byte value and an empty decoy |
+| `empty` | 4 | 0 | Empty real value and an identical empty decoy |
+| `repeat` | 1 | 1 | All four candidate byte strings identical |
+
+### 9.2 Worked example
+
+This example uses the public `email` fixture. The key material, placement and nonces below are public test data. Never use them to protect application data.
+
+**Inputs.** Encode `tenant/8/customer/42/email` and `billing@example.org` as ASCII. The ordered decoys are `orders@example.org`, `support@example.org` and `sales@example.org`. Use the following hex bytes and the decimal position byte 170.
+
+```text
+K = 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+W = 202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f
+C = 74656e616e742f382f637573746f6d65722f34322f656d61696c
+V = 62696c6c696e67406578616d706c652e6f7267
+N0 = 404142434445464748494a4b4c4d4e4f5051525354555657
+N1 = 58595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f
+N2 = 707172737475767778797a7b7c7d7e7f8081828384858687
+N3 = 88898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f
+```
+
+**Lookup.** The [key schedule](#42-derive) produces `L` and `E`. The [token message](#43-lookup) `M` contains the 4-byte header, 32-byte code word, the two bytes `00 1a` and 26 bytes of context. Its total length is 64 bytes.
+
+```text
+L = 8be3589a90b2f1bb8fc420d9348e40b8419c37e2d1dfc18cf706894ee3ee0598
+E = d01071b9c1b96985be9d0420175080aaed1b40c1e152fbb39055c8b73d9a330c
+M = 534e4c01202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f001a74656e616e742f382f637573746f6d65722f34322f656d61696c
+T = 0b2c2c84bf8b727fa9012257ecc8c88fe2779e4c7d1a09aed9bf992c7fe121d3
+```
+
+**Placement.** The low two bits of `aa` in hexadecimal select slot 2. Construct each frame by concatenating its three-byte prefix, the indicated ASCII address and the stated number of zero bytes.
+
+| Slot | Prefix in hex | Address | Zero bytes |
+| ---: | --- | --- | ---: |
+| 0 | `00 00 12` | `orders@example.org` | 235 |
+| 1 | `00 00 13` | `support@example.org` | 234 |
+| 2 | `01 00 13` | `billing@example.org` | 234 |
+| 3 | `00 00 11` | `sales@example.org` | 236 |
+
+**Encryption.** For slot 2, the associated data ends with `02`. The detached tag occupies record offsets 876 through 891. The SHA-256 digest below covers the complete binary record including its header. It is a test checkpoint and occupies no bytes in the record.
+
+```text
+A2 = 534e4c010b2c2c84bf8b727fa9012257ecc8c88fe2779e4c7d1a09aed9bf992c7fe121d302
+U2 = 57d06e79a121c9beb1fc9ec82864dba4
+SHA256(R) = 362920e6bed606bacc642682f096bc825ccc84a1413d0572bc4a6d1cfe92f097
+```
+
+| Slot | First 16 ciphertext bytes | Complete authentication tag |
+| ---: | --- | --- |
+| 0 | `d8f019b5f425c0c1c3b90f77294160fc` | `c38984f24b766e55e1288d8c3588efdb` |
+| 1 | `23e946340664f9afff33eb2c69e0aec4` | `5fd8960e6799a1ee79d3abc7e5b327a8` |
+| 2 | `8caf97b64f2236e07968240616091b31` | `57d06e79a121c9beb1fc9ec82864dba4` |
+| 3 | `c9aa1afc7399c86ebda859bd39b061d8` | `40a62774005e1105f3069c235cf56be5` |
+
+**Read.** Derive `T` again from `K`, `C` and `W`. Fetch the complete fixture record. After all four slots authenticate and validate, the selected frame begins with `01 00 13`. Its value occupies `P[3:22]`. The output is exactly the 19 bytes of `billing@example.org` with no newline or terminator.
+
+### 9.3 Rejection cases
+
+Apply each entry in `reject` independently to a fresh copy of every case. Each invocation of `Open` MUST produce Failure without returning any plaintext. For a byte flip, toggle its low bit. The changed context and changed key below are concrete examples of different valid inputs.
+
+| Manifest entry | Test operation |
+| --- | --- |
+| `flip header byte 3` | Flip `R[3]`. |
+| `truncate final byte` | Supply `R[0:1187]`. |
+| `append zero byte` | Supply `R` followed by one zero byte. |
+| `swap slots 0 and 1` | Exchange `R[4:300]` and `R[300:596]` as complete slots. |
+| `flip final byte of each slot independently` | Run four separate trials at offsets 299, 595, 891 and 1,187. |
+| `change context` | Use the ASCII bytes of `other` for `C`. |
+| `change key` | Use 32 copies of hexadecimal `63` for `K`. |
+| `change code word` | Flip the first byte of `W`. |
+
+This yields 11 invalid reads per case, 44 in total. The manifest tests the external read interface. The independent frame checks below exercise conditions that a corrupted tag alone cannot reach.
+
+### 9.4 Conformance checklist
+
+An independent implementation MUST reproduce the [vectors](#91-test-vectors) and reject the [invalid reads](#93-rejection-cases). An interface wrapping an existing core can run the fixed-draw writer tests inside that core. Production interfaces must retain their normal random generation. An implementation offering only a subset of operations should identify the supported operations and avoid claiming coverage of the rest.
+
+The following checks organize the evidence for the requirements above.
+
+| Area | Check |
+| --- | --- |
+| [Input validation](#22-input-validation) | Accept context lengths 1 and 65,535. Reject 0 and 65,536. Accept 0 and 253 bytes in each candidate position. Reject 254. Preserve embedded zero bytes. |
+| [Frame validation](#33-plaintext-frame) | Test the frame decoder separately with unsupported roles, lengths 254 and 65,535, nonzero padding, no real role and multiple real roles. Reject an invalid decoy even if the real frame is valid. |
+| [Write](#53-seal) | Check all four positions, caller order and distinct nonces. Simulate random-source failure and duplicate draws in the test harness. An in-place writer must agree byte for byte with the ordinary writer under identical draws. |
+| [Read](#61-open) | Authenticate all slots before releasing any field. Check failure on each tag. Verify that no operation selects a memory address by the recovered role. |
+| [Resolution](#62-resolve) | Confirm one fetch of the complete record under the expected token. Check that an invalid context length causes zero fetches. Test missing and ambiguous results. |
+| [Relational storage](#71-relational-profile) | Verify uniqueness, binary types and lengths. Check collision rollback, stale updates, missing deletes and a read overlapping rotation. |
+| [Key lifecycle](#73-key-management) | Recover a field after a restart. Exercise a failed rotation, resume it and confirm that readers use the correct key for each committed epoch. |
+
+Passing these tests establishes agreement on the cases exercised. It cannot establish constant-time execution, the quality of an application’s decoy distribution or the absence of physical leakage.
+
+### 9.5 Versioning
+
+The header identifies the wire format. A software release can change its interfaces while continuing to read and write v1. Readers MUST reject unknown versions. No fallback to a different cipher, slot width or interpretation of the bytes is defined.
+
+A new wire version requires a distinct header, derivation labels and test vectors. During a migration, applications need a way to identify the appropriate lookup procedure before fetching the record, since the header is an input to the token. V1 does not specify cross-version negotiation.

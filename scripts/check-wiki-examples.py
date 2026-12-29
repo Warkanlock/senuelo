@@ -1,4 +1,4 @@
-"""Run the wiki database examples after cargo fetch --locked."""
+"""Run the wiki database examples and check the implementation guide SQL."""
 
 import argparse
 import json
@@ -98,6 +98,45 @@ def postgres_examples(src):
     return (example("Storage.md", "PostgreSQL") + CHECK_POSTGRES,)
 
 
+def guide_sql(src, postgres):
+    """Prepare the published statements against a fresh, isolated schema."""
+    guide = (ROOT / "docs/implementation-guide.md").read_text(encoding="utf-8")
+    sqlite, pg, write, contact, record, rotate, delete = re.findall(
+        r"^```sql\n(.*?)^```$", guide, re.MULTILINE | re.DOTALL
+    )
+    queries = f"{write}\n{contact}\n{record}\n{rotate}\n{delete}"
+    if postgres:
+        connection = """
+        let url = std::env::var("SENUELO_POSTGRES_URL")?;
+        let mut db = local::config(&url)?.connect(senuelo_postgres::postgres::NoTls)?;
+        db.batch_execute("SET search_path = pg_temp")?;
+        db.batch_execute(include_str!("schema.sql"))?;
+        """
+        count = "params().len()"
+    else:
+        connection = """
+        let db = senuelo_sqlite::rusqlite::Connection::open_in_memory()?;
+        db.execute_batch(include_str!("schema.sql"))?;
+        """
+        count = "parameter_count()"
+        queries = re.sub(r"\$(\d+)", r"?\1", queries)
+    (src / "schema.sql").write_text(pg if postgres else sqlite, encoding="utf-8")
+    (src / "queries.sql").write_text(queries, encoding="utf-8")
+    return ("mod local;\n" if postgres else "") + f"""
+    fn main() -> Result<(), Box<dyn std::error::Error>> {{
+        {connection}
+        let mut counts = Vec::new();
+        for sql in include_str!("queries.sql").split(';').map(str::trim) {{
+            if !matches!(sql, "" | "BEGIN" | "COMMIT") {{
+                counts.push(db.prepare(sql)?.{count});
+            }}
+        }}
+        assert_eq!(counts, [2, 4, 2, 1, 2, 6, 1, 4, 1]);
+        Ok(())
+    }}
+    """
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument(
@@ -125,9 +164,10 @@ def main():
         src.mkdir()
         programs = postgres_examples(src) if postgres else sqlite_examples(src)
         command = ["cargo", "run", "--offline", "--quiet", "--manifest-path", manifest]
-        for program in programs:
+        for program in (*programs, guide_sql(src, postgres)):
             (src / "main.rs").write_text(program, encoding="utf-8")
             subprocess.run(command, cwd=ROOT, check=True)
+    print("Prepared nine implementation guide queries and checked their parameter counts")
     if postgres:
         print("Verified PostgreSQL migration, read before commit and conflict rollback")
     else:

@@ -12,10 +12,37 @@ SOURCES = (
     "protocol/README.md",
     "SPEC.md",
     "vectors/v1.json",
+    "docs/implementation-guide.md",
     "docs/threat-model.md",
     "docs/prior-art.md",
     "LICENSE",
 )
+
+# These public inputs also appear in the guide. The high bits of position_byte
+# do not affect placement, so a cryptographic round trip alone cannot check them.
+POSITIONS = {"email": 170, "binary": 255, "empty": 4, "repeat": 1}
+REJECTIONS = [
+    "flip header byte 3",
+    "truncate final byte",
+    "append zero byte",
+    "swap slots 0 and 1",
+    "flip final byte of each slot independently",
+    "change context",
+    "change key",
+    "change code word",
+]
+CASE_FIELDS = {
+    "name",
+    "key",
+    "code",
+    "context",
+    "value",
+    "decoys",
+    "position_byte",
+    "nonces",
+    "token",
+    "record",
+}
 
 
 def kit_files():
@@ -36,10 +63,23 @@ def kit_files():
 
 
 def check_links(files):
-    for name, data in files.items():
-        if not name.endswith(".md"):
-            continue
-        for link in re.findall(r"\]\(([^)]+)\)", data.decode()):
+    # The kit uses ATX headings, inline links and triple-backtick examples.
+    pages = {
+        name: re.sub(
+            r"^```[^\n]*\n.*?^``` *$", "", data.decode(), flags=re.MULTILINE | re.DOTALL
+        )
+        for name, data in files.items()
+        if name.endswith(".md")
+    }
+    anchors = {
+        name: {
+            re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-")
+            for title in re.findall(r"^#{1,6} (.+)$", text, re.MULTILINE)
+        }
+        for name, text in pages.items()
+    }
+    for name, text in pages.items():
+        for link in re.findall(r"\]\(([^)]+)\)", text):
             if link.startswith(("https://", "http://")):
                 continue
             path, _, anchor = link.partition("#")
@@ -50,34 +90,111 @@ def check_links(files):
             )
             if target not in files:
                 raise SystemExit(f"{name} links outside the kit: {link}")
-            if anchor:
-                headings = re.findall(
-                    r"^#+ (.+)$", files[target].decode(), re.MULTILINE
-                )
-                if anchor not in {
-                    re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-")
-                    for h in headings
-                }:
-                    raise SystemExit(f"{name} links to a missing section: {link}")
+            if anchor and anchor not in anchors.get(target, ()):
+                raise SystemExit(f"{name} links to a missing section: {link}")
+
+
+def unique_object(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise SystemExit("Duplicate JSON field in the v1 fixtures")
+    return result
+
+
+def octets(value, field, minimum, maximum=None):
+    if maximum is None:
+        maximum = minimum
+    if (
+        not isinstance(value, str)
+        or not 2 * minimum <= len(value) <= 2 * maximum
+        or len(value) % 2
+        or not re.fullmatch("[0-9a-f]*", value)
+    ):
+        size = str(minimum) if minimum == maximum else f"{minimum} to {maximum}"
+        raise SystemExit(f"Expected {size} bytes of lowercase hex in {field}")
+    return bytes.fromhex(value)
+
+
+def check_case(case):
+    if not isinstance(case, dict) or case.keys() != CASE_FIELDS:
+        raise SystemExit("Incorrect fields in a v1 case")
+    name = case["name"]
+    if not isinstance(name, str) or not name:
+        raise SystemExit("Expected a named v1 case")
+    draw = case["position_byte"]
+    if type(draw) is not int or not 0 <= draw <= 255:
+        raise SystemExit(f"Expected one unsigned position byte in {name}")
+    for field in ("key", "code", "token"):
+        octets(case[field], f"{name}.{field}", 32)
+    context = octets(case["context"], f"{name}.context", 1, 65535)
+    value = octets(case["value"], f"{name}.value", 0, 253)
+    if not isinstance(case["decoys"], list) or len(case["decoys"]) != 3:
+        raise SystemExit(f"Expected three ordered decoys in {name}")
+    decoys = [
+        octets(item, f"{name}.decoys[{i}]", 0, 253)
+        for i, item in enumerate(case["decoys"])
+    ]
+    record = octets(case["record"], f"{name}.record", 1188)
+    if record[:4] != b"SNL\x01":
+        raise SystemExit(f"Invalid record header in {name}")
+    nonces = [record[i : i + 24].hex() for i in range(4, 1188, 296)]
+    if case["nonces"] != nonces or len(set(nonces)) != 4:
+        raise SystemExit(
+            f"Expected four distinct slot nonces in record order in {name}"
+        )
+
+    # Preserve the boundary cases promised by the implementer guide.
+    if name == "binary" and (
+        context != b"\x00\x01"
+        or len(value) != 253
+        or max(map(len, decoys)) != 253
+        or b"" not in decoys
+    ):
+        raise SystemExit("Check the binary context, empty decoy and maximum lengths")
+    if name == "empty" and (value or b"" not in decoys):
+        raise SystemExit("The empty case must include an empty field and decoy")
+    if name == "repeat" and decoys != [value] * 3:
+        raise SystemExit("The repeat case must include four equal candidates")
 
 
 def check_vectors(data):
-    vectors = json.loads(data)
-    cases = vectors["cases"]
-    if vectors["version"] != 1 or not vectors["reject"]:
-        raise SystemExit("Expected v1 fixtures and rejection tests")
-    if {case["position_byte"] & 3 for case in cases} != {0, 1, 2, 3}:
+    try:
+        vectors = json.loads(data, object_pairs_hook=unique_object)
+    except (UnicodeError, json.JSONDecodeError) as error:
+        raise SystemExit(f"Invalid v1 fixture JSON: {error}") from error
+    if not isinstance(vectors, dict) or vectors.keys() != {
+        "version",
+        "cases",
+        "reject",
+    }:
+        raise SystemExit("Expected version, cases and reject in the v1 fixtures")
+    if type(vectors["version"]) is not int or vectors["version"] != 1:
+        raise SystemExit("Expected fixture version 1")
+    if vectors["reject"] != REJECTIONS:
+        raise SystemExit("The rejection list must match the v1 conformance suites")
+    if not isinstance(vectors["cases"], list):
+        raise SystemExit("Expected an array of v1 cases")
+    draws = {}
+    for case in vectors["cases"]:
+        check_case(case)
+        name = case["name"]
+        if name in draws:
+            raise SystemExit(f"Duplicate v1 case: {name}")
+        draws[name] = case["position_byte"]
+    if {draw & 3 for draw in draws.values()} != {0, 1, 2, 3}:
         raise SystemExit("The v1 fixtures must cover all four positions")
-    for case in cases:
-        record = bytes.fromhex(case["record"])
-        if (
-            len(record) != 1188
-            or not record.startswith(b"SNL\x01")
-            or len(bytes.fromhex(case["token"])) != 32
-            or case["nonces"] != [record[i : i + 24].hex() for i in range(4, 1188, 296)]
-        ):
-            raise SystemExit(f"Invalid v1 fixture layout: {case['name']}")
-    print(f"Checked {len(cases)} v1 fixture layouts and local Markdown links")
+    if draws != POSITIONS:
+        raise SystemExit("Expected the documented cases and position bytes")
+    return len(draws)
+
+
+def write_kit(output, files):
+    with ZipFile(output, "w") as archive:
+        for name, data in files.items():
+            entry = ZipInfo(f"senuelo-v1/{name}")
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, data)
 
 
 def main():
@@ -88,17 +205,13 @@ def main():
     output = parser.parse_args().output
     files = kit_files()
     check_links(files)
-    check_vectors(files["vectors/v1.json"])
+    count = check_vectors(files["vectors/v1.json"])
+    print(f"Checked {count} v1 fixture layouts, rejection manifest and local links")
     if output:
         if output.suffix != ".zip" or output.is_symlink():
             parser.error("--output must name a .zip file")
         output.parent.mkdir(parents=True, exist_ok=True)
-        with ZipFile(output, "w") as archive:
-            for name, data in files.items():
-                entry = ZipInfo(f"senuelo-v1/{name}")
-                entry.create_system = 3
-                entry.external_attr = 0o100644 << 16
-                archive.writestr(entry, data)
+        write_kit(output, files)
         print(f"Wrote {output}")
 
 
