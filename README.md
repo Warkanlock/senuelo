@@ -4,27 +4,41 @@
 
 # Señuelo
 
-**Encrypt database fields in Rust with SQLite or PostgreSQL**
+**Field encryption for Rust, SQLite and PostgreSQL**
 
-Count invoices by customer ID without reading email addresses.<br>
-Keep a random 32-byte reference on the customer row. Señuelo encrypts the email<br>
-and three decoys in one record for a separate table. The billing service uses<br>
-the reference, key and field context to recover the email.
+Señuelo replaces a field such as a billing email with a random 32-byte reference.<br>
+Your application stores the encrypted email and three decoys in a separate table.<br>
+To read the email, the billing service supplies the reference, key and field context.
 
-Use synthetic data for [interoperability tests](SECURITY.md) while the specification is in alpha.
+The [alpha specification](SPEC.md) defines [wire format v1](SPEC.md#3-binary-objects) for [interoperability testing](SECURITY.md).<br>
+Use synthetic data with [release v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) and `main`.
 
-[Alpha specification](SPEC.md) · [Wire format v1](SPEC.md#3-binary-objects) · [Release v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0)
+[Applications](#applications) · [Getting started](#getting-started) · [Install](#install) · [In-place encryption](#in-place-writes-on-main) · [Architecture](#store-and-retrieve) · [Benchmarks](#speed-and-flexibility) · [Wiki](https://github.com/Warkanlock/senuelo/wiki)
 
 <img src="docs/assets/field-flow.gif" width="760" alt="The billing service stores a reference for customer 42, fetches the encrypted record by token and recovers billing@example.org.">
 
-[Getting started](#getting-started) · [Install](#install) · [Applications](#applications) · [Architecture](#store-and-retrieve) · [Benchmarks](#speed-and-flexibility) · [Wiki](https://github.com/Warkanlock/senuelo/wiki) · [Website](https://blog.ignaciobrasca.com/senuelo/)
+[Trace a field in the interactive guide](https://blog.ignaciobrasca.com/senuelo/)
+
+## Applications
+
+Use Señuelo when you already know which row and field to read. Searching by value requires a separate index.
+
+| Task | What the application stores | What the example checks |
+| --- | --- | --- |
+| [Look up a billing email](crates/senuelo-sqlite/examples/quickstart.rs) | Customer 42’s reference in `customers.email_ref` | The billing service recovers the email after commit. |
+| [Queue a pickup](crates/senuelo-sqlite/examples/pickup.rs) | Order ID 84 in the queue, a phone reference in `orders` | Lookup succeeds for order 84 and fails with order 85’s context. |
+| [Simulate a seat draw](crates/senuelo/examples/seat.rs) | A reference and encrypted record in memory | The recovered seat matches the draw from 64 labels. |
+
+Run the [examples](https://github.com/Warkanlock/senuelo/wiki/Use-cases) on `main`. They use synthetic data and send no messages.
 
 ## Getting started
 
 ### Verify a sample record
 
-The [standalone Rust verifier](https://blog.ignaciobrasca.com/senuelo/#verify) checks the lookup token and all four slots in the sample email record.<br>
-You can run it with [Rust 1.93.1 or later](https://rustup.rs/) without a database or repository access.
+Download and extract the [standalone verifier](https://blog.ignaciobrasca.com/senuelo/#verify). With [Rust 1.93.1 or later](https://rustup.rs/), run<br>
+`cargo run --locked --quiet` inside `verify-email`. It verifies the token and all four slots,<br>
+then reproduces each ciphertext and tag with in-place encryption.<br>
+This public test needs no database or repository access.
 
 ### Store and read an email in SQLite
 
@@ -46,8 +60,7 @@ Read   billing@example.org
 
 </td></tr></table>
 
-After committing both rows, the example reads customer 42's reference from `customers.email_ref`.<br>
-It calls `resolve` and checks that the returned email matches the input.
+For PostgreSQL, [start a disposable server](CONTRIBUTING.md#postgresql) and run the [billing example](crates/senuelo-postgres/examples/billing.rs) on `main`.
 
 ## Install
 
@@ -69,35 +82,6 @@ For C, run `cargo build --locked --release -p senuelo-ffi` in the checkout.<br>
 Include [`senuelo.h`](crates/senuelo-ffi/include/senuelo.h) and [link the C example](crates/senuelo-ffi/README.md#build-and-run).
 
 [New Rust project](https://github.com/Warkanlock/senuelo/wiki/Getting-started) · [Git credentials and build errors](https://github.com/Warkanlock/senuelo/wiki/Troubleshooting) · [Upgrades](SECURITY.md)
-
-## Applications
-
-### Check a simulated seat assignment
-
-The [seat example](crates/senuelo/examples/seat.rs) draws one assignment and three decoys independently from 64 labels.<br>
-Run `cargo run --locked -p senuelo --example seat` on `v1.0.0` or `main`. Draws can repeat.
-
-### Keep phone numbers out of a pickup queue
-
-The [SQLite worker](crates/senuelo-sqlite/examples/pickup.rs) takes order ID 84 from the queue and retrieves the pickup number.<br>
-The same reference fails with order 85's context. The example sends no messages.
-
-Switch to `main` for the pickup example.
-
-<table align="center"><tr><td align="left">
-
-```sh
-git switch main
-cargo run --locked -p senuelo-sqlite --example pickup
-```
-
-</td></tr></table>
-
-### Verify a billing email in PostgreSQL
-
-[Start a disposable PostgreSQL instance](CONTRIBUTING.md#postgresql) and set `SENUELO_POSTGRES_URL`.<br>
-Run `cargo run --locked -p senuelo-postgres --example billing` on `main`.<br>
-The [billing example](crates/senuelo-postgres/examples/billing.rs) reads the email after commit. PostgreSQL drops both temporary tables when the connection closes.
 
 ## Protect a field in Rust
 
@@ -142,21 +126,35 @@ load the original 32 bytes from your key manager into `MasterKey::new`. Rebuild 
 
 ### In-place writes on `main`
 
-Run `cargo run --locked -p senuelo --example in_place` to [reuse one record buffer](crates/senuelo/examples/in_place.rs).<br>
-[`MasterKey::seal_in_place`](docs/rust-api.md#in-place-encryption-on-main) replaces the input with a 1,188-byte v1 record and returns the reference and token.<br>
-**If the call fails, it clears the entire buffer, including the input.** Restore the input before retrying.
+The [in-place example](crates/senuelo/examples/in_place.rs) checks that a failed write clears the buffer, then reuses it for two emails.<br>
+Run it from the repository root. This Rust API is available on `main`.
+
+<table align="center"><tr><td align="left">
+
+```sh
+git switch main
+cargo run --locked -p senuelo --example in_place
+```
+
+</td></tr></table>
+
+Place up to 253 plaintext bytes at the start of a 1,188-byte buffer.<br>
+[`MasterKey::seal_in_place`](docs/rust-api.md#in-place-encryption-on-main) fills it with a v1 record and returns the reference and token.<br>
+**Restore the input before retrying.** A failed call clears all 1,188 bytes.
 
 ## Store and retrieve
 
 ```mermaid
 flowchart TB
-    Seal["MasterKey::seal"] -->|"code word"| Row
-    Seal -->|"token + record"| Records
+    Input["Email + 3 decoys"] --> Seal["MasterKey::seal"]
+    Seal -->|"32-byte reference"| Row
+    Seal -->|"Token + 1,188-byte record"| Records
     subgraph DB["SQLite or PostgreSQL"]
         Row[("customers.email_ref")]
         Records[("senuelo_records")]
     end
-    Row -->|"code word"| Read["resolve"]
+    Row -->|"reference"| Read["resolve"]
+    Key["Key + field context"] --> Read
     Read -->|"derived token"| Records
     Records -->|"full record"| Verify["Verify all four slots"]
     Verify -->|"verified email"| App["Billing service"]

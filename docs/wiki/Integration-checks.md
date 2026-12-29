@@ -3,13 +3,13 @@
 The public example lets you verify one email record in wire format v1 with Rust alone. To test the Rust library or C interface against the repository's fixtures, use a [v1.0.0 checkout](Getting-started.md).
 
 ```mermaid
-flowchart LR
-    Vectors["vectors/v1.json"] -->|"email case"| Standalone["Standalone RustCrypto check"]
-    Vectors -->|"expected bytes"| Rust["Rust fixture test"]
-    Vectors -->|"C literals"| ABI["C conformance test"]
-    Standalone --> Email["Token and four plaintext slots"]
-    Rust --> Bytes["Token, full record and rejection cases"]
-    ABI --> Read["Lookup and recovered bytes"]
+flowchart TB
+    Vectors["vectors/v1.json"] -->|"Email case"| Standalone["Public verifier"]
+    Vectors -->|"All cases"| Rust["Rust tests"]
+    Vectors -->|"All cases"| ABI["C tests"]
+    Standalone --> Email["Reproduce all four slots"]
+    Rust --> Bytes["Check all record bytes"]
+    ABI --> Read["Verify lookup and read"]
 ```
 
 ## Check a record without the library
@@ -21,7 +21,13 @@ cd verify-email
 cargo run --locked --quiet
 ```
 
-The verifier uses RustCrypto to recompute the token and authenticate each slot. It compares all 256 plaintext bytes per slot, including the padding. On success it prints `Verified the v1 email token and all four slots.` Use the published test key and nonces only for this fixture.
+The verifier uses RustCrypto to recompute the token and authenticate each slot. It compares all 256 plaintext bytes per slot, including the padding. It then encrypts each frame in place and compares the ciphertext and tag with the fixture. Use the published key and nonces only for this test.
+
+```text
+Verified the v1 email token and all four slots.
+```
+
+To test the Rust library’s [in-place API](Getting-started.md#write-into-a-reusable-buffer-on-main) with a fresh key and random nonces, use the `in_place` example on `main`.
 
 ## Check the Rust implementation
 

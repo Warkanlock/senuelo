@@ -61,6 +61,7 @@ jobs:
           python3 scripts/benchmark-chart.py --check
           npm ci --prefix site --ignore-scripts
           npm run --prefix site check
+          node site/checks/mermaid.mjs
           python3 scripts/check-docs.py --output "$RUNNER_TEMP/public"
           GUIDE_PATH="$RUNNER_TEMP/public" npm test --prefix site
           cargo fmt --all -- --check

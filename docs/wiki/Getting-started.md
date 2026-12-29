@@ -2,14 +2,14 @@
 
 You can [verify a sample record with Rust](Integration-checks.md#check-a-record-without-the-library) without access to the private repository.
 
-The next two examples require access to the [v1.0.0 release](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0). Both use wire format v1. The first encrypts and recovers an email in memory. The second commits a reference and an encrypted record to SQLite, then reads the email back.
+The two examples below use [release v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) from the private repository. Run `field` to check the Rust core in memory. Run `quickstart` to write two rows in SQLite and recover the email after commit.
 
 ```mermaid
-flowchart LR
+flowchart TB
     Input["Billing email + 3 decoys"] --> Seal["seal"]
-    Seal -->|"field example"| Open["open"]
+    Seal -->|"field example"| Open["open in memory"]
     Seal -->|"quickstart"| SQL["Commit both rows"]
-    SQL --> Resolve["resolve"]
+    SQL --> Resolve["resolve in SQLite"]
     Open --> Match["Check recovered bytes"]
     Resolve --> Match
 ```
@@ -81,8 +81,31 @@ git switch main
 cargo run --locked -p senuelo --example in_place
 ```
 
-Place 0 to 253 plaintext bytes at the start of a 1,188-byte buffer. Pass the buffer, input length, context and three decoys to [`MasterKey::seal_in_place`](https://github.com/Warkanlock/senuelo/blob/main/docs/rust-api.md#in-place-encryption-on-main). On success, the buffer holds a v1 record and the method returns the code word and token.
+```text
+Rejected empty context. Cleared all 1188 bytes.
+Verified two writes using one record buffer.
+```
 
-**If the call fails, it clears the entire buffer, including the input.** Restore the input before retrying. The `v1.0.0` release and the C binding support only the regular sealing operation.
+The example passes an empty context to [`MasterKey::seal_in_place`](https://github.com/Warkanlock/senuelo/blob/main/docs/rust-api.md#in-place-encryption-on-main) and checks that all 1,188 bytes become zero. It reloads the email, retries with a valid context and verifies the result. It then reuses the buffer for a second address.
+
+```mermaid
+flowchart TB
+    Load["Load up to 253 bytes"] --> Seal["seal_in_place"]
+    Seal -->|"Success"| Ready["Record replaces plaintext"]
+    Ready --> Save["Store or read the result before reuse"]
+    Seal -->|"Error"| Clear["All 1,188 bytes cleared"]
+    Clear -->|"Correct the error"| Load
+```
+
+Copy each value to the start of `record`. A successful call replaces the plaintext with the encrypted v1 record and returns the code word and token in `refs`.
+
+```rust
+record[..value.len()].copy_from_slice(value);
+let refs = key.seal_in_place(context, &mut record, value.len(), decoys)?;
+assert_eq!(key.lookup(context, &refs.code)?, refs.token);
+assert_eq!(key.open(context, &refs.code, &record)?, value);
+```
+
+**Restore the input before retrying.** Use `seal` to obtain a `Sealed` value for a SQL adapter. The `v1.0.0` release and the C binding support only the regular sealing operation.
 
 [How it works](How-it-works.md) · [Choosing decoys](Choosing-decoys.md) · [Troubleshooting](Troubleshooting.md)

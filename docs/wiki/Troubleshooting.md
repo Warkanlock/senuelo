@@ -4,12 +4,12 @@ Reproduce the problem with the [synthetic SQLite example](Getting-started.md). K
 
 ```mermaid
 flowchart TD
-    Stage{"Which step failed?"} -->|Fetch| Git["Check tag and Git credentials"]
-    Stage -->|Build| Build["Check toolchain and workspace"]
-    Stage -->|Write| Write["Roll back both writes"]
-    Write --> Inputs["Check byte limits and schema"]
+    Stage{"Which step failed?"} -->|Fetch| Git["Check tag and access"]
+    Stage -->|Build| Build["Check toolchain"]
+    Stage -->|Write| Write["Roll back"]
+    Write --> Inputs["Check schema and inputs"]
     Stage -->|Read| Read["Preserve both rows"]
-    Read --> Key["Check epoch, context and backup"]
+    Read --> Key["Check epoch and context"]
 ```
 
 ## Git cannot find the release

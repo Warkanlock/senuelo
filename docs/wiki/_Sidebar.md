@@ -9,6 +9,7 @@
 
 **Store a field**
 
+- [In-place encryption](Getting-started.md#write-into-a-reusable-buffer-on-main)
 - [SQLite](Storage.md#sqlite)
 - [PostgreSQL](Storage.md#postgresql)
 - [Key rotation](Key-management.md#rotate-one-field)

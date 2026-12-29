@@ -12,6 +12,7 @@ python3 scripts/wiki.py
 python3 scripts/benchmark-chart.py --check
 npm ci --prefix site --ignore-scripts
 npm run --prefix site check
+node site/checks/mermaid.mjs
 npm run --prefix site build
 npm test --prefix site
 cargo fetch --locked
@@ -37,7 +38,9 @@ Edit the guides in `docs/wiki/`. Use relative Markdown links between pages. To s
 
 The owner can save a first `Home` page in the GitHub wiki to trigger initial publication. The [Wiki workflow](.github/workflows/wiki.yml) checks for a single initial commit and a single `Home.md`. For later updates, review any wiki edits and run the workflow manually from `main`. It replaces matching guide pages and leaves unrelated files in place.
 
-The [Pages workflow](.github/workflows/pages.yml) builds the guide from TypeScript, the SQLite and in-place Rust examples and the benchmark output. Edit the write and read diagrams in `site/src/*.mmd`. The build renders Mermaid locally. The React controls use adapted [shadcn/ui tabs](https://ui.shadcn.com/docs/components/radix/tabs) and [accordions](https://ui.shadcn.com/docs/components/radix/accordion). The public bundle includes two self-hosted fonts, scripts, diagrams, styles, licenses and the standalone verifier.
+The [Pages workflow](.github/workflows/pages.yml) builds the guide from TypeScript, the SQLite and in-place Rust examples and the benchmark output. Edit the write, database read and in-memory open diagrams in `site/src/*.mmd`. The build renders Mermaid locally and uses each node’s position to place its button. Keep the node explanations in [examples.tsx](site/src/examples.tsx) in sync. Run `node site/checks/mermaid.mjs` to render the diagrams in the README, architecture guide and wiki.
+
+The React controls use adapted [shadcn/ui](https://ui.shadcn.com/) tabs, buttons and accordions. The public bundle includes self-hosted Unbounded, Geist and IBM Plex Mono fonts, scripts, diagrams, styles, licenses and the standalone verifier. Each layer of the interactive record maps the top two bits of each ciphertext byte to one of four shades. The [site checks](site/checks/guide.test.mjs) compare every tile and hex view to the public email fixture.
 
 The Pages job checks the staged files in an offline Chrome context at widths from 320 to 1,440 pixels. It saves the screenshots in a separate `guide-layouts` artifact for three days. To reproduce with Chrome installed, run `SCREENSHOT_PATH="$(mktemp -d)" node checks/layout.mjs` in `site/` after building the guide.
 

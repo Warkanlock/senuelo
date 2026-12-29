@@ -1,24 +1,49 @@
 # When to use Señuelo
 
-Use Señuelo when you already know which row and field to read. Keep the [master key](Key-management.md) outside the database and use the same field context on reads and writes. Supply [three decoys](Choosing-decoys.md) on each write. The field and each decoy can hold up to 253 bytes.
+Use Señuelo when you already know which row and field to read. Each example uses synthetic data and runs from the [repository root](Getting-started.md). None sends messages.
+
+| Application | Lookup input | Recovered value | Available in |
+| --- | --- | --- | --- |
+| [Billing service](#send-an-invoice-by-customer-id) | Customer ID 42 | `billing@example.org` | SQLite on `v1.0.0` and `main`, PostgreSQL on `main` |
+| [Pickup worker](#notify-a-customer-about-a-pickup) | Order ID 84 | `+12025550142` | SQLite on `main` |
+| [Seat simulation](#replay-a-simulated-seat-assignment) | In-memory reference and record | One label from A1 to H8 | Rust core on `v1.0.0` and `main` |
+
+Keep the [master key](Key-management.md) outside the database. Every read requires the original key and field context. Supply [three decoys](Choosing-decoys.md) on each write. The field and each decoy can hold up to 253 bytes.
 
 ## Send an invoice by customer ID
 
 A report groups invoices by customer ID. Only the billing service needs the address.
 
 ```mermaid
-flowchart TB
-    Invoices[("Invoices")] -->|"customer ID"| Report["Invoice counts"]
-    Invoices -->|"customer ID"| Billing["Billing service"]
-    Billing -->|"read reference"| Row[("Customer 42")]
-    Row -->|"email_ref"| Read["resolve"]
-    Key["Key and context"] --> Read
-    Read -->|"verified address"| Send["Invoice delivery"]
+sequenceDiagram
+    participant Report as Reports
+    participant DB as Database
+    participant App as Billing
+    Report->>DB: Group invoices by customer ID
+    DB-->>Report: IDs and counts
+    App->>DB: Read customer 42
+    DB-->>App: email_ref
+    App->>App: Derive token with key and context
+    App->>DB: Fetch record by token
+    DB-->>App: Four encrypted slots
+    App->>App: Verify slots and recover email
 ```
 
-Build the context `tenant/7/customer/42/billing-email` from the authorized request. Store the reference in `customers.email_ref` and [commit the customer row and encrypted record together](Storage.md). To send an invoice, load that reference and call `resolve` with the original context and key.
+Build the context `tenant/7/customer/42/billing-email` from the authorized request. Store the reference in `customers.email_ref` and [commit the customer row and encrypted record together](Storage.md). When reading, fetch the reference and call `resolve` in [one snapshot](Storage.md#read-one-version-of-a-field).
 
-The [SQLite quickstart](Getting-started.md) runs on `v1.0.0` and `main`. The [PostgreSQL billing example](Storage.md#postgresql) requires `main`.
+```sh
+cargo run --locked -p senuelo-sqlite --example quickstart
+```
+
+The `Input` and `Read` lines should both show `billing@example.org`.
+
+For PostgreSQL, [start a disposable local server](https://github.com/Warkanlock/senuelo/blob/main/CONTRIBUTING.md#postgresql) and set `SENUELO_POSTGRES_URL`. Run the [billing example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-postgres/examples/billing.rs) on `main`.
+
+```sh
+cargo run --locked -p senuelo-postgres --example billing
+```
+
+The example reads both rows after commit and prints `Verified the billing email after commit.`
 
 ## Notify a customer about a pickup
 
@@ -32,11 +57,17 @@ Run the [SQLite pickup example](https://github.com/Warkanlock/senuelo/blob/main/
 cargo run --locked -p senuelo-sqlite --example pickup
 ```
 
-The example checks that the worker can recover the number for order 84 and that the same reference fails with order 85's context. It sends no messages. In a delivery system, both the worker and the provider receive the phone number.
+The example recovers the number for order 84 and checks that the same reference fails with order 85’s context. It prints `Verified pickup lookup and rejected a different order context.` In a delivery system, both the worker and the provider receive the phone number.
 
 ## Replay a simulated seat assignment
 
-The [seat example](Choosing-decoys.md#try-the-64-seat-example) draws one assignment and three decoys independently from 64 seat labels. It checks the assignment in memory.
+The [seat example](Choosing-decoys.md#try-the-64-seat-example) draws one assignment and three decoys independently from 64 seat labels. It opens the record directly with `MasterKey::open`.
+
+```sh
+cargo run --locked -p senuelo --example seat
+```
+
+After comparing the recovered seat with the original draw, the program prints `Verified one synthetic seat assignment.`
 
 To save the result, use `simulation/7/draw/42/seat` as context and store the reference in `draws.seat_ref` in the same transaction as the encrypted record. Fetch the reference by simulation and draw IDs to recover the assigned seat.
 

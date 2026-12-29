@@ -19,10 +19,10 @@ The Rust core chooses a slot for the billing email at random. In each slot it en
 ## Why the two tables have different keys
 
 ```mermaid
-flowchart LR
+flowchart TB
     Key["Master key"] --> Lookup["MasterKey::lookup"]
     Ref["customers.email_ref"] --> Lookup
-    Field["Tenant, customer and field"] --> Lookup
+    Field["Field context"] --> Lookup
     Lookup -->|"32-byte token"| Query["SELECT by token"]
     Query --> Record["1,188-byte record"]
 ```
