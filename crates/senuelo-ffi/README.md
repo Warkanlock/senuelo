@@ -36,4 +36,4 @@ cargo test --locked -p senuelo-ffi
 ./crates/senuelo-ffi/tests/smoke.sh
 ```
 
-The script compiles the C example and [conformance checks](tests/conformance.c) against the shared library. It translates the [committed fixtures](../../vectors/v1.json) into C literals in a temporary directory. The C checks compare lookup tokens and recovered bytes, then exercise rejected inputs and unchanged outputs.
+The script runs the C example and [conformance checks](tests/conformance.c) against both debug and release builds of the shared library. It translates the [committed fixtures](../../vectors/v1.json) into C literals in a temporary directory. The checks compare lookup tokens and recovered bytes. They also verify that a successful read leaves bytes beyond the returned length untouched and that failed calls preserve all outputs.
