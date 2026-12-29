@@ -37,7 +37,7 @@ The application owns its input and returned plaintext buffers. `MasterKey::new` 
 
 ## In-place encryption on `main`
 
-`MasterKey::seal_in_place` reuses a caller-owned record buffer. It produces the same [v1 bytes](../SPEC.md#5-write) as `seal`. The tagged v1.0.0 Rust library and the C binding do not expose this operation.
+`MasterKey::seal_in_place` encrypts a field in a buffer you supply. It uses the same [v1 record format](../SPEC.md#5-write) as `seal`. The tagged v1.0.0 Rust library and the C binding do not expose this operation.
 
 ```rust
 pub struct References {
@@ -56,9 +56,22 @@ impl MasterKey {
 }
 ```
 
-Place the plaintext at the start of the 1,188-byte buffer. Pass its length in bytes, from 0 through 253. The initial contents after this prefix are ignored. Each decoy follows the same length limit. The writer packs and encrypts each slot directly in the destination. On success the entire buffer contains the encrypted record. Store the returned `code` on the application row and the `token` with the record in the same transaction. Use `open` for an authenticated read.
+1. Put 0 to 253 plaintext bytes at the start of the 1,188-byte buffer. Pass that byte count as `value_len`. The writer ignores the rest of the buffer. Each decoy has the same 253-byte limit.
+2. Supply the field context (1 to 65,535 bytes). On success, the buffer holds the complete encrypted record. The return value contains only the code word and token.
+3. Read or store the record **before reusing the buffer**. For SQL, commit `code` on the application row and the `token` and record in the same transaction. Use `seal` if you want a `Sealed` value to pass directly to an adapter.
 
-**A failed call clears the entire record buffer**, including the input, and returns `Err(Error)`. A retry requires the original input and fresh randomness. The caller owns the decoys and any other copies of the value. Prefer `seal` when you need to retain the plaintext or pass a `Sealed` directly to an SQL adapter.
+**On `Err(Error)`, the writer clears all 1,188 bytes**, including the input. Reload the original value before retrying. The caller still owns the decoys and any separate copies of the plaintext.
+
+Run the [example](../crates/senuelo/examples/in_place.rs) from the repository root on `main`. It tries an empty context, checks that every byte is zero, then reloads the email and verifies two writes in the same buffer.
+
+```sh
+cargo run --locked --quiet -p senuelo --example in_place
+```
+
+```text
+Rejected empty context. Cleared all 1188 bytes.
+Verified two writes using one record buffer.
+```
 
 ## Database adapters
 

@@ -1,7 +1,7 @@
 //! Known-answer check for the public email fixture. Never reuse its key or nonces.
 use chacha20poly1305::{
     XChaCha20Poly1305,
-    aead::{Aead, KeyInit, Payload},
+    aead::{Aead, AeadInOut, KeyInit, Payload},
 };
 use hkdf::Hkdf;
 use hmac::{Hmac, Mac};
@@ -42,16 +42,26 @@ fn main() {
     for (i, slot) in slots.chunks_exact(296).enumerate() {
         let (nonce, msg) = slot.split_at(24);
         assert_eq!(nonce, bytes(&case["nonces"][i]));
+        let nonce = nonce.try_into().unwrap();
         let aad = [header, token.as_slice(), &[i as u8]].concat();
-        let payload = Payload { msg, aad: &aad };
-        let plaintext = cipher.decrypt(nonce.try_into().unwrap(), payload).unwrap();
 
         let value = bytes(candidates[i]);
-        let mut expected = [0; 256];
-        expected[0] = u8::from(i == 2);
-        expected[1..3].copy_from_slice(&(value.len() as u16).to_be_bytes());
-        expected[3..3 + value.len()].copy_from_slice(&value);
-        assert_eq!(plaintext, expected);
+        let mut frame = [0; 256];
+        frame[0] = u8::from(i == 2);
+        frame[1..3].copy_from_slice(&(value.len() as u16).to_be_bytes());
+        frame[3..3 + value.len()].copy_from_slice(&value);
+
+        // Read the original fixture, including its authentication tag.
+        let payload = Payload { msg, aad: &aad };
+        assert_eq!(cipher.decrypt(nonce, payload).unwrap(), frame);
+
+        // Reproduce this public test vector only. Encryption overwrites the frame.
+        let tag = cipher
+            .encrypt_inout_detached(nonce, &aad, (&mut frame[..]).into())
+            .unwrap();
+        let (expected_ciphertext, expected_tag) = msg.split_at(frame.len());
+        assert_eq!(frame, expected_ciphertext);
+        assert_eq!(tag.as_slice(), expected_tag);
     }
     println!("Verified the v1 email token and all four slots.");
 }
