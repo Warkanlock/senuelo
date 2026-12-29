@@ -88,6 +88,10 @@ jobs:
           python3 scripts/check-wiki-examples.py --postgres
       - name: Run C conformance checks
         run: ./crates/senuelo-ffi/tests/smoke.sh
+      - name: Verify Cargo archives and a standalone Rust consumer
+        run: |
+          cargo fetch --locked
+          python3 scripts/check-packages.py
       - name: Build documentation and examples
         env:
           RUSTDOCFLAGS: -D warnings

@@ -6,3 +6,13 @@
 /site/verify-email/target/
 /site/node_modules/
 /site/dist/
+/.ruff_cache/
+__pycache__/
+.env
+.env.local
+*.sqlite
+*.sqlite3
+*.db
+*-wal
+*-shm
+*-journal
