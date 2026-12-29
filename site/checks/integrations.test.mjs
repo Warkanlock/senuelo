@@ -30,6 +30,14 @@ const press = key => {
   }
 }
 
+test("Cloudflare leaves the example addresses intact before React loads", () => {
+  const example = /[a-z]+@example\.org/g
+  const addresses = page.match(example)
+  assert.ok(addresses?.includes("billing@example.org"))
+  const exposed = page.replace(/<!--email_off-->[\s\S]*?<!--\/email_off-->/g, "")
+  assert.doesNotMatch(exposed, example)
+})
+
 test("The static guides link to the public example and identify the source checkout", () => {
   assert.equal(element("#javascript pre code").textContent, source(join(root,"lookup.mjs")))
   assert.equal(source("lookup.mjs"), source(join(root,"lookup.mjs")))
