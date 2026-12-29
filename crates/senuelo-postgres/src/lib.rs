@@ -2,13 +2,41 @@
 //!
 //! Set the connection's search path to a trusted schema. Use a single
 //! [transaction](postgres::Transaction) for the application reference and its
-//! protected record. The application owns the unique code word constraint
+//! protected record. For reads across two queries, use a repeatable-read
+//! transaction so both see one snapshot during rotation.
+//! The application owns the unique code word constraint
 //! and supplies the authoritative context on every read.
 
 pub use postgres;
 
 use postgres::{types::Type, GenericClient};
 use senuelo::{Error, MasterKey, Sealed, CODE_LEN, RECORD_LEN, TOKEN_LEN};
+
+// Resolve the table through the same search path as the mutation. The token
+// must be the only key column, though an index can include other data.
+// A parent index covers declarative partitions but skips ordinary children.
+// Leave collisions to PostgreSQL so a duplicate still aborts the transaction.
+macro_rules! with_unique_token {
+    ($statement:literal) => {
+        concat!(
+            $statement,
+            " EXISTS (
+                SELECT 1 FROM pg_catalog.pg_index i
+                WHERE i.indrelid = 'senuelo_records'::regclass
+                  AND i.indisunique AND i.indisvalid AND i.indimmediate
+                  AND i.indnkeyatts = 1 AND i.indpred IS NULL
+                  AND i.indkey[0] = (
+                      SELECT attnum FROM pg_catalog.pg_attribute
+                      WHERE attrelid = 'senuelo_records'::regclass AND attname = 'token'
+                  )
+             ) AND NOT EXISTS (
+                SELECT 1 FROM pg_catalog.pg_inherits
+                WHERE inhparent = 'senuelo_records'::regclass
+                  AND pg_catalog.pg_partition_root(inhrelid) IS NULL
+             )"
+        )
+    };
+}
 
 /// Create the protected relation if absent. This does not migrate existing tables.
 pub fn init(db: &mut impl GenericClient) -> Result<(), Error> {
@@ -21,10 +49,11 @@ pub fn init(db: &mut impl GenericClient) -> Result<(), Error> {
     .map_err(|_| Error)
 }
 
-/// Insert one protected record. Roll back on any error, including duplicate tokens.
+/// Insert one protected record. Requires immediate uniqueness on the token.
+/// Roll back on any error, including duplicate tokens.
 pub fn insert(db: &mut impl GenericClient, sealed: &Sealed) -> Result<(), Error> {
     match db.execute_typed(
-        "INSERT INTO senuelo_records (token, record) VALUES ($1, $2)",
+        with_unique_token!("INSERT INTO senuelo_records (token, record) SELECT $1, $2 WHERE"),
         &[
             (&sealed.token.as_slice(), Type::BYTEA),
             (&sealed.record.as_slice(), Type::BYTEA),
@@ -54,10 +83,11 @@ pub fn resolve(
     })
 }
 
-/// Remove exactly one protected record. A missing token is an error.
+/// Remove exactly one protected record. Requires immediate uniqueness on the token.
+/// A missing token is an error.
 pub fn remove(db: &mut impl GenericClient, token: &[u8; TOKEN_LEN]) -> Result<(), Error> {
     match db.execute_typed(
-        "DELETE FROM senuelo_records WHERE token = $1",
+        with_unique_token!("DELETE FROM senuelo_records WHERE token = $1 AND"),
         &[(&token.as_slice(), Type::BYTEA)],
     ) {
         Ok(1) => Ok(()),

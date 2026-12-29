@@ -1,6 +1,7 @@
 //! SQLite storage for complete Señuelo constellations.
 //!
 //! Keep the application row and protected record in the same transaction.
+//! Read both rows in one transaction as well if another writer can rotate the key.
 //! Pass a borrowed [`rusqlite::Transaction`] anywhere a connection is accepted.
 //! The application owns its reference column and enforces code word uniqueness.
 //!
@@ -25,10 +26,16 @@ pub fn init(db: &Connection) -> Result<(), Error> {
     .map_err(|_| Error)
 }
 
-/// Insert one protected record. The caller must roll back the transaction on error.
+/// Insert one protected record. Requires a unique key on the token.
+/// The caller must roll back the transaction on error.
 pub fn insert(db: &Connection, sealed: &Sealed) -> Result<(), Error> {
+    // Naming the conflict target requires SQLite to find a matching unique key.
+    // A duplicate affects zero rows and becomes the same error as any other failure.
     let mut statement = db
-        .prepare_cached("INSERT INTO senuelo_records (token, record) VALUES (?1, ?2)")
+        .prepare_cached(
+            "INSERT INTO senuelo_records (token, record) VALUES (?1, ?2)
+             ON CONFLICT(token) DO NOTHING",
+        )
         .map_err(|_| Error)?;
     match statement.execute(params![sealed.token.as_slice(), sealed.record.as_slice()]) {
         Ok(1) => Ok(()),
@@ -51,10 +58,16 @@ pub fn resolve(
     })
 }
 
-/// Delete exactly one protected record. Missing tokens return the common error.
+/// Delete exactly one protected record. Missing or ambiguous tokens leave the table unchanged.
 pub fn remove(db: &Connection, token: &[u8; TOKEN_LEN]) -> Result<(), Error> {
+    // A preexisting table may lack its primary key. Look for a second match
+    // before deleting anything, even when the caller is using autocommit.
     let mut statement = db
-        .prepare_cached("DELETE FROM senuelo_records WHERE token = ?1")
+        .prepare_cached(
+            "DELETE FROM senuelo_records WHERE token = ?1 AND NOT EXISTS (
+                SELECT 1 FROM senuelo_records WHERE token = ?1 LIMIT 1 OFFSET 1
+             )",
+        )
         .map_err(|_| Error)?;
     match statement.execute([token.as_slice()]) {
         Ok(1) => Ok(()),

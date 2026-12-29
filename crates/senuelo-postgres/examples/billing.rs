@@ -3,7 +3,8 @@
 mod local;
 
 use senuelo::{MasterKey, CODE_LEN};
-use senuelo_postgres::{init, insert, postgres::NoTls, resolve};
+use senuelo_postgres::postgres::{IsolationLevel, NoTls};
+use senuelo_postgres::{init, insert, resolve};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let url = std::env::var("SENUELO_POSTGRES_URL")
@@ -40,13 +41,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     )?;
     tx.commit()?;
 
-    let row = db.query_one(
+    // Both queries must see the same version, even during key rotation.
+    let mut read = db
+        .build_transaction()
+        .isolation_level(IsolationLevel::RepeatableRead)
+        .read_only(true)
+        .start()?;
+    let row = read.query_one(
         "SELECT email_ref FROM customers WHERE id = 42 AND epoch = 1",
         &[],
     )?;
     let bytes: &[u8] = row.try_get(0)?;
     let code: &[u8; CODE_LEN] = bytes.try_into()?;
-    let recovered = resolve(&mut db, &key, context, code)?;
+    let recovered = resolve(&mut read, &key, context, code)?;
+    read.commit()?;
     assert_eq!(recovered, email);
     println!("Verified the billing email after commit.");
     Ok(())

@@ -123,6 +123,31 @@ fn reference_collision_rolls_back_the_new_constellation() {
     assert_eq!(resolve(&db, &key, CONTEXT, &first.code).unwrap(), VALUE);
 }
 
+#[test]
+fn dropping_the_transaction_after_a_token_collision_reverts_the_reference() {
+    let mut db = Connection::open_in_memory().unwrap();
+    create_schema(&db);
+    let key = MasterKey::generate().unwrap();
+    let first = key.seal(CONTEXT, VALUE, DECOYS).unwrap();
+    save(&mut db, 42, &first).unwrap();
+    let mut replacement = key.seal(CONTEXT, b"new@example.org", DECOYS).unwrap();
+    replacement.token = first.token;
+    {
+        let tx = db.transaction().unwrap();
+        tx.execute(
+            "UPDATE customers SET email_ref = ?1 WHERE id = 42",
+            [replacement.code.as_slice()],
+        )
+        .unwrap();
+        assert_eq!(insert(&tx, &replacement), Err(Error));
+        // The failed statement leaves earlier changes pending until rollback.
+        assert_eq!(reference(&tx, 42), (replacement.code, 1));
+    }
+    assert_eq!(reference(&db, 42), (first.code, 1));
+    assert_eq!(record_count(&db), 1);
+    assert_eq!(resolve(&db, &key, CONTEXT, &first.code).unwrap(), VALUE);
+}
+
 fn rotate(
     db: &mut Connection,
     old: &MasterKey,
@@ -180,6 +205,34 @@ fn rotation_requires_the_current_reference_and_epoch() {
     assert_eq!(resolve(&db, &new, CONTEXT, &code).unwrap(), VALUE);
     assert!(resolve(&db, &old, CONTEXT, &original.code).is_err());
     assert!(resolve(&db, &old, CONTEXT, &code).is_err());
+}
+
+#[test]
+fn wal_reader_keeps_one_snapshot_across_a_committed_rotation() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("rotation.db");
+    let mut writer = Connection::open(&path).unwrap();
+    writer.execute_batch("PRAGMA journal_mode=WAL").unwrap();
+    create_schema(&writer);
+    let old = MasterKey::generate().unwrap();
+    let new = MasterKey::generate().unwrap();
+    let original = old.seal(CONTEXT, VALUE, DECOYS).unwrap();
+    save(&mut writer, 42, &original).unwrap();
+
+    let mut reader = Connection::open(&path).unwrap();
+    let read = reader.transaction().unwrap();
+    let (code, epoch) = reference(&read, 42);
+    assert_eq!((code, epoch), (original.code, 1));
+    rotate(&mut writer, &old, &new, &code, epoch).unwrap();
+    assert_eq!(resolve(&read, &old, CONTEXT, &code).unwrap(), VALUE);
+    read.commit().unwrap();
+
+    let fresh = reader.transaction().unwrap();
+    let (current, epoch) = reference(&fresh, 42);
+    assert_eq!(epoch, 2);
+    assert_ne!(current, code);
+    assert_eq!(resolve(&fresh, &new, CONTEXT, &current).unwrap(), VALUE);
+    assert_eq!(resolve(&fresh, &old, CONTEXT, &code), Err(Error));
 }
 
 fn contains(bytes: &[u8], marker: &[u8]) -> bool {
@@ -260,17 +313,45 @@ fn full_dump_main_file_and_live_wal_contain_only_protected_fields() {
 }
 
 #[test]
-fn resolution_rejects_ambiguous_rows_in_an_existing_table() {
+fn ambiguous_rows_survive_failed_resolution_and_removal() {
     let db = Connection::open_in_memory().unwrap();
     db.execute_batch("CREATE TABLE senuelo_records(token BLOB, record BLOB)")
         .unwrap();
     init(&db).unwrap();
     let key = MasterKey::generate().unwrap();
     let field = key.seal(CONTEXT, VALUE, DECOYS).unwrap();
-    insert(&db, &field).unwrap();
+    let seed = || {
+        db.execute(
+            "INSERT INTO senuelo_records VALUES (?1, ?2)",
+            params![field.token.as_slice(), field.record.as_slice()],
+        )
+        .unwrap();
+    };
+    seed();
     assert_eq!(resolve(&db, &key, CONTEXT, &field.code).unwrap(), VALUE);
-    insert(&db, &field).unwrap();
+    seed();
     assert_eq!(resolve(&db, &key, CONTEXT, &field.code), Err(Error));
+    assert_eq!(remove(&db, &field.token), Err(Error));
+    assert_eq!(record_count(&db), 2);
+}
+
+#[test]
+fn insert_requires_a_unique_token_even_on_an_existing_table() {
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch(
+        "CREATE TABLE senuelo_records(token BLOB, record BLOB, UNIQUE(token, record));
+         CREATE UNIQUE INDEX partial_token ON senuelo_records(token) WHERE record IS NOT NULL;",
+    )
+    .unwrap();
+    init(&db).unwrap();
+    let key = MasterKey::generate().unwrap();
+    let field = key.seal(CONTEXT, VALUE, DECOYS).unwrap();
+    assert_eq!(insert(&db, &field), Err(Error));
+    assert_eq!(record_count(&db), 0);
+    db.execute_batch("CREATE UNIQUE INDEX all_tokens ON senuelo_records(token)")
+        .unwrap();
+    insert(&db, &field).unwrap();
+    assert_eq!(record_count(&db), 1);
 }
 
 #[test]

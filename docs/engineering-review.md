@@ -1,5 +1,7 @@
 # Engineering review of the v1 implementation
 
+The [follow-up review](adr/0008-storage-consistency.md) covers reads during rotation and ambiguous writes on existing tables. See the [current write costs](benchmarks.md#cost-of-checking-writes) before sizing a deployment. The results below describe the earlier statement changes.
+
 The largest measured cost we could remove was PostgreSQL statement setup. The most important correctness fix was rejecting an ambiguous SQLite lookup. Both fit inside the existing adapters.
 
 Baseline [78aca94](https://github.com/Warkanlock/senuelo/tree/78aca94). The [storage changes](https://github.com/Warkanlock/senuelo/commit/b3c7807) and [C checks](https://github.com/Warkanlock/senuelo/commit/3ec4652) preserve the [v1 bytes](../vectors/v1.json), SQL schemas, Rust signatures and C ABI. The numbers below describe local runs. See the [workloads and raw measurements](benchmarks.md#database-reads) before using them for capacity planning.

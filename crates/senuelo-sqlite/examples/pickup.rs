@@ -37,14 +37,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The ready queue carries only order IDs. The authorized worker resolves each one.
     let mut ready = VecDeque::from([order_id]);
     while let Some(id) = ready.pop_front() {
-        let code: [u8; CODE_LEN] = db.query_row(
+        let read = db.transaction()?;
+        let code: [u8; CODE_LEN] = read.query_row(
             "SELECT pickup_phone_ref FROM orders WHERE id = ?1",
             [id],
             |row| row.get(0),
         )?;
-        let number = resolve(&db, &key, pickup_context(id).as_bytes(), &code)?;
+        let number = resolve(&read, &key, pickup_context(id).as_bytes(), &code)?;
+        assert!(resolve(&read, &key, pickup_context(85).as_bytes(), &code).is_err());
+        read.commit()?;
         assert!(number.as_slice() == phone);
-        assert!(resolve(&db, &key, pickup_context(85).as_bytes(), &code).is_err());
     }
     println!("Verified pickup lookup and rejected a different order context.");
     Ok(())

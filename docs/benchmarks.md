@@ -62,6 +62,27 @@ The matrix covers [Señuelo's Rust interface](rust-api.md), [RustCrypto's XChaCh
 
 The [SQLite](../crates/senuelo-sqlite/benches/resolve.rs) and [PostgreSQL](../crates/senuelo-postgres/benches/resolve.rs) tests start a read with a code word. They time token derivation, one whole-record query and verification. They exclude connection setup and fetching the application row. Writes time the adapter call with an already sealed record or a known token.
 
+### Cost of checking writes
+
+The [write checks](adr/0008-storage-consistency.md) prevent an ambiguous removal from deleting two records before returning an error. Both adapters also reject inserts without a unique token key. PostgreSQL checks the index and any inherited tables within the same statement, preserving the database error on duplicate inserts. That check added **65 µs per insert** and **55 µs per removal** on this host. SQLite spent **0.61 µs** more per removal checking for a second match.
+
+| Operation | [`f12a890`](https://github.com/Warkanlock/senuelo/commit/f12a890), µs | With checks, µs | Change |
+| --- | ---: | ---: | ---: |
+| PostgreSQL resolve | 82.43 | 82.75 | +0.4% |
+| PostgreSQL insert | 83.61 | 148.60 | +77.7% |
+| PostgreSQL remove | 83.52 | 138.96 | +66.4% |
+| SQLite resolve | 4.43 | 4.44 | +0.2% |
+| SQLite insert | 2.34 | 2.34 | −0.4% |
+| SQLite remove | 1.65 | 2.27 | +37.0% |
+
+The [40 run summaries](adapter-write-checks.csv) cover ten pairs per engine on the M6 using the workload below. Each cell uses the median of ten runs. Changes use unrounded medians. The read query stayed the same in both adapters. Differences below 1% are within the variation between runs. This workload excludes opening a snapshot, reading the application row and waiting on concurrent writers.
+
+To repeat the test, build each adapter's `resolve` benchmark in release mode with `cargo bench --locked --bench resolve --no-run` in separate worktrees for `f12a890` and the revised adapters. For each engine run the binaries back to back ten times, with the baseline first on odd pairs. Keep the same local PostgreSQL server for all pairs.
+
+### Earlier statement optimizations
+
+These measurements predate the write checks. The table isolates the changes in [statement handling](adr/0006-database-statements.md).
+
 | Engine and operation | Before, µs | After, µs | Less time |
 | --- | ---: | ---: | ---: |
 | PostgreSQL resolve | 166.64 | 85.80 | 48.5% |
@@ -108,7 +129,7 @@ python3 scripts/benchmark-chart.py --report /tmp/senuelo-comparison.csv
 python3 scripts/benchmark-chart.py --check
 ```
 
-To update the graph, replace `site/measurements.csv` with the comparison output and run `python3 scripts/benchmark-chart.py`. Review the host details, tables and site text. CI runs the harness and publishes runner-specific medians in its job summary.
+To update the graph, replace `site/measurements.csv` with the comparison output and run `python3 scripts/benchmark-chart.py`. Review the host details, tables and site text. On pushes to `main`, CI runs the harness and publishes runner-specific medians in its job summary.
 
 For the database comparison, start a [disposable local PostgreSQL instance](../CONTRIBUTING.md#postgresql) and set `SENUELO_POSTGRES_URL`. Keep the instance running until the loop finishes. The footprint test uses its own temporary SQLite files.
 

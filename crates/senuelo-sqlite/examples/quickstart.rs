@@ -30,11 +30,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     )?;
     tx.commit()?;
 
+    // Keep both reads on the same snapshot if a writer replaces the field.
+    let read = db.transaction()?;
     let code: [u8; CODE_LEN] =
-        db.query_row("SELECT email_ref FROM customers WHERE id = 42", [], |row| {
+        read.query_row("SELECT email_ref FROM customers WHERE id = 42", [], |row| {
             row.get(0)
         })?;
-    let result = String::from_utf8(resolve(&db, &key, context, &code)?)?;
+    let email = resolve(&read, &key, context, &code)?;
+    read.commit()?;
+    let result = String::from_utf8(email)?;
     assert_eq!(result, input);
     // Display only the synthetic example. Keep production values out of logs.
     println!("Input  {input}");

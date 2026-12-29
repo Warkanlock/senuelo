@@ -5,7 +5,9 @@
 mod local;
 
 use senuelo::{Error, MasterKey, Sealed, CODE_LEN, RECORD_LEN, TOKEN_LEN};
-use senuelo_postgres::postgres::{config::Host, error::SqlState, Client, Config, NoTls};
+use senuelo_postgres::postgres::{
+    config::Host, error::SqlState, Client, Config, IsolationLevel, NoTls,
+};
 use senuelo_postgres::{init, insert, remove, resolve};
 use std::{env, process::Command};
 
@@ -111,11 +113,27 @@ fn rollback_and_conflict_leave_no_partial_write() {
 #[test]
 #[ignore = "requires a disposable PostgreSQL instance"]
 fn rotate_reference_and_record_in_one_transaction() {
-    with_database(|db, _| {
+    with_database(|db, config| {
         let original = MasterKey::generate().unwrap();
         let current = MasterKey::generate().unwrap();
         let old = original.seal(CONTEXT, VALUE, DECOYS).unwrap();
         save(db, 42, &old);
+
+        // Commit the rotation between the reader's two queries.
+        let mut reader = config.connect(NoTls).unwrap();
+        let mut read = reader
+            .build_transaction()
+            .isolation_level(IsolationLevel::RepeatableRead)
+            .read_only(true)
+            .start()
+            .unwrap();
+        let reference = "SELECT code, epoch FROM customers WHERE id = 42";
+        let row = read.query_one(reference, &[]).unwrap();
+        let previous: &[u8] = row.get(0);
+        let previous: &[u8; CODE_LEN] = previous.try_into().unwrap();
+        assert_eq!(previous, &old.code);
+        assert_eq!(row.get::<_, i32>(1), 1);
+
         let mut tx = db.transaction().unwrap();
         let value = resolve(&mut tx, &original, CONTEXT, &old.code).unwrap();
         let new = current
@@ -142,15 +160,26 @@ fn rotate_reference_and_record_in_one_transaction() {
         remove(&mut tx, &old.token).unwrap();
         tx.commit().unwrap();
 
-        let row = db
-            .query_one("SELECT code, epoch FROM customers", &[])
-            .unwrap();
+        assert_eq!(
+            resolve(&mut read, &original, CONTEXT, previous).unwrap(),
+            VALUE
+        );
+        read.commit().unwrap();
+
+        let row = reader.query_one(reference, &[]).unwrap();
         let code: &[u8] = row.get(0);
         let code: &[u8; CODE_LEN] = code.try_into().unwrap();
         assert_eq!(row.get::<_, i32>(1), 2);
-        assert_eq!(resolve(db, &current, CONTEXT, code).unwrap(), VALUE);
-        assert_eq!(resolve(db, &original, CONTEXT, code), Err(Error));
-        assert_eq!(resolve(db, &original, CONTEXT, &old.code), Err(Error));
+        assert_eq!(code, &new.code);
+        assert_eq!(
+            resolve(&mut reader, &current, CONTEXT, code).unwrap(),
+            VALUE
+        );
+        assert_eq!(resolve(&mut reader, &original, CONTEXT, code), Err(Error));
+        assert_eq!(
+            resolve(&mut reader, &original, CONTEXT, previous),
+            Err(Error)
+        );
         assert_eq!(remove(db, &old.token), Err(Error));
     });
 }
@@ -317,6 +346,101 @@ fn stale_writer_rolls_back_without_orphaning_a_record() {
         );
         assert_eq!(resolve(first, &key, CONTEXT, &proposed.code), Err(Error));
         assert_eq!(resolve(first, &key, CONTEXT, &old.code), Err(Error));
+    });
+}
+
+#[test]
+#[ignore = "requires a disposable PostgreSQL instance"]
+fn ambiguous_rows_survive_failed_resolution_and_removal() {
+    with_database(|db, _| {
+        db.batch_execute("ALTER TABLE senuelo_records DROP CONSTRAINT senuelo_records_pkey")
+            .unwrap();
+        init(db).unwrap();
+        let key = MasterKey::generate().unwrap();
+        let field = key.seal(CONTEXT, VALUE, DECOYS).unwrap();
+        db.execute(
+            "INSERT INTO senuelo_records VALUES ($1, $2), ($1, $2)",
+            &[&field.token.as_slice(), &field.record.as_slice()],
+        )
+        .unwrap();
+        assert_eq!(resolve(db, &key, CONTEXT, &field.code), Err(Error));
+        assert_eq!(remove(db, &field.token), Err(Error));
+        let rows = db.query("SELECT token FROM senuelo_records", &[]).unwrap();
+        assert_eq!(rows.len(), 2);
+    });
+}
+
+#[test]
+#[ignore = "requires a disposable PostgreSQL instance"]
+fn mutations_require_immediate_uniqueness_on_the_token_alone() {
+    with_database(|db, _| {
+        db.batch_execute(
+            "CREATE TEMP TABLE senuelo_records (
+                record BYTEA, token BYTEA,
+                UNIQUE (token, record), UNIQUE (token) DEFERRABLE
+             );
+             CREATE UNIQUE INDEX partial_token ON senuelo_records(token) WHERE record IS NOT NULL;",
+        )
+        .unwrap();
+        init(db).unwrap();
+        let key = MasterKey::generate().unwrap();
+        let field = key.seal(CONTEXT, VALUE, DECOYS).unwrap();
+        assert_eq!(insert(db, &field), Err(Error));
+        assert!(db
+            .query("SELECT token FROM senuelo_records", &[])
+            .unwrap()
+            .is_empty());
+        db.batch_execute(
+            "CREATE UNIQUE INDEX all_tokens ON senuelo_records(token) INCLUDE (record)",
+        )
+        .unwrap();
+        insert(db, &field).unwrap();
+        db.batch_execute("DROP INDEX all_tokens").unwrap();
+        assert_eq!(remove(db, &field.token), Err(Error));
+        assert_eq!(resolve(db, &key, CONTEXT, &field.code).unwrap(), VALUE);
+    });
+}
+
+#[test]
+#[ignore = "requires a disposable PostgreSQL instance"]
+fn parent_index_cannot_enforce_uniqueness_across_inherited_rows() {
+    with_database(|db, _| {
+        let key = MasterKey::generate().unwrap();
+        let field = key.seal(CONTEXT, VALUE, DECOYS).unwrap();
+        insert(db, &field).unwrap();
+        db.batch_execute(
+            "CREATE TABLE child () INHERITS (senuelo_records);
+             INSERT INTO child SELECT * FROM ONLY senuelo_records;",
+        )
+        .unwrap();
+        assert_eq!(resolve(db, &key, CONTEXT, &field.code), Err(Error));
+        assert_eq!(remove(db, &field.token), Err(Error));
+        let rows = db.query("SELECT token FROM senuelo_records", &[]).unwrap();
+        assert_eq!(rows.len(), 2);
+        let other = key.seal(CONTEXT, VALUE, DECOYS).unwrap();
+        assert_eq!(insert(db, &other), Err(Error));
+        db.batch_execute("DROP TABLE child").unwrap();
+        remove(db, &field.token).unwrap();
+    });
+}
+
+#[test]
+#[ignore = "requires a disposable PostgreSQL instance"]
+fn unique_token_on_a_partitioned_table_covers_its_partitions() {
+    with_database(|db, _| {
+        db.batch_execute(
+            "CREATE TEMP TABLE senuelo_records (token BYTEA PRIMARY KEY, record BYTEA)
+                 PARTITION BY HASH (token);
+             CREATE TEMP TABLE shard PARTITION OF senuelo_records
+                 FOR VALUES WITH (MODULUS 1, REMAINDER 0);",
+        )
+        .unwrap();
+        let key = MasterKey::generate().unwrap();
+        let field = key.seal(CONTEXT, VALUE, DECOYS).unwrap();
+        insert(db, &field).unwrap();
+        assert_eq!(insert(db, &field), Err(Error));
+        assert_eq!(resolve(db, &key, CONTEXT, &field.code).unwrap(), VALUE);
+        remove(db, &field.token).unwrap();
     });
 }
 

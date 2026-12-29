@@ -38,7 +38,7 @@ flowchart LR
     Check -->|No| Rollback["Roll back"]
 ```
 
-The application enforces code word uniqueness. The adapter uses the token as the primary key. A collision aborts the transaction. A retry starts with a new call to `seal`. See [replacement and deletion](wiki/Storage.md#replace-or-delete-a-field) for conditional updates.
+The application enforces code word uniqueness. The adapter uses the token as the primary key. Roll back the whole transaction on any error. A duplicate token aborts a PostgreSQL transaction. SQLite can leave earlier statements pending. For a collision, retry in a new transaction with a fresh call to `seal`. See [replacement and deletion](wiki/Storage.md#replace-or-delete-a-field) for conditional updates.
 
 For a caller-owned record buffer, [`seal_in_place`](rust-api.md#in-place-encryption-on-main) uses the [same writer](adr/0007-in-place-writes.md) and returns the code word and token separately. Only this Rust entry point clears the caller’s record on failure.
 
@@ -50,6 +50,7 @@ sequenceDiagram
     participant S as SQL adapter
     participant K as Rust core
     participant DB as Database
+    A->>DB: Start a read transaction
     A->>DB: Read customer by ID
     DB-->>A: Code word and key epoch
     A->>S: resolve with key, context and code word
@@ -61,7 +62,10 @@ sequenceDiagram
     K->>K: Authenticate and validate all four slots
     K-->>S: Verified value
     S-->>A: Verified value
+    A->>DB: Commit
 ```
+
+Read both rows in [one snapshot](adr/0008-storage-consistency.md) so a concurrent rotation cannot remove the record between queries. Use a short SQLite transaction or a read-only PostgreSQL transaction at `REPEATABLE READ`. Retain the old key until the last reader of its epoch finishes.
 
 The application selects the key for the stored epoch and reconstructs the context from the authorized request. [`resolve_with`](adr/0004-record-resolution.md) derives the token once and uses it for both lookup and authentication. An invalid context length fails before the callback. A missing record or failed check returns one error and no plaintext. Query timing and repeated token lookups [remain observable](threat-model.md).
 
