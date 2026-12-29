@@ -7,7 +7,7 @@ repository.workspace = true
 license.workspace = true
 
 [dependencies]
-postgres = "0.19"
+postgres = "0.19.13"
 senuelo.workspace = true
 
 [dev-dependencies]

@@ -19,3 +19,7 @@ workspace = true
 [[bench]]
 name = "resolve"
 harness = false
+
+[[bench]]
+name = "footprint"
+harness = false

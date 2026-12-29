@@ -7,7 +7,7 @@
 
 pub use postgres;
 
-use postgres::GenericClient;
+use postgres::{types::Type, GenericClient};
 use senuelo::{Error, MasterKey, Sealed, CODE_LEN, RECORD_LEN, TOKEN_LEN};
 
 /// Create the protected relation if absent. This does not migrate existing tables.
@@ -23,9 +23,12 @@ pub fn init(db: &mut impl GenericClient) -> Result<(), Error> {
 
 /// Insert one protected record. Roll back on any error, including duplicate tokens.
 pub fn insert(db: &mut impl GenericClient, sealed: &Sealed) -> Result<(), Error> {
-    match db.execute(
+    match db.execute_typed(
         "INSERT INTO senuelo_records (token, record) VALUES ($1, $2)",
-        &[&sealed.token.as_slice(), &sealed.record.as_slice()],
+        &[
+            (&sealed.token.as_slice(), Type::BYTEA),
+            (&sealed.record.as_slice(), Type::BYTEA),
+        ],
     ) {
         Ok(1) => Ok(()),
         _ => Err(Error),
@@ -41,9 +44,9 @@ pub fn resolve(
 ) -> Result<Vec<u8>, Error> {
     key.resolve_with(context, code, |token| {
         let row = db
-            .query_one(
+            .query_typed_one(
                 "SELECT record FROM senuelo_records WHERE token = $1",
-                &[&token.as_slice()],
+                &[(&token.as_slice(), Type::BYTEA)],
             )
             .map_err(|_| Error)?;
         let record: &[u8] = row.try_get(0).map_err(|_| Error)?;
@@ -53,9 +56,9 @@ pub fn resolve(
 
 /// Remove exactly one protected record. A missing token is an error.
 pub fn remove(db: &mut impl GenericClient, token: &[u8; TOKEN_LEN]) -> Result<(), Error> {
-    match db.execute(
+    match db.execute_typed(
         "DELETE FROM senuelo_records WHERE token = $1",
-        &[&token.as_slice()],
+        &[(&token.as_slice(), Type::BYTEA)],
     ) {
         Ok(1) => Ok(()),
         _ => Err(Error),

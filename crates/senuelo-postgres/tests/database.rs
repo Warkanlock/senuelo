@@ -1,10 +1,13 @@
 //! These tests create and drop one disposable PostgreSQL database per test.
 //! Use a dedicated loopback server, a role with CREATEDB and a compatible pg_dump.
 
+#[path = "../support/local.rs"]
+mod local;
+
 use senuelo::{Error, MasterKey, Sealed, CODE_LEN, RECORD_LEN, TOKEN_LEN};
 use senuelo_postgres::postgres::{config::Host, error::SqlState, Client, Config, NoTls};
 use senuelo_postgres::{init, insert, remove, resolve};
-use std::{env, net::IpAddr, process::Command};
+use std::{env, process::Command};
 
 const CONTEXT: &[u8] = b"tenant-1/customer-42/email";
 const VALUE: &[u8] = b"billing-42@example.test";
@@ -32,15 +35,9 @@ impl Drop for Fixture {
 }
 
 fn with_database(test: impl FnOnce(&mut Client, &Config)) {
-    let mut config: Config = env::var("SENUELO_POSTGRES_URL")
-        .expect("set SENUELO_POSTGRES_URL to a disposable local PostgreSQL instance")
-        .parse()
-        .unwrap();
-    let [Host::Tcp(host)] = config.get_hosts() else {
-        panic!("specify one loopback IP address");
-    };
-    assert!(host.parse::<IpAddr>().unwrap().is_loopback());
-    assert!(config.get_hostaddrs().is_empty());
+    let url = env::var("SENUELO_POSTGRES_URL")
+        .expect("set SENUELO_POSTGRES_URL to a disposable local PostgreSQL instance");
+    let mut config = local::config(&url).unwrap();
 
     let mut admin = config.connect(NoTls).unwrap();
     let pid: i32 = admin
@@ -246,4 +243,95 @@ fn full_dump_contains_only_references_and_fixed_size_protected_records() {
             assert!(!dump.contains(&hex::encode(marker)));
         }
     });
+}
+
+#[test]
+#[ignore = "requires a disposable PostgreSQL instance"]
+fn a_reference_conflict_rolls_back_the_new_record() {
+    with_database(|db, _| {
+        let key = MasterKey::generate().unwrap();
+        let original = key.seal(CONTEXT, VALUE, DECOYS).unwrap();
+        save(db, 42, &original);
+        let other = key.seal(b"customer/43", b"other", DECOYS).unwrap();
+        let mut tx = db.transaction().unwrap();
+        insert(&mut tx, &other).unwrap();
+        let error = tx
+            .execute(
+                "INSERT INTO customers VALUES (43, $1, 1)",
+                &[&original.code.as_slice()],
+            )
+            .unwrap_err();
+        assert_eq!(error.code(), Some(&SqlState::UNIQUE_VIOLATION));
+        tx.rollback().unwrap();
+        assert_eq!(resolve(db, &key, b"customer/43", &other.code), Err(Error));
+        assert_eq!(resolve(db, &key, CONTEXT, &original.code).unwrap(), VALUE);
+        assert_eq!(
+            db.query_one("SELECT count(*) FROM senuelo_records", &[])
+                .unwrap()
+                .get::<_, i64>(0),
+            1
+        );
+    });
+}
+
+#[test]
+#[ignore = "requires a disposable PostgreSQL instance"]
+fn stale_writer_rolls_back_without_orphaning_a_record() {
+    with_database(|first, config| {
+        let key = MasterKey::generate().unwrap();
+        let old = key.seal(CONTEXT, VALUE, DECOYS).unwrap();
+        save(first, 42, &old);
+        let mut second = config.connect(NoTls).unwrap();
+        let mut pending = second.transaction().unwrap();
+        let reference = pending
+            .query_one("SELECT code FROM customers WHERE id = 42", &[])
+            .unwrap();
+        let stale: &[u8] = reference.get(0);
+        assert_eq!(stale, old.code);
+        let proposed = key.seal(CONTEXT, b"later@example.org", DECOYS).unwrap();
+        insert(&mut pending, &proposed).unwrap();
+
+        // Interleave commits explicitly so the test never depends on thread timing.
+        let winner = key.seal(CONTEXT, b"first@example.org", DECOYS).unwrap();
+        let update = "UPDATE customers SET code = $1 WHERE id = 42 AND code = $2 AND epoch = 1";
+        let mut tx = first.transaction().unwrap();
+        insert(&mut tx, &winner).unwrap();
+        assert_eq!(
+            tx.execute(update, &[&winner.code.as_slice(), &old.code.as_slice()])
+                .unwrap(),
+            1
+        );
+        remove(&mut tx, &old.token).unwrap();
+        tx.commit().unwrap();
+
+        assert_eq!(
+            pending
+                .execute(update, &[&proposed.code.as_slice(), &stale])
+                .unwrap(),
+            0
+        );
+        pending.rollback().unwrap();
+        assert_eq!(
+            resolve(first, &key, CONTEXT, &winner.code).unwrap(),
+            b"first@example.org"
+        );
+        assert_eq!(resolve(first, &key, CONTEXT, &proposed.code), Err(Error));
+        assert_eq!(resolve(first, &key, CONTEXT, &old.code), Err(Error));
+    });
+}
+
+#[test]
+fn local_tools_require_one_loopback_address() {
+    for url in ["host=127.0.0.1", "host=::1"] {
+        assert!(local::config(url).is_ok());
+    }
+    for url in [
+        "host=localhost",
+        "host=192.0.2.1",
+        "host=127.0.0.1,127.0.0.2",
+        "host=127.0.0.1 hostaddr=192.0.2.1",
+        "host=/tmp",
+    ] {
+        assert!(local::config(url).is_err());
+    }
 }

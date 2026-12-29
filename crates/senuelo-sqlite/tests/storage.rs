@@ -258,3 +258,37 @@ fn full_dump_main_file_and_live_wal_contain_only_protected_fields() {
         assert_eq!(bytes, expected.record);
     }
 }
+
+#[test]
+fn resolution_rejects_ambiguous_rows_in_an_existing_table() {
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch("CREATE TABLE senuelo_records(token BLOB, record BLOB)")
+        .unwrap();
+    init(&db).unwrap();
+    let key = MasterKey::generate().unwrap();
+    let field = key.seal(CONTEXT, VALUE, DECOYS).unwrap();
+    insert(&db, &field).unwrap();
+    assert_eq!(resolve(&db, &key, CONTEXT, &field.code).unwrap(), VALUE);
+    insert(&db, &field).unwrap();
+    assert_eq!(resolve(&db, &key, CONTEXT, &field.code), Err(Error));
+}
+
+#[test]
+fn repeated_operations_work_with_or_without_a_statement_cache() {
+    for capacity in [0, 1, 3] {
+        let db = Connection::open_in_memory().unwrap();
+        db.set_prepared_statement_cache_capacity(capacity);
+        init(&db).unwrap();
+        let key = MasterKey::generate().unwrap();
+        let a = key.seal(CONTEXT, b"first", DECOYS).unwrap();
+        let b = key.seal(CONTEXT, b"second", DECOYS).unwrap();
+        insert(&db, &a).unwrap();
+        assert!(insert(&db, &a).is_err());
+        insert(&db, &b).unwrap();
+        assert_eq!(resolve(&db, &key, CONTEXT, &b.code).unwrap(), b"second");
+        assert_eq!(resolve(&db, &key, CONTEXT, &a.code).unwrap(), b"first");
+        remove(&db, &a.token).unwrap();
+        assert_eq!(resolve(&db, &key, CONTEXT, &a.code), Err(Error));
+        assert_eq!(resolve(&db, &key, CONTEXT, &b.code).unwrap(), b"second");
+    }
+}

@@ -25,12 +25,12 @@ pub fn init(db: &Connection) -> Result<(), Error> {
     .map_err(|_| Error)
 }
 
-/// Insert one protected record. A conflict must abort the caller's transaction.
+/// Insert one protected record. The caller must roll back the transaction on error.
 pub fn insert(db: &Connection, sealed: &Sealed) -> Result<(), Error> {
-    match db.execute(
-        "INSERT INTO senuelo_records (token, record) VALUES (?1, ?2)",
-        params![sealed.token.as_slice(), sealed.record.as_slice()],
-    ) {
+    let mut statement = db
+        .prepare_cached("INSERT INTO senuelo_records (token, record) VALUES (?1, ?2)")
+        .map_err(|_| Error)?;
+    match statement.execute(params![sealed.token.as_slice(), sealed.record.as_slice()]) {
         Ok(1) => Ok(()),
         _ => Err(Error),
     }
@@ -44,21 +44,19 @@ pub fn resolve(
     code: &[u8; CODE_LEN],
 ) -> Result<Vec<u8>, Error> {
     key.resolve_with(context, code, |token| {
-        db.query_row(
-            "SELECT record FROM senuelo_records WHERE token = ?1",
-            [token.as_slice()],
-            |row| row.get(0),
-        )
-        .map_err(|_| Error)
+        db.prepare_cached("SELECT record FROM senuelo_records WHERE token = ?1")
+            .map_err(|_| Error)?
+            .query_one([token.as_slice()], |row| row.get(0))
+            .map_err(|_| Error)
     })
 }
 
 /// Delete exactly one protected record. Missing tokens return the common error.
 pub fn remove(db: &Connection, token: &[u8; TOKEN_LEN]) -> Result<(), Error> {
-    match db.execute(
-        "DELETE FROM senuelo_records WHERE token = ?1",
-        [token.as_slice()],
-    ) {
+    let mut statement = db
+        .prepare_cached("DELETE FROM senuelo_records WHERE token = ?1")
+        .map_err(|_| Error)?;
+    match statement.execute([token.as_slice()]) {
         Ok(1) => Ok(()),
         _ => Err(Error),
     }
