@@ -47,7 +47,7 @@ install_cli
 install_cli
 cmp "$bin" "$dest"
 test "$("$dest" demo)" = demo_8142
-PATH="$HOME/.local/bin:$PATH" sh cmd/senuelo/examples/token.sh > "$work/output"
-printf 'demo_8142\n' | cmp - "$work/output"
+PATH="$HOME/.local/bin:$PATH" sh cmd/senuelo/examples/pickup.sh > "$work/output"
+printf '+12025550142\n' | cmp - "$work/output"
 test -z "$(find "$HOME/.local/bin" -name '.senuelo.*' -print)"
 echo "Verified CLI installation and round trips for $asset"

@@ -16,29 +16,29 @@ type Example = {
 const examples:Example[] = [
   {
     id:"javascript", name:"JavaScript", language:"javascript", label:"example.mjs", source:EXAMPLE,
-    title:"Run with Node.js",
-    summary:"Save both files in one folder. Use Node.js 22 or later to encrypt a sample API token and read it back."
+    title:"Recover the phone number for order 84",
+    summary:"Save both files in one folder. Run the example with Node.js 22 or later. It encrypts four fictional numbers and returns the one assigned to the order."
   },
   {
-    id:"python", name:"Python", language:"python", label:"demo_token.py", source:programs.tokens.python,
+    id:"python", name:"Python", language:"python", label:"pickup.py", source:programs.pickupExamples.python,
     title:"Use the Python binding",
-    summary:"Python calls the native library through ctypes. Build it once, then pass its path to the script. Use Python 3.11 or later on Linux or macOS.",
+    summary:"Use Python 3.11 or later on Linux or macOS. Pass the native library path to the script to recover the pickup number through ctypes.",
     command:runPython
   },
   {
-    id:"rust", name:"Rust", language:"rust", label:"token.rs", source:programs.tokens.rust,
-    title:"Encrypt a field in Rust",
-    summary:"Generate a temporary key, seal the token with three decoys and open it in memory. The core crate needs no database.",
-    command:"cargo run --locked --quiet -p senuelo --example token"
+    id:"rust", name:"Rust", language:"rust", label:"pickup_phone.rs", source:programs.pickupExamples.rust,
+    title:"Encrypt the pickup number in Rust",
+    summary:"Seal the phone number with three decoys, then open the record for order 84. The core crate runs in memory.",
+    command:"cargo run --locked --quiet -p senuelo --example pickup_phone"
   },
   {
-    id:"shell", name:"Shell", language:"bash", label:"token.sh · Optional pipeline", source:programs.tokens.cli,
+    id:"shell", name:"Shell", language:"bash", label:"pickup.sh", source:programs.pickupExamples.cli,
     title:"Install the standalone CLI",
     summary:"Use macOS (Intel or Apple silicon) or Linux (x86_64 or arm64). The installer puts senuelo in ~/.local/bin without Rust, a repository clone or sudo.",
     command:installCLI
   },
   {
-    id:"c", name:"C", language:"c", label:"token.c", source:programs.tokens.c,
+    id:"c", name:"C", language:"c", label:"pickup.c", source:programs.pickupExamples.c,
     title:"Link the C library",
     summary:"Compile with a C11 compiler on Linux or macOS. The caller provides the buffers. Check each return code before reading the output.",
     command:runC
@@ -66,7 +66,7 @@ function Instructions({example}:{example:Example}) {
         <p className="hint">Sign in to GitHub CLI with access to the private <code>Warkanlock/senuelo</code> repository. Run this in an empty directory.</p> :
         <p className="hint">Run from the <a href="./guides.html#start">private repository</a> root on <code>main</code>.</p>}
       <Snippet language="bash" label="Terminal" code={example.command}/>
-      {example.id==="shell" && <p>The built-in demo prints <code>demo_8142</code> without creating files.</p>}
+      {example.id==="shell" && <p>The last command checks the installation with the built-in demo. Run <code>pickup.sh</code> separately to recover the pickup number.</p>}
       <a className="text-link" href={"https://github.com/Warkanlock/senuelo/wiki/Examples#"+example.id}>
         {example.name} guide <ArrowUpRightIcon size={16}/>
       </a>
@@ -76,7 +76,7 @@ function Instructions({example}:{example:Example}) {
         <a href="./example.mjs" download>Download example</a>
       </div>
       <Snippet language="bash" label="Terminal" code="node example.mjs"/>
-      <a className="text-link" href="./guides.html#javascript">Look up a stored record <ArrowUpRightIcon size={16}/></a>
+      <a className="text-link" href="./guides.html#javascript">Generate decoys and look up the number <ArrowUpRightIcon size={16}/></a>
     </>}
     </div>
   </div>
@@ -144,10 +144,11 @@ export function GetStarted() {
         <Instructions example={e}/>
         <div className="sample-source" data-example={e.id}>
           <Snippet language={e.language} label={e.label} code={e.source}/>
-          <samp><span>Output</span><b>{e.output ?? "demo_8142"}</b></samp>
+          <samp><span>Output</span><b>{e.output ?? programs.pickupExamples.output}</b></samp>
           <p className="hint">{e.id==="shell" ?
-            <>To try piping a test token, add <code>~/.local/bin</code> to <code>PATH</code>, save this script as <code>token.sh</code> and run <code>sh token.sh</code>. It removes its temporary files on exit.</> :
-            "This example uses a temporary key."}</p>
+            <>Add <code>~/.local/bin</code> to <code>PATH</code>, save this script as <code>pickup.sh</code> and run <code>sh pickup.sh</code>. It removes its temporary files on exit.</> :
+            e.output ? "This example uses a temporary key." :
+            "These numbers are fictional. In your app, supply them at runtime and keep them out of logs."}</p>
         </div>
       </TabsContent>)}
     </Tabs>

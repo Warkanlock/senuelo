@@ -47,10 +47,10 @@ class PublishedExamples(unittest.TestCase):
         }
         for language, path in (
             ("js", "site/example.mjs"),
-            ("python", "bindings/python/demo_token.py"),
-            ("rust", "crates/senuelo/examples/token.rs"),
-            ("sh", "cmd/senuelo/examples/token.sh"),
-            ("c", "crates/senuelo-ffi/examples/token.c"),
+            ("python", "bindings/python/pickup.py"),
+            ("rust", "crates/senuelo/examples/pickup_phone.rs"),
+            ("sh", "cmd/senuelo/examples/pickup.sh"),
+            ("c", "crates/senuelo-ffi/examples/pickup.c"),
             ("rust", "crates/senuelo-sqlite/examples/quickstart.rs"),
             ("rust", "crates/senuelo-postgres/examples/billing.rs"),
         ):

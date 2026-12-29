@@ -9,13 +9,13 @@ ext=so
 if [ "$(uname)" = Darwin ]; then
   ext=dylib
 fi
-python3 -B bindings/python/demo_token.py \\
+python3 -B bindings/python/pickup.py \\
   "$lib/libsenuelo_ffi.$ext"`
 
 export const runC = `cargo build --locked -p senuelo-ffi
 lib="\${CARGO_TARGET_DIR:-target}/debug"
 cc -std=c11 -Icrates/senuelo-ffi/include \\
-  crates/senuelo-ffi/examples/token.c \\
+  crates/senuelo-ffi/examples/pickup.c \\
   -L"$lib" -Wl,-rpath,"$(cd "$lib" && pwd)" \\
-  -lsenuelo_ffi -o "$lib/token"
-"$lib/token"`
+  -lsenuelo_ffi -o "$lib/pickup"
+"$lib/pickup"`

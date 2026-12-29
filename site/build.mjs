@@ -45,6 +45,7 @@ function diagram(name) {
 }
 
 const diagrams = Object.fromEntries(["write", "read", "open"].map(diagram))
+const examples = programs()
 const settings = {
   bundle: true, minify: true, jsx: "automatic", target: "es2022", legalComments: "eof",
   define: {
@@ -53,7 +54,7 @@ const settings = {
     EXAMPLE: JSON.stringify(text("example.mjs")),
     LOOKUP: JSON.stringify(text("lookup.mjs")),
     DIAGRAMS: JSON.stringify(diagrams),
-    PROGRAMS: JSON.stringify(programs()),
+    PROGRAMS: JSON.stringify(examples),
     TIMES: execFileSync("python3", ["../scripts/benchmark-chart.py", "--json"], {encoding: "utf8"}).trim()
   }
 }
@@ -66,7 +67,7 @@ buildSync({
 })
 for (const file of ["example.mjs","lookup.mjs"]) {
   writeFileSync(join(output,file), text(file)+"\n")
-  if (execFileSync(process.execPath,[join(output,file)],{encoding:"utf8"}) !== "demo_8142\n") {
+  if (execFileSync(process.execPath,[join(output,file)],{encoding:"utf8"}) !== examples.pickupExamples.output+"\n") {
     throw Error("The public JavaScript example did not recover the input: "+file)
   }
 }

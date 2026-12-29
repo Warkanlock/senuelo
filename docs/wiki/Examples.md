@@ -1,10 +1,14 @@
 # Examples by language
 
-Encrypt a synthetic deployment token with three decoys, then recover it. Each of the five programs below prints `demo_8142`. Every run generates a new key and encrypted record. Use test data only.
+Support retries a pickup text by order ID. The notification worker needs the phone number for order 84. Run any of the five programs to encrypt and recover that number. Each run creates a fresh key and prints `+12025550142`. None sends a text.
 
 [JavaScript](#javascript) · [Python](#python) · [Rust](#rust) · [Shell](#shell) · [C](#c) · [SQLite](#sqlite) · [PostgreSQL](#postgresql)
 
 [Switch languages on the website](https://blog.ignaciobrasca.com/senuelo/#start) or run a program locally. [Shell](#shell) uses the standalone CLI and [JavaScript](#javascript) uses a downloadable module. Both run without a source checkout.
+
+**Can someone copy the numbers from my code?** Yes. All four numbers here are fictional. Anyone who reads this example can tell which one it uses. In your app, supply values at runtime and keep the [master key](Key-management.md) outside the database. Keep the numbers, decoys and slot positions out of source and logs.
+
+**Can I identify the real slot in a database copy?** The [snapshot model](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) assumes you can link the order to its encrypted record. V1 uses [three decoys](Choosing-decoys.md) and one real value. Each slot has the same size and an encrypted role. The goal is to hide the real slot from a reader without the key. [More questions about decoys](https://blog.ignaciobrasca.com/senuelo/#limits).
 
 ```mermaid
 flowchart LR
@@ -31,9 +35,9 @@ node example.mjs
 import { generateKey, seal, open } from "./senuelo.mjs"
 
 const key = generateKey()
-const field = "demo/deploy/token"
-const decoys = ["demo_9583", "demo_2751", "demo_6308"]
-const { reference, record } = seal(key, field, "demo_8142", decoys)
+const field = "tenant/7/order/84/pickup-phone"
+const decoys = ["+12025550173", "+12025550126", "+12025550191"]
+const { reference, record } = seal(key, field, "+12025550142", decoys)
 
 console.log(open(key, field, reference, record))
 ```
@@ -52,7 +56,7 @@ Open the cloned `senuelo` directory in your terminal. Run the source examples th
 
 ## Python
 
-With Python 3.11 or later, [demo_token.py](https://github.com/Warkanlock/senuelo/blob/main/bindings/python/demo_token.py) loads the shared library through `ctypes`. This command selects the Linux or macOS library.
+With Python 3.11 or later, [pickup.py](https://github.com/Warkanlock/senuelo/blob/main/bindings/python/pickup.py) loads the shared library through `ctypes`. This command selects the Linux or macOS library.
 
 ```sh
 cargo build --locked -p senuelo-ffi
@@ -61,7 +65,7 @@ ext=so
 if [ "$(uname)" = Darwin ]; then
   ext=dylib
 fi
-python3 -B bindings/python/demo_token.py \
+python3 -B bindings/python/pickup.py \
   "$lib/libsenuelo_ffi.$ext"
 ```
 
@@ -72,26 +76,26 @@ from senuelo import Senuelo
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        sys.exit("Usage: python3 demo_token.py PATH_TO_LIBRARY")
+        sys.exit("Usage: python3 pickup.py PATH_TO_LIBRARY")
 
     client = Senuelo(sys.argv[1])
     key = client.generate_key()
-    field = b"demo/deploy/token"
-    decoys = [b"demo_9583", b"demo_2751", b"demo_6308"]
-    sealed = client.seal(key, field, b"demo_8142", decoys)
+    field = b"tenant/7/order/84/pickup-phone"
+    decoys = [b"+12025550173", b"+12025550126", b"+12025550191"]
+    sealed = client.seal(key, field, b"+12025550142", decoys)
 
     value = client.open(key, field, sealed.code, sealed.record)
     print(value.decode("utf-8"))
 ```
 
-Keep [`senuelo.py`](https://github.com/Warkanlock/senuelo/blob/main/bindings/python/senuelo.py) alongside `demo_token.py`. The binding accepts bytes. Decode the result only if the field contains text.
+Keep [`senuelo.py`](https://github.com/Warkanlock/senuelo/blob/main/bindings/python/senuelo.py) alongside `pickup.py`. The binding accepts bytes. Decode the result only if the field contains text.
 
 ## Rust
 
-Run [token.rs](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo/examples/token.rs) in memory with the `senuelo` crate.
+Run [pickup_phone.rs](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo/examples/pickup_phone.rs) in memory with the `senuelo` crate.
 
 ```sh
-cargo run --locked --quiet -p senuelo --example token
+cargo run --locked --quiet -p senuelo --example pickup_phone
 ```
 
 ```rust
@@ -99,9 +103,9 @@ use senuelo::MasterKey;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let key = MasterKey::generate()?;
-    let field = b"demo/deploy/token";
-    let decoys: [&[u8]; 3] = [b"demo_9583", b"demo_2751", b"demo_6308"];
-    let sealed = key.seal(field, b"demo_8142", decoys)?;
+    let field = b"tenant/7/order/84/pickup-phone";
+    let decoys: [&[u8]; 3] = [b"+12025550173", b"+12025550126", b"+12025550191"];
+    let sealed = key.seal(field, b"+12025550142", decoys)?;
 
     let value = key.open(field, &sealed.code, &sealed.record)?;
     println!("{}", String::from_utf8(value)?);
@@ -121,7 +125,7 @@ gh release download cli-v1.0.0-alpha.1 -R Warkanlock/senuelo -p install-senuelo.
   "$HOME/.local/bin/senuelo" demo
 ```
 
-The demo prints `demo_8142` without writing files. To try the file commands, add the CLI to your path with `export PATH="$HOME/.local/bin:$PATH"` if needed. Save the script below as [`token.sh`](https://github.com/Warkanlock/senuelo/blob/main/cmd/senuelo/examples/token.sh) and run `sh token.sh`. It removes its temporary files on exit.
+The built-in demo checks the installation without writing files. To try the file commands, add the CLI to your path with `export PATH="$HOME/.local/bin:$PATH"` if needed. Save the script below as [`pickup.sh`](https://github.com/Warkanlock/senuelo/blob/main/cmd/senuelo/examples/pickup.sh) and run `sh pickup.sh`. It removes its temporary files on exit.
 
 ```sh
 #!/bin/sh
@@ -130,13 +134,13 @@ The demo prints `demo_8142` without writing files. To try the file commands, add
     work=$(mktemp -d /tmp/senuelo.XXXXXXXX)
     trap 'rm -rf "$work"' EXIT
     cd "$work"
-    field=demo/deploy/token
-    printf demo_9583 > one
-    printf demo_2751 > two
-    printf demo_6308 > three
+    field=tenant/7/order/84/pickup-phone
+    printf '%s' +12025550173 > one
+    printf '%s' +12025550126 > two
+    printf '%s' +12025550191 > three
 
     senuelo keygen key
-    printf demo_8142 | senuelo seal key "$field" record one two three
+    printf '%s' +12025550142 | senuelo seal key "$field" record one two three
     senuelo open key "$field" record
     printf '\n'
 )
@@ -146,16 +150,16 @@ The command writes the reference, token and record together. This reveals their 
 
 ## C
 
-Build the shared library and link [token.c](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-ffi/examples/token.c) with a C11 compiler on Linux or macOS.
+Build the shared library and link [pickup.c](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-ffi/examples/pickup.c) with a C11 compiler on Linux or macOS.
 
 ```sh
 cargo build --locked -p senuelo-ffi
 lib="${CARGO_TARGET_DIR:-target}/debug"
 cc -std=c11 -Icrates/senuelo-ffi/include \
-  crates/senuelo-ffi/examples/token.c \
+  crates/senuelo-ffi/examples/pickup.c \
   -L"$lib" -Wl,-rpath,"$(cd "$lib" && pwd)" \
-  -lsenuelo_ffi -o "$lib/token"
-"$lib/token"
+  -lsenuelo_ffi -o "$lib/pickup"
+"$lib/pickup"
 ```
 
 ```c
@@ -172,10 +176,10 @@ static void clear(volatile uint8_t *data, size_t len) {
 }
 
 int main(void) {
-    const senuelo_v1_input field = TEXT("demo/deploy/token");
+    const senuelo_v1_input field = TEXT("tenant/7/order/84/pickup-phone");
     const senuelo_v1_fields inputs = {
-        .value = TEXT("demo_8142"),
-        .decoys = {TEXT("demo_9583"), TEXT("demo_2751"), TEXT("demo_6308")}
+        .value = TEXT("+12025550142"),
+        .decoys = {TEXT("+12025550173"), TEXT("+12025550126"), TEXT("+12025550191")}
     };
     uint8_t key[SENUELO_V1_KEY_LEN], code[SENUELO_V1_CODE_LEN];
     uint8_t token[SENUELO_V1_TOKEN_LEN], record[SENUELO_V1_RECORD_LEN];
@@ -198,7 +202,13 @@ The caller owns the buffers. Read only the returned number of bytes after a succ
 
 ## Database adapters
 
-Both Rust examples store a billing email by reference. Each command runs the complete program from [the checkout](#native-setup). The excerpts show how to read both rows in [one consistent snapshot](Storage.md#read-one-version-of-a-field).
+Run the [pickup worker](Use-cases.md#notify-a-customer-about-a-pickup) from [the checkout](#native-setup) to try the full SQLite lookup. It verifies that the phone reference for order 84 fails with the field context for order 85.
+
+```sh
+cargo run --locked -p senuelo-sqlite --example pickup
+```
+
+The two examples below store a billing email by reference. Each command runs the complete program. The excerpts show how to read both rows in [one consistent snapshot](Storage.md#read-one-version-of-a-field).
 
 ## SQLite
 

@@ -1,10 +1,10 @@
 # Señuelo developer guide
 
-Señuelo replaces a sensitive field with a random reference. The app supplies one real value and three invented values called decoys. It uses its key, the reference and the field context to recover the real value.
+When a pickup text fails, support can retry it by order ID. The queue holds the ID. The order holds a random reference. The authorized notification worker retrieves the phone number when it sends the text.
 
-[Install the standalone CLI](Command-line.md#install-the-cli) on macOS or Linux and run `senuelo demo`. It encrypts a sample API token in memory, opens it and prints `demo_8142`. You need access to the private release. You can skip the source checkout, Rust toolchain and database.
+**What if I can match the order to its encrypted record?** The [snapshot model](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) assumes you can. The question is whether the snapshot tells you which slot holds the number without the key. Wire format v1 puts one number and [exactly three decoys](Choosing-decoys.md) in four equal-sized encrypted slots. The role of each value stays inside its encrypted slot.
 
-[Run the same example in five interfaces](Examples.md) or [switch languages on the website](https://blog.ignaciobrasca.com/senuelo/#start).
+[Try order 84 and order 85](https://blog.ignaciobrasca.com/senuelo/#use-cases) or [run the pickup example in five interfaces](Examples.md). To run the [shell example](Examples.md#shell) on macOS or Linux, [install the standalone CLI](Command-line.md#install-the-cli) from the private release. No Rust toolchain or database is required.
 
 | Start here | What you can do |
 | --- | --- |
@@ -22,28 +22,27 @@ The [CLI prerelease](https://github.com/Warkanlock/senuelo/releases/tag/cli-v1.0
 
 ## Follow one field
 
-Reports can count invoices by customer ID without reading email addresses. When the billing service needs the address, it reads `customers.email_ref` and calls `resolve` in [one snapshot](Storage.md#read-one-version-of-a-field).
+The worker reads `orders.pickup_phone_ref` and calls `resolve` in [one snapshot](Storage.md#read-one-version-of-a-field). It builds the field context `tenant/7/order/84/pickup-phone` from the authorized request.
 
 ```mermaid
 flowchart TB
-    Row[("customers")] -->|"email_ref"| Adapter["resolve"]
+    Row[("orders")] -->|"pickup_phone_ref"| Adapter["resolve"]
     Key["Key and field context"] --> Adapter
     Adapter -->|"token"| Store[("senuelo_records")]
     Store -->|"full record"| Adapter
-    Adapter -->|"verified email"| Bill["Billing service"]
+    Adapter -->|"verified phone number"| Worker["Notification worker"]
 ```
 
-The adapter derives a [lookup token](How-it-works.md) from the 32-byte reference (code word), key and field context. It fetches one record by token. The Rust core verifies all four slots before returning the email.
+The adapter derives a [lookup token](How-it-works.md#why-the-two-tables-have-different-keys) from the 32-byte reference, key and field context. It fetches one record by token. The core checks all four slots before returning the phone number.
 
-Run the SQLite example from a [v1.0.0 checkout](Getting-started.md).
+Run the [SQLite pickup example](Use-cases.md#notify-a-customer-about-a-pickup) from a [checkout of `main`](Examples.md#native-setup). It checks that the same reference fails for order 85. It sends no text.
 
 ```sh
-cargo run --locked -p senuelo-sqlite --example quickstart
+cargo run --locked -p senuelo-sqlite --example pickup
 ```
 
 ```text
-Input  billing@example.org
-Read   billing@example.org
+Verified pickup lookup and rejected a different order context.
 ```
 
 ## Choose a task
@@ -61,8 +60,12 @@ Read   billing@example.org
 
 ## Where the design fits
 
-Use Señuelo when you know which row and field to read. The field and each decoy can hold up to 253 bytes. Each write produces a fresh reference, so you can't use the reference to search by email or enforce unique addresses. Keep the master key outside the database.
+Use Señuelo when you know which row and field to read. Each value can hold up to 253 bytes. Every write produces a fresh reference, so you can't search by phone number using that reference.
 
-The [threat model](https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md) assumes an observer has a database snapshot without the key. Live queries reveal repeated reads. An older address can still pass verification if someone restores a previous snapshot.
+**Where do I keep my key?** Keep your [master key](Key-management.md) outside the database. A secrets manager can hold that key. A worker with the key, context and database access can recover the number.
+
+**Would ordinary encryption be enough for me?** A single padded, authenticated ciphertext is simpler if you only need recovery. The [specification](https://blog.ignaciobrasca.com/senuelo/spec/#84-limits) makes no claim that decoys improve confidentiality over that choice.
+
+The [threat model](https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md) covers one snapshot without the key. Live queries reveal repeated reads. An older number can pass verification after a restore. [Read more questions about decoys](https://blog.ignaciobrasca.com/senuelo/#limits).
 
 [Architecture](https://github.com/Warkanlock/senuelo/blob/main/docs/architecture.md) · [Rust API](https://github.com/Warkanlock/senuelo/blob/main/docs/rust-api.md) · [Benchmarks](https://blog.ignaciobrasca.com/senuelo/#benchmarks)

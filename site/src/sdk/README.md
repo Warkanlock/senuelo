@@ -1,7 +1,7 @@
 # Señuelo for JavaScript
 
 Use this ES module to seal one UTF-8 field, look up its record and recover the field.
-It implements the [v1 wire format](../../../SPEC.md) for text. **Use test data only** while the specification is in alpha.
+The [alpha specification](../../../SPEC.md) defines the v1 wire format. V1 requires exactly three decoys. Changing that count requires a [new wire version](../../../SPEC.md#95-versioning).
 
 ## Run the example
 
@@ -13,37 +13,55 @@ The module includes its dependencies. In that directory, run the example with No
 node example.mjs
 ```
 
-It prints `demo_8142`. Each run generates a temporary key and a fresh encrypted record.
+The example prints the fictional pickup number for order 84, `+12025550142`.
+Each run generates a temporary key and a fresh encrypted record. No text messages are sent.
 You can also [try the example in your browser](https://blog.ignaciobrasca.com/senuelo/).
 
-## Find a stored record
+## Find the pickup number by order ID
 
 The [short example](../../example.mjs) already has the record in memory.
-When you read a stored field, you typically have only the reference from the application row.
-Call `lookup` to derive the index for a second table.
+In a pickup workflow, the notification queue carries only the order ID.
+The worker reads the reference on the order and uses `lookup` to derive the token for the encrypted record.
 
-Save this as `lookup.mjs` next to `senuelo.mjs` and run `node lookup.mjs`.
-The map plays the part of the second table. It uses hex because JavaScript maps compare typed arrays by identity.
+Save [`lookup.mjs`](https://blog.ignaciobrasca.com/senuelo/lookup.mjs) next to `senuelo.mjs` and run `node lookup.mjs`.
+The example generates three distinct decoys at write time from the [reserved fictional range](https://www.nanpa.com/numbering/555-line-numbers).
+This rule keeps the example self-contained. It makes no claim about the distribution of actual customer numbers.
+The two maps stand in for database tables. The records map uses hex keys because JavaScript maps compare typed arrays by identity.
 Use binary parameters for the actual database.
 
 ```js
+import { randomInt } from "node:crypto"
 import { generateKey, seal, lookup, open } from "./senuelo.mjs"
 
 const key = generateKey()
-const field = "demo/deploy/token"
-const decoys = ["demo_9583", "demo_2751", "demo_6308"]
-const { reference, token, record } = seal(key, field, "demo_8142", decoys)
+const field = id => `tenant/7/order/${id}/pickup-phone`
+const phone = "+12025550142" // Fictional checkout input
 
-const job = { tokenRef: reference }
+// Use the reserved 555-0100 to 555-0199 range for this example.
+const decoys = new Set()
+while (decoys.size < 3) {
+  const candidate = "+12025550" + randomInt(100, 200)
+  if (candidate !== phone) decoys.add(candidate)
+}
+const { reference, token, record } = seal(key, field(84), phone, [...decoys])
+
 const index = bytes => Buffer.from(bytes).toString("hex")
+const orders = new Map([[84, { phoneRef: reference }]])
 const records = new Map([[index(token), record]])
+const job = { order_id: 84 }
 
-const search = lookup(key, field, job.tokenRef)
+// The worker has already authorized this order.
+const order = orders.get(job.order_id)
+if (!order) throw new Error("Field operation failed")
+const context = field(job.order_id)
+const search = lookup(key, context, order.phoneRef)
 const saved = records.get(index(search))
 if (!saved) throw new Error("Field operation failed")
-console.log(open(key, field, job.tokenRef, saved))
+console.log(open(key, context, order.phoneRef, saved))
 ```
 
+The example prints the fictional number so you can check the result.
+A notification worker would pass the number directly to the messaging service and keep it out of logs.
 For persistent storage, keep the key outside the database and retain it for future reads.
 Authorize the operation before constructing the field context from trusted tenant, row and field identifiers.
 Write the application reference and the indexed record in one transaction.

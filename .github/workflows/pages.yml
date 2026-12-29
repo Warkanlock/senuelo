@@ -23,8 +23,8 @@ on:
       - cmd/senuelo/**
       - bindings/python/**
       - crates/senuelo/examples/field.rs
-      - crates/senuelo/examples/token.rs
-      - crates/senuelo-ffi/examples/token.c
+      - crates/senuelo/examples/pickup_phone.rs
+      - crates/senuelo-ffi/examples/pickup.c
       - crates/senuelo-postgres/examples/billing.rs
       - crates/senuelo-sqlite/examples/pickup.rs
       - crates/senuelo/examples/in_place.rs

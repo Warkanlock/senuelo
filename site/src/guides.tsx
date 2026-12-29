@@ -10,18 +10,19 @@ const repo = "https://github.com/Warkanlock/senuelo"
 function JavaScript() {
   return <section id="javascript" className="spread">
     <div>
-      <h2>Look up a stored record</h2>
-      <p>The <a href="./#start">short example</a> has the encrypted record in hand. Here a worker starts with the reference in a deployment job.</p>
-      <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./lookup.mjs" download>lookup.mjs</a> in one folder. Run <code>node lookup.mjs</code> with Node.js 22 or later. You should see <code>demo_8142</code>.</p>
+      <h2>Find the pickup number by order ID</h2>
+      <p>The <a href="./#start">short example</a> already has the encrypted record. Here the notification worker starts with a queue message containing only the order ID.</p>
+      <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./lookup.mjs" download>lookup.mjs</a> in one folder. Run <code>node lookup.mjs</code> with Node.js 22 or later. It prints <code>{programs.pickupExamples.output}</code> and sends no texts.</p>
       <ol className="steps">
-        <li><h3>Save the reference</h3><p><code>seal()</code> gives you a reference, a lookup token and an encrypted record. Put the reference on the job and index the record by its token.</p></li>
-        <li><h3>Find the record</h3><p>Rebuild the lookup token with the same key, field context and reference. The map stands in for a second table. It uses hex keys so equal byte arrays find the same entry.</p></li>
-        <li><h3>Open the secret</h3><p>Pass the full record to <code>open()</code>. It checks every slot and returns the original string. Handle a failed operation without exposing details to the caller.</p></li>
+        <li><h3>Generate the decoys at checkout</h3><p>This example draws three distinct numbers from a <a href="https://www.nanpa.com/numbering/555-line-numbers">reserved fictional range</a>. Anyone can read the generator. Keep live inputs out of code and logs.</p></li>
+        <li><h3>Save the reference on the order</h3><p>Call <code>seal()</code> with the number and the three decoys required by <a href="./spec/#95-versioning">wire format v1</a>. The <code>orders</code> map holds a random reference for order 84. The <code>records</code> map holds the encrypted record under its lookup token.</p></li>
+        <li><h3>Resolve the order ID</h3><p>After your app authorizes the job, read the reference from the order. Use the key, field context and reference to derive the lookup token. The example uses hex keys so equal byte arrays find the same record.</p></li>
+        <li><h3>Recover the number</h3><p>Pass the full record to <code>open()</code>. It checks all four slots and returns only the pickup number. A real worker would pass it directly to the messaging service and keep it out of logs.</p></li>
       </ol>
     </div>
     <div>
       <Snippet language="javascript" label="lookup.mjs" code={LOOKUP}/>
-      <p className="hint">Señuelo accepts UTF-8 strings up to 253 bytes per value. The key, reference, token and record are <code>Uint8Array</code> values. Use test data only. JavaScript runtimes cannot guarantee constant-time execution or complete memory erasure.</p>
+      <p className="hint">Señuelo accepts UTF-8 strings up to 253 bytes per value. The key, reference, token and record are <code>Uint8Array</code> values. JavaScript runtimes cannot guarantee constant-time execution or complete memory erasure.</p>
       <p className="hint">The demo key lasts for one run. Keep persistent keys outside the database. Never embed them in browser code.</p>
     </div>
   </section>
@@ -46,7 +47,7 @@ function Storage() {
       </li>
       <li>
         <h3>Write both rows together</h3>
-        <p>Supply the number and three decoys in the same format. Señuelo encrypts each in its own slot. In one transaction, save the reference on the order and index the record by its lookup token. Require unique references and tokens. Roll back on any error.</p>
+        <p>For v1, supply the number and exactly three decoys in the same format. Señuelo encrypts each in its own slot. In one transaction, save the reference on the order and index the record by its lookup token. Require unique references and tokens. Roll back on any error.</p>
       </li>
       <li>
         <h3>Read the number</h3>
@@ -67,7 +68,7 @@ function Quickstart() {
         <p>Install Git and <a href="https://rustup.rs/">Rust with Cargo</a>, then run the Python, Rust, C and database examples from the repository root.</p>
         <Snippet language="bash" label="Clone the source" code={`git clone --branch main ${repo}.git\ncd senuelo`}/>
       </details>
-      <p className="hint">Use test data while the specification is in alpha.</p>
+      <p className="hint">The <a href="./spec/">alpha specification</a> defines wire format v1.</p>
     </div>
     <div id="examples">
       <Tabs defaultValue="cli">
@@ -104,10 +105,10 @@ function Quickstart() {
         </TabsContent>
         <TabsContent value="c">
           <h3>Call the C API</h3>
-          <p>Use a C11 compiler on macOS or Linux. The <a href={repo+"/blob/main/crates/senuelo-ffi/include/senuelo.h"}>header</a> defines the buffer sizes and return codes. The example generates a temporary key and prints the recovered test token.</p>
+          <p>Use a C11 compiler on macOS or Linux. The <a href={repo+"/blob/main/crates/senuelo-ffi/include/senuelo.h"}>header</a> defines the buffer sizes and return codes. The example generates a temporary key and prints the pickup number for order 84.</p>
           <Snippet language="bash" label="Build and run from the repository root" code={runC}/>
-          <samp>demo_8142</samp>
-          <details><summary>View token.c</summary><Snippet language="c" label="token.c" code={programs.tokens.c}/></details>
+          <samp>{programs.pickupExamples.output}</samp>
+          <details><summary>View pickup.c</summary><Snippet language="c" label="pickup.c" code={programs.pickupExamples.c}/></details>
         </TabsContent>
         <TabsContent value="field">
           <h3>Open a field in memory</h3>

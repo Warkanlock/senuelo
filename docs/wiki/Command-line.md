@@ -14,7 +14,7 @@ gh release download cli-v1.0.0-alpha.1 -R Warkanlock/senuelo -p install-senuelo.
 
 The installer verifies the binary against `SHA256SUMS` from the [CLI prerelease](https://github.com/Warkanlock/senuelo/releases/tag/cli-v1.0.0-alpha.1). It installs `~/.local/bin/senuelo` without `sudo` and leaves a different existing executable untouched.
 
-The demo creates a fresh key, encrypts a sample token with three decoys, opens it and prints `demo_8142`. Everything stays in memory.
+The demo creates a fresh key, encrypts a sample token with the [three decoys required by v1](Choosing-decoys.md), opens it and prints `demo_8142`. Everything stays in memory.
 
 If your shell cannot find `senuelo`, add `~/.local/bin` to your search path. Put the first line in your shell profile to keep it after restarting the terminal.
 

@@ -39,7 +39,8 @@ shellcheck crates/senuelo-ffi/tests/smoke.sh scripts/*.sh cmd/senuelo/*.sh cmd/s
 ```
 
 The [interface checks](scripts/check-interfaces.sh) install the command in a temporary directory.
-They run the Python, Rust, shell and C token examples and compare their output with `demo_8142` byte for byte.
+They run the Python, Rust, shell and C pickup examples and compare their output with `+12025550142` byte for byte.
+The built-in `senuelo demo` command has its own output check.
 They also exchange a binary field between Python and the CLI in both directions.
 
 The SQLite suite invokes `sqlite3 .dump`, restores the export and checks database and WAL bytes. The Rust and C checks use the same [v1 fixtures](vectors/v1.json). Their expected records came from a separate implementation using Python cryptography 46.0.5, HMAC-SHA-256 and PyNaCl 1.6.2. Do not regenerate them with the code under test.

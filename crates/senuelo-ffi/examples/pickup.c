@@ -11,10 +11,10 @@ static void clear(volatile uint8_t *data, size_t len) {
 }
 
 int main(void) {
-    const senuelo_v1_input field = TEXT("demo/deploy/token");
+    const senuelo_v1_input field = TEXT("tenant/7/order/84/pickup-phone");
     const senuelo_v1_fields inputs = {
-        .value = TEXT("demo_8142"),
-        .decoys = {TEXT("demo_9583"), TEXT("demo_2751"), TEXT("demo_6308")}
+        .value = TEXT("+12025550142"),
+        .decoys = {TEXT("+12025550173"), TEXT("+12025550126"), TEXT("+12025550191")}
     };
     uint8_t key[SENUELO_V1_KEY_LEN], code[SENUELO_V1_CODE_LEN];
     uint8_t token[SENUELO_V1_TOKEN_LEN], record[SENUELO_V1_RECORD_LEN];

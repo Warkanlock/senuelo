@@ -14,23 +14,24 @@ if [[ $(uname -s) == Darwin ]]; then
 fi
 lib="$target/debug/libsenuelo_ffi.$suffix"
 
-# All four native examples must recover the same synthetic value as example.mjs.
-printf 'demo_8142\n' > "$work/expected"
-cargo run --locked --quiet -p senuelo --example token | cmp - "$work/expected"
+# All four native examples must recover the same pickup number as example.mjs.
+printf '+12025550142\n' > "$work/expected"
+cargo run --locked --quiet -p senuelo --example pickup_phone | cmp - "$work/expected"
 "${CC:-cc}" -std=c11 -Wall -Wextra -Wpedantic -Werror \
-    -Icrates/senuelo-ffi/include crates/senuelo-ffi/examples/token.c \
-    -L"$target/debug" -Wl,-rpath,"$target/debug" -lsenuelo_ffi -o "$work/token"
-"$work/token" | cmp - "$work/expected"
-python3 -B -Werror bindings/python/demo_token.py "$lib" | cmp - "$work/expected"
+    -Icrates/senuelo-ffi/include crates/senuelo-ffi/examples/pickup.c \
+    -L"$target/debug" -Wl,-rpath,"$target/debug" -lsenuelo_ffi -o "$work/pickup"
+"$work/pickup" | cmp - "$work/expected"
+python3 -B -Werror bindings/python/pickup.py "$lib" | cmp - "$work/expected"
 
 python3 -B bindings/python/test_senuelo.py "$lib"
 python3 -B bindings/python/example.py "$lib" > "$work/example"
 printf 'Verified a 1,188-byte record.\n' | cmp - "$work/example"
 
 cargo install --locked --path cmd/senuelo --root "$work"
-"$work/bin/senuelo" demo | cmp - "$work/expected"
+printf 'demo_8142\n' > "$work/demo-expected"
+"$work/bin/senuelo" demo | cmp - "$work/demo-expected"
 ./scripts/test-cli-install.sh "$work/bin/senuelo"
-PATH="$work/bin:$PATH" sh cmd/senuelo/examples/token.sh | cmp - "$work/expected"
+PATH="$work/bin:$PATH" sh cmd/senuelo/examples/pickup.sh | cmp - "$work/expected"
 PATH="$work/bin:$PATH" sh cmd/senuelo/examples/seat.sh > "$work/seat"
 printf B3 | cmp - "$work/seat"
 python3 -B bindings/python/test_cli.py "$lib" "$work/bin/senuelo"

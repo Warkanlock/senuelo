@@ -30,11 +30,12 @@ function readTransaction(program) {
 export function programs() {
   const quickstart = rust("senuelo-sqlite", "quickstart", "Input  billing@example.org\nRead   billing@example.org")
   return {
-    tokens: {
-      python: source("bindings/python/demo_token.py"),
-      rust: source("crates/senuelo/examples/token.rs"),
-      cli: source("cmd/senuelo/examples/token.sh"),
-      c: source("crates/senuelo-ffi/examples/token.c")
+    pickupExamples: {
+      output: "+12025550142",
+      python: source("bindings/python/pickup.py"),
+      rust: source("crates/senuelo/examples/pickup_phone.rs"),
+      cli: source("cmd/senuelo/examples/pickup.sh"),
+      c: source("crates/senuelo-ffi/examples/pickup.c")
     },
     billing: readTransaction(source("crates/senuelo-postgres/examples/billing.rs")),
     sqlite: readTransaction(quickstart.source),

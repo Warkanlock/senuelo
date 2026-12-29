@@ -33,6 +33,9 @@ const press = key => {
 test("The static guides link to the public example and identify private setup", () => {
   assert.equal(element("#javascript pre code").textContent, source(join(root,"lookup.mjs")))
   assert.equal(source("lookup.mjs"), source(join(root,"lookup.mjs")))
+  assert.ok(source("src/sdk/README.md").includes(source("lookup.mjs")))
+  assert.match(element("#javascript").textContent, /order 84/)
+  assert.match(element("#javascript").textContent, /\+12025550142/)
   assert.ok(element('a[href="./#start"]').textContent.includes("example"))
   assert.match(element("#start").textContent, /private repository/)
   assert.match(element("#start details pre code").textContent, /git clone --branch main/)
@@ -105,8 +108,9 @@ test("Guide tabs show the checked-in examples, explain each diagram and copy com
   await tab("#examples", "Rust")
   checkRust("#examples", "senuelo", "field")
   await tab("#examples", "C")
+  assert.equal(element("#examples samp").textContent, "+12025550142")
   assert.equal(element("#examples details pre code.language-c").textContent,
-    readFileSync("../crates/senuelo-ffi/examples/token.c", "utf8"))
+    readFileSync("../crates/senuelo-ffi/examples/pickup.c", "utf8"))
   await tab("#examples", "SQLite")
   checkRust("#examples", "senuelo-sqlite", "quickstart")
   await tab("#examples", "In place")

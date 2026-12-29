@@ -1,10 +1,12 @@
 # How Señuelo reads a billing email
 
-The [SQLite example](Getting-started.md) retrieves `billing@example.org` using customer 42's reference, a [master key](Key-management.md) and the field context `tenant/7/customer/42/billing-email`.
+The [pickup worker](Use-cases.md#notify-a-customer-about-a-pickup) retrieves a phone number to retry a text. A billing service follows the same steps to send an invoice. The [SQLite example](Getting-started.md) retrieves `billing@example.org` using customer 42's reference, a [master key](Key-management.md) and the field context `tenant/7/customer/42/billing-email`.
+
+**If I can match a customer to an encrypted record, can I tell which slot holds the email?** The [snapshot model](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) gives the reader both rows and their relationship. The goal is to keep the real slot hidden even then. All four slots take the same space. Each label sits inside the encrypted data.
 
 ## What a write stores
 
-The billing service calls `seal` with the field context, the address and [three decoys](Choosing-decoys.md). Each value can occupy 0 to 253 bytes. The service writes three columns across two tables in [one transaction](Storage.md).
+For wire format v1, the billing service calls `seal` with the field context, the address and [exactly three decoys](Choosing-decoys.md). A different count requires a [new wire version](https://blog.ignaciobrasca.com/senuelo/spec/#95-versioning). Each value can occupy 0 to 253 bytes. The service writes three columns across two tables in [one transaction](Storage.md).
 
 | Column | Bytes | Contents |
 | --- | ---: | --- |
@@ -46,8 +48,12 @@ Writing the same address twice generates independent references. The token calcu
 
 If any check fails, even for a decoy, return [the same error](Troubleshooting.md) to the caller without releasing plaintext.
 
+**Will I get a decoy with the wrong key?** No. A failed read returns no address. The service must never send a message to a decoy.
+
 ## What remains visible
 
 The [snapshot model](https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md) assumes an observer can associate customer 42 with the encrypted record. The observer sees public IDs, record counts and fixed sizes. A live observer also sees when the same token appears again.
 
 If someone restores both tables from an older snapshot, the previous address can still pass verification. [Wire format v1](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) cannot identify the newest valid version.
+
+**Do I gain more confidentiality than with a single padded, authenticated ciphertext?** V1 makes [no such claim](https://blog.ignaciobrasca.com/senuelo/spec/#84-limits). It defines how to hide a slot's role and check the whole record in one read. [Compare the alternatives](https://blog.ignaciobrasca.com/senuelo/#limits).

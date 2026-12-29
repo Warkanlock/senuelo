@@ -1,5 +1,9 @@
 # Choose decoys for a field
 
+**Can I choose how many decoys to use?** The model allows other group sizes. [Wire format v1](https://blog.ignaciobrasca.com/senuelo/spec/#31-record-layout) requires exactly three decoys and one real value. Four slots give every reader a 1,188-byte record to check. Three is an interoperability choice. No evidence establishes an optimal count. More, fewer or configurable decoys require a [new wire version](https://blog.ignaciobrasca.com/senuelo/spec/#95-versioning).
+
+**Can someone copy my decoys?** Anyone can copy a literal from source. The [pickup worker example](https://blog.ignaciobrasca.com/senuelo/guides.html#javascript) generates decoys at write time. The generator can be public. Keep the live inputs, their roles and the key out of source and logs. A reader who sees all four plaintexts and recognizes three fakes could identify the real value by elimination.
+
 If a ticket limits seats to rows A and B, choose all three decoys from those rows. Apply the field rules in your application before you call `seal`, which checks byte limits and [encrypts all four values](How-it-works.md). The fixed addresses in the [SQLite example](Getting-started.md) are for testing only.
 
 ## Define the rules for one field

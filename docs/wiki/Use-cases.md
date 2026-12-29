@@ -8,7 +8,7 @@ Use Señuelo when you already know which row and field to read. Each example use
 | [Pickup worker](#notify-a-customer-about-a-pickup) | Order ID 84 | `+12025550142` | SQLite on `main` |
 | [Seat simulation](#replay-a-simulated-seat-assignment) | In-memory reference and record | One label from A1 to H8 | Rust core on `v1.0.0` and `main` |
 
-Keep the [master key](Key-management.md) outside the database. Every read requires the original key and field context. Supply [three decoys](Choosing-decoys.md) on each write. The field and each decoy can hold up to 253 bytes.
+Keep the [master key](Key-management.md) outside the database. Every read requires the original key and field context. For v1, supply [exactly three decoys](Choosing-decoys.md) on each write. The field and each decoy can hold up to 253 bytes.
 
 ## Send an invoice by customer ID
 
