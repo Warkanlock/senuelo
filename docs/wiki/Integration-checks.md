@@ -1,6 +1,6 @@
 # Verify a Rust or C integration
 
-Wire format v1 defines the bytes shared by implementations. The Rust and C checks below use a [v1.0.0 software checkout](Getting-started.md). The standalone check requires only the public example and a Rust toolchain.
+The public example lets you verify one email record in wire format v1 with Rust alone. To test the Rust library or C interface against the repository's fixtures, use a [v1.0.0 checkout](Getting-started.md).
 
 ```mermaid
 flowchart LR
@@ -14,14 +14,14 @@ flowchart LR
 
 ## Check a record without the library
 
-[Download the public example](https://blog.ignaciobrasca.com/senuelo/#verify) and extract it. From the folder containing the extracted project, run these commands with Rust 1.93.1 or later.
+Download `verify-email.zip` from the [Rust quickstart](https://blog.ignaciobrasca.com/senuelo/#verify) and extract it. Run these commands from the parent directory of `verify-email` with Rust 1.93.1 or later.
 
 ```sh
 cd verify-email
 cargo run --locked --quiet
 ```
 
-Expect `Verified the v1 email token and all four slots.` The program uses RustCrypto to recompute the token, authenticate each slot and compare the complete plaintext buffers. Reserve the published test key and nonces for this fixture.
+The verifier uses RustCrypto to recompute the token and authenticate each slot. It compares all 256 plaintext bytes per slot, including the padding. On success it prints `Verified the v1 email token and all four slots.` Use the published test key and nonces only for this fixture.
 
 ## Check the Rust implementation
 
@@ -29,17 +29,17 @@ Expect `Verified the v1 email token and all four slots.` The program uses RustCr
 cargo test --locked -p senuelo --lib independent_v1_fixtures
 ```
 
-Expect one passing test, `vectors::independent_v1_fixtures`. The [test](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/senuelo/src/vectors.rs) checks all four positions of the original field, compares the token and complete record with independent expected bytes and rejects malformed inputs.
+Expect one passing test, [`vectors::independent_v1_fixtures`](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/senuelo/src/vectors.rs). The fixtures cover all four positions of the original field. The test compares every byte of the token and record against the fixtures, checks the recovered value and verifies that malformed inputs fail.
 
 ## Call the C interface
 
-On Linux or macOS, install a C11 compiler, Bash, and Python 3 alongside Rust. Run the binding checks.
+On Linux or macOS, install a C11 compiler, Bash and Python 3 alongside Rust. Run the script from the repository root.
 
 ```sh
 ./crates/senuelo-ffi/tests/smoke.sh
 ```
 
-The [script](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/senuelo-ffi/tests/smoke.sh) builds the shared library, compiles the [C example](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/senuelo-ffi/examples/roundtrip.c) and runs the fixture checks. The example prints `Señuelo C round trip passed`. Check the script's exit status after both programs finish. On `main`, the [same command](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-ffi/tests/smoke.sh) checks both debug and release builds.
+The [script](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/senuelo-ffi/tests/smoke.sh) builds the shared library and runs two C programs. The [round-trip example](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/senuelo-ffi/examples/roundtrip.c) prints `Señuelo C round trip passed` before the fixture checks start. Wait for the script to exit with status 0 to confirm both passed. On `main`, the [same command](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-ffi/tests/smoke.sh) checks both debug and release builds.
 
 Include [senuelo.h](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/senuelo-ffi/include/senuelo.h) and follow the [linker instructions](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/senuelo-ffi/README.md#build-and-run) for your own build. The caller owns every buffer.
 
@@ -50,9 +50,9 @@ Include [senuelo.h](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/sen
 | `senuelo_v1_lookup` | Key, context, and code word | Fetch a full record by the 32-byte token |
 | `senuelo_v1_open` | Key, context, code word, and record | Read exactly `value_len` bytes from the output buffer |
 
-Give `open` at least 253 writable bytes and a separate `size_t` for the length. Input lengths count bytes. A field can contain a zero byte. Keep inputs and outputs disjoint and use the returned length instead of `strlen`.
+Give `senuelo_v1_open` at least 253 writable bytes and a separate `size_t` for the length. Keep each output separate from all inputs and other outputs. Lengths count bytes. A field can contain a zero byte, so use the returned length instead of `strlen`.
 
-Only consume a result after `SENUELO_V1_OK`. A failure leaves output buffers unchanged. A reused buffer can still contain the previous customer's address. Clear sensitive buffers when you finish with them.
+Read the result only after `SENUELO_V1_OK`. On failure the library leaves the buffer and length unchanged. A reused buffer can still contain the previous customer's address. Clear sensitive buffers when you finish with them.
 
 ## Compare another implementation
 

@@ -26,7 +26,7 @@ function Snippet({label, code}: {label: string, code: string}) {
   }
   return <div className="snippet">
     <div><span>{label}</span>
-      <button type="button" onClick={copy} aria-label={"Copy " + label}>
+      <button type="button" onClick={copy} aria-label={"Copy code (" + label + ")"}>
         <span role="status">{status || "Copy"}</span>
         {status === "Copied" ? <Check size={15}/> : <Copy size={15}/>}
       </button>
@@ -39,7 +39,7 @@ function Quickstart() {
   return <section id="start" className="spread">
     <div>
       <h2>Rust quickstart</h2>
-      <p>Verify the billing example with RustCrypto. The verifier runs without a database or GitHub access. The SQLite and in-place examples require the private repository.</p>
+      <p>The standalone verifier uses RustCrypto to check the sample email’s lookup token and all four slots. You can run it without a database or GitHub access.</p>
       <p className="hint">Use <a href="https://rustup.rs/">Rust 1.93.1 or later</a>. The SQLite adapter also needs a C compiler.</p>
     </div>
     <div id="verify">
@@ -51,25 +51,26 @@ function Quickstart() {
         </TabsList>
         <TabsContent value="fixture">
           <a href="./verify-email.zip" className="download" download><Download size={17}/> Download the verifier (.zip)</a>
-          <p>Extract the archive and run these commands.</p>
-          <Snippet label="Verify email" code={"cd verify-email\ncargo run --locked --quiet"}/>
+          <p>Unzip the archive and open a terminal in the folder that contains <code>verify-email</code>.</p>
+          <Snippet label="Verify the sample record" code={"cd verify-email\ncargo run --locked --quiet"}/>
           <p className="hint">Expected output</p>
           <samp>Verified the v1 email token and all four slots.</samp>
           <p className="hint">The key and nonces are public test data. Never reuse them.</p>
         </TabsContent>
         <TabsContent value="sqlite">
-          <p>Use Git to check out {TAG}. The example stores and recovers customer 42’s email in memory.</p>
+          <p>Clone {TAG} from the private repository. The example creates a fresh key, stores customer 42’s email in an encrypted record and reads it back. SQLite keeps the database in memory.</p>
           <Snippet label="SQLite quickstart" code={`git clone --branch ${TAG} ${repo}.git
 cd senuelo
 cargo run --locked -p senuelo-sqlite --example quickstart`}/>
           <details><summary>Read the SQLite source</summary><Snippet code={QUICKSTART} label="quickstart.rs"/></details>
           <details><summary>Add an adapter to your project</summary>
-            <Snippet label="Install SQLite" code={`cargo add --git ${repo}.git --tag ${TAG} senuelo senuelo-sqlite`}/>
-            <p>For PostgreSQL, replace <code>senuelo-sqlite</code> with <code>senuelo-postgres</code>. See the <a href={repo+"/blob/main/CONTRIBUTING.md#postgresql"}>billing example</a>.</p>
+            <Snippet label="Add the SQLite adapter" code={`cargo add --git ${repo}.git --tag ${TAG} senuelo senuelo-sqlite`}/>
+            <p>For PostgreSQL, replace <code>senuelo-sqlite</code> with <code>senuelo-postgres</code>. The <a href={repo+"/blob/main/CONTRIBUTING.md#postgresql"}>PostgreSQL billing example</a> runs on <code>main</code>.</p>
           </details>
         </TabsContent>
         <TabsContent value="buffer">
-          <p>On <code>main</code>, <code>seal_in_place</code> replaces the plaintext prefix of a 1,188-byte buffer with a complete record. It returns the reference and token. An error clears the entire buffer.</p>
+          <p>On the private repository’s <code>main</code> branch, the example reuses one 1,188-byte buffer to encrypt two emails in succession.</p>
+          <p><code>seal_in_place</code> reads the plaintext at the start of the buffer, overwrites the buffer with the encrypted record and returns the reference and token. An error clears the entire buffer, including the input.</p>
           <Snippet label="Run from the repository root" code={"git switch main\ncargo run --locked -p senuelo --example in_place"}/>
           <details><summary>Read the Rust source</summary><Snippet code={IN_PLACE} label="in_place.rs"/></details>
         </TabsContent>
@@ -82,29 +83,29 @@ function Specification() {
   return <section className="spread" id="limits">
     <div>
       <h2>Specification</h2>
-      <p>The alpha specification defines wire format v1 for interoperability testing. Use synthetic data pending independent review.</p>
+      <p>The specification is in alpha. Use synthetic data to test compatibility with wire format v1. The protocol still needs independent review.</p>
       <RecordViewer/>
     </div>
     <Accordion type="multiple" defaultValue={["layout"]}>
       <AccordionItem value="layout">
-        <AccordionTrigger>What occupies 1,188 bytes?</AccordionTrigger>
+        <AccordionTrigger>Record size and field limits</AccordionTrigger>
         <AccordionContent>
           <p>Four header bytes (<code>53 4e 4c 01</code>) precede four 296-byte slots. Each slot contains a 24-byte nonce, 256 bytes of ciphertext and a 16-byte authentication tag.</p>
-          <p>The role and length take three bytes inside each encrypted slot. Each value can occupy up to 253 bytes. The separate reference and token bring the total to 1,252 bytes before database overhead.</p>
+          <p>Each slot reserves three plaintext bytes for the role and length. The field and each decoy can use up to 253 bytes. The 32-byte reference and 32-byte token bring the total to 1,252 bytes before indexes and database overhead.</p>
         </AccordionContent>
       </AccordionItem>
       <AccordionItem value="keys">
-        <AccordionTrigger>How does a lookup work?</AccordionTrigger>
+        <AccordionTrigger>Lookup by reference</AccordionTrigger>
         <AccordionContent>
-          <p>Keep a random 32-byte master key outside the database. HKDF-SHA-256 derives separate keys for lookup and encryption. HMAC-SHA-256 binds the reference to the tenant, row and field context.</p>
-          <p>Once the application has the reference, the adapter fetches one record by token. XChaCha20-Poly1305 authenticates all four slots before the application receives the field.</p>
+          <p>Keep the random 32-byte master key outside the database. Señuelo uses HKDF-SHA-256 with the master key and reference to derive separate lookup and encryption keys.</p>
+          <p>Supply the same tenant, row and field context you used on write. Señuelo binds that context to the reference with HMAC-SHA-256. The adapter fetches one record by the resulting token. The core authenticates all four slots with XChaCha20-Poly1305 before returning the field.</p>
         </AccordionContent>
       </AccordionItem>
       <AccordionItem value="scope">
-        <AccordionTrigger>What can a database observer see?</AccordionTrigger>
+        <AccordionTrigger>What a database dump reveals</AccordionTrigger>
         <AccordionContent>
-          <p>The snapshot model assumes an observer without the key. Row counts, record sizes and public metadata remain visible. Live queries reveal repeated lookups. An old snapshot can replay an earlier value.</p>
-          <p>Fresh references prevent direct search by the original value. The application supplies three plausible decoys. Their added confidentiality over padded authenticated encryption remains unproven.</p>
+          <p>Even without the key, someone with a dump can see row counts, record sizes and public metadata. Live queries also reveal repeated lookups. If you restore an old snapshot, an earlier value can still pass verification.</p>
+          <p>Each write creates a fresh reference, so this index can’t find a customer by email. The specification makes no claim that three decoys offer more confidentiality than one padded, authenticated ciphertext.</p>
         </AccordionContent>
       </AccordionItem>
     </Accordion>
@@ -126,14 +127,14 @@ export function App() {
       <section id="storage" className="hero">
         <div className="intro">
           <div>
-            <h1>Field encryption by reference</h1>
-            <p>Señuelo is a Rust library for SQLite and PostgreSQL. Replace a sensitive field with a random 32-byte reference and keep the encrypted record in a separate table.</p>
+            <h1>Encrypt database fields</h1>
+            <p>Señuelo is a Rust library for SQLite and PostgreSQL. In the billing example, the customer row holds a random 32-byte reference. A separate table holds the email and three decoys in one encrypted record.</p>
           </div>
-          <a href="#start" className="primary"><SquareTerminal size={19}/>Run the Rust example</a>
+          <a href="#start" className="primary"><SquareTerminal size={19}/>View Rust examples</a>
         </div>
         <Walkthrough/>
         <div className="caption">
-          <p>Public test record. Each stroke represents one byte in an encrypted slot.</p>
+          <p>Each stroke shows one byte from an encrypted slot in the public test record.</p>
           <a href="#limits">Alpha specification</a>
         </div>
       </section>
@@ -142,14 +143,14 @@ export function App() {
       <Specification/>
       <Benchmark/>
     </main>
-    <footer id="access"><span>Señuelo</span>
-      <nav aria-label="GitHub resources">
+    <footer id="access"><span>Private repository</span>
+      <nav aria-label="Private GitHub resources">
         <a href={repo+"/wiki"}>Wiki</a><a href={repo+"/blob/main/SPEC.md"}>Full specification</a>
         <a href={repo+"/blob/main/docs/threat-model.md"}>Threat model</a>
         <a href={repo+"/blob/main/crates/senuelo-ffi/README.md"}>C interface</a>
         <a href={repo+"/releases/tag/"+TAG}>Release {TAG}</a>
-        <a href="./licenses.txt">Licenses</a>
       </nav>
+      <a href="./licenses.txt">Site licenses</a>
     </footer>
   </>
 }

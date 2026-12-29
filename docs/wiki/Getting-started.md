@@ -1,6 +1,8 @@
 # Protect a billing email in SQLite
 
-The [v1.0.0 release](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) includes two checks for wire format v1. The first verifies a field in memory. The second commits a reference and encrypted record to SQLite, then reads them back.
+You can [verify a sample record with Rust](Integration-checks.md#check-a-record-without-the-library) without access to the private repository.
+
+The next two examples require access to the [v1.0.0 release](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0). Both use wire format v1. The first encrypts and recovers an email in memory. The second commits a reference and an encrypted record to SQLite, then reads the email back.
 
 ```mermaid
 flowchart LR
@@ -12,7 +14,7 @@ flowchart LR
     Resolve --> Match
 ```
 
-Install Git, [Rust via rustup](https://rustup.rs/) and a C compiler. The repository requires read access. The checkout selects Rust 1.93.1 and builds SQLite. The [standalone verifier](Integration-checks.md#check-a-record-without-the-library) runs independently of the repository.
+Install Git, [Rust via rustup](https://rustup.rs/) and a C compiler. The checkout selects Rust 1.93.1. Cargo builds SQLite from source.
 
 ## 1. Run the core example
 
@@ -39,11 +41,13 @@ Input  billing@example.org
 Read   billing@example.org
 ```
 
-The [SQLite example](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/senuelo-sqlite/examples/quickstart.rs) stores the reference in `customers.email_ref` and the token and record in `senuelo_records`. After commit, it reads the reference for customer 42 and passes it to `resolve` with the original key and context. The database and temporary key expire on exit. Keep real addresses out of logs.
+The [SQLite example](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/senuelo-sqlite/examples/quickstart.rs) writes the reference to `customers.email_ref`. It stores the token and record in `senuelo_records`. After the transaction commits, the example reads customer 42's reference and calls `resolve` with the original key and context.
+
+The database and key live in memory for one run. Keep real addresses out of logs.
 
 ## 3. Install the tagged crates in a new application
 
-From the checkout, run these POSIX shell commands to create a sibling project and replace its generated `main.rs` with the SQLite example.
+Start in the repository checkout. These POSIX shell commands create a project alongside `senuelo` and replace its generated `main.rs` with the SQLite example.
 
 ```sh
 cd .. &&
@@ -56,7 +60,7 @@ cargo run --locked
 
 Both lines should show `billing@example.org`. Change `input` in `src/main.rs` to `invoices@example.org` and run `cargo run --locked` again. Verify that both lines change.
 
-For an existing application, run the following command in its directory and commit the updated `Cargo.lock`.
+To add the crates to an existing application, run this command in its directory and commit the updated `Cargo.lock`.
 
 ```sh
 cargo add --git https://github.com/Warkanlock/senuelo.git --tag v1.0.0 senuelo senuelo-sqlite
@@ -64,11 +68,11 @@ cargo add --git https://github.com/Warkanlock/senuelo.git --tag v1.0.0 senuelo s
 
 ## Keep data across restarts
 
-Before switching to a database file, [provision a persistent key](Key-management.md) and [define the transaction for both rows](Storage.md). Every call to `MasterKey::generate()` creates a different key.
+Before switching to a database file, [provision a persistent key](Key-management.md) and [define the transaction for both rows](Storage.md). Load that key on startup. Calling `MasterKey::generate()` again creates a new key that can't open the previous records.
 
 ## Write into a reusable buffer on `main`
 
-The [in-place Rust example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo/examples/in_place.rs) requires `main`. Run these commands in the repository checkout.
+Return to the `senuelo` checkout and switch to `main` for the [in-place Rust example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo/examples/in_place.rs).
 
 ```sh
 git switch main
@@ -77,6 +81,6 @@ cargo run --locked -p senuelo --example in_place
 
 Place 0 to 253 plaintext bytes at the start of a 1,188-byte buffer. Pass the buffer, input length, context and three decoys to [`MasterKey::seal_in_place`](https://github.com/Warkanlock/senuelo/blob/main/docs/rust-api.md#in-place-encryption-on-main). On success, the buffer holds a v1 record and the method returns the code word and token.
 
-**Failure clears the entire buffer, including the input.** Restore the input before retrying. The tagged `v1.0.0` release and the C binding expose only the regular sealing operation.
+**If the call fails, it clears the entire buffer, including the input.** Restore the input before retrying. The `v1.0.0` release and the C binding support only the regular sealing operation.
 
 [How it works](How-it-works.md) · [Choosing decoys](Choosing-decoys.md) · [Troubleshooting](Troubleshooting.md)

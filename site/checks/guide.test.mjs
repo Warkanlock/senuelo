@@ -128,6 +128,8 @@ test("The published controls update record layout, use cases and measurements", 
   assert.equal(element(".flow img").getAttribute("src"), "./write.svg")
   await tab("#uses", "Seat draw")
   assert.match(element(".case-text").textContent, /64 labels/)
+  const seatRef = element("#uses .field-pair div:last-child dd").textContent
+  assert.ok(seatRef && source("../crates/senuelo/examples/seat.rs").includes(seatRef))
   await tab("#uses", "Read")
   assert.equal(element(".flow img").getAttribute("src"), "./read.svg")
 
@@ -136,7 +138,7 @@ test("The published controls update record layout, use cases and measurements", 
   await tab("#verify", "In place")
   assert.ok(element("#start").textContent.includes(source("../crates/senuelo/examples/in_place.rs")))
   await tab("#verify", "Verify a record")
-  const copy = element('#verify button[aria-label="Copy Verify email"]')
+  const copy = element('#verify button[aria-label^="Copy code"]')
   const feedback = message => waitFor(() => assert.equal(copy.querySelector('[role="status"]').textContent, message))
   const commands = element("#verify pre").textContent
   copy.click()

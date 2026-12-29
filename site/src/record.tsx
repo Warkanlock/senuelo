@@ -14,7 +14,7 @@ export function RecordViewer() {
         </button>
       )}
     </div>
-    <p className="hint">Select a slot to see its byte offsets after the four-byte header.</p>
+    <p className="hint">Select a slot to see its byte offsets. The header occupies bytes 0–3.</p>
     <dl aria-live="polite" aria-atomic="true">
       <div><dt>Slot</dt><dd>{index}</dd></div>
       <div><dt>Nonce</dt><dd>{offset}–{offset + 23}</dd></div>

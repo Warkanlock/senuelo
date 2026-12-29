@@ -1,23 +1,25 @@
 import { useState } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 
+declare const TAG: string
+
 const examples = [
   {
     id: "billing", title: "Billing", field: "billing@example.org", ref: "customers.email_ref",
-    write: "A report can count invoices by customer ID. Store a reference on customer 42 and keep the email in a separate encrypted record.",
-    read: "Reports can count invoices by customer ID. When billing needs the address, it reads customer 42’s reference and supplies the key and field context to recover the email.",
+    write: "Store a reference on customer 42’s row. Commit it with the encrypted record so the billing service can retrieve the email after the transaction.",
+    read: "A report can count invoices by customer ID without reading email addresses. To retrieve customer 42’s email, the billing service supplies the reference, key and field context.",
     command: "cargo run --locked -p senuelo-sqlite --example quickstart"
   },
   {
     id: "pickup", title: "Pickup", field: "+12025550142", ref: "orders.pickup_phone_ref",
-    write: "A warehouse queue needs order 84’s ID. Store a reference on the order and leave the customer’s phone number out of the queue.",
-    read: "The queue contains only order IDs. A notification worker recovers the number for order 84. The same reference fails when the worker supplies order 85’s context.",
+    write: "Save a reference to the pickup number on order 84. Put only the order ID in the notification queue.",
+    read: "The worker takes order 84 from the queue and retrieves the pickup number. If it uses order 85’s context with the same reference, the lookup fails. This example sends no messages.",
     command: "cargo run --locked -p senuelo-sqlite --example pickup"
   },
   {
-    id: "seat", title: "Seat draw", field: "A2", ref: "field.code",
-    write: "Draw a seat and three decoys independently from the same 64 labels. A simulation can keep the reference for a later check. Repeated seats are allowed.",
-    read: "The simulator opens the in-memory record with the key and draw context. It checks the seat against the original draw. A real booking system needs a separate availability check.",
+    id: "seat", title: "Seat draw", field: "A2", ref: "sealed.code",
+    write: "The simulator draws a seat and three decoys independently from 64 labels. A seat can come up more than once. The simulator keeps the reference and record in memory.",
+    read: "The simulator opens the record in memory and checks that the seat matches the original draw. The draw can repeat, so a booking system would still need to check availability.",
     command: "cargo run --locked -p senuelo --example seat"
   }
 ]
@@ -35,10 +37,13 @@ export function Examples() {
           <div>
             <p className="case-text">{read ? example.read : example.write}</p>
             <dl className="field-pair">
-              <div><dt>Sample value</dt><dd>{example.field}</dd></div>
-              <div><dt>{example.id === "seat" ? "Rust member" : "Reference column"}</dt><dd>{example.ref}</dd></div>
+              <div><dt>{example.id === "seat" ? "Possible draw" : "Sample value"}</dt><dd>{example.field}</dd></div>
+              <div><dt>{example.id === "seat" ? "Rust field" : "Reference column"}</dt><dd>{example.ref}</dd></div>
             </dl>
-            <details><summary>Run on the main branch</summary><pre tabIndex={0}><code>{example.command}</code></pre></details>
+            <details><summary>Show the Cargo command</summary>
+              <p>Run this in the private repository on <code>main</code>{example.id !== "pickup" && <> or <code>{TAG}</code></>}.</p>
+              <pre tabIndex={0}><code>{example.command}</code></pre>
+            </details>
           </div>
           <figure className="flow">
             <Tabs value={read ? "read" : "write"} onValueChange={v => setRead(v === "read")}>
@@ -53,7 +58,9 @@ export function Examples() {
                 <img src="./read.svg" alt="Derive the lookup token from the key, context and reference. Fetch one record and authenticate all four slots before returning the field."/>
               </TabsContent>
             </Tabs>
-            <figcaption>{read ? "Verify all four slots before returning the field." : "For SQL storage, commit both rows in one transaction."}</figcaption>
+            <figcaption>{example.id === "seat"
+              ? "The seat example keeps the record in memory and skips the SQL lookup."
+              : read ? "The adapter fetches the whole record in one query." : "Commit both rows in the same transaction."}</figcaption>
           </figure>
         </TabsContent>)}
     </Tabs>

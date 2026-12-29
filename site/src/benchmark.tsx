@@ -3,7 +3,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 declare const TIMES: Record<string, Record<"seal"|"open", number>>
 const profiles = [
   ["senuelo", "Señuelo", "4 slots, reference and token"],
-  ["rustcrypto4", "RustCrypto", "4 slots, AEAD only"],
+  ["rustcrypto4", "RustCrypto", "4 buffers, XChaCha20-Poly1305"],
   ["rustcrypto", "RustCrypto", "1 field, XChaCha20-Poly1305"],
   ["ring", "ring", "1 field, AES-256-GCM"]
 ]
@@ -12,9 +12,9 @@ const max = Math.max(...Object.values(TIMES).flatMap(t => [t.seal, t.open]))
 export function Benchmark() {
   return <section id="benchmarks" className="spread">
     <div>
-      <h2>Operation cost</h2>
-      <p>Señuelo authenticates four padded 256-byte slots. Compare it with the same cipher on four buffers, or with a single 19-byte email.</p>
-      <p className="hint">Median time per field over 25 runs on an Apple M6. Excludes SQL and decoy generation. Shorter bars mean less time.</p>
+      <h2>Time per field</h2>
+      <p>Señuelo uses XChaCha20-Poly1305 on four 256-byte buffers. The RustCrypto test uses the same cipher and buffers without the reference or lookup token. The single-field tests use one 19-byte email.</p>
+      <p className="hint">Medians from 25 runs on an Apple M6 using Señuelo’s <code>main</code> branch. Timings exclude SQL and decoy generation.</p>
     </div>
     <Tabs defaultValue="seal">
       <TabsList aria-label="Compare field operations">
@@ -44,7 +44,7 @@ export function Benchmark() {
             <tr><th>SQL lookup</th><td>Built in</td><td>App</td><td>App</td></tr>
           </tbody>
         </table>
-        <p className="hint">App means the application implements the feature.</p>
+        <p className="hint">“App” means you implement that feature in your application.</p>
       </TabsContent>
     </Tabs>
   </section>

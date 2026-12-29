@@ -4,11 +4,14 @@
 
 # Señuelo
 
-**Field encryption for Rust, SQLite and PostgreSQL**
+**Encrypt database fields in Rust with SQLite or PostgreSQL**
 
-Resolve a billing email by customer ID or a pickup phone number by order ID.<br>
-The application row holds a random 32-byte reference. A separate record holds<br>
-the encrypted value and three application-supplied decoys.
+Count invoices by customer ID without reading email addresses.<br>
+Keep a random 32-byte reference on the customer row. Señuelo encrypts the email<br>
+and three decoys in one record for a separate table. The billing service uses<br>
+the reference, key and field context to recover the email.
+
+Use synthetic data for [interoperability tests](SECURITY.md) while the specification is in alpha.
 
 [Alpha specification](SPEC.md) · [Wire format v1](SPEC.md#3-binary-objects) · [Release v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0)
 
@@ -18,8 +21,15 @@ the encrypted value and three application-supplied decoys.
 
 ## Getting started
 
-Run the [SQLite example](crates/senuelo-sqlite/examples/quickstart.rs) with Git, [Rust via rustup](https://rustup.rs/), a C compiler and repository access.<br>
-The adapter builds SQLite. The example uses an in-memory database and a temporary key.
+### Verify a sample record
+
+The [standalone Rust verifier](https://blog.ignaciobrasca.com/senuelo/#verify) checks the lookup token and all four slots in the sample email record.<br>
+You can run it with [Rust 1.93.1 or later](https://rustup.rs/) without a database or repository access.
+
+### Store and read an email in SQLite
+
+The [SQLite example](crates/senuelo-sqlite/examples/quickstart.rs) creates an in-memory database and a fresh key for each run.<br>
+You need access to the private repository. Install Git, Rust and a C compiler. Cargo builds SQLite from source.
 
 <table align="center"><tr><td align="left">
 
@@ -36,12 +46,12 @@ Read   billing@example.org
 
 </td></tr></table>
 
-The example commits both rows, reads customer 42's reference and verifies the recovered address.<br>
-The [standalone verifier](https://blog.ignaciobrasca.com/senuelo/#verify) checks a synthetic v1 record without repository access.
+After committing both rows, the example reads customer 42's reference from `customers.email_ref`.<br>
+It calls `resolve` and checks that the returned email matches the input.
 
 ## Install
 
-Add the core and one adapter in your Rust application. Commit the resulting `Cargo.lock`.
+Run this command in your Rust project to add the core and SQLite adapter. Commit the updated `Cargo.lock`.
 
 <table align="center"><tr><td align="left">
 
@@ -69,8 +79,10 @@ Run `cargo run --locked -p senuelo --example seat` on `v1.0.0` or `main`. Draws 
 
 ### Keep phone numbers out of a pickup queue
 
-The [SQLite worker](crates/senuelo-sqlite/examples/pickup.rs) receives order ID 84, resolves the phone number and rejects order 85's context.<br>
-It sends no messages. Switch the checkout to `main` for this and the PostgreSQL example.
+The [SQLite worker](crates/senuelo-sqlite/examples/pickup.rs) takes order ID 84 from the queue and retrieves the pickup number.<br>
+The same reference fails with order 85's context. The example sends no messages.
+
+Switch to `main` for the pickup example.
 
 <table align="center"><tr><td align="left">
 
@@ -81,11 +93,11 @@ cargo run --locked -p senuelo-sqlite --example pickup
 
 </td></tr></table>
 
-### Verify a billing address in PostgreSQL
+### Verify a billing email in PostgreSQL
 
 [Start a disposable PostgreSQL instance](CONTRIBUTING.md#postgresql) and set `SENUELO_POSTGRES_URL`.<br>
 Run `cargo run --locked -p senuelo-postgres --example billing` on `main`.<br>
-The [billing example](crates/senuelo-postgres/examples/billing.rs) verifies the address after commit. Both tables expire with the connection.
+The [billing example](crates/senuelo-postgres/examples/billing.rs) reads the email after commit. PostgreSQL drops both temporary tables when the connection closes.
 
 ## Protect a field in Rust
 
@@ -125,14 +137,14 @@ fn main() -> Result<(), Error> {
 
 </details>
 
-`MasterKey::generate()` creates a fresh key on every call. For persistent fields, use `MasterKey::new`<br>
-with the same 32 bytes from an external key manager. Rebuild the exact context on each read.
+`MasterKey::generate()` creates a fresh key on every call. To read the field after a restart,<br>
+load the original 32 bytes from your key manager into `MasterKey::new`. Rebuild the exact context on each read.
 
 ### In-place writes on `main`
 
 Run `cargo run --locked -p senuelo --example in_place` to [reuse one record buffer](crates/senuelo/examples/in_place.rs).<br>
-[`MasterKey::seal_in_place`](docs/rust-api.md#in-place-encryption-on-main) replaces the input with a 1,188-byte v1 record and returns the code word and token.<br>
-**Failure clears the entire buffer, including the input.** This Rust API is available only on `main`.
+[`MasterKey::seal_in_place`](docs/rust-api.md#in-place-encryption-on-main) replaces the input with a 1,188-byte v1 record and returns the reference and token.<br>
+**If the call fails, it clears the entire buffer, including the input.** Restore the input before retrying.
 
 ## Store and retrieve
 
@@ -150,21 +162,27 @@ flowchart TB
     Verify -->|"verified email"| App["Billing service"]
 ```
 
-Supply the key and trusted field context to both operations. Commit both rows in one transaction.<br>
-Each candidate holds up to 253 bytes. The three binary columns occupy **1,252 bytes** before indexes and database overhead.<br>
-The adapter fetches one record by token. The core verifies all four slots before releasing the value.
+Supply the field and three decoys, each up to 253 bytes. Write the reference (code word) to `customers.email_ref`.<br>
+Store the token and encrypted record in `senuelo_records`. Commit both rows in one transaction.<br>
+The three binary columns take **1,252 bytes** before indexes and database overhead.
 
-Each write creates a fresh reference. Searching by email or enforcing email uniqueness requires a separate index.<br>
+On read, the adapter derives the token from the reference, key and original field context.<br>
+It fetches one record by token. The core verifies all four slots before returning the field.
+
+### Limits
+
+Each write creates a fresh reference. Searching by email or enforcing unique addresses requires a separate index.<br>
 The [threat model](docs/threat-model.md) covers a database snapshot without the master key. Live queries reveal repeated reads.<br>
-A restored snapshot can return an older value. The [specification](SPEC.md#8-security-argument-and-limits) claims no confidentiality gain<br>
-from adding decoys to a single padded, authenticated ciphertext.
+An older value can still pass verification if someone restores an earlier snapshot.
+
+The [specification](SPEC.md#8-security-argument-and-limits) makes no claim that decoys improve confidentiality over one padded, authenticated ciphertext.
 
 [Architecture](docs/architecture.md) · [Storage](https://github.com/Warkanlock/senuelo/wiki/Storage) · [Decoy selection](docs/decoys.md) · [Key rotation](https://github.com/Warkanlock/senuelo/wiki/Key-management) · [Use cases](https://github.com/Warkanlock/senuelo/wiki/Use-cases)
 
 ## Speed and flexibility
 
-[Compare interfaces and timings](https://blog.ignaciobrasca.com/senuelo/#benchmarks) for a 19-byte field. Core timings exclude SQL.<br>
-The [benchmark guide](docs/benchmarks.md) compares `main` with `v1.0.0` and reports [database operations](docs/benchmarks.md#database-reads) separately.
+[Compare seal and open times](https://blog.ignaciobrasca.com/senuelo/#benchmarks) for a 19-byte email on `main`. The measurements exclude SQL and decoy generation.<br>
+The [benchmark guide](docs/benchmarks.md) includes the `v1.0.0` results and separate timings for [database reads](docs/benchmarks.md#database-reads).
 
 [Citation](CITATION.cff) · [Integration checks](https://github.com/Warkanlock/senuelo/wiki/Integration-checks) · [v1 test vectors](vectors/v1.json) · [C binding tests](crates/senuelo-ffi/README.md#check-the-binding) · [Local checks](CONTRIBUTING.md#local-checks) · [CI](https://github.com/Warkanlock/senuelo/actions/workflows/ci.yml) · [MIT license](LICENSE)
 

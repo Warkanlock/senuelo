@@ -1,13 +1,13 @@
 # Choose decoys for a field
 
-The application supplies three synthetic alternatives to `seal`. The core enforces byte limits and [encrypts all four values](How-it-works.md). The application defines which alternatives fit the field. The fixed email addresses in the [SQLite example](Getting-started.md) serve as test inputs.
+If a ticket limits seats to rows A and B, choose all three decoys from those rows. Apply the field rules in your application before you call `seal`, which checks byte limits and [encrypts all four values](How-it-works.md). The fixed addresses in the [SQLite example](Getting-started.md) are for testing only.
 
 ## Define the rules for one field
 
-1. Identify the public information that constrains the real value, such as ticket class and available seats.
-2. Define how the application selects among valid values. Account for preferences that affect observed frequencies.
-3. Apply the same constraints to the three alternatives. Use the operating system's cryptographic random source for random draws.
-4. Check each encoded length against the 253-byte limit. The wire format permits empty values and duplicates. Enforce any stricter field rules before calling `seal`.
+1. List the public facts that constrain the field, such as ticket class and seat availability.
+2. Describe how the application selects a value and how often each choice occurs. A preference for aisle seats can affect those frequencies.
+3. Apply the same rules and preferences to the three decoys. Use the operating system's cryptographic random source for each draw.
+4. Check each encoded value against the 253-byte limit. The wire format permits empty values and duplicates. Enforce any stricter field rules before calling `seal`.
 
 ## Try the 64-seat example
 
@@ -30,10 +30,8 @@ flowchart TB
     Decoys --> Seal
 ```
 
-Each draw uses all 64 labels. Consider a hypothetical view of `A2`, `D4`, `A2` and `A2` in slot order with the roles hidden. Under the [simulation rules](https://github.com/Warkanlock/senuelo/blob/main/docs/decoys.md), each slot has a 1 in 4 chance of holding the assignment. The assigned label has a 3 in 4 chance of being `A2` because it occurs three times.
+The simulation draws each label independently from all 64 seats and keeps duplicates. Suppose you could see the labels `A2`, `D4`, `A2` and `A2` in slot order with the roles hidden. Under the [simulation rules](https://github.com/Warkanlock/senuelo/blob/main/docs/decoys.md), each slot has a 1 in 4 chance of holding the assignment. The chance that the assignment is `A2` is 3 in 4 because it appears in three slots.
 
 ## Check the policy against your application
 
-If a ticket class restricts seats to rows A and B, draw alternatives only from those rows. Check whether aisle preferences affect seat frequencies.
-
-Use an independent sample to compare real and synthetic values under the same public conditions. Record label frequencies, duplicate rates, relationships with other fields and any untested conditions. A round trip checks recovery. The [threat model](https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md#plausibility-is-a-separate-claim) describes the evidence needed to evaluate plausibility.
+The example checks that you can recover the assigned seat. To [evaluate plausibility](https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md#plausibility-is-a-separate-claim), compare real and synthetic values on an independent sample under the same public conditions. Record label frequencies, duplicate rates and relationships with other fields. Note which conditions you haven't tested.

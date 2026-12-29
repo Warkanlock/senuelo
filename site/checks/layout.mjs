@@ -18,45 +18,122 @@ try {
     errors.push("Unexpected resource " + url.pathname)
     return route.abort()
   })
-  const page = await context.newPage()
-  page.on("pageerror", error => errors.push(error.message))
-  page.setDefaultTimeout(6000)
+  context.on("weberror", event => errors.push(event.error().message))
+  context.on("console", message => {
+    if (message.type() === "error") errors.push(message.text())
+  })
+  context.setDefaultTimeout(6000)
   await mkdir(shots, {recursive: true})
-  const assertFits = async width => {
-    const actual = await page.evaluate(() => document.documentElement.scrollWidth)
-    assert.ok(actual <= width, `At ${width}px the page needs ${actual}px`)
-  }
 
   for (const width of [1440, 1024, 768, 390, 320]) {
+    // A fragment change can retain the previous viewport's selected tabs.
+    const page = await context.newPage()
+    const assertFits = async () => {
+      const actual = await page.evaluate(() => document.documentElement.scrollWidth)
+      assert.ok(actual <= width, `At ${width}px the page needs ${actual}px`)
+    }
+    const follow = async (target, link = `header nav a[href="${target}"]`) => {
+      await page.locator(link).click()
+      await page.waitForURL(url => url.hash === target)
+      assert.ok(await page.locator(target).evaluate(el => {
+        const rect = el.getBoundingClientRect()
+        return rect.top < innerHeight && rect.bottom > 0
+      }), `${link} did not scroll to ${target} at ${width}px`)
+    }
+    const select = async name => {
+      await page.getByRole("tab", {name, exact:true}).click()
+      const panel = page.getByRole("tabpanel", {name, exact:true})
+      await panel.waitFor()
+      await assertFits()
+      return panel
+    }
     await page.setViewportSize({width, height: width < 768 ? 844 : 960})
     await page.goto("https://example.invalid/senuelo/index.html")
     await page.evaluate(() => document.fonts.ready)
     const trace = page.locator(".walkthrough")
-    const tab = name => page.getByRole("tab", {name, exact:true})
     await page.locator('#uses [role="tablist"][tabindex="0"]').first().waitFor()
     await page.screenshot({path: join(shots, `guide-${width}.png`), fullPage: true})
-    await assertFits(width)
+    await assertFits()
+    await page.keyboard.press("Tab")
+    await page.locator(".skip:focus").waitFor()
+    await page.keyboard.press("Enter")
+    await page.waitForURL(url => url.hash === "#main")
+    await follow("#top", ".brand")
+    await follow("#limits", ".caption a")
     const advanceTop = () => trace.locator(".advance").evaluate(el => el.offsetTop)
     const firstTop = await advanceTop()
     for (const name of ["Storage", "Lookup"]) {
-      await tab(name).click()
-      await trace.getByRole("tabpanel", {name}).waitFor()
+      await select(name)
       assert.equal(await trace.getByRole("tabpanel").count(), 1)
       assert.equal(await advanceTop(), firstTop, `Next action moved at ${width}px on ${name}`)
-      await assertFits(width)
       if (width === 390 || width === 1440) {
         await trace.screenshot({path: join(shots, name+"-"+width+".png")})
       }
     }
-    await tab("Pickup").click()
-    await tab("Write").click()
-    await page.locator(".flow img").evaluate(img => img.decode())
-    await tab("In place").click()
-    await page.getByText("Read the Rust source").click()
-    await tab("Capabilities").click()
-    await page.getByRole("button", {name:"Inspect slot 3"}).click()
-    await assertFits(width)
-    console.log(`Verified field, record and code views at ${width}px`)
+    for (const name of ["Input", "Storage", "Lookup"]) {
+      await trace.locator(".advance").click()
+      await trace.getByRole("tabpanel", {name}).waitFor()
+    }
+    await follow("#limits", ".weave a")
+    for (let i = 0; i < 4; i++) {
+      await page.locator(".record").getByRole("button").nth(i).click()
+      const offset = 4 + 296 * i
+      assert.deepEqual(await page.locator(".record dd").allTextContents(), [
+        String(i), `${offset}–${offset+23}`, `${offset+24}–${offset+279}`, `${offset+280}–${offset+295}`
+      ])
+    }
+
+    await follow("#start", ".primary")
+    await page.locator("#verify a[download]").waitFor()
+    await follow("#uses")
+    for (const name of ["Billing", "Pickup", "Seat draw"]) {
+      const example = await select(name)
+      for (const mode of ["Write", "Read"]) {
+        const diagram = await select(mode)
+        await diagram.locator("img").evaluate(img => img.decode())
+      }
+      await example.locator("summary").click()
+      await example.locator("details[open] pre").waitFor()
+      await assertFits()
+    }
+
+    await follow("#start")
+    for (const name of ["SQLite", "In place", "Verify a record"]) {
+      const panel = await select(name)
+      await panel.locator("pre").first().waitFor()
+      for (const detail of await panel.locator("details").all()) {
+        await detail.locator("summary").click()
+        await detail.locator("pre").waitFor()
+        await assertFits()
+      }
+      for (const copy of await panel.locator(".snippet button").all()) {
+        await copy.click()
+        await copy.getByText(/^(Copied|Use the copy shortcut)$/).waitFor()
+        await assertFits()
+      }
+    }
+
+    await follow("#limits")
+    const items = page.locator('[data-slot="accordion-item"]')
+    assert.equal(await items.count(), 3)
+    for (const item of await items.all()) {
+      const trigger = item.getByRole("button")
+      if (await trigger.getAttribute("aria-expanded") === "false") await trigger.click()
+      await item.getByRole("region").waitFor()
+      await assertFits()
+      await trigger.click()
+      await item.getByRole("region").waitFor({state:"hidden"})
+    }
+    await follow("#benchmarks")
+    for (const name of ["Open", "Seal", "Capabilities"]) {
+      const panel = await select(name)
+      await panel.locator(name === "Capabilities" ? "table" : "output").first().waitFor()
+    }
+    await page.locator('footer a[href="./licenses.txt"]').click()
+    await page.waitForURL("**/licenses.txt")
+    assert.match(await page.locator("body").innerText(), /MIT License/)
+    await page.close()
+    console.log(`Verified navigation, field examples, quickstart, record and benchmarks at ${width}px`)
   }
   assert.deepEqual(errors, [])
 } finally {

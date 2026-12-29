@@ -1,10 +1,10 @@
 # Store and retrieve a protected field
 
-Store a billing email for customer 42 in [SQLite](#sqlite) or [PostgreSQL](#postgresql). These examples add a public [key epoch](Key-management.md) to the reference column from the [quickstart](Getting-started.md).
+To store customer 42's billing email, write the reference and public [key epoch](Key-management.md) to `customers` and the token and encrypted record to `senuelo_records`. Use one transaction for both writes in [SQLite](#sqlite) or [PostgreSQL](#postgresql).
 
 ## Plan the two writes
 
-Create `customers` in the application migration. Call the adapter's `init` to create `senuelo_records` if absent. Check any existing schema before use. Both adapters leave existing tables unchanged.
+Create `customers` in your application migration. These examples add an `epoch` column beside the [quickstart](Getting-started.md) reference. The adapter's `init` creates `senuelo_records` if it's missing. Check the schema of any existing tables because neither adapter migrates them.
 
 ```mermaid
 sequenceDiagram
@@ -30,7 +30,7 @@ sequenceDiagram
 
 Build the context `tenant/7/customer/42/billing-email` from the authorized tenant, customer ID and field name. Keep the email and [three decoys](Choosing-decoys.md) out of SQL. Pass the same transaction to the adapter's `insert` and the customer write.
 
-To read the email, fetch the code word and epoch together. Pass the epoch's key, original context and code word to `resolve`. The adapter [derives the token](How-it-works.md) locally. A SQL join between `email_ref` and `token` cannot resolve the field.
+To read the email, fetch the code word and epoch together. Pass the epoch's key, original context and code word to `resolve`. The adapter [derives the token](How-it-works.md) locally and fetches the entire record by token. A SQL join on `email_ref = token` cannot recover the email.
 
 ## SQLite
 
@@ -78,7 +78,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 Run `cargo run --locked`. The program exits without output if the email matches after commit. The [key rotation example](Key-management.md#rotate-one-field) uses this schema.
 
-For a new database dedicated to protected records, try `PRAGMA page_size = 8192` before creating the first table. In a [4,000-row test](https://github.com/Warkanlock/senuelo/blob/main/docs/benchmarks.md#sqlite-file-size), the median file used 6.45 MB with 8 KiB pages and 18.76 MB with 4 KiB pages. The setting affects every table. Measure your own workload before choosing it.
+For a new database dedicated to protected records, try `PRAGMA page_size = 8192` before creating the first table. In a [test with 4,000 protected records](https://github.com/Warkanlock/senuelo/blob/main/docs/benchmarks.md#sqlite-file-size), median file size was 6.45 MB with 8 KiB pages and 18.76 MB with 4 KiB pages. The test excluded customer rows, journals and other indexes. Page size affects every table, so measure file size and latency with your own workload.
 
 ## PostgreSQL
 
@@ -88,7 +88,7 @@ The [billing example](https://github.com/Warkanlock/senuelo/blob/main/crates/sen
 cargo run --locked -p senuelo-postgres --example billing
 ```
 
-The example uses temporary tables and prints `Verified the billing email after commit.` after a separate read.
+The example writes to temporary tables, commits the transaction and reads the email back. On success it prints `Verified the billing email after commit.`
 
 Add `senuelo` and `senuelo-postgres` to your project. Use a synchronous `Client` with a trusted schema in its search path. Run this migration once.
 
@@ -129,7 +129,7 @@ pub fn store_and_read(
 }
 ```
 
-Check that the returned bytes match your input. Here `RETURNING email_ref` reads the reference that PostgreSQL stored. Passing `&mut tx` to `resolve` lets the read see the uncommitted record. A second call for customer 42 would conflict with the existing customer ID.
+This function reads the record before commit. `RETURNING email_ref` supplies the stored reference, and `resolve` uses the same transaction to read the uncommitted record. Check that the returned bytes match your input. A second call for customer 42 would conflict with the existing customer ID.
 
 ## Replace or delete a field
 

@@ -1,14 +1,14 @@
 # Manage the master key
 
-Store a public integer called an **epoch** beside each [code word](Storage.md). The epoch selects the master key in an external key manager. After a restart, load the same key to recover the field.
+To read a field after a restart, reload the same master key you used to write it. Keep the key in an external key manager and store its public version number, the **epoch**, beside the [code word](Storage.md).
 
 ## Provision the first key
 
-Reserve `MasterKey::generate()?` for disposable examples. Each call generates a new key.
+Each call to `MasterKey::generate()?` creates a new key. Reserve it for disposable examples.
 
 1. Generate 32 uniformly random bytes once with the operating system's cryptographic random source. Wire format v1 has no password input.
 2. Store the bytes under epoch 1 in an external key manager. Restrict access to authorized application instances. Back up the key separately from the database.
-3. Map each supported epoch to a key identifier in your application configuration. Reject unknown epochs. If a key is unavailable, fail the operation. Generating a replacement cannot recover existing data.
+3. Map each supported epoch to a key identifier in your application configuration. If the epoch is unknown or its key is unavailable, fail the operation. A replacement key cannot recover existing data.
 4. Import the 32 bytes for the selected epoch with `MasterKey::new`.
 
 ```rust
@@ -86,13 +86,13 @@ pub fn rotate_email(
 }
 ```
 
-The guard clears the recovered buffer when the inner block ends, including on error. Matching the old reference and epoch prevents a stale writer from overwriting a concurrent change. An early return drops the uncommitted transaction.
+`Zeroizing` clears the recovered email buffer when the inner block ends, even on error. The `UPDATE` matches the old reference and epoch so a stale writer cannot overwrite a concurrent change. An early return drops the uncommitted transaction.
 
 After commit, fetch customer 42 again. Check that the epoch is `2` and that the new code word resolves to the original value under `next`.
 
 ## Resume an interrupted rotation
 
-If you lost the connection during commit, read the committed state before retrying. Apply the same checks to each customer.
+If you lose the connection during commit, read each customer's stored epoch and reference together before retrying.
 
 | Current state | Action |
 | --- | --- |
@@ -115,6 +115,6 @@ For the one-customer example, expect one row with `epoch = 2` and `customers = 1
 
 Check every protected table and replica for epoch 1 references. Confirm that all running clients use epoch 2. Test a restore of each backup generation you must keep readable.
 
-An older backup can still require epoch 1 even when the live database has no such rows. Retain that key until the last dependent backup expires or you replace it with a verified backup under epoch 2.
+An older backup may still need epoch 1 after every live row has moved to epoch 2. Keep the old key until the last backup that needs it expires or you replace that backup with a verified copy under epoch 2.
 
 Then remove the retired key from application memory, key storage, and recoverable key backups according to your retention policy. Rotation cannot revoke access to an earlier database copy held with its key.

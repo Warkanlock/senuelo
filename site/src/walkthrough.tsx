@@ -10,9 +10,9 @@ declare const SAMPLE: {
 const slots = Array.from({length: 4}, (_, i) => SAMPLE.record.slice(8 + 592*i, 8 + 592*(i+1)))
 const short = (hex: string) => hex.slice(0, 8) + "…" + hex.slice(-8)
 const steps = [
-  {id: "field", label: "Input", action: "View stored rows", graphic: "Four encrypted slots"},
-  {id: "stored", label: "Storage", action: "Trace the lookup", graphic: "296 bytes per slot"},
-  {id: "lookup", label: "Lookup", action: "Start over", graphic: "Verify all four slots"}
+  {id: "field", label: "Input", action: "View both tables", graphic: "Four encrypted slots"},
+  {id: "stored", label: "Storage", action: "Follow the lookup", graphic: "296 bytes per slot"},
+  {id: "lookup", label: "Lookup", action: "Start over", graphic: "One record per lookup"}
 ]
 
 export function Walkthrough() {
@@ -27,19 +27,19 @@ export function Walkthrough() {
         <TabsContent value="field" forceMount>
           <p>Customer 42’s billing email</p>
           <h2>{SAMPLE.value}</h2>
-          <p>The application supplies three other addresses as decoys. Señuelo encrypts all four in one record.</p>
+          <p>Your application supplies three other email addresses as decoys. Señuelo encrypts each address in its own slot.</p>
         </TabsContent>
         <TabsContent value="stored" forceMount>
           <dl className="stored">
             <div><dt>customers.email_ref</dt><dd>{short(SAMPLE.code)}</dd></div>
             <div><dt>senuelo_records.token</dt><dd>{short(SAMPLE.token)}</dd></div>
           </dl>
-          <p>Keep the reference on the customer row. Store the record under its token.</p>
+          <p>The customer row stores the reference. The records table pairs the lookup token with the encrypted record.</p>
         </TabsContent>
         <TabsContent value="lookup" forceMount>
           <p>Recovered email</p>
           <h2>{SAMPLE.value}</h2>
-          <p>Derive the token from the key, reference and context. Fetch one record and verify all four slots.</p>
+          <p>Señuelo derives the token from the key, reference and field context below. It checks all four slots before returning the email.</p>
           <code>{SAMPLE.context}</code>
         </TabsContent>
       </Tabs>
@@ -56,7 +56,7 @@ export function Walkthrough() {
       </svg>
       <figcaption aria-live="polite">
         <span>{current.graphic}</span>
-        <a href="#limits">Inspect the bytes</a>
+        <a href="#limits">View byte offsets</a>
       </figcaption>
     </figure>
   </div>

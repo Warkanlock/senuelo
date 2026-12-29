@@ -8,6 +8,7 @@ on:
       - scripts/check-docs.py
       - scripts/benchmark-chart.py
       - crates/senuelo/examples/in_place.rs
+      - crates/senuelo/examples/seat.rs
       - crates/senuelo-sqlite/examples/quickstart.rs
       - vectors/v1.json
       - Cargo.toml
