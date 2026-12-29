@@ -1,4 +1,4 @@
-"""Exercise the Python binding against a compiled v1 library."""
+"""Exercise the Python binding against a compiled library."""
 
 import json
 import sys
@@ -32,11 +32,62 @@ class BindingTests(unittest.TestCase):
                 )
                 self.assertEqual(self.api.lookup(key, context, code), token)
                 self.assertEqual(self.api.open(key, context, code, record), value)
+                self.assertEqual(self.api.open_any(key, context, code, record), value)
+                self.reject(self.api.open_v2, key, context, code, record)
 
                 # The public ABI chooses fresh randomness for every write.
                 decoys = [bytes.fromhex(d) for d in case["decoys"]]
                 self.round_trip(key, context, value, decoys)
                 self.reject_mutations(key, context, code, record)
+
+    def test_v2_vectors(self):
+        fixtures = json.loads(VECTORS.with_name("v2.json").read_text(encoding="utf-8"))
+        self.assertEqual(fixtures["version"], 2)
+        self.assertTrue(fixtures["cases"])
+        for case in fixtures["cases"]:
+            with self.subTest(case=case["name"]):
+                key, context, code, record, token, value = (
+                    bytes.fromhex(case[k])
+                    for k in ("key", "context", "code", "record", "token", "value")
+                )
+                self.assertEqual(self.api.lookup_v2(key, context, code), token)
+                self.assertNotEqual(self.api.lookup(key, context, code), token)
+                self.assertEqual(self.api.open_v2(key, context, code, record), value)
+                self.assertEqual(self.api.open_any(key, context, code, record), value)
+                self.reject(self.api.open, key, context, code, record)
+                for changed in (
+                    flip(record, 3),
+                    flip(record, 4),
+                    record[:-1],
+                    record + b"\0",
+                    *(flip(record, i) for i in range(300, len(record), 296)),
+                ):
+                    self.reject(self.api.open_v2, key, context, code, changed)
+                    self.reject(self.api.open_any, key, context, code, changed)
+                decoys = [bytes.fromhex(d) for d in case["decoys"]]
+                sealed = self.api.seal_v2(key, context, value, decoys)
+                self.assertEqual(len(sealed.record), len(record))
+                self.assertEqual(
+                    self.api.lookup_v2(key, context, sealed.code), sealed.token
+                )
+                self.assertEqual(
+                    self.api.open_any(key, context, sealed.code, sealed.record), value
+                )
+
+    def test_v2_boundaries(self):
+        key, context = self.api.generate_key(), b"warehouse/7/locker"
+        value = bytes(range(253))
+        sealed = self.api.seal_v2(key, context, value, (b"a\0b",) * 255)
+        self.assertEqual(len(sealed.record), 75781)
+        self.assertEqual(sealed.record[:5], b"SNL\x02\xff")
+        self.assertEqual(
+            self.api.open_v2(key, context, sealed.code, sealed.record), value
+        )
+        for invalid in ([], [b""] * 256, [b"", bytes(254)], ["x"], b"abc", None):
+            self.reject(self.api.seal_v2, key, context, value, invalid)
+        self.reject(self.api.seal_v2, key, context, bytes(254), [b""])
+        self.reject(self.api.lookup_v2, key, b"", sealed.code)
+        self.reject(self.api.open_any, key, b"other", sealed.code, sealed.record)
 
     def reject_mutations(self, key, context, code, record):
         swapped = record[:4] + record[300:596] + record[4:300] + record[596:]

@@ -8,7 +8,7 @@ use senuelo::{Error, MasterKey, Sealed, CODE_LEN, RECORD_LEN, TOKEN_LEN};
 use senuelo_postgres::postgres::{
     config::Host, error::SqlState, Client, Config, IsolationLevel, NoTls,
 };
-use senuelo_postgres::{init, insert, remove, resolve};
+use senuelo_postgres::{init, insert, remove, resolve, v2};
 use std::{env, process::Command};
 
 const CONTEXT: &[u8] = b"tenant-1/customer-42/email";
@@ -74,6 +74,73 @@ fn save(db: &mut Client, id: i32, sealed: &Sealed) {
     )
     .unwrap();
     tx.commit().unwrap();
+}
+
+#[test]
+#[ignore = "requires a disposable PostgreSQL instance"]
+fn v2_preserves_v1_rows_and_aborts_duplicate_inserts() {
+    with_database(|db, _| {
+        let key = MasterKey::generate().unwrap();
+        let old = key.seal(CONTEXT, VALUE, DECOYS).unwrap();
+        save(db, 42, &old);
+        v2::init(db).unwrap();
+        assert_eq!(v2::resolve(db, &key, CONTEXT, &old.code), Err(Error));
+        for count in [1, 3, 7, senuelo::v2::MAX_DECOYS] {
+            let mut field = key
+                .seal_v2(CONTEXT, VALUE, &vec![DECOYS[0]; count])
+                .unwrap();
+            v2::insert(db, &field).unwrap();
+            let mut tx = db.transaction().unwrap();
+            assert_eq!(v2::insert(&mut tx, &field), Err(Error));
+            let error = tx.query_one("SELECT 1", &[]).unwrap_err();
+            assert_eq!(error.code(), Some(&SqlState::IN_FAILED_SQL_TRANSACTION));
+            tx.rollback().unwrap();
+            assert_eq!(v2::resolve(db, &key, CONTEXT, &field.code).unwrap(), VALUE);
+            assert_eq!(resolve(db, &key, CONTEXT, &field.code), Err(Error));
+            v2::remove(db, &field.token).unwrap();
+            assert_eq!(v2::remove(db, &field.token), Err(Error));
+            field.record[4] ^= 1;
+            assert_eq!(v2::insert(db, &field), Err(Error));
+            let error = db
+                .execute(
+                    "INSERT INTO senuelo_records_v2 VALUES ($1, $2)",
+                    &[&field.token.as_slice(), &field.record.as_slice()],
+                )
+                .unwrap_err();
+            assert_eq!(error.code(), Some(&SqlState::CHECK_VIOLATION));
+        }
+        assert_eq!(resolve(db, &key, CONTEXT, &old.code).unwrap(), VALUE);
+    });
+}
+
+#[test]
+#[ignore = "requires a disposable PostgreSQL instance"]
+fn v2_requires_its_own_immediate_token_index() {
+    with_database(|db, _| {
+        db.batch_execute("CREATE TABLE senuelo_records_v2(token BYTEA, record BYTEA)")
+            .unwrap();
+        v2::init(db).unwrap();
+        let key = MasterKey::generate().unwrap();
+        let field = key.seal_v2(CONTEXT, VALUE, &DECOYS).unwrap();
+        assert_eq!(v2::insert(db, &field), Err(Error));
+        db.execute(
+            "INSERT INTO senuelo_records_v2 VALUES ($1, $2), ($1, $3)",
+            &[
+                &field.token.as_slice(),
+                &field.record.as_slice(),
+                &vec![0u8; senuelo::v2::MAX_RECORD_LEN + 1],
+            ],
+        )
+        .unwrap();
+        assert_eq!(v2::resolve(db, &key, CONTEXT, &field.code), Err(Error));
+        assert_eq!(v2::remove(db, &field.token), Err(Error));
+        assert_eq!(
+            db.query("SELECT token FROM senuelo_records_v2", &[])
+                .unwrap()
+                .len(),
+            2
+        );
+    });
 }
 
 #[test]

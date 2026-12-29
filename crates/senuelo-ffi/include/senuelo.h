@@ -73,6 +73,55 @@ int senuelo_v1_open(senuelo_v1_input key, senuelo_v1_input context,
                     senuelo_v1_input code, senuelo_v1_input record,
                     senuelo_v1_output value, size_t *value_len);
 
+/*
+ * Wire format v2. Both versions use senuelo_v1_generate_key, the same
+ * buffer and status contracts, and identical field and context limits.
+ */
+#define SENUELO_V2_OK SENUELO_V1_OK
+#define SENUELO_V2_ERROR SENUELO_V1_ERROR
+#define SENUELO_V2_KEY_LEN SENUELO_V1_KEY_LEN
+#define SENUELO_V2_CODE_LEN SENUELO_V1_CODE_LEN
+#define SENUELO_V2_TOKEN_LEN SENUELO_V1_TOKEN_LEN
+#define SENUELO_V2_MAX_VALUE_LEN SENUELO_V1_MAX_VALUE_LEN
+#define SENUELO_V2_MAX_CONTEXT_LEN SENUELO_V1_MAX_CONTEXT_LEN
+#define SENUELO_V2_MAX_DECOYS 255
+#define SENUELO_V2_MAX_RECORD_LEN 75781
+
+typedef senuelo_v1_input senuelo_v2_input;
+typedef senuelo_v1_output senuelo_v2_output;
+
+typedef struct {
+    senuelo_v2_input value;
+    const senuelo_v2_input *decoys;
+    size_t decoy_count;
+} senuelo_v2_fields;
+
+/* For 1 through 255 decoys, write the exact record size to an aligned size_t. */
+int senuelo_v2_record_len(size_t decoy_count, size_t *len);
+
+/*
+ * Supply a readable, aligned array of decoy_count descriptors. Keep the
+ * array and bytes unchanged until return. Provide room for at least the
+ * calculated record length. Store exactly that many bytes on success.
+ */
+int senuelo_v2_seal(senuelo_v2_input key, senuelo_v2_input context,
+                    senuelo_v2_fields fields, senuelo_v2_output code,
+                    senuelo_v2_output token, senuelo_v2_output record);
+
+/* Use the application's trusted version to choose the lookup function. */
+int senuelo_v2_lookup(senuelo_v2_input key, senuelo_v2_input context,
+                      senuelo_v2_input code, senuelo_v2_output token);
+
+/* Supply the complete v2 record, at least 253 output bytes and a length. */
+int senuelo_v2_open(senuelo_v2_input key, senuelo_v2_input context,
+                    senuelo_v2_input code, senuelo_v2_input record,
+                    senuelo_v2_output value, size_t *value_len);
+
+/* As above, but dispatch an already fetched v1 or v2 record by prefix. */
+int senuelo_open_any(senuelo_v1_input key, senuelo_v1_input context,
+                     senuelo_v1_input code, senuelo_v1_input record,
+                     senuelo_v1_output value, size_t *value_len);
+
 #ifdef __cplusplus
 }
 #endif

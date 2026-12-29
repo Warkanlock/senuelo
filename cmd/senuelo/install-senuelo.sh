@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install one private release for the current user. No system changes or shell profile edits.
+# Install the tagged v1 CLI for the current user. No system changes or shell profile edits.
 set -eu
 umask 077
 

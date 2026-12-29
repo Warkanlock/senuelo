@@ -1,6 +1,6 @@
-//! C ABI for Señuelo v1. The public contract is in `include/senuelo.h`.
+//! C ABI for Señuelo. The public contract is in `include/senuelo.h`.
 
-use senuelo::{Error, MasterKey, CODE_LEN, MAX_VALUE_LEN, RECORD_LEN};
+use senuelo::{v2, Error, MasterKey, CODE_LEN, MAX_VALUE_LEN, TOKEN_LEN};
 use std::ffi::c_int;
 use std::ops::RangeInclusive;
 use std::panic::{catch_unwind, UnwindSafe};
@@ -30,6 +30,14 @@ pub struct Output {
 pub struct Fields {
     value: Input,
     decoys: [Input; 3],
+}
+
+/// A value and a borrowed array of v2 decoy descriptors.
+#[repr(C)]
+pub struct FieldsV2 {
+    value: Input,
+    decoys: *const Input,
+    decoy_count: usize,
 }
 
 impl Input {
@@ -136,7 +144,72 @@ pub unsafe extern "C" fn senuelo_v1_seal(
     })
 }
 
-/// Derive the lookup token for a code word and its application context.
+/// Calculate a v2 record's exact size from its public decoy count.
+///
+/// # Safety
+/// The aligned length pointer must be writable.
+#[no_mangle]
+pub unsafe extern "C" fn senuelo_v2_record_len(decoy_count: usize, len: *mut usize) -> c_int {
+    boundary(|| {
+        if len.is_null() || !len.is_aligned() {
+            return Err(Error);
+        }
+        let bytes = v2::record_len(decoy_count)?;
+        // SAFETY: The pointer is non-null, aligned and writable by contract.
+        unsafe { len.write(bytes) };
+        Ok(())
+    })
+}
+
+/// Seal one v2 field with 1 through 255 decoys.
+///
+/// # Safety
+/// Keep all inputs, including the aligned descriptor array, readable and
+/// unchanged for the call. Outputs must be writable for their capacities
+/// and disjoint from each other and all inputs.
+#[no_mangle]
+pub unsafe extern "C" fn senuelo_v2_seal(
+    key: Input,
+    context: Input,
+    fields: FieldsV2,
+    code: Output,
+    token: Output,
+    record: Output,
+) -> c_int {
+    boundary(|| {
+        record.require(v2::record_len(fields.decoy_count)?)?;
+        code.require(CODE_LEN)?;
+        token.require(TOKEN_LEN)?;
+        if fields.decoys.is_null() || !fields.decoys.is_aligned() {
+            return Err(Error);
+        }
+        // SAFETY: record_len bounds the count to 1..=255. The caller owns
+        // the aligned, readable descriptor array and all pointed-to inputs.
+        let (key, context, value, decoys) = unsafe {
+            let inputs = slice::from_raw_parts(fields.decoys, fields.decoy_count);
+            (
+                MasterKey::new(*key.fixed::<KEY_LEN>()?),
+                context.read(CONTEXT)?,
+                fields.value.read(FIELD)?,
+                inputs
+                    .iter()
+                    .map(|item| item.read(FIELD))
+                    .collect::<Result<Vec<_>, _>>()?,
+            )
+        };
+        let sealed = key.seal_v2(context, value, &decoys)?;
+        // SAFETY: Destinations are disjoint and writable by contract.
+        unsafe {
+            publish([
+                (code, &sealed.code),
+                (token, &sealed.token),
+                (record, &sealed.record),
+            ])
+        }
+    })
+}
+
+/// Derive the lookup token for a v1 code word and its application context.
 ///
 /// # Safety
 /// Inputs must remain readable and unchanged for the call. The output
@@ -148,6 +221,29 @@ pub unsafe extern "C" fn senuelo_v1_lookup(
     code: Input,
     token: Output,
 ) -> c_int {
+    // SAFETY: The caller satisfies the input and output contracts.
+    unsafe { lookup(key, context, code, token, MasterKey::lookup) }
+}
+
+/// Derive the v2 lookup token before fetching the record.
+///
+/// # Safety
+/// Inputs must remain readable and unchanged for the call. The output
+/// must be writable for its capacity and disjoint from all inputs.
+#[no_mangle]
+pub unsafe extern "C" fn senuelo_v2_lookup(
+    key: Input,
+    context: Input,
+    code: Input,
+    token: Output,
+) -> c_int {
+    // SAFETY: The caller satisfies the input and output contracts.
+    unsafe { lookup(key, context, code, token, MasterKey::lookup_v2) }
+}
+
+type Lookup = fn(&MasterKey, &[u8], &[u8; CODE_LEN]) -> Result<[u8; TOKEN_LEN], Error>;
+
+unsafe fn lookup(key: Input, context: Input, code: Input, token: Output, derive: Lookup) -> c_int {
     boundary(|| {
         // SAFETY: The caller keeps the input ranges valid for this call.
         let (key, context, code) = unsafe {
@@ -157,13 +253,13 @@ pub unsafe extern "C" fn senuelo_v1_lookup(
                 code.fixed::<CODE_LEN>()?,
             )
         };
-        let bytes = key.lookup(context, code)?;
+        let bytes = derive(&key, context, code)?;
         // SAFETY: The output is writable and disjoint from the inputs.
         unsafe { publish([(token, &bytes)]) }
     })
 }
 
-/// Authenticate the complete record before returning the original field.
+/// Authenticate a v1 record before returning the original field.
 ///
 /// # Safety
 /// Inputs must remain readable and unchanged for the call. The output
@@ -178,6 +274,89 @@ pub unsafe extern "C" fn senuelo_v1_open(
     value: Output,
     value_len: *mut usize,
 ) -> c_int {
+    // SAFETY: The caller satisfies the input and output contracts.
+    unsafe {
+        open(
+            key,
+            context,
+            code,
+            record,
+            value,
+            value_len,
+            MasterKey::open,
+        )
+    }
+}
+
+/// Authenticate a v2 record before returning the original field.
+///
+/// # Safety
+/// Inputs must remain readable and unchanged for the call. The output
+/// and aligned length pointer must be writable and disjoint from each
+/// other and the inputs.
+#[no_mangle]
+pub unsafe extern "C" fn senuelo_v2_open(
+    key: Input,
+    context: Input,
+    code: Input,
+    record: Input,
+    value: Output,
+    value_len: *mut usize,
+) -> c_int {
+    // SAFETY: The caller satisfies the input and output contracts.
+    unsafe {
+        open(
+            key,
+            context,
+            code,
+            record,
+            value,
+            value_len,
+            MasterKey::open_v2,
+        )
+    }
+}
+
+/// Open an already fetched record by its version prefix, without fallback.
+///
+/// # Safety
+/// Inputs must remain readable and unchanged for the call. The output
+/// and aligned length pointer must be writable and disjoint from each
+/// other and the inputs.
+#[no_mangle]
+pub unsafe extern "C" fn senuelo_open_any(
+    key: Input,
+    context: Input,
+    code: Input,
+    record: Input,
+    value: Output,
+    value_len: *mut usize,
+) -> c_int {
+    // SAFETY: The caller satisfies the input and output contracts.
+    unsafe {
+        open(
+            key,
+            context,
+            code,
+            record,
+            value,
+            value_len,
+            MasterKey::open_any,
+        )
+    }
+}
+
+type Open = fn(&MasterKey, &[u8], &[u8; CODE_LEN], &[u8]) -> Result<Vec<u8>, Error>;
+
+unsafe fn open(
+    key: Input,
+    context: Input,
+    code: Input,
+    record: Input,
+    value: Output,
+    value_len: *mut usize,
+    authenticate: Open,
+) -> c_int {
     boundary(|| {
         value.require(MAX_VALUE_LEN)?;
         if value_len.is_null() || !value_len.is_aligned() {
@@ -189,10 +368,10 @@ pub unsafe extern "C" fn senuelo_v1_open(
                 MasterKey::new(*key.fixed::<KEY_LEN>()?),
                 context.read(CONTEXT)?,
                 code.fixed::<CODE_LEN>()?,
-                record.fixed::<RECORD_LEN>()?,
+                record.read(1..=v2::MAX_RECORD_LEN)?,
             )
         };
-        let bytes = Zeroizing::new(key.open(context, code, record)?);
+        let bytes = Zeroizing::new(authenticate(&key, context, code, record)?);
         // SAFETY: Both destinations are writable and disjoint by contract.
         // The size pointer is non-null and aligned. No fallible step follows.
         unsafe {

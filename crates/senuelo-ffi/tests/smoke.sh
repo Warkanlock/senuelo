@@ -9,12 +9,14 @@ target=$(cargo metadata --locked --format-version 1 --no-deps |
     python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')
 
 # Translate fixture bytes to C literals without deriving any expected results.
-python3 - tests/v1.json >"$work/cases.inc" <<'PY'
+for version in 1 2; do
+    python3 - "$version" >"$work/cases-v$version.inc" <<'PY'
 import json, sys
 
-with open(sys.argv[1], encoding="utf-8") as source:
+version = int(sys.argv[1])
+with open(f"tests/v{version}.json", encoding="utf-8") as source:
     vectors = json.load(source)
-assert vectors["version"] == 1 and vectors["cases"]
+assert vectors["version"] == version and vectors["cases"]
 for case in vectors["cases"]:
     print("{")
     for name in ("key", "context", "code", "token", "record", "value"):
@@ -23,6 +25,7 @@ for case in vectors["cases"]:
         print(f'    .{name} = {{ (const uint8_t *)"{literal}", {len(data)} }},')
     print("},")
 PY
+done
 
 run_checks() {
     local libdir="$target/$1" source

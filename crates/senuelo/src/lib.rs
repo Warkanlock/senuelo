@@ -1,4 +1,5 @@
-//! Field protection for fixed-width constellations.
+//! Field protection for fixed-width slots. The original methods use v1.
+//! Use [v2] to set the number of decoys with each write.
 //!
 //! Use a fresh code word on every write and store the returned token and record
 //! together. Keep the master key outside the database.
@@ -18,6 +19,7 @@ use subtle::Choice;
 use zeroize::{Zeroize, Zeroizing};
 
 mod frame;
+pub mod v2;
 #[cfg(test)]
 mod vectors;
 
@@ -275,7 +277,7 @@ impl MasterKey {
     }
 }
 
-// One HKDF extract per operation. Each purpose keeps its own v1 expansion label.
+// One HKDF extract per operation. Each purpose keeps its own versioned expansion label.
 struct RecordKeys<'a> {
     code: &'a [u8; CODE_LEN],
     hkdf: Hkdf<Sha256>,
@@ -289,13 +291,22 @@ impl RecordKeys<'_> {
     }
 
     fn token(&self, context: &[u8]) -> Result<[u8; TOKEN_LEN], Error> {
+        self.token_for(context, HEADER, b"senuelo/v1/lookup")
+    }
+
+    fn token_for(
+        &self,
+        context: &[u8],
+        prefix: &[u8; 4],
+        label: &[u8],
+    ) -> Result<[u8; TOKEN_LEN], Error> {
         let length = u16::try_from(context.len()).map_err(|_| Error)?;
         if length == 0 {
             return Err(Error);
         }
-        let key = self.expand(b"senuelo/v1/lookup")?;
+        let key = self.expand(label)?;
         let mut mac = Hmac::<Sha256>::new_from_slice(key.as_ref()).map_err(|_| Error)?;
-        mac.update(HEADER);
+        mac.update(prefix);
         mac.update(self.code);
         mac.update(&length.to_be_bytes());
         mac.update(context);
@@ -303,7 +314,11 @@ impl RecordKeys<'_> {
     }
 
     fn cipher(&self) -> Result<XChaCha20Poly1305, Error> {
-        let key = self.expand(b"senuelo/v1/slots")?;
+        self.cipher_for(b"senuelo/v1/slots")
+    }
+
+    fn cipher_for(&self, label: &[u8]) -> Result<XChaCha20Poly1305, Error> {
+        let key = self.expand(label)?;
         XChaCha20Poly1305::new_from_slice(key.as_ref()).map_err(|_| Error)
     }
 
@@ -331,6 +346,6 @@ impl RecordKeys<'_> {
             valid &= Choice::from(u8::from(status.is_ok()));
         }
         valid &= Choice::from(u8::from(distinct(&nonces)));
-        frame::unpack(&slots, valid)
+        frame::unpack(&slots[..], valid)
     }
 }

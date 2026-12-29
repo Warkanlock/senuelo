@@ -12,7 +12,11 @@ typedef struct {
 } fixture;
 
 static const fixture cases[] = {
-#include "cases.inc"
+#include "cases-v1.inc"
+};
+
+static const fixture cases_v2[] = {
+#include "cases-v2.inc"
 };
 
 enum { SENTINEL = 0xa5 };
@@ -23,16 +27,27 @@ static void expect_untouched(const uint8_t *bytes, size_t size) {
     }
 }
 
-static void check_fixture(fixture f) {
+static void check_fixture(fixture f, unsigned version) {
     uint8_t token[SENUELO_V1_TOKEN_LEN], value[SENUELO_V1_MAX_VALUE_LEN];
     memset(value, SENTINEL, sizeof(value));
     size_t len = SIZE_MAX;
-    assert(senuelo_v1_lookup(f.key, f.context, f.code, OUTPUT(token)) == SENUELO_V1_OK);
+    assert((version == 1 ? senuelo_v1_lookup : senuelo_v2_lookup)(
+               f.key, f.context, f.code, OUTPUT(token)) == SENUELO_V1_OK);
     assert(f.token.len == sizeof(token) && memcmp(token, f.token.data, sizeof(token)) == 0);
-    assert(senuelo_v1_open(f.key, f.context, f.code, f.record, OUTPUT(value), &len) ==
-           SENUELO_V1_OK);
+    assert((version == 1 ? senuelo_v2_open : senuelo_v1_open)(
+               f.key, f.context, f.code, f.record, OUTPUT(value), &len) == SENUELO_V1_ERROR);
+    assert(len == SIZE_MAX);
+    expect_untouched(value, sizeof(value));
+    assert((version == 1 ? senuelo_v1_open : senuelo_v2_open)(
+               f.key, f.context, f.code, f.record, OUTPUT(value), &len) == SENUELO_V1_OK);
     assert(len <= sizeof(value) && len == f.value.len);
     assert(memcmp(value, f.value.data, len) == 0);
+    expect_untouched(value + len, sizeof(value) - len);
+    memset(value, SENTINEL, sizeof(value));
+    len = SIZE_MAX;
+    assert(senuelo_open_any(f.key, f.context, f.code, f.record, OUTPUT(value), &len) ==
+           SENUELO_V1_OK);
+    assert(len == f.value.len && memcmp(value, f.value.data, len) == 0);
     expect_untouched(value + len, sizeof(value) - len);
 }
 
@@ -136,7 +151,7 @@ static void check_inputs(senuelo_v1_input key) {
     uint8_t record[SENUELO_V1_RECORD_LEN];
     assert(senuelo_v1_seal(key, context, fields, OUTPUT(code), OUTPUT(token),
                            OUTPUT(record)) == SENUELO_V1_OK);
-    check_fixture((fixture){key, context, INPUT(code), INPUT(token), INPUT(record), value});
+    check_fixture((fixture){key, context, INPUT(code), INPUT(token), INPUT(record), value}, 1);
 
     /* The prefix before the embedded zero identifies a different context. */
     expect_rejection(key, (senuelo_v1_input){context_bytes, 1}, INPUT(code), INPUT(record));
@@ -219,15 +234,71 @@ static void check_buffers(fixture f) {
     assert(len == 0);
 }
 
+static void check_v2_buffers(fixture f) {
+    senuelo_v2_input decoys[SENUELO_V2_MAX_DECOYS] = {0};
+    senuelo_v2_fields fields = {f.value, decoys, SENUELO_V2_MAX_DECOYS};
+    uint8_t code[SENUELO_V2_CODE_LEN], token[SENUELO_V2_TOKEN_LEN];
+    uint8_t record[SENUELO_V2_MAX_RECORD_LEN];
+    memset(code, SENTINEL, sizeof(code));
+    memset(token, SENTINEL, sizeof(token));
+    memset(record, SENTINEL, sizeof(record));
+    size_t len = SIZE_MAX;
+    const size_t invalid_counts[] = {0, SENUELO_V2_MAX_DECOYS + 1, SIZE_MAX};
+    for (size_t i = 0; i < sizeof(invalid_counts) / sizeof(invalid_counts[0]); ++i) {
+        assert(senuelo_v2_record_len(invalid_counts[i], &len) == SENUELO_V2_ERROR);
+        assert(len == SIZE_MAX);
+        senuelo_v2_fields invalid = {f.value, NULL, invalid_counts[i]};
+        assert(senuelo_v2_seal(f.key, f.context, invalid, OUTPUT(code), OUTPUT(token),
+                               OUTPUT(record)) == SENUELO_V2_ERROR);
+    }
+    assert(senuelo_v2_record_len(1, NULL) == SENUELO_V2_ERROR);
+    assert(senuelo_v2_record_len(1, &len) == SENUELO_V2_OK && len == 597);
+    assert(senuelo_v2_record_len(fields.decoy_count, &len) == SENUELO_V2_OK);
+    assert(len == sizeof(record));
+
+    const senuelo_v2_fields missing = {f.value, NULL, 1};
+    assert(senuelo_v2_seal(f.key, f.context, missing, OUTPUT(code), OUTPUT(token),
+                           OUTPUT(record)) == SENUELO_V2_ERROR);
+    const senuelo_v2_output short_record = {record, len - 1};
+    assert(senuelo_v2_seal(f.key, f.context, fields, OUTPUT(code), OUTPUT(token),
+                           short_record) == SENUELO_V2_ERROR);
+    decoys[fields.decoy_count - 1] = (senuelo_v2_input){NULL, 1};
+    assert(senuelo_v2_seal(f.key, f.context, fields, OUTPUT(code), OUTPUT(token),
+                           OUTPUT(record)) == SENUELO_V2_ERROR);
+    expect_untouched(code, sizeof(code));
+    expect_untouched(token, sizeof(token));
+    expect_untouched(record, sizeof(record));
+
+    decoys[fields.decoy_count - 1] = f.value;
+    assert(senuelo_v2_seal(f.key, f.context, fields, OUTPUT(code), OUTPUT(token),
+                           OUTPUT(record)) == SENUELO_V2_OK);
+    check_fixture((fixture){f.key, f.context, INPUT(code), INPUT(token), INPUT(record), f.value}, 2);
+    uint8_t value[SENUELO_V2_MAX_VALUE_LEN];
+    memset(value, SENTINEL, sizeof(value));
+    len = SIZE_MAX;
+    record[sizeof(record) - 1] ^= 1;
+    assert(senuelo_v2_open(f.key, f.context, INPUT(code), INPUT(record), OUTPUT(value), &len) ==
+           SENUELO_V2_ERROR);
+    assert(senuelo_open_any(f.key, f.context, INPUT(code), INPUT(record), OUTPUT(value), &len) ==
+           SENUELO_V2_ERROR);
+    assert(len == SIZE_MAX);
+    expect_untouched(value, sizeof(value));
+}
+
 int main(void) {
     const size_t count = sizeof(cases) / sizeof(cases[0]);
     for (size_t i = 0; i < count; ++i) {
-        check_fixture(cases[i]);
+        check_fixture(cases[i], 1);
         check_rejection(cases[i]);
         check_open_buffers(cases[i]);
     }
     check_inputs(cases[0].key);
     check_buffers(cases[0]);
-    printf("Señuelo C checks passed for %zu fixtures\n", count);
+    const size_t count_v2 = sizeof(cases_v2) / sizeof(cases_v2[0]);
+    for (size_t i = 0; i < count_v2; ++i) {
+        check_fixture(cases_v2[i], 2);
+    }
+    check_v2_buffers(cases[0]);
+    printf("Señuelo C checks passed for %zu v1 and %zu v2 fixtures\n", count, count_v2);
     return 0;
 }

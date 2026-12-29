@@ -1,6 +1,6 @@
 # Señuelo for Rust
 
-Use `senuelo` to protect a field that the caller can already locate by row ID. For wire format v1, supply the value, exactly three decoys and the field context. The [alpha specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) defines wire format v1 for interoperability tests with synthetic data.
+Use `senuelo` to protect a field that the caller can already locate by row ID. For wire format v1, supply the value, exactly three decoys and the field context. The [alpha specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) defines both wire formats. For 1 to 255 decoys, use `MasterKey::seal_v2` and pass a slice. The count is public. `open_any` accepts either format. Run `cargo run --locked -p senuelo --example configurable` from `main` to try two decoys.
 
 ## Try a field in memory
 

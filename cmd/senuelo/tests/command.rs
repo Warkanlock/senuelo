@@ -1,6 +1,6 @@
 #![cfg(unix)]
 
-use senuelo::{MasterKey, MAX_VALUE_LEN, RECORD_LEN};
+use senuelo::{v2, MasterKey, MAX_VALUE_LEN, RECORD_LEN};
 use std::{
     fs,
     io::Write,
@@ -20,6 +20,12 @@ const SEAL: &[&str] = &[
     "three",
 ];
 const OPEN: &[&str] = &["open", "key", "booking/42/seat", "field"];
+
+fn seal_v2(count: usize) -> Vec<&'static str> {
+    let mut args = vec!["seal-v2", "key", "booking/42/seat", "field"];
+    args.resize(args.len() + count, "one");
+    args
+}
 
 fn run(dir: &TempDir, args: &[&str], input: &[u8]) -> Output {
     let mut child = Command::new(env!("CARGO_BIN_EXE_senuelo"))
@@ -64,7 +70,81 @@ fn version_and_help_describe_the_installed_command() {
     }
     let help = String::from_utf8(accepted(run(&dir, &["--help"], b""))).unwrap();
     assert!(help.contains("senuelo demo"));
+    assert!(help.contains("seal-v2"));
     assert!(help.contains("--version"));
+}
+
+#[test]
+fn v2_is_opt_in_even_with_three_decoys_and_interoperates_with_rust() {
+    for count in [1, 3, v2::MAX_DECOYS] {
+        let dir = setup();
+        let read = |path: &str| fs::read(dir.path().join(path)).unwrap();
+        let value = [0, 255, b'\n'];
+        assert!(accepted(run(&dir, &seal_v2(count), &value)).is_empty());
+        let key = MasterKey::new(read("key").try_into().unwrap());
+        let code = read("field/code").try_into().unwrap();
+        let context = OPEN[2].as_bytes();
+        let record = read("field/record");
+        assert_eq!(v2::decoy_count(&record).unwrap(), count);
+        assert_eq!(
+            key.lookup_v2(context, &code).unwrap().as_slice(),
+            read("field/token")
+        );
+        assert_eq!(key.open_v2(context, &code, &record).unwrap(), value);
+        assert_eq!(accepted(run(&dir, OPEN, b"")), value);
+        if count == v2::MAX_DECOYS {
+            fs::write(
+                dir.path().join("field/record"),
+                [&record[..], b"x"].concat(),
+            )
+            .unwrap();
+            rejected(run(&dir, OPEN, b""));
+            fs::write(dir.path().join("field/record"), &record).unwrap();
+        }
+        fs::write(
+            dir.path().join("field/token"),
+            key.lookup(context, &code).unwrap(),
+        )
+        .unwrap();
+        rejected(run(&dir, OPEN, b""));
+    }
+}
+
+#[test]
+fn v2_validates_all_inputs_before_creating_the_directory() {
+    let dir = setup();
+    for count in [0, v2::MAX_DECOYS + 1] {
+        rejected(run(&dir, &seal_v2(count), b""));
+    }
+    let too_long = [0; MAX_VALUE_LEN + 1];
+    rejected(run(&dir, &seal_v2(1), &too_long));
+    fs::write(dir.path().join("two"), too_long).unwrap();
+    let mut args = seal_v2(4);
+    args.push("two");
+    rejected(run(&dir, &args, b"B3"));
+    assert!(!dir.path().join("field").exists());
+}
+
+#[test]
+fn v2_open_rejects_unknown_prefix_trailing_bytes_and_mismatched_count() {
+    let dir = setup();
+    accepted(run(&dir, &seal_v2(2), b"B3"));
+    let path = dir.path().join("field/record");
+    let record = fs::read(&path).unwrap();
+    for (offset, byte) in [(3, 1), (3, 3), (4, 0), (4, 1)] {
+        let mut invalid = record.clone();
+        invalid[offset] = byte;
+        fs::write(&path, invalid).unwrap();
+        rejected(run(&dir, OPEN, b""));
+    }
+    for invalid in [
+        &record[..3],
+        &record[..record.len() - 1],
+        &[&record[..], b"x"].concat(),
+    ] {
+        fs::write(&path, invalid).unwrap();
+        rejected(run(&dir, OPEN, b""));
+    }
 }
 
 #[test]

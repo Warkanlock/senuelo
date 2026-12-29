@@ -32,7 +32,8 @@ def main():
             "README.md": Path(crate["manifest_path"]).parent / "README.md",
         }
         if name in ("senuelo", "senuelo-ffi"):
-            files["tests/v1.json"] = ROOT / "vectors/v1.json"
+            for fixture in ("v1.json", "v2.json"):
+                files["tests/" + fixture] = ROOT / "vectors" / fixture
         for relative, source in files.items():
             target = package / relative
             if target.is_symlink() or target.read_bytes() != source.read_bytes():

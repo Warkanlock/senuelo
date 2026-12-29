@@ -54,6 +54,11 @@ fn independent_v1_fixtures() {
         assert_eq!(refs.token.as_slice(), bytes(&case["token"]));
         assert_eq!(dirty.as_slice(), expected, "{}", case["name"]);
         assert_eq!(key.open(&context, &sealed.code, &expected).unwrap(), value);
+        assert_eq!(
+            key.open_any(&context, &sealed.code, &expected).unwrap(),
+            value
+        );
+        assert_eq!(key.open_v2(&context, &sealed.code, &expected), Err(Error));
         let rejected = |r: &[u8]| assert_eq!(key.open(&context, &sealed.code, r), Err(Error));
         for at in [3, 299, 595, 891, 1187] {
             let mut bad = expected.clone();
@@ -96,5 +101,55 @@ fn failed_random_draw_and_repeated_nonce_clear_the_record() {
             .seal_in_place_with(b"ctx", &mut record, 5, [b"other"; 3], draw)
             .is_err());
         assert_eq!(record, [0; RECORD_LEN]);
+    }
+}
+
+#[test]
+fn independent_v2_fixtures() {
+    let fixture: Value = serde_json::from_str(include_str!("../tests/v2.json")).unwrap();
+    assert_eq!(fixture["version"], 2);
+    let cases = fixture["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 4);
+    for case in cases {
+        let key = MasterKey::new(bytes(&case["key"]).try_into().unwrap());
+        let context = bytes(&case["context"]);
+        let value = bytes(&case["value"]);
+        let code = bytes(&case["code"]).try_into().unwrap();
+        let decoys: Vec<_> = case["decoys"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(bytes)
+            .collect();
+        let inputs: Vec<_> = decoys.iter().map(Vec::as_slice).collect();
+        let mut draws = bytes(&case["code"]);
+        for nonce in case["nonces"].as_array().unwrap() {
+            draws.extend(bytes(nonce));
+        }
+        for byte in case["position_bytes"].as_array().unwrap() {
+            draws.push(u8::try_from(byte.as_u64().unwrap()).unwrap());
+        }
+        let mut cursor = draws.as_slice();
+        let mut record = vec![0xa5; v2::record_len(inputs.len()).unwrap()];
+        record[..value.len()].copy_from_slice(&value);
+        let refs = key
+            .write_v2(&context, &mut record, value.len(), &inputs, |dest| {
+                std::io::Read::read_exact(&mut cursor, dest).map_err(|_| Error)
+            })
+            .unwrap();
+        assert!(cursor.is_empty());
+        assert_eq!(refs.code, code);
+        assert_eq!(refs.token.as_slice(), bytes(&case["token"]));
+        assert_eq!(refs.token, key.lookup_v2(&context, &code).unwrap());
+        assert_eq!(record, bytes(&case["record"]), "{}", case["name"]);
+        assert_eq!(key.open_any(&context, &code, &record).unwrap(), value);
+        assert_eq!(key.open(&context, &code, &record), Err(Error));
+        assert_eq!(key.open_v2(b"other", &code, &record), Err(Error));
+        for index in 0..=inputs.len() {
+            let tag = 5 + (index + 1) * SLOT_LEN - 1;
+            record[tag] ^= 1;
+            assert_eq!(key.open_any(&context, &code, &record), Err(Error));
+            record[tag] ^= 1;
+        }
     }
 }

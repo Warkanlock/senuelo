@@ -6,8 +6,6 @@ use subtle::{
 };
 use zeroize::Zeroizing;
 
-pub(crate) type Slots = [[u8; 256]; 4];
-
 // The writer placed the bounded input at offset 3 of the first payload.
 pub(crate) fn pack(
     mut slots: [&mut [u8]; 4],
@@ -15,6 +13,16 @@ pub(crate) fn pack(
     decoys: [&[u8]; 3],
     position: u8,
 ) -> Result<(), Error> {
+    pack_at(&mut slots, value_len, &decoys, position & 3)
+}
+
+pub(crate) fn pack_at(
+    slots: &mut [&mut [u8]],
+    value_len: usize,
+    decoys: &[&[u8]],
+    position: u8,
+) -> Result<(), Error> {
+    debug_assert_eq!(slots.len(), decoys.len() + 1);
     slots[0][0] = 1;
     slots[0][1..3].copy_from_slice(&(value_len as u16).to_be_bytes());
     slots[0][3 + value_len..].fill(0);
@@ -28,8 +36,8 @@ pub(crate) fn pack(
         slot[3 + input.len()..].fill(0);
     }
     // Move the first slot into place without indexing by the secret position.
-    for i in 0..3 {
-        let swap = (i as u8).ct_lt(&(position & 3));
+    for i in 0..decoys.len() {
+        let swap = (i as u8).ct_lt(&position);
         let (left, right) = slots.split_at_mut(i + 1);
         for (a, b) in left[i].iter_mut().zip(right[0].iter_mut()) {
             u8::conditional_swap(a, b, swap);
@@ -58,7 +66,7 @@ fn zero_padding(slot: &[u8; 256], length: u16) -> Choice {
     (3 + u32::from(length)).ct_gt(&last)
 }
 
-pub(crate) fn unpack(slots: &Slots, mut valid: Choice) -> Result<Vec<u8>, Error> {
+pub(crate) fn unpack(slots: &[[u8; 256]], mut valid: Choice) -> Result<Vec<u8>, Error> {
     let mut selected = Zeroizing::new([0_u8; 256]);
     let mut found = Choice::from(0);
     for slot in slots {
@@ -85,7 +93,7 @@ pub(crate) fn unpack(slots: &Slots, mut valid: Choice) -> Result<Vec<u8>, Error>
 mod tests {
     use super::*;
 
-    fn packed(value: &[u8], decoys: [&[u8]; 3], position: u8) -> Slots {
+    fn packed(value: &[u8], decoys: [&[u8]; 3], position: u8) -> [[u8; 256]; 4] {
         let mut slots = [[0xa5; 256]; 4];
         slots[0][3..3 + value.len()].copy_from_slice(value);
         pack(

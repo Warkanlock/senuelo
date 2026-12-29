@@ -9,7 +9,7 @@ use subtle::Choice;
 mod frame;
 
 // Direct translation of the v1 plaintext layout for synthetic inputs only.
-fn reference(slots: &frame::Slots) -> Option<&[u8]> {
+fn reference(slots: &[[u8; 256]]) -> Option<&[u8]> {
     let mut real = None;
     for slot in slots {
         let length = usize::from(u16::from_be_bytes([slot[1], slot[2]]));

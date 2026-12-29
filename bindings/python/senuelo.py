@@ -1,6 +1,8 @@
-"""Python interface to the Señuelo v1 C ABI."""
+"""Python interface to the Señuelo C ABI."""
 
 import ctypes as ct
+from collections.abc import Callable
+from functools import cached_property
 from pathlib import Path
 from typing import NamedTuple
 
@@ -25,6 +27,14 @@ class _Output(ct.Structure):
 
 class _Fields(ct.Structure):
     _fields_ = [("value", _Input), ("decoys", _Input * 3)]
+
+
+class _FieldsV2(ct.Structure):
+    _fields_ = [
+        ("value", _Input),
+        ("decoys", ct.POINTER(_Input)),
+        ("decoy_count", ct.c_size_t),
+    ]
 
 
 def _input(data: bytes) -> _Input:
@@ -69,6 +79,27 @@ class Senuelo:
         # All four functions return C int, the CDLL default.
         self._lib = lib
 
+    @cached_property
+    def _v2(self) -> ct.CDLL:
+        # Existing v1 installations can keep using the original four methods.
+        lib = self._lib
+        try:
+            lib.senuelo_v2_record_len.argtypes = [ct.c_size_t, ct.POINTER(ct.c_size_t)]
+            lib.senuelo_v2_seal.argtypes = [
+                _Input,
+                _Input,
+                _FieldsV2,
+                _Output,
+                _Output,
+                _Output,
+            ]
+            lib.senuelo_v2_lookup.argtypes = lib.senuelo_v1_lookup.argtypes
+            lib.senuelo_v2_open.argtypes = lib.senuelo_v1_open.argtypes
+            lib.senuelo_open_any.argtypes = lib.senuelo_v1_open.argtypes
+        except AttributeError:
+            raise Error() from None
+        return lib
+
     def generate_key(self) -> bytes:
         """Generate a 32-byte key for storage outside the database."""
         key = ct.create_string_buffer(32)
@@ -93,10 +124,37 @@ class Senuelo:
         except ValueError:
             raise Error() from None
         fields = _Fields(_input(value), (_input(a), _input(b), _input(c)))
+        return self._seal(self._lib.senuelo_v1_seal, key, context, fields, 1188)
+
+    def seal_v2(
+        self,
+        key: bytes,
+        context: bytes,
+        value: bytes,
+        decoys: tuple[bytes, ...] | list[bytes],
+    ) -> Sealed:
+        """Protect a v2 field with 1 through 255 application-supplied decoys."""
+        if type(decoys) not in (tuple, list) or not 1 <= len(decoys) <= 255:
+            raise Error()
+        inputs = tuple(_input(decoy) for decoy in decoys)
+        size = ct.c_size_t()
+        _check(self._v2.senuelo_v2_record_len(len(inputs), ct.byref(size)))
+        array = (_Input * len(inputs))(*inputs)
+        fields = _FieldsV2(_input(value), array, len(inputs))
+        return self._seal(self._v2.senuelo_v2_seal, key, context, fields, size.value)
+
+    @staticmethod
+    def _seal(
+        seal: Callable,
+        key: bytes,
+        context: bytes,
+        fields: _Fields | _FieldsV2,
+        size: int,
+    ) -> Sealed:
         code = ct.create_string_buffer(32)
         token = ct.create_string_buffer(32)
-        record = ct.create_string_buffer(1188)
-        status = self._lib.senuelo_v1_seal(
+        record = ct.create_string_buffer(size)
+        status = seal(
             _input(key),
             _input(context),
             fields,
@@ -108,20 +166,40 @@ class Senuelo:
         return Sealed(code.raw, token.raw, record.raw)
 
     def lookup(self, key: bytes, context: bytes, code: bytes) -> bytes:
-        """Derive the 32-byte token for an exact lookup."""
+        """Derive the 32-byte token for a v1 lookup."""
+        return self._lookup(self._lib.senuelo_v1_lookup, key, context, code)
+
+    def lookup_v2(self, key: bytes, context: bytes, code: bytes) -> bytes:
+        """Derive the 32-byte v2 token before fetching the record."""
+        return self._lookup(self._v2.senuelo_v2_lookup, key, context, code)
+
+    @staticmethod
+    def _lookup(lookup: Callable, key: bytes, context: bytes, code: bytes) -> bytes:
         token = ct.create_string_buffer(32)
-        status = self._lib.senuelo_v1_lookup(
-            _input(key), _input(context), _input(code), _output(token)
-        )
+        status = lookup(_input(key), _input(context), _input(code), _output(token))
         _check(status)
         return token.raw
 
     def open(self, key: bytes, context: bytes, code: bytes, record: bytes) -> bytes:
-        """Authenticate the complete record and recover its original field."""
+        """Authenticate a complete v1 record and recover its original field."""
+        return self._open(self._lib.senuelo_v1_open, key, context, code, record)
+
+    def open_v2(self, key: bytes, context: bytes, code: bytes, record: bytes) -> bytes:
+        """Authenticate a complete v2 record and recover its original field."""
+        return self._open(self._v2.senuelo_v2_open, key, context, code, record)
+
+    def open_any(self, key: bytes, context: bytes, code: bytes, record: bytes) -> bytes:
+        """Dispatch an already fetched record by version, without fallback."""
+        return self._open(self._v2.senuelo_open_any, key, context, code, record)
+
+    @staticmethod
+    def _open(
+        authenticate: Callable, key: bytes, context: bytes, code: bytes, record: bytes
+    ) -> bytes:
         value = ct.create_string_buffer(253)
         length = ct.c_size_t()
         try:
-            status = self._lib.senuelo_v1_open(
+            status = authenticate(
                 _input(key),
                 _input(context),
                 _input(code),

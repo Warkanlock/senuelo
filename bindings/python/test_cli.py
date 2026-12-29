@@ -18,27 +18,38 @@ def exchange(api: Senuelo, cli: Path, work: Path) -> None:
     for i, candidate in enumerate(decoys):
         (work / str(i)).write_bytes(candidate)
     run("keygen", "key")
-    run("seal", "key", context, "field", "0", "1", "2", data=value)
     key = (work / "key").read_bytes()
-    field = work / "field"
-    code = (field / "code").read_bytes()
-    token = api.lookup(key, context.encode(), code)
-    if token != (field / "token").read_bytes():
-        raise ValueError("Lookup tokens differ")
-    record = (field / "record").read_bytes()
-    if api.open(key, context.encode(), code, record) != value:
-        raise ValueError("Python did not recover the CLI field")
+    for command, count, seal, lookup, recover in (
+        ("seal", 3, api.seal, api.lookup, api.open),
+        ("seal-v2", 2, api.seal_v2, api.lookup_v2, api.open_v2),
+    ):
+        field = work / f"field-{count}"
+        paths = [str(i) for i in range(count)]
+        run(command, "key", context, field.name, *paths, data=value)
+        code = (field / "code").read_bytes()
+        token = lookup(key, context.encode(), code)
+        if token != (field / "token").read_bytes():
+            raise ValueError("Lookup tokens differ")
+        record = (field / "record").read_bytes()
+        if recover(key, context.encode(), code, record) != value:
+            raise ValueError("Python did not recover the CLI field")
 
-    result = api.seal(key, context.encode(), value, decoys)
-    for name, data in result._asdict().items():
-        (field / name).write_bytes(data)
-    if run("open", "key", context, "field") != value:
-        raise ValueError("CLI did not recover the Python field")
-    print("Verified both directions between Python and the installed command.")
+        result = seal(key, context.encode(), value, decoys[:count])
+        for name, data in result._asdict().items():
+            (field / name).write_bytes(data)
+        if run("open", "key", context, field.name) != value:
+            raise ValueError("CLI did not recover the Python field")
+    print(
+        "Verified v1 and v2 in both directions between Python and the installed command."
+    )
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 3:
         sys.exit("Usage: python3 test_cli.py PATH_TO_LIBRARY PATH_TO_COMMAND")
     with tempfile.TemporaryDirectory() as directory:
-        exchange(Senuelo(sys.argv[1]), Path(sys.argv[2]).resolve(strict=True), Path(directory))
+        exchange(
+            Senuelo(sys.argv[1]),
+            Path(sys.argv[2]).resolve(strict=True),
+            Path(directory),
+        )

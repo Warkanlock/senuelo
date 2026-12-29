@@ -10,6 +10,8 @@ publish = false
 [[bin]]
 name = "senuelo"
 path = "src/main.rs"
+# The CLI manual lives in README.md. Reserve doc/senuelo/ for the library API.
+doc = false
 
 [lints]
 workspace = true

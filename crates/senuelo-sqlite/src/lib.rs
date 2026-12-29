@@ -4,6 +4,7 @@
 //! Read both rows in one transaction as well if another writer can rotate the key.
 //! Pass a borrowed [`rusqlite::Transaction`] anywhere a connection is accepted.
 //! The application owns its reference column and enforces code word uniqueness.
+//! Top-level functions operate on v1. Use [`v2`] for configurable decoy counts.
 //!
 //! # Example
 //!
@@ -14,6 +15,44 @@
 pub use rusqlite;
 use rusqlite::{params, Connection};
 use senuelo::{Error, MasterKey, Sealed, CODE_LEN, RECORD_LEN, TOKEN_LEN};
+
+// Naming the conflict target requires SQLite to find a matching unique key.
+// A duplicate affects zero rows and becomes the same error as any other failure.
+macro_rules! insert_sql {
+    ($table:literal) => {
+        concat!(
+            "INSERT INTO ",
+            $table,
+            " (token, record) VALUES (?1, ?2)
+                 ON CONFLICT(token) DO NOTHING"
+        )
+    };
+}
+
+// An existing table may lack a primary key. Reject ambiguous deletes even in autocommit.
+macro_rules! remove_sql {
+    ($table:literal) => {
+        concat!(
+            "DELETE FROM ",
+            $table,
+            " WHERE token = ?1 AND NOT EXISTS (
+                    SELECT 1 FROM ",
+            $table,
+            " WHERE token = ?1 LIMIT 1 OFFSET 1
+                 )"
+        )
+    };
+}
+
+fn change_one(db: &Connection, sql: &str, values: impl rusqlite::Params) -> Result<(), Error> {
+    let mut statement = db.prepare_cached(sql).map_err(|_| Error)?;
+    match statement.execute(values) {
+        Ok(1) => Ok(()),
+        _ => Err(Error),
+    }
+}
+
+pub mod v2;
 
 /// Create the v1 relation if absent. Requires SQLite 3.37 or later for STRICT tables.
 pub fn init(db: &Connection) -> Result<(), Error> {
@@ -29,18 +68,11 @@ pub fn init(db: &Connection) -> Result<(), Error> {
 /// Insert one protected record. Requires a unique key on the token.
 /// The caller must roll back the transaction on error.
 pub fn insert(db: &Connection, sealed: &Sealed) -> Result<(), Error> {
-    // Naming the conflict target requires SQLite to find a matching unique key.
-    // A duplicate affects zero rows and becomes the same error as any other failure.
-    let mut statement = db
-        .prepare_cached(
-            "INSERT INTO senuelo_records (token, record) VALUES (?1, ?2)
-             ON CONFLICT(token) DO NOTHING",
-        )
-        .map_err(|_| Error)?;
-    match statement.execute(params![sealed.token.as_slice(), sealed.record.as_slice()]) {
-        Ok(1) => Ok(()),
-        _ => Err(Error),
-    }
+    change_one(
+        db,
+        insert_sql!("senuelo_records"),
+        params![sealed.token.as_slice(), sealed.record.as_slice()],
+    )
 }
 
 /// Look up the entire record in one query and release only the verified value.
@@ -60,17 +92,5 @@ pub fn resolve(
 
 /// Delete exactly one protected record. Missing or ambiguous tokens leave the table unchanged.
 pub fn remove(db: &Connection, token: &[u8; TOKEN_LEN]) -> Result<(), Error> {
-    // A preexisting table may lack its primary key. Look for a second match
-    // before deleting anything, even when the caller is using autocommit.
-    let mut statement = db
-        .prepare_cached(
-            "DELETE FROM senuelo_records WHERE token = ?1 AND NOT EXISTS (
-                SELECT 1 FROM senuelo_records WHERE token = ?1 LIMIT 1 OFFSET 1
-             )",
-        )
-        .map_err(|_| Error)?;
-    match statement.execute([token.as_slice()]) {
-        Ok(1) => Ok(()),
-        _ => Err(Error),
-    }
+    change_one(db, remove_sql!("senuelo_records"), [token.as_slice()])
 }
