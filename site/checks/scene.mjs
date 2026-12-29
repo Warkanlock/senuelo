@@ -65,7 +65,20 @@ try {
     const {a,b,c,d} = el.getScreenCTM()
     return {a,b,c,d}
   })
-  await page.emulateMedia({reducedMotion:"no-preference"})
+  // Chrome can deliver a pointer move before the media query's change event.
+  // Let the scene reset its tilt before sending input or losing the GL context.
+  async function setMotion(reducedMotion) {
+    const change = await page.evaluateHandle(() => {
+      const state = {applied:false}
+      const motion = matchMedia("(prefers-reduced-motion: reduce)")
+      motion.addEventListener("change", () => { state.applied = true }, {once:true})
+      return state
+    })
+    await page.emulateMedia({reducedMotion})
+    await page.waitForFunction(state => state.applied, change)
+    await change.dispose()
+  }
+  await setMotion("no-preference")
   const {x,y,width,height} = await canvas.boundingBox()
   await page.mouse.move(x+width*.8, y+height*.3)
   await page.waitForFunction(({face,basis}) => {
@@ -74,7 +87,7 @@ try {
   }, {face,basis})
 
   // A lost context must leave the SVG and its byte hit targets usable.
-  await page.emulateMedia({reducedMotion:"reduce"})
+  await setMotion("reduce")
   const contextControl = await canvas.evaluateHandle(el => el.getContext("webgl2").getExtension("WEBGL_lose_context"))
   await contextControl.evaluate(control => control.loseContext())
   await page.locator(".stack:not([data-renderer]) > svg").waitFor()
