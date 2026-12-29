@@ -1,5 +1,5 @@
 .try { max-width:29rem; margin-top:1.75rem; }
-.try-heading,.try-value,.quick-link,.flow-note,.decoys,.downloads,.byte-path {
+.try-heading,.try-value,.quick-link,.flow-note,.downloads,.byte-path {
   display:flex; align-items:center; gap:.75rem;
 }
 .try-heading { justify-content:space-between; min-height:2.5rem; font:var(--title-4); }
@@ -54,7 +54,12 @@
 .flow-note { justify-content:space-between; gap:1.5rem; }
 .flow-note p { max-width:75ch; }
 .flow-note a,.flow-note button { flex-shrink:0; }
-.decoys { margin-top:1.25rem; flex-wrap:wrap; font:var(--title-4); gap:.75rem 1.5rem; color:var(--muted); }
+.input-values { margin:1.25rem 0 0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1rem; }
+.input-values div { border-top:2px solid var(--line); padding-top:.75rem; }
+.input-values dt { font:var(--title-4); color:var(--muted); }
+.input-values dd { margin:.25rem 0 0; overflow-wrap:anywhere; white-space:pre-wrap; }
+.input-values div:first-child { border-color:var(--accent); }
+.input-values div:first-child dt { color:var(--signal); }
 .hive { position:relative; margin-top:2rem; border-top:1px solid var(--line); padding-top:2rem; align-items:center; }
 .hive h3 { font:var(--heading-4); margin-bottom:.75rem; }
 .slot-picks { display:grid; grid-template-columns:1fr 1fr; gap:.625rem; margin:1.25rem 0; }
@@ -78,6 +83,7 @@
 #start samp { display:flex; gap:1rem; }
 #start .hint,#start .text-link { margin-top:.875rem; }
 @media (max-width:64rem) {
+  .input-values { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .node { padding:.875rem; }
   .route { grid-template-columns:1fr .24fr 1.07fr .24fr 1fr; }
 }
@@ -98,6 +104,9 @@
   .flow-note { align-items:start; flex-direction:column; gap:1rem; }
 }
 @media (max-width:34rem) {
+  .input-values { grid-template-columns:1fr; gap:.5rem; }
+  .input-values div { display:grid; grid-template-columns:6rem 1fr; align-items:baseline; padding-top:.5rem; }
+  .input-values dd { margin:0; font:var(--data); }
   .try-value input { font-size:1rem; }
   .try-value output { font:var(--data); }
   .stack figcaption > span,.stack figcaption code { font:var(--data); }

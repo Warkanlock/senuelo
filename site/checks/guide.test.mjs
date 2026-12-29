@@ -114,7 +114,10 @@ test("The live demo stores the right reference, slots and token, then reveals on
     await waitFor(()=>assert.equal(element(".chooser select").value,picker.value))
     const text=element("#secret").value
     const context=["demo/deploy/token","demo/club/member","demo/alerts/email"][position%3]
-    const decoys=[...document.querySelectorAll(".decoys code")].map(el=>el.textContent)
+    const labels=["Real value","Decoy 1","Decoy 2","Decoy 3"]
+    assert.deepEqual([...document.querySelectorAll(".input-values dt")].map(el=>el.textContent),labels)
+    const [real,...decoys]=[...document.querySelectorAll(".input-values code")].map(el=>el.textContent)
+    assert.equal(real,text)
     const saved=sdk.seal(sdk.generateKey(),context,text,decoys)
     const short=bytes=>Buffer.from(bytes).toString("hex").replace(/^(.{8}).*(.{8})$/,"$1…$2")
     submit()
@@ -122,8 +125,12 @@ test("The live demo stores the right reference, slots and token, then reveals on
     const stores=element(".stores").textContent
     assert.ok(stores.includes(short(saved.reference)) && stores.includes(short(saved.token)))
     assert.equal(document.querySelectorAll(".slot-picks button").length,4)
-    assert.doesNotMatch(element(".hive").textContent,/Decoy [1-3]/)
-    assert.ok(!element(".hive").textContent.includes(text))
+    assert.equal(document.querySelector(".input-values"),null)
+    assert.deepEqual([...document.querySelectorAll(".slot-picks b")].map(el=>el.textContent),Array(4).fill("Encrypted"))
+    for (const input of [text,...decoys]) {
+      assert.ok(!element("#flow").textContent.includes(input))
+      assert.ok(!element(".stack figcaption").textContent.includes(input))
+    }
     checkStack(Buffer.from(saved.record).toString("hex"))
 
     submit()
@@ -131,8 +138,11 @@ test("The live demo stores the right reference, slots and token, then reveals on
     const choices=Array.from(document.querySelectorAll(".slot-picks button"))
     const expected=[...decoys]
     expected.splice(position,0,text)
+    const roles=labels.slice(1)
+    roles.splice(position,0,labels[0])
     assert.equal(choices[position].getAttribute("aria-pressed"),"true")
     for (const [i,button] of choices.entries()) {
+      assert.equal(button.querySelector("b").textContent,roles[i])
       assert.equal(button.querySelector("code").textContent,expected[i])
       button.click()
       const start=4+296*i+24

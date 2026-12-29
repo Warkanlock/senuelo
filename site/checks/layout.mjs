@@ -92,6 +92,14 @@ try {
     const picker = trace.getByRole("combobox", {name:"Sample field"})
     const input = trace.locator("#secret")
     const original = await input.inputValue()
+    await picker.selectOption({label:"Email"})
+    const values = page.locator(".input-values")
+    assert.deepEqual(await values.locator("dt").allTextContents(),["Real value","Decoy 1","Decoy 2","Decoy 3"])
+    assert.equal(await values.locator("code").first().textContent(),await input.inputValue())
+    await assertFits()
+    if(width===390 || width===1440) {
+      await page.locator("#flow").screenshot({path:join(shots, "inputs-"+width+".png")})
+    }
     await picker.selectOption({label:"Member ID"})
     assert.notEqual(await input.inputValue(), original)
     await picker.selectOption({label:"API token"})
@@ -109,6 +117,7 @@ try {
     }
     const secret = "demo_9021"
     await input.fill(secret)
+    assert.equal(await values.locator("code").first().textContent(),secret)
     const action = trace.locator(".advance")
     const result = trace.locator("output#result")
     await trace.getByRole("button", {name:"Add secret"}).press("Enter")

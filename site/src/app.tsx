@@ -3,7 +3,7 @@ import { ArrowUpRightIcon, DownloadSimpleIcon } from "@phosphor-icons/react/ssr"
 import { Navigation } from "./navigation"
 import { Button } from "./ui/button"
 import { inputs } from "./fixture"
-import { add, fields, type Opened, type Stored } from "./demo"
+import { add, describeValues, fields, type Opened, type Stored } from "./demo"
 import { Walkthrough } from "./walkthrough"
 import { Trace } from "./trace"
 import { Questions } from "./questions"
@@ -71,7 +71,8 @@ export function App() {
       report("The demo reset after a field operation failed. Try again with the sample.")
     }
   }
-  const selection = {...focus, inspect, sample:saved?.sample ?? inputs}
+  const candidates = saved ? opened?.candidates : describeValues(fields[field],draft,0)
+  const selection = {...focus, inspect, sample:saved?.sample ?? inputs, candidates}
   return <>
     <a href="#main" className="skip">Skip to demo</a>
     <Navigation/>

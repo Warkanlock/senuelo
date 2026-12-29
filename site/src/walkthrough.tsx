@@ -11,17 +11,16 @@ type Props = StackProps & {
 
 export function Walkthrough({field,changeField,draft,edit,opened,error,advance,...stack}:Props) {
   const {stage,sample} = stack
-  const current = fields[field]
   const input = stage==="field"
   return <section id="storage" className="hero">
     <div className="walkthrough">
       <div className="intro">
         <p className="medium"><span aria-hidden="true"/>Database field encryption</p>
         <h1>Store secrets<br/>by reference.</h1>
-        <p className="summary">Señuelo replaces a sensitive field with a random reference. Your app uses its key to recover the secret from a record with three encrypted decoys.</p>
+        <p className="summary">Your app stores a random reference in place of a secret. Señuelo encrypts the real value alongside three invented values called decoys.</p>
         <form className="try" onSubmit={e=>{e.preventDefault();advance()}} autoComplete="off">
           <div className="try-heading">
-            <label htmlFor={input?"secret":"result"}>{input?"Sample secret":opened?"Recovered secret":"Saved reference"}</label>
+            <label htmlFor={input?"secret":"result"}>{input?"Real value":opened?"Recovered secret":"Saved reference"}</label>
             {input ? <div className="chooser">
               <select aria-label="Sample field" value={field} onChange={e=>changeField(Number(e.target.value))}>
                 {fields.map(({name},i)=><option key={name} value={i}>{name}</option>)}
@@ -46,7 +45,7 @@ export function Walkthrough({field,changeField,draft,edit,opened,error,advance,.
         </form>
         <a className="quick-link" href="#start">Use Señuelo in your app <ArrowRightIcon size={16}/></a>
       </div>
-      <Stack {...stack} candidates={input ? [{role:"Secret",text:draft},...current.decoys.map((text,i)=>({role:"Decoy "+(i+1),text}))] : opened?.candidates}/>
+      <Stack {...stack}/>
     </div>
   </section>
 }

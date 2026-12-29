@@ -10,12 +10,19 @@ export const fields = [
     decoys:["MBR-5607","MBR-1701","MBR-9825"],
     use:"An enrollment service can check a membership without copying IDs into reports."},
   {name:"Email", context:"demo/alerts/email", column:"email_ref", value:"alerts@example.org",
-    decoys:["sales@example.org","office@example.org","team@example.org"],
+    decoys:["lee@example.net","jobs@example.com","info@cove.example"],
     use:"A queue can carry a reference. The delivery service opens the address when it sends the message."}
 ]
 export type Field = typeof fields[number]
 export const hex = (bytes:Uint8Array) => Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("")
 export const short = (id:string) => id.slice(0,8)+"…"+id.slice(-8)
+
+// Show the writer's input order before saving and its remembered placement after opening.
+export function describeValues(field:Field, value:string, position:number) {
+  const candidates = field.decoys.map((text,i)=>({role:"Decoy "+(i+1),text}))
+  candidates.splice(position,0,{role:"Real value",text:value})
+  return candidates
+}
 
 // The two stored objects mirror the application row and the token index.
 // The demo keeps annotations separately so it can explain the write after a read.
@@ -35,9 +42,7 @@ export function add(field:Field, input:string) {
         const found = records.get(hex(index))
         if (!found) throw Error("Field operation failed")
         const value = open(key,field.context,row.reference,found)
-        const candidates = field.decoys.map((text,i)=>({role:"Decoy "+(i+1),text}))
-        candidates.splice(position,0,{role:"Secret",text:value})
-        return {value,position,candidates}
+        return {value,position,candidates:describeValues(field,value,position)}
       },
       clear() { key.fill(0); records.clear() }
     }

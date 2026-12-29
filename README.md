@@ -11,7 +11,8 @@
 </div>
 
 A deployment job needs an API token. Put a random 32-byte reference in the job row.
-Señuelo encrypts the token and three decoys in four separate slots of one record.
+The app supplies one real token and three invented values called decoys.
+Señuelo encrypts each value in a separate slot of one record.
 The worker uses the reference, its key and the field context to find the record.
 It checks all four slots and recovers the API token just before deployment.
 

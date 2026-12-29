@@ -115,7 +115,16 @@ class FixtureChecks(unittest.TestCase):
             self.assertTrue(
                 f"{name} = {value}" in spec, f"Check {name} in the v1 example"
             )
-        for slot in range(4):
+        inputs = [(f"Decoy {i}", v) for i, v in enumerate(case["decoys"], 1)]
+        inputs.insert(position, ("Real value", case["value"]))
+        for slot, (role, value) in enumerate(inputs):
+            address = bytes.fromhex(value)
+            prefix = bytes([int(slot == position)]) + len(address).to_bytes(2, "big")
+            row = (
+                f"| {slot} | {role} | `{address.decode('ascii')}` | "
+                f"`{prefix.hex(' ')}` | {253 - len(address)} |"
+            )
+            self.assertIn(row, spec, f"Check the role and frame for slot {slot}")
             start = 4 + slot * 296
             prefix = record[start + 24 : start + 40].hex()
             tag = record[start + 280 : start + 296].hex()

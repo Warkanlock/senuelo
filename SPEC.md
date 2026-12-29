@@ -35,13 +35,15 @@ Kerckhoffs's principle applies. The [snapshot model](#81-observer) assumes the o
 | **Master key** | Secret `K` held by the application outside the database. |
 | **Epoch** | Public application identifier for a key generation. It helps a reader select `K`. |
 | **Candidate** | Either `V` or one of the three values in the ordered decoy list `D`. |
-| **Decoy** | An application-supplied synthetic candidate subject to the same domain rules as `V`. |
+| **Decoy** | A synthetic value the application supplies alongside the real value. It satisfies the same field rules as `V` and has the decoy role. |
 | **Code word** | The random public reference `W` on the application row. It carries no authority. |
 | **Token** | The deterministic, keyed binary index `T` for `K`, `C` and `W`. |
 | **Frame** | A 256-byte plaintext encoding of one role, length, candidate and padding. |
 | **Slot** | A nonce, encrypted frame and authentication tag at public index `i`. |
 | **Constellation** | The four slots for one field version. Exactly one frame has the real role. |
 | **Record** | The binary representation `R` of a constellation, including its version header. |
+
+**Example.** For a free-text field, the application supplies `real-value` as the value to recover and `fake-value-1`, `fake-value-2` and `fake-value-3` as decoys. If [placement](#52-placement) selects slot 2, the order before encryption is `fake-value-1`, `fake-value-2`, `real-value`, `fake-value-3`. A successful `Open` returns only `real-value`. The labels here illustrate the roles. The protocol never looks for a prefix or a similarity between strings.
 
 ### 1.2 Conformance language
 
@@ -107,7 +109,7 @@ Validate the inputs required by the requested operation. Every length in the tab
 
 The protocol performs no text conversion, normalization, compression, trimming or implicit termination. An embedded zero byte is data. A successful empty result has length zero and is distinct from a missing field and from Failure. How an application represents absence is outside v1.
 
-The application MUST apply the same domain constraints to all four candidates. Equal values, including a decoy identical to `V`, are permitted. Implementations MUST preserve candidate bytes and decoy order. The encrypted role identifies the field even when every value is identical. The [limits on plausibility](#84-limits) apply independently of format validation.
+The application MUST apply the same domain constraints to all four candidates. For example, if the field accepts any valid email address, the decoys can have unrelated names and domains. Equal values, including a decoy identical to `V`, are permitted. Implementations MUST preserve candidate bytes and decoy order. The encrypted role identifies the field even when every value is identical. The [limits on plausibility](#84-limits) apply independently of format validation.
 
 **Example.** A field consisting of the three bytes `41 00 42` has length three. An interface accepting only zero-terminated strings cannot represent this field without an explicit length.
 
@@ -481,7 +483,7 @@ For each case, compute `Lookup` and compare all 32 bytes. In a test-only writer,
 
 This example uses the public `email` fixture. The key material, placement and nonces below are public test data. Never use them to protect application data.
 
-**Inputs.** Encode `tenant/8/customer/42/email` and `billing@example.org` as ASCII. The ordered decoys are `orders@example.org`, `support@example.org` and `sales@example.org`. Use the following hex bytes and the decimal position byte 170.
+**Inputs.** The real value in this test is `billing@example.org`. The three invented addresses are `orders@example.org`, `support@example.org` and `sales@example.org`, in that order. They share a domain for this fixture only. Encode the context `tenant/8/customer/42/email` and the four addresses as ASCII. Use the following hex bytes and the decimal position byte 170.
 
 ```text
 K = 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
@@ -505,12 +507,12 @@ T = 0b2c2c84bf8b727fa9012257ecc8c88fe2779e4c7d1a09aed9bf992c7fe121d3
 
 **Placement.** The low two bits of `aa` in hexadecimal select slot 2. Construct each frame by concatenating its three-byte prefix, the indicated ASCII address and the stated number of zero bytes.
 
-| Slot | Prefix in hex | Address | Zero bytes |
-| ---: | --- | --- | ---: |
-| 0 | `00 00 12` | `orders@example.org` | 235 |
-| 1 | `00 00 13` | `support@example.org` | 234 |
-| 2 | `01 00 13` | `billing@example.org` | 234 |
-| 3 | `00 00 11` | `sales@example.org` | 236 |
+| Slot | Role | Address | Prefix in hex | Zero bytes |
+| ---: | --- | --- | --- | ---: |
+| 0 | Decoy 1 | `orders@example.org` | `00 00 12` | 235 |
+| 1 | Decoy 2 | `support@example.org` | `00 00 13` | 234 |
+| 2 | Real value | `billing@example.org` | `01 00 13` | 234 |
+| 3 | Decoy 3 | `sales@example.org` | `00 00 11` | 236 |
 
 **Encryption.** For slot 2, the associated data ends with `02`. The detached tag occupies record offsets 876 through 891. The SHA-256 digest below covers the complete binary record including its header. It is a test checkpoint and occupies no bytes in the record.
 

@@ -23,14 +23,18 @@ The [public test vectors](../vectors/v1.json) include fixed keys for tests only.
 | --- | --- |
 | Public context | `tenant/8/customer/42/email` |
 | Context in hex, 26 bytes | `74656e616e742f382f637573746f6d65722f34322f656d61696c` |
-| Value, 19 bytes | `billing@example.org` |
-| Ordered decoys | `orders@example.org`, `support@example.org`, `sales@example.org` |
+| Real value, 19 bytes | `billing@example.org` |
+| Decoy 1 | `orders@example.org` |
+| Decoy 2 | `support@example.org` |
+| Decoy 3 | `sales@example.org` |
 
 The service reconstructs the same bytes on every read. Never accept an arbitrary context from the client or rely solely on identifiers returned by the database. Keep the rule stable across deployments. Changing the field name in the context requires opening the old record and sealing a new one.
 
 The [input limits](../SPEC.md#2-inputs-and-domain) count bytes after encoding. Context occupies 1 to 65,535 bytes. Each candidate occupies 0 to 253 bytes. Reject oversized inputs before writing. Truncating a UTF-8 address can change its meaning. Empty and repeated values work at the protocol level. An address validator can impose stricter rules on all four candidates.
 
-For this test, all four names represent mailboxes at the same example domain. For a different field, identify the population, the public information that constrains it and how often values repeat. Sample three alternatives under that policy with operating system randomness. A valid address format alone establishes no probability that a person would choose that address. See the [threat model](threat-model.md) for the separate question of plaintext plausibility.
+Only the billing address is the intended recipient. The app invents the other three addresses and never sends mail to them. The shared domain is a convenience for this test. An app that accepts addresses across domains can also supply decoys across domains.
+
+For a different field, identify the population, the public information that constrains it and how often values repeat. Sample three alternatives under that policy with operating system randomness. A valid address format alone establishes no probability that a person would choose that address. See the [threat model](threat-model.md) for the separate question of plaintext plausibility.
 
 ## Prepare storage
 

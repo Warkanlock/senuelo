@@ -54,7 +54,7 @@ function Route({stage,field,sample,opened,draft}:Props) {
     <div className="node">
       <KeyIcon size={22}/><b>Your app</b>
       <code>{active ? field.context : draft || "Enter a sample"}</code>
-      <span>{active?"Field context":"Secret + 3 decoys"}</span>
+      <span>{active?"Field context":"1 real value + 3 decoys"}</span>
     </div>
     <svg viewBox="0 0 100 200" preserveAspectRatio="none" aria-hidden="true">
       <defs><marker id="tip" orient="auto" markerWidth="6" markerHeight="6" refX="5" refY="3">
@@ -136,16 +136,18 @@ export function Trace(props:Props) {
     <p>{field.use}</p>
     <Route {...props}/>
     <div className="flow-note">
-      <p>{stage==="field" ? "The app supplies three alternative values. Señuelo picks a random slot for the secret and encrypts each slot separately." :
+      <p>{stage==="field" ? "Your app supplies these four values. Señuelo picks a random slot for the real value and encrypts each slot separately." :
         opened ? "The app used its key, the field context and the reference to derive the lookup token. It fetched one record and checked all four slots." :
         "The app saved two rows. The reference stays in the application row. The lookup token indexes the encrypted record. The key stays with the app."}</p>
       {opened ? <a href="#storage">Back to the secret ↑</a> :
         <Button onClick={advance}>{stage==="field"?"Add secret":"Open secret"}<ArrowRightIcon size={16}/></Button>}
     </div>
     {error && <p role="alert">{error} <a href="#storage">Edit sample</a></p>}
-    {stage==="field" ? <div className="decoys">
-      <b>Sample decoys</b>{field.decoys.map(d=><code key={d}>{d}</code>)}
-    </div> :
+    {stage==="field" ? <dl className="input-values" aria-label="Values before encryption">
+      {props.candidates?.map(({role,text})=><div key={role}>
+        <dt>{role}</dt><dd><code>{text || "Enter a sample"}</code></dd>
+      </div>)}
+    </dl> :
     <div className="hive spread">
       <Thread index={index} cell={cell}/>
       <div>
