@@ -128,7 +128,7 @@ export function App() {
         <div className="intro">
           <div>
             <h1>Encrypt database fields</h1>
-            <p>Señuelo is a Rust library for SQLite and PostgreSQL. In the billing example, the customer row holds a random 32-byte reference. A separate table holds the email and three decoys in one encrypted record.</p>
+            <p>Señuelo is a Rust library for SQLite and PostgreSQL. Replace a field with a random 32-byte reference to an encrypted record.</p>
           </div>
           <a href="#start" className="primary"><SquareTerminal size={19}/>View Rust examples</a>
         </div>

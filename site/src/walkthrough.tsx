@@ -10,7 +10,7 @@ declare const SAMPLE: {
 const slots = Array.from({length: 4}, (_, i) => SAMPLE.record.slice(8 + 592*i, 8 + 592*(i+1)))
 const short = (hex: string) => hex.slice(0, 8) + "…" + hex.slice(-8)
 const steps = [
-  {id: "field", label: "Input", action: "View both tables", graphic: "Four encrypted slots"},
+  {id: "field", label: "Input", action: "See where it’s stored", graphic: "Four encrypted slots"},
   {id: "stored", label: "Storage", action: "Follow the lookup", graphic: "296 bytes per slot"},
   {id: "lookup", label: "Lookup", action: "Start over", graphic: "One record per lookup"}
 ]
@@ -27,19 +27,19 @@ export function Walkthrough() {
         <TabsContent value="field" forceMount>
           <p>Customer 42’s billing email</p>
           <h2>{SAMPLE.value}</h2>
-          <p>Your application supplies three other email addresses as decoys. Señuelo encrypts each address in its own slot.</p>
+          <p>Your app supplies three decoy addresses. Señuelo encrypts each address in its own slot.</p>
         </TabsContent>
         <TabsContent value="stored" forceMount>
           <dl className="stored">
             <div><dt>customers.email_ref</dt><dd>{short(SAMPLE.code)}</dd></div>
             <div><dt>senuelo_records.token</dt><dd>{short(SAMPLE.token)}</dd></div>
           </dl>
-          <p>The customer row stores the reference. The records table pairs the lookup token with the encrypted record.</p>
+          <p>Store the reference on the customer row. Index the encrypted record by token in a separate table.</p>
         </TabsContent>
         <TabsContent value="lookup" forceMount>
           <p>Recovered email</p>
           <h2>{SAMPLE.value}</h2>
-          <p>Señuelo derives the token from the key, reference and field context below. It checks all four slots before returning the email.</p>
+          <p>Señuelo derives the token from the key, reference and context below. It verifies all four slots.</p>
           <code>{SAMPLE.context}</code>
         </TabsContent>
       </Tabs>
@@ -56,7 +56,7 @@ export function Walkthrough() {
       </svg>
       <figcaption aria-live="polite">
         <span>{current.graphic}</span>
-        <a href="#limits">View byte offsets</a>
+        <a href="#limits">Check byte offsets</a>
       </figcaption>
     </figure>
   </div>
