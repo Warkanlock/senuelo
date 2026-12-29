@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "Please cite the original paper when referring to the work behind Señuelo."
+message: "Cite the publication below for the idea of replacing a value with a code word. Cite the software revision and wire format for the current protocol."
 title: "Señuelo"
 type: software
 version: 1.0.0

@@ -1,4 +1,4 @@
-import { headerV2, parseRecord, slotSize } from "./sdk/core"
+import { headerV2, parseRecord, slotSize, type Version } from "./sdk/core"
 
 export const hex = (bytes:Uint8Array) => Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("")
 
@@ -18,10 +18,8 @@ export function inputs(slotCount:number):Sample {
   }
 }
 
-// Only the demo writer supplies this view. The SDK authenticates the entire
-// record separately when the visitor opens it.
-export function decodeRecord({record,reference,token}:{record:Uint8Array,reference:Uint8Array,token:Uint8Array}) {
-  const {header,slots} = parseRecord(record,2)
+export function decodeRecord({record,reference,token}:{record:Uint8Array,reference:Uint8Array,token:Uint8Array}, version:Version) {
+  const {header,slots} = parseRecord(record,version)
   return {
     code:hex(reference), token:hex(token), recordBytes:record.length,
     slots:Array.from({length:slots}, (_,index) => {

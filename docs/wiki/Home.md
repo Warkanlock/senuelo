@@ -1,12 +1,12 @@
 # Señuelo developer guide
 
-When a pickup text fails, support can retry it by order ID. The queue holds the ID. The order holds a random reference. The authorized notification worker retrieves the phone number when it sends the text.
+Señuelo replaces a field value with a random reference called a **code word**. Your application supplies the original value and synthetic alternatives called **decoys**. Señuelo encrypts all of them in a separate record. A database copy shows the reference and encrypted bytes. To recover the original, an authorized service needs the key and the same field context.
 
-**What if I can match the order to its encrypted record?** The [snapshot model](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) assumes you can. The question is whether the snapshot tells you which slot holds the number without the key. Wire format v1 puts one number and [exactly three decoys](Choosing-decoys.md) in four equal-sized encrypted slots. The role of each value stays inside its encrypted slot.
+**What if I can match a reference to its record?** The [snapshot model](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) assumes you can. The goal is to hide which entry holds the original value from a reader without the key. Each entry occupies the same space, and its role is encrypted.
 
-**How many decoys can I use?** The release uses v1, which always takes three. On `main`, [choose 1 to 255 decoys](Choosing-decoys.md#choose-a-count) with v2. [Compare time and storage](https://blog.ignaciobrasca.com/senuelo/#decoy-costs) or [upgrade a field](Storage.md#upgrade-a-field-to-v2) in one transaction.
+**How many decoys can I use?** Wire format v1 requires exactly three. In v2, [choose 1 to 255 decoys](Choosing-decoys.md#choose-a-count). [Compare time and storage](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs) or [upgrade a field](Storage.md#upgrade-a-field-to-v2) in one transaction.
 
-[Try order 84 and order 85](https://blog.ignaciobrasca.com/senuelo/#use-cases) or [run the pickup example in five interfaces](Examples.md). To run the [shell example](Examples.md#shell) on macOS or Linux, [install the standalone CLI](Command-line.md#install-the-cli) from the CLI prerelease. No Rust toolchain or database is required.
+[Compare the app and a database copy](https://blog.ignaciobrasca.com/senuelo/#demo) or [run the pickup example in five interfaces](Examples.md). To run the [shell example](Examples.md#shell) on macOS or Linux, [install the standalone CLI](Command-line.md#install-the-cli) from the CLI prerelease. No Rust toolchain or database is required.
 
 | Start here | What you can do |
 | --- | --- |
@@ -16,17 +16,17 @@ When a pickup text fails, support can retry it by order ID. The queue holds the 
 | [Shell](Examples.md#shell) | Pipe a field through the [Unix command](Command-line.md). |
 | [C](Examples.md#c) | Call the C ABI with buffers you own. |
 | [SQLite](Examples.md#sqlite) · [PostgreSQL](Examples.md#postgresql) | Read an email by reference in one transaction. |
-| [Protocol](Integration-checks.md#build-the-offline-protocol-kit) | Test an independent implementation with the specification and four fixtures. |
+| [Protocol](Integration-checks.md#build-the-offline-protocol-kit) | Test an independent implementation against v1, v2 and the separate row IDs. |
 
 The [alpha specification](https://blog.ignaciobrasca.com/senuelo/spec/), [implementation guide](https://blog.ignaciobrasca.com/senuelo/spec/#implementation-guide) and [offline kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip) are public. You can [verify a sample record](Integration-checks.md#check-a-record-without-the-library) without repository access.
 
-The [CLI prerelease](https://github.com/Warkanlock/senuelo/releases/tag/cli-v1.0.0-alpha.1), Python binding on `main` and [library release v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) all use wire format v1.
+The [CLI prerelease](https://github.com/Warkanlock/senuelo/releases/tag/cli-v1.0.0-alpha.1) and [library release v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) support v1 only. The JavaScript module and the Rust, CLI, C and Python builds from `main` support both wire formats.
 
 [Compare packed and separate rows](Storage.md#separate-value-rows) to see which relationships each layout exposes. The optional profile uses an application-wide table of encrypted slots. Your customer count stays the same.
 
 ## Follow one field
 
-The worker reads `orders.pickup_phone_ref` and calls `resolve` in [one snapshot](Storage.md#read-one-version-of-a-field). It builds the field context `tenant/7/order/84/pickup-phone` from the authorized request.
+When a pickup text fails, support can retry it by order ID. The queue holds only the ID. In this v1 example, the notification worker builds the field context `tenant/7/order/84/pickup-phone` from the authorized request. It reads `orders.pickup_phone_ref` and calls `resolve` in [one snapshot](Storage.md#read-one-version-of-a-field).
 
 ```mermaid
 flowchart TB
@@ -70,6 +70,6 @@ Use Señuelo when you know which row and field to read. Each value can hold up t
 
 **Would ordinary encryption be enough for me?** A single padded, authenticated ciphertext is simpler if you only need recovery. The [specification](https://blog.ignaciobrasca.com/senuelo/spec/#84-limits) makes no claim that decoys improve confidentiality over that choice.
 
-The [threat model](https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md) covers one snapshot without the key. Live queries reveal repeated reads. An older number can pass verification after a restore. [Read more questions about decoys](https://blog.ignaciobrasca.com/senuelo/#limits).
+The [threat model](https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md) covers one snapshot without the key. Live queries reveal repeated reads. An older number can pass verification after a restore. [Read more questions about decoys](https://blog.ignaciobrasca.com/senuelo/guides.html#faq).
 
-[Architecture](https://github.com/Warkanlock/senuelo/blob/main/docs/architecture.md) · [Rust API](https://github.com/Warkanlock/senuelo/blob/main/docs/rust-api.md) · [Benchmarks](https://blog.ignaciobrasca.com/senuelo/#benchmarks)
+[Architecture](https://github.com/Warkanlock/senuelo/blob/main/docs/architecture.md) · [Rust API](https://github.com/Warkanlock/senuelo/blob/main/docs/rust-api.md) · [Benchmarks](https://blog.ignaciobrasca.com/senuelo/guides.html#benchmarks)

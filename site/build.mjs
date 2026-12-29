@@ -10,16 +10,18 @@ import { execFileSync } from "node:child_process"
 
 const [, , output, tag] = process.argv
 const text = path => readFileSync(path, "utf8").trim()
-// Use the renderer's own node bounds for the HTML buttons. The diagrams
-// stay usable as standalone SVGs and Mermaid never ships to the browser.
-function diagram(name) {
+function renderDiagram(name) {
   const svg = renderMermaidSVG(text("src/"+name+".mmd"), {
     font: "Manrope, system-ui, sans-serif", bg: "#ffffff", fg: "#13203c", line: "#637298", accent: "#294ce0",
     border: "#93a8f8", surface: "#eff3ff", transparent: true, padding: 6, layerSpacing: 22
   }).replace(/@import url\(.*?\);/g, "")
   if (/https?:\/\/(?!www.w3.org)/.test(svg)) throw Error("Unexpected external diagram resource")
   writeFileSync(join(output, name+".svg"), svg)
+  return svg
+}
 
+function diagram(name) {
+  const svg = renderDiagram(name)
   const view = new Window()
   const doc = new view.DOMParser().parseFromString(svg, "image/svg+xml")
   const [, , width, height] = doc.documentElement.getAttribute("viewBox").split(" ").map(Number)
@@ -44,6 +46,7 @@ function diagram(name) {
   return [name, nodes]
 }
 
+renderDiagram("locations")
 const diagrams = Object.fromEntries(["write", "read", "open"].map(diagram))
 const examples = programs()
 const settings = {
@@ -52,6 +55,7 @@ const settings = {
     "process.env.NODE_ENV": '"production"',
     TAG: JSON.stringify(tag),
     EXAMPLE: JSON.stringify(text("example.mjs")),
+    PHONE_EXAMPLE: JSON.stringify(text("phone.mjs")),
     LOOKUP: JSON.stringify(text("lookup.mjs")),
     ROW_EXAMPLE: JSON.stringify(text("rows.mjs")),
     CONFIGURABLE: JSON.stringify(text("configurable.mjs")),
@@ -69,7 +73,7 @@ buildSync({
   entryPoints:["src/sdk/index.ts"], outfile:sdk, bundle:true, format:"esm", target:"es2022",
   banner:{js:notices.map(path=>"/*\n"+text(path)+"\n*/").join("\n")}
 })
-for (const file of ["example.mjs","lookup.mjs","configurable.mjs","rows.mjs"]) {
+for (const file of ["example.mjs","phone.mjs","lookup.mjs","configurable.mjs","rows.mjs"]) {
   writeFileSync(join(output,file), text(file)+"\n")
   const expected = file==="rows.mjs" ? "C01" : examples.pickupExamples.output
   if (execFileSync(process.execPath,[join(output,file)],{encoding:"utf8"}) !== expected+"\n") {

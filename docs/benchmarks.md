@@ -2,9 +2,9 @@
 
 ## Decoy counts
 
-Changing from v1 to v2 with three decoys adds **one byte** per field. Increasing v2 from three to seven doubles the slot count from four to eight. The extra **1,184 bytes** per field add up to 1.184 GB per million fields before database overhead. [Compare the measured counts](https://blog.ignaciobrasca.com/senuelo/#decoy-costs).
+Changing from v1 to packed v2 with three decoys adds **one byte** per field. Increasing v2 from three to seven doubles the slot count from four to eight. The extra **1,184 bytes** per field add up to 1.184 GB per million fields before database overhead. [Compare the measured counts](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs).
 
-V1 uses three decoys. V2 accepts any count from 1 through 255. Every extra decoy adds 296 bytes and one more slot to encrypt and verify. The count is public. Choose a common count for records that should have the same length. The [wire format](../SPEC.md#101-public-header-and-size) determines the exact sizes. Stored bytes include a 32-byte reference and a 32-byte lookup token, excluding application metadata, indexes and database overhead.
+V1 uses three decoys. V2 accepts any count from 1 through 255. Each extra decoy adds 296 bytes to a packed record. In the [separate layout](#separate-value-rows-in-sqlite) it adds 328 bytes including a 32-byte row ID. Both layouts encrypt and verify one more slot. The count is public. Choose a common count for records that should have the same length. The [wire format](../SPEC.md#101-public-header-and-size) determines the exact sizes. The packed totals below include a 32-byte reference and a 32-byte lookup token, excluding application metadata, indexes and database overhead.
 
 | Format | Decoys | Record (B) | Stored (B) | Seal (µs) | Open (µs) |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -40,7 +40,7 @@ The report summarizes a fresh run. The check compares both published tables with
 
 ## V1 and direct encryption
 
-The [workload comparison](https://blog.ignaciobrasca.com/senuelo/#workloads) below used a separate run with different host load and batch sizes. Compare values within each table.
+The [workload comparison](https://blog.ignaciobrasca.com/senuelo/guides.html#workloads) below used a separate run with different host load and batch sizes. Compare values within each table.
 
 ![Time per operation across four workloads](../site/comparison.svg)
 
@@ -95,7 +95,7 @@ The shared writer encrypts each payload directly in its final slot. Both current
 The matrix covers [Señuelo's Rust interface](rust-api.md), [RustCrypto's XChaCha20-Poly1305](https://docs.rs/chacha20poly1305/0.11.0/chacha20poly1305/type.XChaCha20Poly1305.html), and [ring's AES-256-GCM interface](https://docs.rs/ring/0.17.14/ring/aead/struct.LessSafeKey.html). “App” means that the application would supply the feature itself.
 
 - For a [known record](wiki/Use-cases.md) that needs a separate reference and four padded candidates, Señuelo supplies the format, lookup, and SQL adapters. The application supplies the decoys and the key.
-- For [in-place writes](rust-api.md#in-place-encryption-on-main), Señuelo on `main` uses a 1,188-byte buffer. For fields larger than 253 bytes, the direct interfaces allow a different buffer and storage design. The application owns nonce management, framing, and any indexes.
+- For [in-place writes](rust-api.md#in-place-encryption-on-main), the measured v1 method uses a 1,188-byte buffer. The v2 method requires the exact record length for the chosen count. For fields larger than 253 bytes, the direct interfaces allow a different buffer and storage design. The application owns nonce management, framing, and any indexes.
 - None of these calls implements a search by plaintext. A search index has its own leakage profile. None of these times measures confidentiality.
 
 ## Database reads

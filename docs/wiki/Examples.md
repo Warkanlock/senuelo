@@ -6,11 +6,11 @@ Support retries a pickup text by order ID. The notification worker needs the pho
 
 [JavaScript](#javascript) · [Python](#python) · [Rust](#rust) · [Shell](#shell) · [C](#c) · [SQLite](#sqlite) · [PostgreSQL](#postgresql)
 
-[Switch languages on the website](https://blog.ignaciobrasca.com/senuelo/#start) or run a program locally. [Shell](#shell) uses the standalone CLI and [JavaScript](#javascript) uses a downloadable module. Both run without a source checkout.
+[Switch languages on the website](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) or run a program locally. [Shell](#shell) uses the standalone CLI and [JavaScript](#javascript) uses a downloadable module. Both run without a source checkout.
 
 **Can someone copy the numbers from my code?** Yes. All four numbers here are fictional. Anyone who reads this example can tell which one it uses. In your app, supply values at runtime and keep the [master key](Key-management.md) outside the database. Keep the numbers, decoys and slot positions out of source and logs.
 
-**Can I identify the real slot in a database copy?** The [snapshot model](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) assumes you can link the order to its encrypted record. V1 uses [three decoys](Choosing-decoys.md) and one real value. Each slot has the same size and an encrypted role. The goal is to hide the real slot from a reader without the key. [More questions about decoys](https://blog.ignaciobrasca.com/senuelo/#limits).
+**Can I identify the real slot in a database copy?** The [snapshot model](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) assumes you can link the order to its encrypted record. V1 uses [three decoys](Choosing-decoys.md) and one real value. Each slot has the same size and an encrypted role. The goal is to hide the real slot from a reader without the key. [More questions about decoys](https://blog.ignaciobrasca.com/senuelo/guides.html#faq).
 
 ```mermaid
 flowchart LR

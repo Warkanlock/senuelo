@@ -113,7 +113,7 @@ export function add(field:Field, input:string, decoys:readonly string[]) {
     const sealed = sealDemo(key,context,input,decoys)
     const {reference,record,position} = sealed
     const row = {reference}
-    const sample = decodeRecord(sealed)
+    const sample = decodeRecord(sealed,2)
     const records = new Map([[sample.token,record]])
     const example = comparison(key,field,decoys,sealed,records)
     return {

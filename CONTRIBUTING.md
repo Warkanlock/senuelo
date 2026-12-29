@@ -67,15 +67,17 @@ The owner can save a first `Home` page in the GitHub wiki to trigger initial pub
 
 The [Pages workflow](.github/workflows/pages.yml) builds the guide from TypeScript, runnable examples and benchmark output. The [example list](site/programs.mjs) names each public source file. The build runs each Rust example with Cargo and rejects unexpected output. The browser tests compare displayed code with the files in the checkout. When adding a sample, update the workflow path filters, source list and guide tests together.
 
-When changing a [landing page example](site/src/start.tsx), edit the runnable file first. Copy its source and run command into the [README](README.md) and [wiki](docs/wiki/Examples.md). The [browser test](site/checks/showcase.test.mjs) checks both Markdown copies, syntax highlighting and clipboard text for every tab.
+When changing a [record explorer example](site/src/start.tsx), edit the runnable file first. Copy its source and run command into the [README](README.md) and [wiki](docs/wiki/Examples.md). The [browser test](site/checks/showcase.test.mjs) checks both Markdown copies, syntax highlighting and clipboard text for every tab.
 
-Edit the write, database read and in-memory open diagrams in `site/src/*.mmd`. The build renders Mermaid locally and uses each node’s position to place its button. Keep the node explanations in [examples.tsx](site/src/examples.tsx) in sync. Run `node site/checks/mermaid.mjs` to render the diagrams in the README, architecture guide and wiki.
+Edit the [homepage storage diagram](site/src/locations.mmd) and the write, database read and in-memory open diagrams in `site/src/*.mmd`. The build renders Mermaid locally and uses node positions for buttons on the interactive diagrams. Keep the node explanations in [examples.tsx](site/src/examples.tsx) in sync. Run `node site/checks/mermaid.mjs` to render the diagrams in the README, architecture guide and wiki.
 
-The [homepage](site/src/app.tsx) runs a local field write and read. The [JavaScript module](site/src/sdk/README.md) implements both wire formats. The build bundles the module with its dependencies and licenses, then runs [the short example](site/example.mjs), [the lookup example](site/lookup.mjs) and [the configurable example](site/configurable.mjs) against that exact file. The [SDK tests](site/checks/sdk.test.mjs) compare records with both fixture sets, exercise the rejection manifest and run a browser round trip. Keep fixed random inputs in tests.
+The [homepage](site/src/home.tsx) uses v1 to compare a recovered field with a shortened view of the encrypted record. The duck animation is independent of the record. Edit [phone.mjs](site/phone.mjs) to update its JavaScript example. The [browser test](site/checks/home.test.mjs) runs the displayed code against the built module. The [link test](site/checks/links.test.mjs) checks Markdown links against repository headings and the staged site.
+
+The [record explorer](site/src/app.tsx) runs a local v2 write and read. The [JavaScript module](site/src/sdk/README.md) implements both wire formats. The build bundles the module with its dependencies and licenses, then runs [the short example](site/example.mjs), [the lookup example](site/lookup.mjs) and [the configurable example](site/configurable.mjs) against that exact file. The [SDK tests](site/checks/sdk.test.mjs) compare records with both fixture sets, exercise the rejection manifest and run a browser round trip. Keep fixed random inputs in tests.
 
 The [demo](site/src/demo.ts) stores a reference and an in-memory index. The teaching view retains the placement separately and labels the slots only after a successful read. Never add the placement, key or plaintext to a stored row or to the public write result. The [page tests](site/checks/guide.test.mjs) check every placement, the reference, lookup token, ciphertext cells and decoded values. Longer integration examples live on the [Guides page](site/src/guides.tsx).
 
-The [WebGL 2 renderer](site/src/scene.ts) projects four copies of the [plate mesh](site/src/plate.ts). Before a write, the layers illustrate the four inputs. Once sealed, the shader, SVG fallback and honeycomb use the top two bits of each ciphertext byte as its shade. Use the [shared grid](site/src/slot-grid.ts) for both the texture and the SVG controls. The SVG keeps keyboard and pointer input aligned with the camera. With reduced motion enabled, the renderer draws the final pose for each action. Animation stops when the scene settles or leaves the viewport.
+The [WebGL 2 renderer](site/src/scene.ts) shows up to eight copies of the [plate mesh](site/src/plate.ts) at a time. Before a write, the layers represent the input values. Once sealed, the shader, SVG fallback and honeycomb use the top two bits of each ciphertext byte as its shade. Use the [shared grid](site/src/slot-grid.ts) for both the texture and the SVG controls. The SVG keeps keyboard and pointer input aligned with the camera. With reduced motion enabled, the renderer draws the final pose for each action. Animation stops when the scene settles or leaves the viewport.
 
 The React controls use adapted [shadcn/ui](https://ui.shadcn.com/) tabs, buttons and accordions. The site hosts its own Manrope and Geist Mono fonts, Phosphor icons and scripts.
 
@@ -103,7 +105,7 @@ Regenerate the README animation with `uv run scripts/field-flow.py` after instal
 
 Run `python3 scripts/check-docs.py --output /tmp/senuelo-site` with a fresh output path to inspect the exact bundle. If `npm run build` finds retired assets such as old fonts in `site/dist`, move that preview directory aside and rebuild. The build refuses to overwrite files outside the current manifest.
 
-The verifier must match the synthetic email case in the v1 vectors. Anyone can read the site. Keep examples synthetic. Keep the workspace, wiki, and release archives private.
+The verifier must match the synthetic email case in the v1 vectors. Use synthetic examples throughout the repository, wiki, site and release archives. Keep application keys, logs and customer data out of every published file.
 
 ### PostgreSQL
 

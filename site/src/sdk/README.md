@@ -15,7 +15,7 @@ node example.mjs
 
 The example prints the fictional pickup number for order 84, `+12025550142`.
 Each run generates a temporary key and a fresh encrypted record. No text messages are sent.
-You can also [try the example in your browser](https://blog.ignaciobrasca.com/senuelo/).
+The [explorer examples](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) show the same pickup workflow in other languages.
 
 ## Find the pickup number by order ID
 
@@ -152,7 +152,7 @@ All functions are synchronous. Keys, references, lookup tokens and records are `
 ## Limits
 
 Never embed a persistent master key in a web page. Code running in the same page can access secrets used by that page.
-The [browser demo](https://blog.ignaciobrasca.com/senuelo/#flow) uses v2. Choose 1 to 255 decoys before saving. The demo keeps the writer's placement in memory so it can show where the real value landed after you open it.
+The [homepage demo](https://blog.ignaciobrasca.com/senuelo/#demo) uses v1 for one free-text field. It shows a shortened reference and four encrypted entries. The [v2 explorer](https://blog.ignaciobrasca.com/senuelo/explorer.html#storage) lets you choose 1 to 255 decoys before saving. Only the explorer keeps the writer's placement in memory to display it after a successful read.
 The downloadable module returns no placement information.
 
 The client uses `@noble/ciphers` and `@noble/hashes`. It scans every frame.

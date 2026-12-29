@@ -4,11 +4,19 @@
 .guides header { padding:1rem 0; justify-content:space-between; border-bottom:1px solid var(--line); }
 .guides header nav a,.guides footer a { font:var(--title-4); padding:.5rem 0; }
 .guides header nav a { color:var(--copy); }
-.guides .guide-title { padding-block:3.5rem; }
+.guides .guide-title { padding-block:3.5rem; align-items:center; }
 .guide-title p { font:var(--title-2); max-width:52ch; margin-block:1rem .5rem; }
 .guide-title .text-link { width:fit-content; }
+.guide-topics { display:grid; grid-template-columns:1fr 1fr; column-gap:2rem; }
+.guide-topics a { padding-block:1rem; border-bottom:1px solid var(--line); font:var(--button-md); }
 .guides h2 { font:var(--heading-3); letter-spacing:-.04em; }
 .guides h3 + p { margin-top:.5rem; }
+.guides #cost { margin-top:1.75rem; }
+.guides #alternatives table,.guides #faq h2 { margin-block:1rem; }
+.guides #faq h2 { margin-top:0; }
+.guides #alternatives th:first-child { width:33%; font-weight:600; }
+.guides #alternatives :is(th,td) { vertical-align:top; padding-right:.75rem; }
+.guides #alternatives td { color:var(--copy); }
 .guides .locations { margin-block:1.5rem; }
 .locations div {
   display:flex; justify-content:space-between; align-items:baseline; gap:.5rem;
@@ -38,6 +46,8 @@
   .guides h1 { font:var(--heading-3); }
   .guides h2 { font:var(--heading-4); }
   .guide-title p { font:var(--body-3); }
+  .guide-topics { column-gap:1rem; }
+  .guide-topics a { font:var(--button-sm); padding-block:.75rem; }
   .locations dd { font:var(--data); }
   .steps li { padding-left:2rem; }
   .guides .snippet > div { flex-wrap:wrap; padding-left:.75rem; }

@@ -10,19 +10,22 @@
 
 </div>
 
-**Support can retry a pickup text without seeing the customer's phone number.**
-Queue the order ID. Store a random 32-byte reference on the order.
-The authorized worker uses the reference, its key and the order's field context to recover the number when it sends the text.
+Señuelo replaces a sensitive field with a random 32-byte **reference**, also called a code word.
+Your app supplies the original value and synthetic alternatives called **decoys**.
+Señuelo chooses a random position for the original and encrypts each value together with its role.
+By default, a separate table holds the encrypted record.
 
-**Why decoys?** Suppose someone copies both tables without the key and matches the order to its encrypted record.
-Can they tell which slot holds the customer's number?
-In wire format v1, your app supplies exactly three invented numbers as decoys.
-Señuelo picks a random slot for the customer's number.
-It encrypts each number and its role in an equal-sized slot.
-The worker reads the whole record. Señuelo checks all four slots and returns only the customer's number.
-[Try two order IDs](https://blog.ignaciobrasca.com/senuelo/explorer.html#use-cases) or read the [snapshot model](SPEC.md#81-observer).
+For example, support can retry a pickup text using an order ID.
+The order holds the reference. An authorized worker uses the key, reference and field context
+to find the record, verify every entry and recover the phone number.
 
-To choose the number of decoys, [use v2](#choose-a-decoy-count) on `main`. V1 records and the original APIs keep working.
+**What does a database copy reveal?** Even if a reader can match the order to its record,
+the entries are the same size and have no visible label identifying the original.
+The [security model](SPEC.md#81-observer) assumes the reader lacks the key.
+There is [no established confidentiality gain](SPEC.md#84-limits) over one padded, authenticated ciphertext.
+
+Wire format v1 requires three decoys. [V2](#choose-a-decoy-count) supports 1 to 255.
+[Try the browser demo](https://blog.ignaciobrasca.com/senuelo/#demo) or [change the count in the v2 explorer](https://blog.ignaciobrasca.com/senuelo/explorer.html#storage).
 
 > [!WARNING]
 > Señuelo is still under development and is not ready for production use.
@@ -226,7 +229,7 @@ int main(void) {
 </details>
 
 The [examples guide](docs/wiki/Examples.md) covers setup for each language.
-To retrieve a stored record by reference, use [lookup](site/src/sdk/README.md#find-a-stored-record).
+To retrieve a stored record by reference, use [lookup](site/src/sdk/README.md#find-the-pickup-number-by-order-id).
 Keep persistent keys outside the database.
 
 ## Choose a decoy count
@@ -246,7 +249,7 @@ const { reference, record } = sealV2(key, field, "+12025550142", decoys)
 console.log(openAny(key, field, reference, record))
 ```
 
-Two decoys give this number three possible positions. The record takes 893 bytes and each extra decoy adds 296 bytes. A larger group costs more to read and write. There is no established confidentiality gain. [Compare measured counts](https://blog.ignaciobrasca.com/senuelo/explorer.html#decoy-costs).
+Two decoys give this number three possible positions. The packed record takes 893 bytes and each extra decoy adds 296 bytes. A larger group costs more to read and write. There is no established confidentiality gain. [Compare measured counts](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs).
 
 | Interface on `main` | Write v2 | Read either format |
 | --- | --- | --- |
@@ -270,7 +273,7 @@ Both totals include the reference and exclude database overhead. Neither layout 
 
 [Compare the layouts](https://blog.ignaciobrasca.com/senuelo/explorer.html#value-rows). Choose **Read field** to highlight the rows the worker fetched, then **Try a missing row**. The worker needs every row, including the decoys.
 
-The application sets one public count per [field policy](GLOSSARY.md). Choose packed storage if one indexed row and simpler recovery matter most. Choose separate rows when you want to avoid storing an explicit group in the same exported row. [Compare SQLite measurements](docs/benchmarks.md#separate-value-rows-in-sqlite) before choosing.
+Packed v2 stores the public count in each record. For separate rows, set one public count per [field policy](GLOSSARY.md) so the worker knows how many rows to fetch. [Compare SQLite measurements](docs/benchmarks.md#separate-value-rows-in-sqlite) before choosing.
 
 Run the [SQLite example](crates/senuelo-sqlite/examples/separate_rows.rs) from source.
 
@@ -390,7 +393,7 @@ reads the same record size. Three decoys are a [format choice](docs/adr/0003-v1-
 A [hash](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) can check a proposed number. It cannot supply the destination.
 
 **When would I use one encrypted field?** If you only need to recover a value, a single padded,
-authenticated ciphertext is simpler. V1 makes [no claim of stronger confidentiality](SPEC.md#84-limits).
+authenticated ciphertext is simpler. Neither format claims [stronger confidentiality](SPEC.md#84-limits).
 Use Señuelo when you want a separate reference and an encrypted role for each slot.
 
 **What if someone gets my key?** Assume they can read every record protected by it, including backups.
@@ -541,10 +544,16 @@ The [interactive guide](https://blog.ignaciobrasca.com/senuelo/guides.html#uses)
 
 ## Time and storage per field
 
-[Compare decoy counts](https://blog.ignaciobrasca.com/senuelo/explorer.html#decoy-costs) for a 19-byte email. At three decoys, v2 adds one byte over v1. Moving from three to seven v2 decoys increases total bytes from 1,253 to 2,437 and measured median open time from 5.20 to 11.81 µs on the [benchmark machine](docs/benchmarks.md#decoy-counts).
+[Compare decoy counts](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs) for a 19-byte email. At three decoys, packed v2 adds one byte over v1. Moving from three to seven packed v2 decoys increases total bytes from 1,253 to 2,437 and measured median open time from 5.20 to 11.81 µs on the [benchmark machine](docs/benchmarks.md#decoy-counts).
 
 [Compare Rust workloads](https://blog.ignaciobrasca.com/senuelo/explorer.html#workloads) for the original v1 format.
 The timings exclude SQL, key setup and decoy generation. See [database benchmarks](docs/benchmarks.md#database-reads)
 for adapter costs.
+
+## Reference
+
+The [original proposal, §2](https://ria.utn.edu.ar/server/api/core/bitstreams/ff65b40a-436d-4546-a900-5ebf13518125/content#page=1791) calls the stand-in for a value a *palabra código*.
+Señuelo keeps that idea as the **reference** and generates it with [fresh randomness](SPEC.md#24-randomness).
+In this protocol, a **decoy** is a synthetic value encrypted alongside the original. [Citation details](CITATION.cff).
 
 [Architecture](docs/architecture.md) · [Key rotation](docs/wiki/Key-management.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md) · [MIT license](LICENSE)

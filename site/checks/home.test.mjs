@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import {execFileSync} from "node:child_process"
 import {readFileSync, mkdirSync} from "node:fs"
 import {join, resolve} from "node:path"
 import test from "node:test"
@@ -10,13 +11,10 @@ const origin = "https://example.invalid"
 const base = origin + "/senuelo/"
 const read = name => readFileSync(join(root,name), "utf8")
 
-test("The landing page describes the boundary, links to the public example and shares its own card", () => {
+test("The public page links to the project, shares its own card and omits sample keys", () => {
   const page = read("index.html")
-  assert.match(page, /by reference/)
-  assert.match(page, /independent review/)
-  assert.equal(page.match(/<details>/g).length,6)
-  assert.doesNotMatch(page, /orders\.pickup_phone_ref|tenant\/7|order 84|>Slot |lookup token|\bnonce\b/i)
-  for (const path of ["./example.mjs","./senuelo.mjs","./explorer.html#start","./explorer.html#value-rows","./spec/","/datathor/","https://github.com/Warkanlock"]) {
+  assert.match(page, /independent review/i)
+  for (const path of ["./guides.html","./spec/","https://github.com/Warkanlock","https://github.com/Warkanlock/senuelo"]) {
     assert.ok(page.includes('href="'+path+'"'),"Missing link to "+path)
   }
   const image = readFileSync(join(root,"share.png"))
@@ -30,7 +28,7 @@ test("The landing page describes the boundary, links to the public example and s
   }
 })
 
-test("The local pickup demo opens the same stored order and leaves its database copy unchanged", async t=>{
+test("Visitors can try a value locally, compare the database copy and run the install example", async t=>{
   const browser = await chromium.launch({channel:"chrome"})
   t.after(()=>browser.close())
   const page = await browser.newPage({offline:true, reducedMotion:"reduce"})
@@ -47,34 +45,97 @@ test("The local pickup demo opens the same stored order and leaves its database 
     return route.fulfill({path:join(root,url.pathname.slice(9)||"index.html")})
   })
   if (shots) mkdirSync(shots,{recursive:true})
+  const demo = page.locator("#demo")
+  const input = demo.getByRole("textbox",{name:"Try a value"})
+  const app = demo.getByRole("region",{name:"Your app"})
+  const copy = demo.getByRole("region",{name:"A copied database"})
+  const preview = /^[0-9a-f]{8}…[0-9a-f]{8}$/
+  const phone = "+12025550142"
+
+  async function compare(value) {
+    await app.getByText(value,{exact:true}).waitFor()
+    const text = await copy.innerText()
+    assert.ok(!text.includes(value))
+    assert.doesNotMatch(text,/\breal\b/i)
+    const reference = text.match(/Reference\s+([0-9a-f…]+)/i)?.[1]
+    assert.match(reference, preview)
+    const entries = await copy.getByRole("listitem").allInnerTexts()
+    assert.equal(entries.length,4)
+    assert.equal(new Set(entries).size,4)
+    for (const entry of entries) assert.match(entry,preview)
+    return reference
+  }
+
+  await t.test("One duck quacks and the saved reference stays unchanged", async ()=>{
+    await page.goto(base)
+    const reference = await compare(phone)
+    const pond = page.getByRole("group",{name:"Find the real duck"})
+    const ducks = pond.getByRole("button",{name:/^Duck [1-4]$/})
+    const status = pond.getByRole("status",{includeHidden:true})
+    assert.equal(await ducks.count(),4)
+    assert.equal(await status.textContent(),"")
+    const replies = []
+    for (const duck of await ducks.all()) {
+      await duck.hover()
+      replies.push(await status.innerText())
+    }
+    assert.deepEqual([...replies].sort(),["Decoy","Decoy","Decoy","Quack!"])
+    await page.getByRole("link",{name:"Try it in your browser"}).hover()
+    await ducks.nth(replies.indexOf("Quack!")).press("Enter")
+    assert.equal(await status.innerText(),"Quack!")
+    assert.equal(await compare(phone),reference)
+  })
+
   for (const width of [1440,1024,768,390,320]) {
     await page.setViewportSize({width,height:width>800 ? 950 : 844})
     await page.goto(base)
     await page.evaluate(()=>document.fonts.ready)
-    const retry = page.getByRole("button",{name:"Retry by order ID"})
-    await page.waitForFunction(()=>!document.querySelector(".retry button").disabled)
-    const original = await page.locator(".record-art code").textContent()
-    assert.match(original,/^[0-9a-f]{8}…[0-9a-f]{8}$/)
-    const copy = page.locator(".copy-view")
-    const stored = await copy.textContent()
-    assert.ok(stored.includes(original))
-    assert.ok(!(await page.locator("main").textContent()).includes("+12025550142"))
-    assert.ok((await page.locator(".try-pickup").boundingBox()).y < page.viewportSize().height)
+    const map = page.getByRole("img",{name:/customer table.*reference.*separate table.*decoys/i})
+    assert.ok(await map.evaluate(image=>image.complete && image.naturalWidth>0), "Storage diagram did not load")
+    const headline = await page.getByRole("heading",{level:1}).innerText()
+    assert.equal(headline.replace(/\s+/g," "), "Give attackers decoys, not data.")
+    const start = page.getByRole("link",{name:"Try it in your browser"})
+    assert.ok((await start.boundingBox()).y < page.viewportSize().height)
+    assert.equal(await page.getByRole("link",{name:"Read the spec",exact:true}).getAttribute("href"), "./spec/")
     if (shots) await page.screenshot({path:join(shots,"home-"+width+".png"), fullPage:true})
-    await page.locator(".try-pickup").click()
+    await start.click()
     await page.waitForURL(base+"#demo")
-    await retry.press("Enter")
-    await page.getByRole("button",{name:"Reset demo"}).waitFor()
-    assert.equal(await page.locator(".destination").textContent(),"+12025550142")
-    assert.equal(await copy.textContent(),stored)
-    if (shots) await page.locator("#demo").screenshot({path:join(shots,"pickup-"+width+".png")})
-    await page.getByRole("button",{name:"Reset demo"}).click()
-    await retry.waitFor()
-    assert.notEqual(await page.locator(".record-art code").textContent(),original)
-    assert.ok(!(await page.locator("main").textContent()).includes("+12025550142"))
-    for (const summary of await page.locator("#limits summary").all()) await summary.click()
+    assert.equal(await input.inputValue(),phone)
+    const first = await compare(phone)
+    if (shots) await demo.screenshot({path:join(shots,"demo-"+width+".png")})
+    const unexpected = request => {
+      if (request.resourceType()==="other" && request.method()==="GET" && request.url()===base+"senuelo.svg") return
+      errors.push("Request during local demo: "+request.url())
+    }
+    page.on("request",unexpected)
+    const custom = "Núñez · 東京"
+    await input.fill(custom)
+    assert.notEqual(await compare(custom),first)
+    for (const invalid of ["","猫".repeat(85)]) {
+      await input.fill(invalid)
+      assert.equal(await input.getAttribute("aria-invalid"),"true")
+      assert.ok(!(await app.innerText()).includes(custom))
+      assert.doesNotMatch(await copy.innerText(),/[0-9a-f]{8}…/)
+    }
+    await input.fill(phone)
+    assert.notEqual(await compare(phone),first)
+    assert.ok(await page.evaluate(()=>!localStorage.length && !sessionStorage.length && !document.cookie))
+    page.off("request",unexpected)
+    await demo.getByRole("link",{name:/install/i}).click()
+    await page.waitForURL(base+"#start")
+    const questions = page.locator("#limits details")
+    assert.equal(await questions.count(),5)
+    for (const question of await questions.all()) {
+      if (await question.getAttribute("open")===null) await question.locator("summary").click()
+    }
+    assert.doesNotMatch(await page.locator("main").innerText(),/\b(slots?|lookup tokens?|field context|AEAD|nonce|epoch|padding|snapshot)\b/i)
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"Overflow at "+width+"px")
   }
+  const install = await page.locator("#start code.language-bash").textContent()
+  assert.equal(install.trim(),"curl -fsSLO https://blog.ignaciobrasca.com/senuelo/senuelo.mjs")
+  const sample = await page.locator("#start code.language-javascript").textContent()
+  assert.equal(sample, read("phone.mjs").trim())
+  assert.equal(execFileSync(process.execPath,["--input-type=module"],{cwd:root,input:sample,encoding:"utf8"}).trim(),phone)
   for (const fragment of ["use-cases","flow","slots","bytes","benchmarks","workloads","decoy-costs"]) {
     await page.goto(base+"#"+fragment)
     await page.waitForURL(base+"explorer.html#"+fragment)

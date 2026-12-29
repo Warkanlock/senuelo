@@ -1,14 +1,21 @@
 # Choose decoys for a field
 
-**Can I choose how many decoys to use?** The model allows other group sizes. [Wire format v1](https://blog.ignaciobrasca.com/senuelo/spec/#31-record-layout) requires exactly three decoys and one real value. Four slots give every reader a 1,188-byte record to check. Three is an interoperability choice. No evidence establishes an optimal count. [Wire format v2](https://blog.ignaciobrasca.com/senuelo/spec/#10-wire-format-v2) accepts **1 to 255 decoys**. Choose the count by passing that many alternatives to the writer.
+A decoy is a synthetic value your application supplies alongside the real one. Both are encrypted. The random reference on your application row is a code word. It does not count as a decoy.
+
+**Can I choose how many decoys to use?** [Wire format v1](https://blog.ignaciobrasca.com/senuelo/spec/#31-record-layout) requires exactly three decoys and one real value. The fixed count gives every v1 reader a 1,188-byte record to check. [Wire format v2](https://blog.ignaciobrasca.com/senuelo/spec/#10-wire-format-v2) accepts **1 to 255 decoys**. No evidence establishes an optimal count.
 
 ## Choose a count
 
-With two decoys, the real value has three possible positions. A write chooses one uniformly at random, then encrypts every value and its role separately. All three slots live together in a single 893-byte record. A read authenticates every slot, including those after the real one. Anyone holding that record can see how many slots it contains.
+With two decoys, the real value has three possible positions. A write chooses one uniformly at random and encrypts each value together with its role. A read authenticates every slot, including those after the real one.
 
-Every added decoy costs 296 bytes. At three decoys v2 stores 1,253 bytes including the reference and token. At seven it stores 2,437 bytes. In the [in-memory measurements](https://blog.ignaciobrasca.com/senuelo/#decoy-costs), median read time rose from 5.20 to 11.81 µs between these counts. The [full results](https://blog.ignaciobrasca.com/senuelo/spec/#107-measured-costs) include ranges and exclusions.
+The count is public in both v2 layouts. The sizes below exclude indexes and database metadata.
 
-Pick the same count for fields that should blend together. If only priority orders get seven decoys, the record length identifies those orders. A larger group gives more possible positions. It does not establish stronger confidentiality.
+- **Packed record.** Pass the decoy list to the writer. With two decoys the record takes 893 bytes, plus 32 bytes each for the reference and token. Each extra decoy adds 296 bytes.
+- **[Separate value rows](Storage.md#separate-value-rows).** Choose a count in the field policy. With two decoys, store one 32-byte reference and three rows. Each extra decoy adds a 296-byte slot and a 32-byte row ID.
+
+In the [packed v2 measurements](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs), median time to open a record in memory rose from 5.20 µs with three decoys to 11.81 µs with seven. The [full results](https://blog.ignaciobrasca.com/senuelo/spec/#107-measured-costs) include ranges and exclusions.
+
+Pick the same count for fields that should blend together. If only priority orders get seven decoys, their packed record length identifies them. A larger group gives more possible positions. It does not establish stronger confidentiality.
 
 [Try two decoys in JavaScript](https://blog.ignaciobrasca.com/senuelo/guides.html#configurable), [use the CLI](Command-line.md#choose-the-count) or [migrate a stored field](Storage.md#upgrade-a-field-to-v2).
 
@@ -16,13 +23,13 @@ Pick the same count for fields that should blend together. If only priority orde
 
 **Can someone copy my decoys?** Anyone can copy a literal from source. The [pickup worker example](https://blog.ignaciobrasca.com/senuelo/guides.html#javascript) generates decoys at write time. The generator can be public. Keep the live inputs, their roles and the key out of source and logs. A reader who sees all four plaintexts and recognizes three fakes could identify the real value by elimination.
 
-If a ticket limits seats to rows A and B, choose all three decoys from those rows. Apply the field rules in your application before you call `seal`, which checks byte limits and [encrypts all four values](How-it-works.md). The fixed addresses in the [SQLite example](Getting-started.md) are for testing only.
+If a ticket limits seats to rows A and B, choose every decoy from those rows. Your application enforces the field rules. Señuelo checks byte limits and [encrypts the values](How-it-works.md). The fixed addresses in the [SQLite example](Getting-started.md) are for testing only.
 
 ## Define the rules for one field
 
 1. List the public facts that constrain the field, such as ticket class and seat availability.
 2. Describe how the application selects a value and how often each choice occurs. A preference for aisle seats can affect those frequencies.
-3. Apply the same rules and preferences to the three decoys. Use the operating system's cryptographic random source for each draw.
+3. Apply the same rules and preferences to each decoy. Use the operating system's cryptographic random source for each draw.
 4. Check each encoded value against the 253-byte limit. The wire format permits empty values and duplicates. Enforce any stricter field rules before calling `seal`.
 
 ## Try the 64-seat example

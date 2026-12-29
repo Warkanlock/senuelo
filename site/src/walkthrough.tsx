@@ -44,7 +44,7 @@ export function Walkthrough({field,changeField,changeCount,draft,edit,opened,err
     <div className="walkthrough">
       <div className="intro">
         <h1>Store secrets<br/>by reference.</h1>
-        <p className="summary">Encrypt database fields alongside decoys.</p>
+        <p className="summary">Choose a decoy count and inspect a v2 record.</p>
         <form className="try" onSubmit={e=>{e.preventDefault();advance()}} autoComplete="off">
           <div className="try-heading">
             {input ? <>
