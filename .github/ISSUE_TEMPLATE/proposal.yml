@@ -1,0 +1,22 @@
+name: Propose a change
+description: Describe a use case, a documentation gap or a change to the specification.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use synthetic examples. Report suspected vulnerabilities privately through [SECURITY.md](https://github.com/Warkanlock/senuelo/blob/main/SECURITY.md).
+        Propose changes to [SPEC.md](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) before implementing new protocol behavior.
+  - type: textarea
+    id: use-case
+    attributes:
+      label: What are you trying to do?
+      description: Which step is missing or unclear in the current interface or guide?
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What should change?
+      description: Give an example of the desired result. For protocol changes, identify the relevant section and explain how existing records would be read.
+    validations:
+      required: true

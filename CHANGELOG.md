@@ -1,0 +1,28 @@
+# Changes
+
+The [alpha specification](SPEC.md) defines the v1 record format. Software releases and wire versions have separate identifiers.
+
+## Unreleased
+
+Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...main) retain the v1 test vectors and C header. Existing records need no conversion. [Pin one revision](README.md#install) for the core and adapters.
+
+### Rust
+
+- [`MasterKey::seal_in_place`](docs/rust-api.md#in-place-encryption-on-main) encrypts a field in a reusable 1,188-byte buffer. A failed call clears the whole buffer.
+- The ordinary writer now shares the in-place implementation. See [measurements and workloads](docs/benchmarks.md#in-place-writes).
+
+### Storage
+
+- Both adapters reject inserts without a unique key on the token alone. An ambiguous removal leaves matching rows intact. PostgreSQL requires immediate uniqueness for removals and continues to abort a transaction on duplicate inserts.
+- Before upgrading, check existing indexes and [transaction boundaries](docs/wiki/Storage.md). Applications still own migrations. `init` leaves existing tables in place.
+- The examples read both rows in [one snapshot](docs/adr/0008-storage-consistency.md) during rotation. Keep the previous key available to active readers.
+- PostgreSQL checks index metadata on each write. Review the [measured write costs](docs/benchmarks.md#cost-of-checking-writes) for your workload.
+
+### Distribution
+
+- Each Cargo archive includes its README and MIT notice. Core and C tests include the v1 fixtures.
+- The [public Rust verifier](https://blog.ignaciobrasca.com/senuelo/#verify) reproduces the token, ciphertexts and authentication tags of a synthetic record.
+
+## 1.0.0
+
+The [tagged release](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) includes the Rust core, SQLite and PostgreSQL adapters, C ABI, v1 fixtures and benchmark sources. See [SQLite upgrade guidance](SECURITY.md#upgrade-the-sqlite-adapter) if you used a preview tag.

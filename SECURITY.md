@@ -2,6 +2,16 @@
 
 The Señuelo specification is in alpha. Use synthetic fields for interoperability testing. This release has received an implementation review and automated checks. Independent review of the protocol and its use in your application remains open.
 
+## Report a concern
+
+Keep suspected vulnerabilities out of issues, discussions and pull requests. Use [GitHub’s private reporting form](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/report-privately) if **Report a vulnerability** appears under [Security](https://github.com/Warkanlock/senuelo/security). Otherwise, [email the maintainer](mailto:hello@txxnano.anonaddy.me?subject=Se%C3%B1uelo%20security%20contact) to arrange a private channel. Include only the project name and a reply address in that first message.
+
+In the private report, include the affected tag or Git commit, interface, operating system, expected behavior, observed result and a minimal example using synthetic data. Omit customer records, keys, tokens, database files and unredacted logs.
+
+## Identify your build
+
+Use [`Cargo.lock`](README.md#install) to find the Git revision of each dependency. The [tagged release](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) and current development builds both use package version `1.0.0`. See [unreleased changes](CHANGELOG.md#unreleased) for newer storage checks. On either build, validate existing schemas before use and roll back on errors.
+
 ## Upgrade the SQLite adapter
 
 Use `v1.0.0` for SQLite. Version 0.1.0 bundled an SQLite release affected by [RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459.html). The advisory applies when a process opens a database and a matching write-ahead log that a less trusted party could have supplied. Keep both files under trusted control.
@@ -39,7 +49,3 @@ A clean result covers advisories in the database at the time of the scan. It say
 | Storage | [SQLite](crates/senuelo-sqlite/tests/storage.rs) and [PostgreSQL](crates/senuelo-postgres/tests/database.rs) exercise transactions, rotation, and dumps. The tests cover their synthetic records and selected storage representations. |
 | Memory handling | The [core](crates/senuelo/src/lib.rs) clears its stored key and guards temporary buffers. The [C caller](crates/senuelo-ffi/include/senuelo.h) owns pointer validity, buffer lifetimes, and cleanup. |
 | Distribution | [Two release builds](scripts/verify-build.sh) compare static and shared libraries on one host. The [Pages job](.github/workflows/pages.yml) checks [the exact public file list](scripts/check-docs.py) and compares all five files in `verify-email.zip` with their sources byte for byte. |
-
-## Report a concern
-
-Contact the repository owner privately. Include the tag, operating system, affected interface, and a minimal example with synthetic data. Omit customer data, keys, tokens, logs containing secrets, and database files.

@@ -2,6 +2,12 @@
 
 Read the [architecture guide](docs/architecture.md) and [specification](SPEC.md) before changing behavior. Keep code, comments and documentation in English.
 
+## Start with a small change
+
+For a bug, include a minimal synthetic example and the Git revision you used. For a proposal, describe the application that needs it and the effect on existing records. Keep suspected vulnerabilities [private](SECURITY.md#report-a-concern). Keep feedback focused on the code and evidence.
+
+To work on the core, run `cargo test --locked -p senuelo` and `cargo run --locked -p senuelo --example field`. These commands need only the Rust toolchain and the checkout. To edit the wiki, run `python3 scripts/wiki.py`. The checks below cover the whole repository.
+
 ## Local checks
 
 On Linux or macOS, install Git, rustup, a C11 compiler, Bash, Python 3.11 or newer, Node.js 24 or later with npm, the SQLite command line client, ShellCheck, and `shasum`. The [toolchain file](rust-toolchain.toml) pins Rust. Run these commands in the repository root.
@@ -16,6 +22,7 @@ node site/checks/mermaid.mjs
 npm run --prefix site build
 npm test --prefix site
 cargo fetch --locked
+python3 scripts/check-packages.py
 python3 scripts/check-wiki-examples.py
 cargo run --locked --manifest-path site/verify-email/Cargo.toml
 cargo fmt --all -- --check
@@ -29,6 +36,12 @@ shellcheck crates/senuelo-ffi/tests/smoke.sh scripts/verify-build.sh
 ```
 
 The SQLite suite invokes `sqlite3 .dump`, restores the export and checks database and WAL bytes. The Rust and C checks use the same [v1 fixtures](vectors/v1.json). Their expected records came from a separate implementation using Python cryptography 46.0.5, HMAC-SHA-256 and PyNaCl 1.6.2. Do not regenerate them with the code under test.
+
+### Test a distribution
+
+Run [the package check](scripts/check-packages.py) from a clean checkout after `cargo fetch --locked`. It builds all four archives offline, checks their licenses, READMEs and fixtures, then runs the packaged core tests and a separate consumer with SQLite and in-place writes. It publishes nothing.
+
+The source tree uses relative symbolic links to the shared [MIT notice](LICENSE) and [v1 fixtures](vectors/v1.json). Use a Git checkout that preserves symlinks. Cargo puts regular files in the archives. The test keys and tokens in the fixture files are public examples. Never use them with application data.
 
 The [build check](scripts/verify-build.sh) fetches locked dependencies and runs two frozen release builds in empty target directories. It compares the C static and shared libraries byte for byte and prints SHA-256 digests. This tests repeatability in one checkout with the same compiler, linker and platform. Compiler versions, source paths, SDKs and signing can change the output on another host.
 

@@ -67,7 +67,7 @@ Read the result only after `SENUELO_V1_OK`. On failure the library leaves the bu
 1. Open the [v1 fixtures](https://github.com/Warkanlock/senuelo/blob/v1.0.0/vectors/v1.json) and decode each hexadecimal string into bytes. Preserve leading zeros.
 2. Compute the token from each fixture's key, code word, and context. Compare all 32 bytes.
 3. Open the 1,188-byte record. Compare the output length and value with the fixture.
-4. For a writer test, supply the fixture's random draws inside the test harness only. Compare every record byte with the fixture. Follow [section 9 of the specification](https://github.com/Warkanlock/senuelo/blob/v1.0.0/SPEC.md#9-conformance).
+4. For a writer test, supply the fixture's random draws inside the test harness only. Compare every record byte with the fixture. Follow [section 9 of the specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md#9-conformance).
 5. Run every entry in the fixture file's `reject` array. Check that each call returns the same failure without releasing plaintext. A C caller must also see unchanged output bytes and length.
 
 Ordinary calls to `seal` generate fresh randomness. Two successful writes of the same email will usually differ. Keep the fixture keys out of application configuration.

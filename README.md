@@ -64,7 +64,15 @@ For PostgreSQL, [start a disposable server](CONTRIBUTING.md#postgresql) and run 
 
 ## Install
 
-Run this command in your Rust project to add the core and SQLite adapter. Commit the updated `Cargo.lock`.
+Choose one Git revision for the core and every adapter. Both builds identify as `1.0.0`.<br>
+The Git source in `Cargo.lock` tells you which code you have. Repository access is required.
+
+| Source | Wire format | Rust writes | Storage behavior |
+| --- | --- | --- | --- |
+| [Release `v1.0.0`](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) | v1 | `seal` | Requires a correctly indexed table |
+| [Development snapshot](https://github.com/Warkanlock/senuelo/commit/7979a42b1b5df1f9278e49584a27858c06124f3a) | v1 | `seal`, `seal_in_place` | Checks token uniqueness on insert and prevents ambiguous deletes |
+
+Run the following command in your Rust project for the tagged release. Commit the updated `Cargo.lock`.
 
 <table align="center"><tr><td align="left">
 
@@ -78,10 +86,26 @@ cargo add --git https://github.com/Warkanlock/senuelo.git \
 For PostgreSQL, replace `senuelo-sqlite` with `senuelo-postgres`. For the core alone, omit the adapter.<br>
 Import driver types from `senuelo_sqlite::rusqlite` or `senuelo_postgres::postgres`.
 
+<details>
+<summary>Pin the development snapshot for in-place writes and storage checks</summary>
+
+<table align="center"><tr><td align="left">
+
+```sh
+cargo add --git https://github.com/Warkanlock/senuelo.git \
+    --rev 7979a42b1b5df1f9278e49584a27858c06124f3a senuelo senuelo-sqlite
+```
+
+</td></tr></table>
+
+Use the same revision for all Señuelo dependencies. Switching branches in a separate checkout leaves your application’s dependencies unchanged.
+
+</details>
+
 For C, run `cargo build --locked --release -p senuelo-ffi` in the checkout.<br>
 Include [`senuelo.h`](crates/senuelo-ffi/include/senuelo.h) and [link the C example](crates/senuelo-ffi/README.md#build-and-run).
 
-[New Rust project](https://github.com/Warkanlock/senuelo/wiki/Getting-started) · [Git credentials and build errors](https://github.com/Warkanlock/senuelo/wiki/Troubleshooting) · [Upgrades](SECURITY.md)
+[New Rust project](https://github.com/Warkanlock/senuelo/wiki/Getting-started) · [Git credentials and build errors](https://github.com/Warkanlock/senuelo/wiki/Troubleshooting) · [Changes](CHANGELOG.md) · [Upgrades](SECURITY.md)
 
 ## Protect a field in Rust
 
@@ -184,6 +208,6 @@ The [specification](SPEC.md#8-security-argument-and-limits) makes no claim that 
 [Compare seal and open times](https://blog.ignaciobrasca.com/senuelo/#benchmarks) for a 19-byte email on `main`. The measurements exclude SQL and decoy generation.<br>
 The [benchmark guide](docs/benchmarks.md) includes the `v1.0.0` results and separate timings for [database reads](docs/benchmarks.md#database-reads).
 
-[Citation](CITATION.cff) · [Integration checks](https://github.com/Warkanlock/senuelo/wiki/Integration-checks) · [v1 test vectors](vectors/v1.json) · [C binding tests](crates/senuelo-ffi/README.md#check-the-binding) · [Local checks](CONTRIBUTING.md#local-checks) · [CI](https://github.com/Warkanlock/senuelo/actions/workflows/ci.yml) · [MIT license](LICENSE)
+[Contributing](CONTRIBUTING.md) · [Report a security concern](SECURITY.md#report-a-concern) · [Integration checks](https://github.com/Warkanlock/senuelo/wiki/Integration-checks) · [v1 test vectors](vectors/v1.json) · [CI](https://github.com/Warkanlock/senuelo/actions/workflows/ci.yml) · [MIT license](LICENSE) · [Citation](CITATION.cff)
 
 </div>
