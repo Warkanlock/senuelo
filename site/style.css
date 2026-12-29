@@ -179,8 +179,21 @@ code,samp,dd { overflow-wrap:anywhere; }
 .chooser select:hover { background:#dce6ff; }
 .chooser svg { position:absolute; right:.5rem; top:50%; transform:translateY(-50%); pointer-events:none; }
 .trace .advance { position:absolute; top:3.5rem; right:.5rem; }
-.stack { min-width:0; }
-.stack > svg { width:100%; display:block; overflow:visible; user-select:none; }
+.stack { min-width:0; position:relative; }
+.blueprint,.stack > canvas {
+  position:absolute; inset:0 auto auto 0; width:100%; aspect-ratio:640/544; pointer-events:none;
+}
+.blueprint svg,.stack > svg { width:100%; display:block; overflow:visible; user-select:none; }
+.stack > svg { position:relative; }
+.stack > canvas,.lead { visibility:hidden; }
+.stack[data-renderer] .shadow { transform:var(--floor); }
+[data-renderer="webgl"] > canvas,[data-renderer="webgl"] .lead { visibility:visible; }
+[data-renderer="webgl"] .callout :is(path:not(.lead),circle) { display:none; }
+/* SVG stays above the canvas for keyboard access, hit testing and labels. */
+.stack[data-renderer] [data-layer] .slab { opacity:0; }
+.stack[data-renderer] .slab { transform:var(--pose); transition:none; }
+.stack[data-renderer] svg .slab .lift { transform:none; transition:none; animation:none; }
+.stack[data-renderer] .cell-marker { transform:var(--counter); }
 .stack [data-face] { cursor:crosshair; }
 .stack [data-layer] {
   --surface:#eef3ff; --lip:#c2d1ff; --edge:#869fec;

@@ -1,26 +1,10 @@
-import { memo, useState, type CSSProperties, type PointerEvent, type MouseEvent } from "react"
+import { memo, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type MouseEvent } from "react"
 import { ArrowDownRightIcon } from "@phosphor-icons/react/ssr"
 import type { Selection } from "./fixture"
 import type { Stage } from "./weave"
+import { cells, positions } from "./slot-grid"
+import { mountScene } from "./scene"
 
-// A square of 18 x 18 cells with an 8 x 8 central recess and four
-// registration points leaves exactly one cell per ciphertext byte.
-// Build one coordinate map for all four layers.
-function grid() {
-  const cells = []
-  const positions = new Map<number,number>()
-  for (let y = 0; y < 18; y++) {
-    for (let x = 0; x < 18; x++) {
-      if (x >= 5 && x < 13 && y >= 5 && y < 13) continue
-      if ((x === 0 || x === 17) && (y === 0 || y === 17)) continue
-      positions.set(y*18+x, cells.length)
-      cells.push({x:x*11-98, y:y*11-98})
-    }
-  }
-  return {cells, positions}
-}
-
-const {cells, positions} = grid()
 function engrave(ciphertext:string) {
   const shades = ["", "", "", ""]
   cells.forEach(({x,y},i) => {
@@ -30,8 +14,8 @@ function engrave(ciphertext:string) {
   return shades
 }
 
-function cellAt(e: MouseEvent<SVGGElement>) {
-  const face = (e.target as Element).closest<SVGGElement>("[data-face]")
+function cellAt(e: Pick<MouseEvent,"clientX" | "clientY" | "target">) {
+  const face = (e.target as Element | null)?.closest<SVGGElement>("[data-face]")
   const matrix = face?.getScreenCTM()
   if (!matrix) return
   const point = new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse())
@@ -42,11 +26,13 @@ function cellAt(e: MouseEvent<SVGGElement>) {
 function Probe({ciphertext,cell}:{ciphertext:string,cell:number}) {
   const {x,y} = cells[cell]
   const hex = ciphertext.slice(cell*2, cell*2+2)
-  return <g className="cell-marker" transform={`translate(${x-y} ${(x+y+9)/2})`} pointerEvents="none">
-    <path d="M-11 0L0 -5.5L11 0L0 5.5Z" fill="#101528" stroke="white" strokeWidth="2"/>
-    <path d="M0 0V-18" stroke="#101528" strokeWidth="1.5"/>
-    <rect x="-31" y="-50" width="62" height="34" rx="6" fill="#101528"/>
-    <text fill="white" textAnchor="middle" y="-27">0x{hex}</text>
+  return <g transform={`translate(${x-y} ${(x+y+9)/2})`} pointerEvents="none">
+    <g className="cell-marker">
+      <path d="M-11 0L0 -5.5L11 0L0 5.5Z" fill="#101528" stroke="white" strokeWidth="2"/>
+      <path d="M0 0V-18" stroke="#101528" strokeWidth="1.5"/>
+      <rect x="-31" y="-50" width="62" height="34" rx="6" fill="#101528"/>
+      <text fill="white" textAnchor="middle" y="-27">0x{hex}</text>
+    </g>
   </g>
 }
 const edge = "M-223 -5Q-233 0 -223 5L-10 111.5Q0 116.5 10 111.5L223 5Q233 0 223 -5L10 -111.5Q0 -116.5 -10 -111.5Z"
@@ -91,6 +77,7 @@ function Callout({index, stage}: {index:number, stage:Stage}) {
   const x = 232 + (stage === "lookup" ? (index-1.5)*17 : 0)
   const y = 6 + (stage === "stored" ? (index-1.5)*-38 : 0)
   return <g className="callout">
+    <path className="lead" fill="none" stroke="currentColor" strokeWidth="1.5" markerStart="url(#pin)"/>
     <path d={`M${x} ${y}L268 6l12 -12h9`} fill="none" stroke="currentColor" strokeWidth="1.5"/>
     <circle cx={x} cy={y} r="3" fill="currentColor"/>
     <rect x="278" y="-38" width="68" height="64" rx="8" fill="transparent"/>
@@ -99,10 +86,14 @@ function Callout({index, stage}: {index:number, stage:Stage}) {
 }
 
 function parallax(e: PointerEvent<SVGSVGElement>) {
-  if (e.pointerType !== "mouse") return
+  if (e.pointerType !== "mouse" || e.currentTarget.parentElement?.dataset.renderer) return
   const bounds = e.currentTarget.getBoundingClientRect()
   e.currentTarget.style.setProperty("--dx", (20 * ((e.clientX - bounds.left) / bounds.width - .5)) + "px")
   e.currentTarget.style.setProperty("--dy", (14 * ((e.clientY - bounds.top) / bounds.height - .5)) + "px")
+}
+
+function layerStyle(i:number) {
+  return {"--level":3-i, "--distance":i-1.5, "--pose":`var(--pose-${i})`, "--counter":`var(--counter-${i})`} as CSSProperties
 }
 
 export type StackProps = Omit<Selection,"select"> & {
@@ -111,44 +102,77 @@ export type StackProps = Omit<Selection,"select"> & {
 
 export function Stack({sample:{slots},stage,selected,inspect,cell}: StackProps) {
   const [preview,previewCell] = useState<{layer:number,cell:number} | null>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const svg = useRef<SVGSVGElement>(null)
+  const scene = useRef<ReturnType<typeof mountScene>>(undefined)
+  const mouse = useRef<{clientX:number,clientY:number} | null>(null)
+  useEffect(()=>{
+    // Check the byte again when the plate finishes moving under a still pointer.
+    const settled = () => {
+      const point = mouse.current
+      if (!point) return
+      const target = document.elementFromPoint(point.clientX, point.clientY)
+      const layer = target?.closest("[data-layer]")?.getAttribute("data-layer")
+      const cell = target ? cellAt({...point,target}) : undefined
+      previewCell(layer && cell !== undefined ? {layer:Number(layer),cell} : null)
+    }
+    scene.current = mountScene(canvas.current!, svg.current!, {slots,stage,selected},settled)
+    return ()=>scene.current?.dispose()
+  },[])
+  useEffect(()=>scene.current?.update({slots,stage,selected}),[slots,stage,selected])
   const pinned = cell === null ? null : {layer:selected,cell}
   const probe = preview || pinned
   function choose(layer:number,cell?:number) {
+    mouse.current = null
     previewCell(null)
     inspect(layer,cell === undefined ? undefined : 24+cell)
   }
   const slot = slots[selected]
   return <figure className="stack" data-stage={stage} aria-label="Explore the four encrypted slots">
-    <svg viewBox="0 0 640 544" role="group" aria-label="Choose an encrypted layer"
-      onPointerMove={parallax} onPointerLeave={e => {
+    <div className="blueprint" aria-hidden="true">
+      <svg viewBox="0 0 640 544">
+        <defs>
+          <pattern id="dot-grid" width="24" height="12" patternUnits="userSpaceOnUse">
+            <path d="M6 3h1M18 9h1" fill="none" stroke="#849aca" strokeWidth="1.6" strokeLinecap="round"/>
+          </pattern>
+          <filter id="soft" x="-50%" width="200%" y="-50%" height="200%">
+            <feGaussianBlur stdDeviation="14"/>
+          </filter>
+        </defs>
+        <g aria-hidden="true">
+          <path fill="url(#dot-grid)" opacity=".36" d="M0 0H640V544H0Z"/>
+          <g stroke="#a9bae3" strokeWidth=".85" fill="none">
+            <path d="M0 5l640 320M0 293l586-293M0 223l640 320M0 511l640-320"/>
+            <path d="M290 0v544M62 148V391M518 148V391M290 27L62 141l228 114 228-114Z" strokeDasharray="3 5"/>
+          </g>
+          <path className="shadow" d={edge} transform="translate(290 407)" fill="#3762cc" filter="url(#soft)" opacity=".28"/>
+          <path d={edge} transform="translate(290 399) scale(1.07)" fill="none" stroke="#97abe3" strokeDasharray="4 6"/>
+          {[[62,36],[518,36],[62,507],[518,507]].map(([x,y])=>
+            <path key={x+','+y} stroke="#5f79be" strokeWidth="1.5" d={`M${x-5} ${y}h10m-5 -5v10`}/>)}
+        </g>
+      </svg>
+    </div>
+    <canvas ref={canvas} width={640} height={544} aria-hidden="true"/>
+    <svg ref={svg} viewBox="0 0 640 544" role="group" aria-label="Choose an encrypted layer"
+      onPointerMove={e=>{
+        if (e.pointerType==="mouse") mouse.current = {clientX:e.clientX, clientY:e.clientY}
+        parallax(e)
+      }} onPointerLeave={e => {
+        mouse.current = null
         previewCell(null)
         e.currentTarget.style.removeProperty("--dx")
         e.currentTarget.style.removeProperty("--dy")
       }}>
       <defs>
-        <pattern id="dot-grid" width="24" height="12" patternUnits="userSpaceOnUse">
-          <path d="M6 3h1M18 9h1" fill="none" stroke="#849aca" strokeWidth="1.6" strokeLinecap="round"/>
-        </pattern>
-        <filter id="soft" x="-50%" width="200%" y="-50%" height="200%">
-          <feGaussianBlur stdDeviation="14"/>
-        </filter>
+        <marker id="pin" markerWidth="6" markerHeight="6" refX="3" refY="3">
+          <circle cx="3" cy="3" r="2" fill="#6880c8"/>
+        </marker>
       </defs>
-      <g aria-hidden="true">
-        <path fill="url(#dot-grid)" opacity=".36" d="M0 0H640V544H0Z"/>
-        <g stroke="#a9bae3" strokeWidth=".85" fill="none">
-          <path d="M0 5l640 320M0 293l586-293M0 223l640 320M0 511l640-320"/>
-          <path d="M290 0v544M62 148V391M518 148V391M290 27L62 141l228 114 228-114Z" strokeDasharray="3 5"/>
-        </g>
-        <path d={edge} transform="translate(290 407)" fill="#3762cc" filter="url(#soft)" opacity=".28"/>
-        <path d={edge} transform="translate(290 399) scale(1.07)" fill="none" stroke="#97abe3" strokeDasharray="4 6"/>
-        {[[62,36],[518,36],[62,507],[518,507]].map(([x,y])=>
-          <path key={x+','+y} stroke="#5f79be" strokeWidth="1.5" d={`M${x-5} ${y}h10m-5 -5v10`}/>)}
-      </g>
       {[...slots].reverse().map(({index:i})=>
         <g key={i} role="button" tabIndex={0} aria-pressed={selected===i}
           aria-label={"Explore slot "+i} data-layer={i}
           aria-description="Use the left and right arrows to inspect ciphertext bytes."
-          style={{"--level":3-i,"--distance":i-1.5} as CSSProperties}
+          style={layerStyle(i)}
           transform={`translate(290 ${154+73*i})`}
           onPointerMove={e=>{
             if (e.pointerType !== "mouse") return
@@ -177,7 +201,7 @@ export function Stack({sample:{slots},stage,selected,inspect,cell}: StackProps) 
           <Callout index={i} stage={stage}/>
         </g>)}
       {probe && <g aria-hidden="true" transform={`translate(290 ${154+73*probe.layer})`}
-        style={{"--level":3-probe.layer,"--distance":probe.layer-1.5} as CSSProperties} pointerEvents="none">
+        style={layerStyle(probe.layer)} pointerEvents="none">
         <g className="slab">
           <g className="lift" data-active={probe.layer===selected}><Probe ciphertext={slots[probe.layer].ciphertext} cell={probe.cell}/></g>
         </g>

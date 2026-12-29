@@ -66,11 +66,19 @@ The React controls use adapted [shadcn/ui](https://ui.shadcn.com/) tabs, buttons
 
 The landing page replays three synthetic writes. The build [verifies the API token and member ID](site/verify-email/tests/samples.rs) with RustCrypto and checks the email against the v1 fixture. The browser receives the sample inputs and outputs without their test keys. Each layer of the [stack](site/src/stack.tsx) has 256 ciphertext cells. Each band of the byte inspector adds the nonce and tag for a total of 296 bytes. The shade encodes the top two bits of a byte. The [site checks](site/checks/guide.test.mjs) compare the images and hex display with the samples.
 
+The [WebGL 2 renderer](site/src/scene.ts) projects four copies of the [plate mesh](site/src/plate.ts). The fragment shader reads the ciphertext from a texture and adds lighting and reflections. Use the [shared grid](site/src/slot-grid.ts) for both the texture and the SVG controls. The SVG keeps keyboard and pointer input aligned with the camera and draws the stack if WebGL is unavailable. With reduced motion enabled, the renderer draws the final pose for each action. Animation stops when the scene settles or leaves the viewport.
+
 Edit [SPEC.md](SPEC.md) for protocol requirements. Put application choices and SQL examples in the [implementation guide](docs/implementation-guide.md). The [reference renderer](site/spec/render.mjs) reads those files and both companion documents from the same archive that visitors download. Keep the numbered section headings stable for links. The [reference tests](site/checks/reference.test.mjs) compare headings, code blocks and vector contents with their sources. The [database checks](scripts/check-wiki-examples.py) create each guide schema, prepare the nine SQL statements and check their parameter counts on SQLite and PostgreSQL.
 
 The [public reference](https://blog.ignaciobrasca.com/senuelo/spec/) includes only the documents and test inputs listed in [the kit](protocol/README.md). The Pages build checks the archive allowlist, site files and local links before publication. Review any new text or file in that list as public content.
 
-The Pages job checks the staged files in an offline Chrome context at widths from 320 to 1,440 pixels. It saves the screenshots in a separate `guide-layouts` artifact for three days. To reproduce with Chrome installed, run `SCREENSHOT_PATH="$(mktemp -d)" node checks/layout.mjs` in `site/` after building the guide.
+The Pages job checks the staged files in offline Chrome at widths from 320 to 1,440 pixels. A second test uses Chrome’s software renderer to check the shaders, camera movement, reduced motion, context loss and recovery. The job saves screenshots in the `guide-layouts` artifact for three days. With Chrome installed, run both tests from `site/` after building the guide.
+
+```sh
+export SCREENSHOT_PATH="$(mktemp -d)"
+node checks/layout.mjs
+node checks/scene.mjs
+```
 
 Regenerate the README animation with `uv run scripts/field-flow.py` after installing the fonts with npm. Keep the diagram consistent with the synthetic email fixture.
 

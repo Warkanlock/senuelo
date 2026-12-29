@@ -60,6 +60,6 @@ export function Walkthrough({stage,setStage,field,setField,...selection}:Walkthr
         </Button>
       </div>
     </div>
-    <Stack key={field} stage={stage} {...selection}/>
+    <Stack stage={stage} {...selection}/>
   </div>
 }
