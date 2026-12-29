@@ -56,6 +56,29 @@ fn setup() -> TempDir {
 }
 
 #[test]
+fn version_and_help_describe_the_installed_command() {
+    let dir = tempdir().unwrap();
+    let version = concat!("senuelo ", env!("CARGO_PKG_VERSION"), "\n");
+    for flag in ["--version", "-V"] {
+        assert_eq!(accepted(run(&dir, &[flag], b"")), version.as_bytes());
+    }
+    let help = String::from_utf8(accepted(run(&dir, &["--help"], b""))).unwrap();
+    assert!(help.contains("senuelo demo"));
+    assert!(help.contains("--version"));
+}
+
+#[test]
+fn demo_round_trips_a_fixed_sample_without_files() {
+    let dir = tempdir().unwrap();
+    assert_eq!(accepted(run(&dir, &["demo"], b"")), b"demo_8142\n");
+    let invalid = run(&dir, &["demo", "unexpected-value"], b"");
+    assert!(!invalid.status.success());
+    assert!(invalid.stdout.is_empty());
+    assert!(!String::from_utf8_lossy(&invalid.stderr).contains("unexpected-value"));
+    assert!(fs::read_dir(dir.path()).unwrap().next().is_none());
+}
+
+#[test]
 fn raw_files_interoperate_with_the_rust_api() {
     let dir = setup();
     let read = |path: &str| fs::read(dir.path().join(path)).unwrap();

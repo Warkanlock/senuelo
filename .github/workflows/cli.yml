@@ -1,0 +1,59 @@
+name: CLI binaries
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: >-
+      github.repository == 'Warkanlock/senuelo' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: aarch64-apple-darwin
+            platform: Darwin-arm64
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+            platform: Darwin-x86_64
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+            platform: Linux-x86_64
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            platform: Linux-aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    env:
+      TARGET: ${{ matrix.target }}
+      PLATFORM: ${{ matrix.platform }}
+      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build and test on the target architecture
+        run: |
+          test "$(uname -s)-$(uname -m)" = "$PLATFORM"
+          rustup target add "$TARGET"
+          cargo test --locked -p senuelo-cli --target "$TARGET"
+          cargo build --locked --release -p senuelo-cli --target "$TARGET"
+          binary="target/$TARGET/release/senuelo"
+          ./scripts/test-cli-install.sh "$binary"
+          mkdir dist
+          cp "$binary" "dist/senuelo-$PLATFORM"
+          cd dist
+          shasum -a 256 "senuelo-$PLATFORM" > "senuelo-$PLATFORM.sha256"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: senuelo-${{ matrix.platform }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 5

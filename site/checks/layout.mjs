@@ -205,7 +205,12 @@ try {
       await panel.locator(".run-example pre code span").first().waitFor()
       const fits = await panel.locator("pre").evaluateAll(blocks => blocks.every(el => el.scrollWidth <= el.clientWidth + 1))
       assert.ok(fits, name + " code requires horizontal scrolling at " + width + "px")
-      if ((width === 1440 || width === 390) && (name === "JavaScript" || name === "Python")) {
+      if (name === "Shell" && width <= 800) {
+        const installer = await panel.locator(".run-example .snippet").boundingBox()
+        const pipeline = await panel.locator(".sample-source").boundingBox()
+        assert.ok(installer.y < pipeline.y, "Show the installer before the optional pipeline on phones")
+      }
+      if ((width === 1440 || width === 390) && ["JavaScript", "Python", "Shell"].includes(name)) {
         await start.screenshot({path:join(shots, "example-"+name+"-"+width+".png")})
       }
     }

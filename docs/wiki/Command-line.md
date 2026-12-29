@@ -1,20 +1,32 @@
-# Encrypt a seat number on Unix
+# Use Señuelo from the terminal
 
-Use the `senuelo` command to exchange a synthetic field between implementations. The output directory links the code word to the record, so use test data only. For application storage, follow the [database guide](Storage.md).
+The standalone `senuelo` command works on macOS (Apple silicon or Intel) and Linux (x86_64 or arm64). You can run it without a checkout, Rust, an application library or a database.
 
-## Install from main
+## Install the CLI
 
-Install [Rust](https://rustup.rs/) and a C compiler. With access to the private repository, run these commands on Unix.
+Sign in to [GitHub CLI](https://cli.github.com/) with `gh auth login` using an account that can read the private `Warkanlock/senuelo` repository. Start in a new directory.
 
 ```sh
-git clone --branch main https://github.com/Warkanlock/senuelo.git
-cd senuelo
-cargo install --locked --path cmd/senuelo
+gh release download cli-v1.0.0-alpha.1 -R Warkanlock/senuelo -p install-senuelo.sh &&
+  sh install-senuelo.sh &&
+  "$HOME/.local/bin/senuelo" demo
 ```
 
-If you already have a checkout of `main`, run the final command from its root. Make sure Cargo’s binary directory is on your `PATH`.
+The installer verifies the binary against `SHA256SUMS` from the [CLI prerelease](https://github.com/Warkanlock/senuelo/releases/tag/cli-v1.0.0-alpha.1). It installs `~/.local/bin/senuelo` without `sudo` and leaves a different existing executable untouched.
+
+The demo creates a fresh key, encrypts a sample token with three decoys, opens it and prints `demo_8142`. Everything stays in memory.
+
+If your shell cannot find `senuelo`, add `~/.local/bin` to your search path. Put the first line in your shell profile to keep it after restarting the terminal.
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+senuelo --version
+senuelo --help
+```
 
 ## Write and read one field
+
+The file commands keep the code word and encrypted record together. That reveals their association, so use test data only. For application storage, follow the [database guide](Storage.md).
 
 The seat is `B3`. The three other seats are decoys. Both operations use the same public UTF-8 context, `booking/42/seat`.
 
@@ -45,5 +57,17 @@ flowchart TB
 `keygen` creates a private 32-byte key file. `seal` creates three binary files in `$work/field`. The code word and token each occupy 32 bytes. The record occupies 1,188 bytes. `open` checks the token and authenticates all four slots before writing the seat.
 
 Keep the key file accessible only to its owner. The command refuses to overwrite an existing key or field directory. Use a fresh directory to repeat the example.
+
+## Install from main
+
+To build the development version yourself, install [Rust](https://rustup.rs/) and a C compiler. With read access to the private repository, run these commands on Unix.
+
+```sh
+git clone --branch main https://github.com/Warkanlock/senuelo.git
+cd senuelo
+cargo install --locked --path cmd/senuelo
+```
+
+If you already have a checkout of `main`, run the final command from its root. Make sure Cargo’s binary directory is on your `PATH`.
 
 [Check the v1 fixtures](Integration-checks.md#build-the-offline-protocol-kit) · [How it works](How-it-works.md)

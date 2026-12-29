@@ -28,6 +28,8 @@ python3 -B bindings/python/example.py "$lib" > "$work/example"
 printf 'Verified a 1,188-byte record.\n' | cmp - "$work/example"
 
 cargo install --locked --path cmd/senuelo --root "$work"
+"$work/bin/senuelo" demo | cmp - "$work/expected"
+./scripts/test-cli-install.sh "$work/bin/senuelo"
 PATH="$work/bin:$PATH" sh cmd/senuelo/examples/token.sh | cmp - "$work/expected"
 PATH="$work/bin:$PATH" sh cmd/senuelo/examples/seat.sh > "$work/seat"
 printf B3 | cmp - "$work/seat"

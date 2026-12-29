@@ -4,7 +4,7 @@ import { ArrowUpRightIcon, CaretLeftIcon, CaretRightIcon, DatabaseIcon, Download
 import { Button } from "./ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 import { Snippet, programs, type SnippetLanguage } from "./snippet"
-import { runC, runPython } from "./commands"
+import { installCLI, runC, runPython } from "./commands"
 
 declare const EXAMPLE: string
 
@@ -32,10 +32,10 @@ const examples:Example[] = [
     command:"cargo run --locked --quiet -p senuelo --example token"
   },
   {
-    id:"shell", name:"Shell", language:"bash", label:"token.sh", source:programs.tokens.cli,
-    title:"Pipe a token through the CLI",
-    summary:"The script pipes a sample token into the CLI, opens the saved record and removes the temporary files. Run it on Linux or macOS.",
-    command:"cargo install --locked --path cmd/senuelo\nsh cmd/senuelo/examples/token.sh"
+    id:"shell", name:"Shell", language:"bash", label:"token.sh · Optional pipeline", source:programs.tokens.cli,
+    title:"Install the standalone CLI",
+    summary:"Use macOS (Intel or Apple silicon) or Linux (x86_64 or arm64). The installer puts senuelo in ~/.local/bin without Rust, a repository clone or sudo.",
+    command:installCLI
   },
   {
     id:"c", name:"C", language:"c", label:"token.c", source:programs.tokens.c,
@@ -62,8 +62,11 @@ function Instructions({example}:{example:Example}) {
     <div><h3>{example.title}</h3><p>{example.summary}</p></div>
     <div>
     {example.command ? <>
-      <p className="hint">Run from the <a href="./guides.html#start">private repository</a> root on <code>main</code>.</p>
+      {example.id==="shell" ?
+        <p className="hint">Sign in to GitHub CLI with access to the private <code>Warkanlock/senuelo</code> repository. Run this in an empty directory.</p> :
+        <p className="hint">Run from the <a href="./guides.html#start">private repository</a> root on <code>main</code>.</p>}
       <Snippet language="bash" label="Terminal" code={example.command}/>
+      {example.id==="shell" && <p>The built-in demo prints <code>demo_8142</code> without creating files.</p>}
       <a className="text-link" href={"https://github.com/Warkanlock/senuelo/wiki/Examples#"+example.id}>
         {example.name} guide <ArrowUpRightIcon size={16}/>
       </a>
@@ -139,10 +142,12 @@ export function GetStarted() {
       {examples.map(e=><TabsContent key={e.id} value={e.id} className="spread" onFocus={()=>play(false)}
         onPointerDown={()=>play(false)} onWheel={()=>play(false)}>
         <Instructions example={e}/>
-        <div className="sample-source">
+        <div className="sample-source" data-example={e.id}>
           <Snippet language={e.language} label={e.label} code={e.source}/>
           <samp><span>Output</span><b>{e.output ?? "demo_8142"}</b></samp>
-          <p className="hint">Use test data only. These examples use a temporary key.</p>
+          <p className="hint">{e.id==="shell" ?
+            <>To try piping a test token, add <code>~/.local/bin</code> to <code>PATH</code>, save this script as <code>token.sh</code> and run <code>sh token.sh</code>. It removes its temporary files on exit.</> :
+            "Use test data only. These examples use a temporary key."}</p>
         </div>
       </TabsContent>)}
     </Tabs>

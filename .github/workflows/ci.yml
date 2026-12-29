@@ -67,7 +67,7 @@ jobs:
           GUIDE_PATH="$RUNNER_TEMP/public" npm test --prefix site
           cargo fmt --all -- --check
           cargo fmt --manifest-path fuzz/Cargo.toml -- --check
-          shellcheck crates/senuelo-ffi/tests/smoke.sh scripts/verify-build.sh scripts/check-interfaces.sh cmd/senuelo/examples/*.sh
+          shellcheck crates/senuelo-ffi/tests/smoke.sh scripts/*.sh cmd/senuelo/*.sh cmd/senuelo/examples/*.sh
           cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Run the standalone public example from its archive
         run: |

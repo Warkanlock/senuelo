@@ -2,6 +2,11 @@
 
 The [alpha specification](SPEC.md) defines the v1 record format. Software releases and wire versions have separate identifiers.
 
+## CLI 1.0.0-alpha.1
+
+- [Install the standalone command](cmd/senuelo/#install) on macOS or Linux. The private CLI release is separate from the v1.0.0 library release.
+- Run `senuelo demo` to encrypt and recover a sample token in memory. Use `senuelo --version` to check the installed version.
+
 ## Unreleased
 
 Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...main) retain the v1 test vectors and C header. Existing records need no conversion. [Pin one revision](README.md#install) for the core and adapters.

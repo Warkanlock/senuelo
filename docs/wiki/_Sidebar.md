@@ -1,5 +1,6 @@
 **[Señuelo](Home.md)**
 
+- [Install the CLI](Command-line.md#install-the-cli)
 - [Examples by language](Examples.md)
 - [JavaScript](Examples.md#javascript)
 - [Python](Examples.md#python)
@@ -7,7 +8,7 @@
 - [Shell](Examples.md#shell)
 - [C](Examples.md#c)
 - [Install the Rust crates](Getting-started.md)
-- [Command reference](Command-line.md)
+- [Read and write files](Command-line.md#write-and-read-one-field)
 - [Protocol kit](Integration-checks.md#build-the-offline-protocol-kit)
 - [Use cases](Use-cases.md)
 - [Benchmarks](https://blog.ignaciobrasca.com/senuelo/#benchmarks)

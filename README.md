@@ -6,7 +6,7 @@
 
 **Store secrets by reference.**
 
-[Try the demo](https://blog.ignaciobrasca.com/senuelo/) · [Examples by language](https://blog.ignaciobrasca.com/senuelo/#start) · [Guides](https://blog.ignaciobrasca.com/senuelo/guides.html#uses) · [Specification](https://blog.ignaciobrasca.com/senuelo/spec/) · [Wiki](https://github.com/Warkanlock/senuelo/wiki)
+[Install the CLI](#install-the-cli) · [Try the demo](https://blog.ignaciobrasca.com/senuelo/) · [Examples by language](https://blog.ignaciobrasca.com/senuelo/#start) · [Guides](https://blog.ignaciobrasca.com/senuelo/guides.html#uses) · [Specification](https://blog.ignaciobrasca.com/senuelo/spec/) · [Wiki](https://github.com/Warkanlock/senuelo/wiki)
 
 </div>
 
@@ -21,13 +21,36 @@ It checks all four slots and recovers the API token just before deployment.
 
 ## Getting started
 
+### Install the CLI
+
+Run Señuelo directly on macOS (Apple silicon or Intel) or Linux (x86_64 or arm64).
+The standalone command needs no source checkout, Rust toolchain, library setup or database.
+
+Sign in to [GitHub CLI](https://cli.github.com/) with `gh auth login` using an account that can read
+the private `Warkanlock/senuelo` repository. In a new directory, run these commands.
+
+```sh
+gh release download cli-v1.0.0-alpha.1 -R Warkanlock/senuelo -p install-senuelo.sh &&
+  sh install-senuelo.sh &&
+  "$HOME/.local/bin/senuelo" demo
+```
+
+The installer verifies the binary’s SHA-256 checksum and installs it in `~/.local/bin` without `sudo`.
+The demo creates a fresh key, encrypts a sample token with three decoys and prints `demo_8142`.
+It runs entirely in memory.
+
+If `senuelo` is missing from your shell’s search path, run `export PATH="$HOME/.local/bin:$PATH"`.
+Try `senuelo --help` or [encrypt a field from standard input](#command-line).
+
+### Examples by language
+
 [Try it in your browser](https://blog.ignaciobrasca.com/senuelo/). Choose **Add secret** to see the reference.
 Choose **Open secret** to recover the original value and trace the decoys.
 
 [Switch languages online](https://blog.ignaciobrasca.com/senuelo/#start) or expand an example below.
 Each program creates a temporary key, seals the synthetic token `demo_8142` with three decoys
-and prints `demo_8142` after opening the record. Only the JavaScript example runs without a checkout.
-For the other examples, [clone the private repository](#install) and run the commands from its root on `main`.
+and prints `demo_8142` after opening the record. JavaScript and Shell run without a checkout.
+For Python, Rust and C, [clone the private repository](#install) and run the commands from its root on `main`.
 
 <details open>
 <summary>JavaScript · Node.js</summary>
@@ -117,12 +140,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 <details>
 <summary>Shell · Unix CLI</summary>
 
-On Unix, put Cargo’s binary directory on your `PATH`. [token.sh](cmd/senuelo/examples/token.sh) works in a temporary directory and removes it on exit.
-
-```sh
-cargo install --locked --path cmd/senuelo
-sh cmd/senuelo/examples/token.sh
-```
+[Install the CLI](#install-the-cli) and make sure `senuelo` is on your `PATH`.
+Save the script below as [`token.sh`](cmd/senuelo/examples/token.sh) and run `sh token.sh`.
+It writes the field to a temporary directory and removes it on exit.
 
 ```sh
 #!/bin/sh
@@ -302,15 +322,15 @@ confidentiality over one padded, authenticated ciphertext.
 | I want to | Start here |
 | --- | --- |
 | Use JavaScript | [Download the module](https://blog.ignaciobrasca.com/senuelo/#start) and [read the API guide](site/src/sdk/) |
-| Pipe a field through a Unix command | [CLI](cmd/senuelo/) and [shell example](cmd/senuelo/examples/token.sh) |
+| Pipe a field through a Unix command | [Install the CLI](#install-the-cli) and [run the shell example](#command-line) |
 | Embed the library in Rust | [Core crate](crates/senuelo/) and [Rust API](docs/rust-api.md) |
 | Store a field in SQL | [SQLite](crates/senuelo-sqlite/) or [PostgreSQL](crates/senuelo-postgres/) |
 | Use Python 3.11 or later | [Python binding](bindings/python/) and [token example](bindings/python/demo_token.py) |
 | Link from C or another runtime | [C ABI](crates/senuelo-ffi/) and [token example](crates/senuelo-ffi/examples/token.c) |
 | Implement the protocol independently | [Offline kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip), [conformance checklist](https://blog.ignaciobrasca.com/senuelo/spec/#94-conformance-checklist) and [v1 vectors](vectors/v1.json) |
 
-The native examples require access to the private repository. Install [Rust with Cargo](https://rustup.rs/),
-Git and a C compiler, then clone the source.
+For the Python, Rust, C and database examples, install [Rust with Cargo](https://rustup.rs/),
+Git and a C compiler, then clone the private repository.
 
 ```sh
 git clone --branch main https://github.com/Warkanlock/senuelo.git
@@ -327,7 +347,8 @@ cargo add --git https://github.com/Warkanlock/senuelo.git \
 ```
 
 [Release v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) includes Rust, SQL and C.
-The command, JavaScript client, Python binding, in-place API and [additional storage checks](CHANGELOG.md#unreleased)
+The [standalone CLI](https://github.com/Warkanlock/senuelo/releases/tag/cli-v1.0.0-alpha.1) has a separate prerelease.
+The JavaScript client, Python binding, in-place API and [additional storage checks](CHANGELOG.md#unreleased)
 are on `main`. Both builds report package version `1.0.0`. Pin the same Git revision for every
 Señuelo dependency and commit `Cargo.lock`.
 
@@ -351,25 +372,26 @@ cargo add --git https://github.com/Warkanlock/senuelo.git \
 
 ## Command line
 
-On Unix, install the [command](cmd/senuelo/) from a checkout of `main` and try a seat assignment.
+After [installing the CLI](#install-the-cli), try a seat assignment.
+The [script](cmd/senuelo/examples/seat.sh) encrypts `B3` alongside three decoy seats in a temporary directory.
 
 ```sh
-cargo install --locked --path cmd/senuelo
-sh cmd/senuelo/examples/seat.sh
+(
+    set -eu
+    work=$(mktemp -d "${TMPDIR:-/tmp}/seat.XXXXXXXX")
+    trap 'rm -rf "$work"' EXIT
+    cd "$work"
+    printf C4 > one
+    printf A2 > two
+    printf D5 > three
+    senuelo keygen key
+    printf B3 | senuelo seal key booking/42/seat field one two three
+    senuelo open key booking/42/seat field
+)
 ```
 
-```text
-B3
-```
-
-The [script](cmd/senuelo/examples/seat.sh) creates a temporary directory, writes three alternative seats
-to files and runs these commands there.
-
-```sh
-senuelo keygen key
-printf B3 | senuelo seal key booking/42/seat field one two three
-senuelo open key booking/42/seat field
-```
+The last command prints `B3` without a trailing newline. See the [command reference](cmd/senuelo/)
+for file permissions and input limits.
 
 The command writes raw `code`, `token` and `record` files together so you can exchange them
 with another implementation. **This directory reveals the mapping.** Use the storage adapters

@@ -13,16 +13,26 @@ use zeroize::Zeroizing;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 const USAGE: &str = "Usage:
+  senuelo demo
   senuelo keygen KEYFILE
   senuelo seal KEYFILE CONTEXT DIR DECOY1 DECOY2 DECOY3 < VALUE
   senuelo open KEYFILE CONTEXT DIR
 
+Options:
+  -V, --version  Print the CLI version
+  -h, --help     Show this help
+
+Run 'senuelo demo' to seal and open a sample token in memory without writing files.
 Use synthetic fields only. DIR links the code word to the encrypted record.";
 
 pub fn run() -> Result<()> {
     let args: Vec<_> = env::args_os().skip(1).collect();
     match args.as_slice() {
-        [cmd] if cmd == "--help" || cmd == "-h" => println!("{USAGE}"),
+        [cmd] if cmd == "--help" || cmd == "-h" => writeln!(io::stdout().lock(), "{USAGE}")?,
+        [cmd] if cmd == "--version" || cmd == "-V" => {
+            writeln!(io::stdout().lock(), "senuelo {}", env!("CARGO_PKG_VERSION"))?;
+        }
+        [cmd] if cmd == "demo" => demo()?,
         [cmd, key] if cmd == "keygen" => {
             let mut bytes = Zeroizing::new([0; 32]);
             getrandom::fill(bytes.as_mut()).map_err(|_| Error)?;
@@ -66,6 +76,22 @@ pub fn run() -> Result<()> {
             return Err(Error.into());
         }
     }
+    Ok(())
+}
+
+fn demo() -> Result<()> {
+    let key = MasterKey::generate()?;
+    let context = b"demo/deploy/token";
+    let token = b"demo_8142";
+    let sealed = key.seal(context, token, [b"demo_9583", b"demo_2751", b"demo_6308"])?;
+    let value = key.open(context, &sealed.code, &sealed.record)?;
+    if value != token {
+        return Err(Error.into());
+    }
+    let mut out = io::stdout().lock();
+    out.write_all(&value)?;
+    out.write_all(b"\n")?;
+    out.flush()?;
     Ok(())
 }
 

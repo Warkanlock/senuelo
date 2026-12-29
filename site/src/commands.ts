@@ -1,3 +1,7 @@
+export const installCLI = `gh release download cli-v1.0.0-alpha.1 -R Warkanlock/senuelo -p install-senuelo.sh &&
+  sh install-senuelo.sh &&
+  "$HOME/.local/bin/senuelo" demo`
+
 // Run from a checkout of main. Both bindings load the library built by Cargo.
 export const runPython = `cargo build --locked -p senuelo-ffi
 lib="\${CARGO_TARGET_DIR:-target}/debug"

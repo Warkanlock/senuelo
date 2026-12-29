@@ -35,8 +35,11 @@ test("The static guides link to the public example and identify private setup", 
   assert.equal(source("lookup.mjs"), source(join(root,"lookup.mjs")))
   assert.ok(element('a[href="./#start"]').textContent.includes("example"))
   assert.match(element("#start").textContent, /private repository/)
-  assert.match(element("#start pre code").textContent, /git clone --branch main/)
-  assert.match(element("#examples pre code").textContent, /cargo install --locked --path cmd\/senuelo/)
+  assert.match(element("#start details pre code").textContent, /git clone --branch main/)
+  const install = element("#examples pre code").textContent
+  assert.match(install, /^gh release download cli-v\S+ -R Warkanlock\/senuelo -p install-senuelo\.sh &&\n  sh install-senuelo\.sh &&\n  "\$HOME\/\.local\/bin\/senuelo" demo$/)
+  assert.ok(source("../README.md").includes(install))
+  assert.equal(element("#examples samp").textContent, "demo_8142")
   assert.equal(document.querySelector('a[href*="verify-email"]'), null)
 })
 
@@ -115,9 +118,10 @@ test("Guide tabs show the checked-in examples, explain each diagram and copy com
   assert.ok(source("../CONTRIBUTING.md").split("\n").includes(command))
   assert.ok(source("../crates/senuelo-postgres/examples/billing.rs").includes(element("#examples samp").textContent))
 
-  const copy = element('#start button[aria-label^="Copy code"]')
+  await tab("#examples", "CLI")
+  const copy = element('#examples button[aria-label^="Copy code"]')
   const feedback = message => waitFor(() => assert.equal(copy.querySelector('[role="status"]').textContent, message))
-  const commands = element("#start pre").textContent
+  const commands = element("#examples pre").textContent
   copy.click()
   await feedback("Copied")
   assert.equal(await win.navigator.clipboard.readText(), commands)

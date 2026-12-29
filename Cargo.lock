@@ -871,7 +871,7 @@ dependencies = [
 
 [[package]]
 name = "senuelo-cli"
-version = "1.0.0"
+version = "1.0.0-alpha.1"
 dependencies = [
  "getrandom 0.3.4",
  "senuelo",

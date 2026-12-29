@@ -24,9 +24,13 @@ example = site / "verify-email"
 def check_examples():
     manifest = tomllib.loads((root / "Cargo.toml").read_text(encoding="utf-8"))
     tag = "v" + manifest["workspace"]["package"]["version"]
-    if os.environ.get("GITHUB_REF_TYPE") == "tag" and os.environ["GITHUB_REF_NAME"] != tag:
-        raise SystemExit(f"Expected the release tag {tag}")
+    cli = tomllib.loads((root / "cmd/senuelo/Cargo.toml").read_text(encoding="utf-8"))
+    cli_tag = "cli-v" + cli["package"]["version"]
+    if os.environ.get("GITHUB_REF_TYPE") == "tag" and os.environ["GITHUB_REF_NAME"] not in (tag, cli_tag):
+        raise SystemExit(f"Expected the release tag {tag} or {cli_tag}")
     readme = (root / "README.md").read_text(encoding="utf-8")
+    if f"gh release download {cli_tag} " not in readme:
+        raise SystemExit(f"Update the CLI installation instructions for {cli_tag}")
     field = root / "crates/senuelo/examples/field.rs"
     if field.read_text(encoding="utf-8").strip() not in readme:
         raise SystemExit("Update the README field example")

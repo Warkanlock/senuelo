@@ -4,7 +4,7 @@ Encrypt a synthetic deployment token with three decoys, then recover it. Each of
 
 [JavaScript](#javascript) · [Python](#python) · [Rust](#rust) · [Shell](#shell) · [C](#c) · [SQLite](#sqlite) · [PostgreSQL](#postgresql)
 
-[Switch languages on the website](https://blog.ignaciobrasca.com/senuelo/#start) or run a program locally. JavaScript uses a standalone module. The other interfaces use the Rust implementation.
+[Switch languages on the website](https://blog.ignaciobrasca.com/senuelo/#start) or run a program locally. [Shell](#shell) uses the standalone CLI and [JavaScript](#javascript) uses a downloadable module. Both run without a source checkout.
 
 ```mermaid
 flowchart LR
@@ -42,13 +42,13 @@ To retrieve a record by reference, follow the [lookup example](https://blog.igna
 
 ## Native setup
 
-For Python, Rust, Shell, C or either database adapter, install Git, [Rust with Cargo](https://rustup.rs/) and a C compiler. These examples require access to the private repository. Use `main` for all examples on this page.
+For Python, Rust, C or either database adapter, install Git, [Rust with Cargo](https://rustup.rs/) and a C compiler. These examples require access to the private repository.
 
 ```sh
 git clone --branch main https://github.com/Warkanlock/senuelo.git
 ```
 
-Open the cloned `senuelo` directory in your terminal. Run each native example there. The Python and C commands use `CARGO_TARGET_DIR` if set, otherwise `target`.
+Open the cloned `senuelo` directory in your terminal. Run the source examples there. The Python and C commands use `CARGO_TARGET_DIR` if set, otherwise `target`.
 
 ## Python
 
@@ -113,12 +113,15 @@ For persistent data, load the same key on each run. See [key management](Key-man
 
 ## Shell
 
-On Unix, put Cargo’s binary directory on your `PATH`. [token.sh](https://github.com/Warkanlock/senuelo/blob/main/cmd/senuelo/examples/token.sh) works in a temporary directory and removes it on exit.
+Use the [prebuilt CLI](Command-line.md#install-the-cli) on macOS (Apple silicon or Intel) or Linux (x86_64 or arm64). Sign in to [GitHub CLI](https://cli.github.com/) with `gh auth login` using an account with access to the private repository. In a new directory, run these commands.
 
 ```sh
-cargo install --locked --path cmd/senuelo
-sh cmd/senuelo/examples/token.sh
+gh release download cli-v1.0.0-alpha.1 -R Warkanlock/senuelo -p install-senuelo.sh &&
+  sh install-senuelo.sh &&
+  "$HOME/.local/bin/senuelo" demo
 ```
+
+The demo prints `demo_8142` without writing files. To try the file commands, add the CLI to your path with `export PATH="$HOME/.local/bin:$PATH"` if needed. Save the script below as [`token.sh`](https://github.com/Warkanlock/senuelo/blob/main/cmd/senuelo/examples/token.sh) and run `sh token.sh`. It removes its temporary files on exit.
 
 ```sh
 #!/bin/sh

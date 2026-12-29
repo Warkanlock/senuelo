@@ -1,7 +1,7 @@
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
 import { Examples } from "./examples"
 import { Snippet, RustProgram, programs } from "./snippet"
-import { runC } from "./commands"
+import { installCLI, runC } from "./commands"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 
 declare const TAG: string, LOOKUP: string
@@ -59,10 +59,15 @@ function Storage() {
 function Quickstart() {
   return <section id="start" className="spread">
     <div>
-      <h2>Run the native examples</h2>
-      <p>These commands require access to the <a href={repo}>private repository</a>. Install Git and <a href="https://rustup.rs/">Rust with Cargo</a> to build the native tools. For a public example, <a href="./#start">use JavaScript</a>.</p>
-      <Snippet language="bash" label="Clone the source" code={`git clone --branch main ${repo}.git\ncd senuelo`}/>
-      <p className="hint">Run the examples from the repository root. Use test data while the specification is in alpha.</p>
+      <h2>Install Señuelo</h2>
+      <p>For terminal use, install the standalone CLI on macOS (Intel or Apple silicon) or Linux (x86_64 or arm64). You can skip Rust and the source checkout.</p>
+      <p>The CLI and native libraries require access to the <a href={repo}>private repository</a>. For a public example, <a href="./#start">use JavaScript</a>.</p>
+      <details>
+        <summary>Set up the library examples</summary>
+        <p>Install Git and <a href="https://rustup.rs/">Rust with Cargo</a>, then run the Python, Rust, C and database examples from the repository root.</p>
+        <Snippet language="bash" label="Clone the source" code={`git clone --branch main ${repo}.git\ncd senuelo`}/>
+      </details>
+      <p className="hint">Use test data while the specification is in alpha.</p>
     </div>
     <div id="examples">
       <Tabs defaultValue="cli">
@@ -76,12 +81,18 @@ function Quickstart() {
           <TabsTrigger value="buffer">In place</TabsTrigger>
         </TabsList>
         <TabsContent value="cli">
-          <h3>Read a seat assignment</h3>
-          <p>Install the <a href={repo+"/tree/main/cmd/senuelo"}>Unix command</a>. The script creates a temporary key, encrypts seat B3 alongside C4, A2 and D5, then prints the original seat.</p>
-          <Snippet language="bash" label="Install and run on Unix" code={"cargo install --locked --path cmd/senuelo\nsh cmd/senuelo/examples/seat.sh"}/>
-          <samp>B3</samp>
-          <details><summary>View seat.sh</summary><Snippet language="bash" label="seat.sh" code={programs.cli}/></details>
-          <p className="hint">The command puts the reference and record in one directory, which reveals their association. The script deletes it on exit.</p>
+          <h3>Run the CLI demo</h3>
+          <p>Sign in to GitHub CLI with access to <code>Warkanlock/senuelo</code>. Run this in an empty directory to install the command in <code>~/.local/bin</code> without <code>sudo</code>.</p>
+          <Snippet language="bash" label="Install and run the demo" code={installCLI}/>
+          <samp>demo_8142</samp>
+          <p>The built-in demo encrypts a sample token and reads it back in memory. It creates no files.</p>
+          <Snippet language="bash" label="Use senuelo in this shell" code={'export PATH="$HOME/.local/bin:$PATH"\nsenuelo --help'}/>
+          <details>
+            <summary>Pipe a seat assignment through the CLI</summary>
+            <p>After setting <code>PATH</code>, save this as <code>seat.sh</code> and run <code>sh seat.sh</code>. It prints <code>B3</code>.</p>
+            <Snippet language="bash" label="seat.sh" code={programs.cli}/>
+            <p className="hint">The script puts the reference and record in one directory, which reveals their association. It deletes the directory on exit.</p>
+          </details>
         </TabsContent>
         <TabsContent value="python">
           <h3>Look up an email in Python</h3>

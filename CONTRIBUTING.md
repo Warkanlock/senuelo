@@ -32,7 +32,7 @@ cargo fmt --manifest-path fuzz/Cargo.toml -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
 cargo doc --locked --workspace --no-deps
-shellcheck crates/senuelo-ffi/tests/smoke.sh scripts/verify-build.sh scripts/check-interfaces.sh cmd/senuelo/examples/seat.sh
+shellcheck crates/senuelo-ffi/tests/smoke.sh scripts/*.sh cmd/senuelo/*.sh cmd/senuelo/examples/*.sh
 ./crates/senuelo-ffi/tests/smoke.sh
 ./scripts/check-interfaces.sh
 ./scripts/verify-build.sh
@@ -51,6 +51,12 @@ Run [the package check](scripts/check-packages.py) from a clean checkout after `
 The source tree uses relative symbolic links to the shared [MIT notice](LICENSE) and [v1 fixtures](vectors/v1.json). Use a Git checkout that preserves symlinks. Cargo puts regular files in the archives. The test keys and tokens in the fixture files are public examples. Never use them with application data.
 
 The [build check](scripts/verify-build.sh) fetches locked dependencies and runs two frozen release builds in empty target directories. It compares the C static and shared libraries byte for byte and prints SHA-256 digests. This tests repeatability in one checkout with the same compiler, linker and platform. Compiler versions, source paths, SDKs and signing can change the output on another host.
+
+### Standalone CLI
+
+The CLI has its own version in `cmd/senuelo/Cargo.toml`. Match the `cli-v` tag in the installer and the examples to that version. Run the [CLI binaries workflow](.github/workflows/cli.yml) from `main` to build and test on both architectures of macOS and Linux. Each runner tests its own executable and the [installer](cmd/senuelo/install-senuelo.sh) in a temporary home. The workflow has read-only repository permissions.
+
+For a private CLI prerelease, collect all four binaries from the same successful run. Check their SHA-256 files, combine the four entries into `SHA256SUMS` and attach it with the binaries, installer and license notices. Target the exact commit from that run and leave the latest library release unchanged. Run the README installation block in a fresh directory to check the published assets.
 
 ### Documentation
 

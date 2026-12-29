@@ -2,7 +2,9 @@
 
 Señuelo replaces a sensitive field with a random reference. The app supplies one real value and three invented values called decoys. It uses its key, the reference and the field context to recover the real value.
 
-[Run the same example in five interfaces](Examples.md) or [switch languages on the website](https://blog.ignaciobrasca.com/senuelo/#start). Each example encrypts a synthetic API token and prints `demo_8142` after opening the record.
+[Install the standalone CLI](Command-line.md#install-the-cli) on macOS or Linux and run `senuelo demo`. It encrypts a sample API token in memory, opens it and prints `demo_8142`. You need access to the private release. You can skip the source checkout, Rust toolchain and database.
+
+[Run the same example in five interfaces](Examples.md) or [switch languages on the website](https://blog.ignaciobrasca.com/senuelo/#start).
 
 | Start here | What you can do |
 | --- | --- |
@@ -16,7 +18,7 @@ Señuelo replaces a sensitive field with a random reference. The app supplies on
 
 The [alpha specification](https://blog.ignaciobrasca.com/senuelo/spec/), [implementation guide](https://blog.ignaciobrasca.com/senuelo/spec/#implementation-guide) and [offline kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip) are public. You can [verify a sample record](Integration-checks.md#check-a-record-without-the-library) without repository access.
 
-The CLI and Python binding are on `main` in the private repository. Both `main` and [release v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) use wire format v1.
+The [CLI prerelease](https://github.com/Warkanlock/senuelo/releases/tag/cli-v1.0.0-alpha.1), Python binding on `main` and [library release v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) all use wire format v1.
 
 ## Follow one field
 
