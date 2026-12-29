@@ -46,7 +46,7 @@ export function Navigation() {
         aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen(!open)}/>
       <nav id="mast-links" aria-label="Sections">
         <a href="#use-cases" onClick={close}>Use cases</a>
-        <a href="#flow" onClick={close}>How it works</a>
+        <a href="#flow" onClick={close}>Why decoys?</a>
         <a href="#start" onClick={close}>Get started</a>
         <a href="./guides.html" onClick={close}>Guides</a>
         <a href="#benchmarks" onClick={close}>Benchmarks</a>

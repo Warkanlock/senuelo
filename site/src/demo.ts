@@ -8,12 +8,12 @@ export const fields = [
     name:"Pickup phone", value:"+12025550142", decoys:["+12025550173","+12025550126","+12025550191"],
     scenario:"Pickup alerts", row:"order", id:84, field:"pickup-phone", column:"orders.pickup_phone_ref",
     messageKey:"order_id", worker:"Notification worker",
-    summary:"Support can retry a pickup text without seeing the customer’s phone number. The order holds a random reference. Señuelo encrypts the number and its decoys in a separate record.",
+    summary:"Support can retry a pickup text without seeing the phone number. The order holds a random reference. A separate v1 record keeps the number and three decoys encrypted.",
     heading:"Keep phone numbers out of the queue",
-    use:"Support retries a failed text by order ID. An export of the orders table shows a reference in place of the phone number. The worker retrieves the number just before sending the text."
+    use:"The SMS provider times out. Support retries the job by order ID. Even a full export of the orders table shows a reference in the phone column. The authorized worker recovers the number when it sends the text."
   },
   {
-    name:"API token", value:"demo_8142", decoys:["demo_9583","demo_2751","demo_6308"],
+    name:"API token", value:"deploy_7mQ2kL", decoys:["deploy_b4X9vS","deploy_a2J6cW","deploy_h5R8tK"],
     scenario:"Deployments", row:"deploy", id:16, field:"token", column:"deploys.token_ref",
     messageKey:"deploy_id", worker:"Deployment runner",
     summary:"Engineers can retry a deployment without copying an API token into job history. The job holds a random reference. Señuelo encrypts the token and its decoys in a separate record.",

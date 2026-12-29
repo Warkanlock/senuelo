@@ -60,6 +60,10 @@ export function App() {
       report("The demo reset after a field operation failed. Try again with the sample.")
     }
   }
+  function viewStored() {
+    show(null)
+    inspect(0)
+  }
   const advance = ()=>run(saved && !opened ? "match" : "save")
   const candidates = saved ? opened?.candidates : describeValues(fields[field],draft,0)
   const selection = {...focus, inspect, sample:saved?.sample ?? inputs, candidates}
@@ -71,21 +75,17 @@ export function App() {
         edit={text=>{edit(text);report("")}} opened={opened} error={error}
         advance={opened ? ()=>reset(field) : advance} stage={stage}/>
       <UseCases field={field} changeField={reset} sample={saved?.sample} result={result}
-        error={error} attempt={run}/>
+        error={error} attempt={run} viewStored={viewStored}/>
       <Trace {...selection} opened={opened} stage={stage}
-        error={error} advance={advance}/>
+        error={error} advance={advance} viewStored={viewStored}/>
+      <Questions/>
       <GetStarted/>
       <Benchmark/>
-      <section id="limits" className="spread questions">
-        <div><h2>Before you integrate</h2>
-          <p>The <a href="./spec/">alpha specification</a> defines wire format v1. The protocol awaits independent review.</p>
-        </div>
-        <Questions/>
-      </section>
     </main>
     <footer id="access">
       <a className="brand" href="#top"><img alt="" width="28" height="28" src="./senuelo.svg"/>Señuelo</a>
       <nav aria-label="Build with Señuelo">
+        <a href="#limits">Why choose Señuelo?</a>
         <a href="#start">Get started</a><a href="./guides.html">Guides</a>
         <a href="./spec/">Specification</a><a href="./spec/#threat-model">Threat model</a>
         <a href="./spec/v1.json">Test vectors</a>

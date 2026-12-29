@@ -216,7 +216,7 @@ export function Stack({sample:{slots},stage,selected,inspect,cell,candidates}: S
         {probe && <> · Byte {slot.start+24+probe.cell} · 0x{slot.ciphertext.slice(probe.cell*2,probe.cell*2+2)}</>}
         {!candidate && !probe && " · Encrypted"}
       </span>
-      <a href={stage==="field"?"#flow":"#bytes"}>{stage==="field"?"How decoys work":"Trace this slot"} <ArrowDownRightIcon size={16} aria-hidden="true"/></a>
+      <a href={stage==="field"?"#flow":"#bytes"}>{stage==="field"?"Why decoys?":"Trace this slot"} <ArrowDownRightIcon size={16} aria-hidden="true"/></a>
     </figcaption>
   </figure>
 }

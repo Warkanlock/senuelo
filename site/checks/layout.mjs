@@ -9,6 +9,7 @@ const shots = resolve(process.env.SCREENSHOT_PATH || "screenshots")
 const files = new Map((await readdir(root, {recursive:true})).map(name => ["/senuelo/" + name, join(root, name)]))
 files.set("/senuelo/", join(root,"index.html"))
 files.set("/senuelo/spec/", join(root,"spec/index.html"))
+const spec = await readFile(join(root,"spec/index.html"),"utf8")
 // A 404 can appear at any nesting depth. Its recovery link must be absolute.
 const missingPage = await readFile(join(root, "404.html"), "utf8")
 assert.match(missingPage, /<a\b[^>]*href="https:\/\/blog\.ignaciobrasca\.com\/senuelo\/"/)
@@ -103,7 +104,7 @@ try {
     await picker.selectOption({label:"Member ID"})
     assert.notEqual(await input.inputValue(), original)
     await picker.selectOption({label:"API token"})
-    assert.equal(await input.inputValue(),"demo_8142")
+    assert.equal(await input.inputValue(),"deploy_7mQ2kL")
     await picker.selectOption({label:"Pickup phone"})
     assert.equal(await input.inputValue(), original)
 
@@ -231,6 +232,15 @@ try {
       }
     }
 
+    const storedReference=await cases.locator(".stores dd").first().textContent()
+    await follow("#slots", '#use-cases a[href="#slots"]')
+    assert.equal(await slotDemo.locator(".snapshot-values code").first().textContent(),storedReference)
+    assert.equal(await slotDemo.locator("[data-real]").count(),0)
+    await slotDemo.getByRole("button",{name:"Open secret"}).click()
+    assert.equal(await result.textContent(),"alerts@example.org")
+    await slotDemo.getByRole("button",{name:"Show database copy"}).click()
+    assert.equal(await result.textContent(),storedReference)
+
     await follow("#start")
     for (const file of ["senuelo.mjs","example.mjs"]) {
       await page.locator(`#start a[download][href="./${file}"]`).waitFor()
@@ -241,6 +251,11 @@ try {
       const panel = await select(name)
       await panel.locator(".sample-source pre code span").first().waitFor()
       await panel.locator(".run-example pre code span").first().waitFor()
+      assert.doesNotMatch(await panel.innerText(),/demo_\d{4}|use test data/i)
+      if (!["SQLite","PostgreSQL"].includes(name)) {
+        assert.equal(await panel.locator(".sample-source samp b").innerText(),"+12025550142")
+        assert.ok((await panel.locator(".sample-source pre code").innerText()).includes("tenant/7/order/84/pickup-phone"))
+      }
       const fits = await panel.locator("pre").evaluateAll(blocks => blocks.every(el => el.scrollWidth <= el.clientWidth + 1))
       assert.ok(fits, name + " code requires horizontal scrolling at " + width + "px")
       if (name === "Shell" && width <= 800) {
@@ -258,15 +273,22 @@ try {
     await start.getByRole("tabpanel",{name:"PostgreSQL"}).waitFor()
     await assertFits()
     await page.locator("#limits").scrollIntoViewIfNeeded()
-    const items = page.locator('#limits [data-slot="accordion-item"]')
-    assert.ok(await items.count() > 0, "Missing FAQ entries")
-    for (const item of await items.all()) {
-      const trigger = item.getByRole("button")
-      if (await trigger.getAttribute("aria-expanded") === "false") await trigger.click()
-      await item.getByRole("region").waitFor()
-      await assertFits()
-      await trigger.click()
-      await item.getByRole("region").waitFor({state:"hidden"})
+    for (const name of ["Decoys","Other tools","Access and cost"]) {
+      const panel=await select(name)
+      const items=panel.locator('[data-slot="accordion-item"]')
+      assert.ok(await items.count() >= 5,"Missing questions on "+name)
+      for (const item of await items.all()) {
+        const trigger=item.getByRole("button")
+        if (await trigger.getAttribute("aria-expanded")==="false") await trigger.click()
+        const answer=item.getByRole("region")
+        await answer.waitFor()
+        for (const href of await answer.locator('a[href^="./spec/#"]').evaluateAll(links=>links.map(a=>a.hash))) {
+          assert.ok(spec.includes('id="'+href.slice(1)+'"'),"Missing section "+href)
+        }
+        await assertFits()
+        await trigger.click()
+        await answer.waitFor({state:"hidden"})
+      }
     }
     await follow("#benchmarks")
     for (const name of ["Open", "Seal"]) {

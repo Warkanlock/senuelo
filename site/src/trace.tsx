@@ -5,7 +5,7 @@ import type { Opened } from "./demo"
 import type { StackProps } from "./stack"
 
 type Props = StackProps & {
-  opened:Opened | null, advance:()=>void, error:string
+  opened:Opened | null, advance:()=>void, viewStored:()=>void, error:string
 }
 
 // A single selectable hexagon for each of the 256 ciphertext bytes.
@@ -94,10 +94,12 @@ export function Trace(props:Props) {
   const offset=slot.start+24+cell
   return <section id="flow">
     <div className="section-head">
-      <h2>How decoys work</h2>
+      <h2>Why use decoys?</h2>
       <a className="text-link" href="./spec/#31-record-layout">Record format <ArrowRightIcon size={16}/></a>
     </div>
-    <p className="decoy-intro">A decoy is a made-up value that fits the same field as your secret. Wire format v1 uses one secret and three decoys per record. A database export shows four encrypted values with no visible label identifying the real one.</p>
+    <p className="decoy-intro">Suppose someone copies both tables and knows which rows go together. <strong>Can they tell which slot your app will use?</strong></p>
+    <p>A decoy is an invented value that fits the field. Wire format v1 uses three decoys, so your value can occupy any of four slots. The <a href="./spec/#81-observer">design goal</a> is to hide that choice from a reader without the key, even when they know how you make decoys.</p>
+    <p><a href="#limits">Could I just hash the value or encrypt one column?</a></p>
     <Placement {...props}/>
     {stage!=="field" &&
     <div id="bytes" className="hive spread">

@@ -71,7 +71,7 @@ test("The homepage supplies the exact runnable example without an account", () =
   assert.ok(source("../README.md").includes(source("example.mjs")))
   assert.equal(element("#start a[download]").getAttribute("href"), "./senuelo.mjs")
   assert.equal(element('meta[property="og:title"]').content, document.title)
-  assert.doesNotMatch(page,/cargo run|verify-email|Customer 42|Download Rust|use test data/i)
+  assert.doesNotMatch(page,/cargo run|verify-email|Customer 42|Download Rust|use test data|demo_\d{4}/i)
 })
 
 test("The decoy walkthrough explains placement and storage before scripts run", () => {
@@ -82,6 +82,18 @@ test("The decoy walkthrough explains placement and storage before scripts run", 
   assert.match(steps[2], /second table.*in one row/)
   assert.match(steps[3], /checks all four slots/)
   assert.equal(element(".placement-demo").dataset.stage, "field")
+})
+
+test("The static landing page includes the answers on decoy count, copying and alternatives", () => {
+  const topics=document.querySelectorAll('#limits [role=tabpanel]')
+  assert.equal(topics.length,3)
+  for (const panel of topics) {
+    const items=panel.querySelectorAll('[data-slot=accordion-item]')
+    assert.ok(items.length>=5)
+    for (const item of items) assert.ok(item.querySelector('[data-slot=accordion-content] p')?.textContent)
+  }
+  assert.ok(element('#limits a[href="./spec/#95-versioning"]'))
+  assert.ok(element('#limits a[href="./guides.html#javascript"]'))
 })
 
 test("The page has unique IDs and working fragment links", () => {
@@ -172,7 +184,7 @@ test("The live demo stores the right reference, slots and token, then reveals on
     assert.equal(document.querySelector(".input-values"),null)
     assert.equal(document.querySelectorAll("#slots .stripe").length,4)
     assert.equal(document.querySelector("#slots [data-real]"),null)
-    assert.equal(document.querySelector("#slots code"),null)
+    assert.equal(document.querySelector("#slots .record-values code"),null)
     assert.deepEqual([...document.querySelectorAll(".slot-picks b")].map(el=>el.textContent),Array(4).fill("Encrypted"))
     checkHidden([text,...decoys])
     checkStack(Buffer.from(saved.record).toString("hex"))
@@ -202,6 +214,17 @@ test("The live demo stores the right reference, slots and token, then reveals on
       const hex="0x"+saved.record[start+3].toString(16).padStart(2,"0")
       assert.ok(element(".byte-path").textContent.includes(hex))
     }
+    // The snapshot view must show the very same stored bytes, with no live annotations.
+    element("#slots .show-copy").click()
+    await waitFor(()=>assert.equal(element("#slots").dataset.stage,"stored"))
+    assert.deepEqual([...document.querySelectorAll(".snapshot-values code")].map(el=>el.textContent),
+      [short(saved.reference),short(saved.token)])
+    checkStack(Buffer.from(saved.record).toString("hex"))
+    checkHidden(expected)
+    element("#slots button").click()
+    await waitFor(()=>assert.equal(element("#result").textContent,text))
+    assert.equal(element(".placement-note strong").textContent,"slot "+position)
+
     // The next draw may repeat the previous position, even after inspecting a decoy.
     element("#slots button").click()
     await waitFor(()=>assert.equal(element("#slots").dataset.stage,"stored"))

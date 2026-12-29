@@ -7,10 +7,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 
 type Props = {
   field:number, changeField:(index:number)=>void, sample?:Sample, result:Attempt|null,
-  error:string, attempt:(action:"match"|"other")=>void
+  error:string, viewStored:()=>void, attempt:(action:"match"|"other")=>void
 }
 
-export function UseCases({field,changeField,sample,result,error,attempt}:Props) {
+export function UseCases({field,changeField,sample,result,error,attempt,viewStored}:Props) {
   const current=fields[field]
   const {row,id,worker,column,messageKey}=current
   const label=row==="deploy" ? "deployment" : row
@@ -46,6 +46,7 @@ export function UseCases({field,changeField,sample,result,error,attempt}:Props) 
             </div>
             {error ? <p role="alert">{error} <a href="#storage">Edit sample</a></p> :
               <p className="hint">Runs in this tab. No jobs or messages are sent.</p>}
+            {sample && <a href="#slots" className="text-link" onClick={viewStored}>What if someone copies both tables? <ArrowRightIcon size={16}/></a>}
           </div>
         </div>
         <div className="job-trace">
