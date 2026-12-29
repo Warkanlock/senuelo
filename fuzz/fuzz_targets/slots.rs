@@ -8,17 +8,35 @@ use subtle::Choice;
 #[path = "../../crates/senuelo/src/frame.rs"]
 mod frame;
 
+// Direct translation of the v1 plaintext layout for synthetic inputs only.
+fn reference(slots: &frame::Slots) -> Option<&[u8]> {
+    let mut real = None;
+    for slot in slots {
+        let length = usize::from(u16::from_be_bytes([slot[1], slot[2]]));
+        let (value, padding) = slot[3..].split_at_checked(length)?;
+        if padding.iter().any(|&byte| byte != 0) {
+            return None;
+        }
+        match slot[0] {
+            0 => {}
+            1 if real.is_none() => real = Some(value),
+            _ => return None,
+        }
+    }
+    real
+}
+
 fuzz_target!(|bytes: &[u8]| {
     let mut slots = [[0u8; 256]; 4];
     for (slot, input) in slots.iter_mut().zip(bytes.chunks(256)) {
         slot[..input.len()].copy_from_slice(input);
     }
-    if let Ok(value) = frame::unpack(&slots, Choice::from(1)) {
-        assert!(value.len() <= MAX_VALUE_LEN);
-        assert_eq!(slots.iter().filter(|s| s[0] == 1).count(), 1);
-    }
+    let decoded = frame::unpack(&slots, Choice::from(1));
+    assert_eq!(decoded.ok().as_deref(), reference(&slots));
+
     let value = &bytes[..bytes.len().min(MAX_VALUE_LEN)];
     let position = bytes.last().copied().unwrap_or_default();
     let packed = frame::pack(value, [b"a", b"", b"b"], position).unwrap();
+    assert_eq!(reference(&packed), Some(value));
     assert_eq!(frame::unpack(&packed, Choice::from(1)).unwrap(), value);
 });

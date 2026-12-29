@@ -1,7 +1,9 @@
 //! Fixed-width slot encoding. The role travels inside the authenticated plaintext.
 
 use crate::{Error, MAX_VALUE_LEN};
-use subtle::{Choice, ConditionallySelectable, ConstantTimeEq, ConstantTimeLess};
+use subtle::{
+    Choice, ConditionallySelectable, ConstantTimeEq, ConstantTimeGreater, ConstantTimeLess,
+};
 use zeroize::Zeroizing;
 
 pub(crate) type Slots = [[u8; 256]; 4];
@@ -31,6 +33,26 @@ pub(crate) fn pack(
     Ok(slots)
 }
 
+// Valid padding has no nonzero byte at or after the declared end.
+// Select the last nonzero word during a fixed scan, then inspect its eight
+// bytes. For an all-zero slot the sentinel offset 0 is inside the header.
+fn zero_padding(slot: &[u8; 256], length: u16) -> Choice {
+    let mut last_word = 0_u64;
+    let mut base = 0_u32;
+    for (i, bytes) in slot.as_chunks::<8>().0.iter().enumerate() {
+        let word = u64::from_ne_bytes(*bytes);
+        let nonzero = !word.ct_eq(&0);
+        last_word.conditional_assign(&word, nonzero);
+        base.conditional_assign(&(i as u32 * 8), nonzero);
+    }
+
+    let mut last = base;
+    for (i, byte) in last_word.to_ne_bytes().iter().enumerate() {
+        last.conditional_assign(&(base + i as u32), !byte.ct_eq(&0));
+    }
+    (3 + u32::from(length)).ct_gt(&last)
+}
+
 pub(crate) fn unpack(slots: &Slots, mut valid: Choice) -> Result<Vec<u8>, Error> {
     let mut selected = Zeroizing::new([0_u8; 256]);
     let mut found = Choice::from(0);
@@ -42,9 +64,7 @@ pub(crate) fn unpack(slots: &Slots, mut valid: Choice) -> Result<Vec<u8>, Error>
 
         let length = u16::from_be_bytes([slot[1], slot[2]]);
         valid &= length.ct_lt(&254);
-        for (i, byte) in slot[3..].iter().enumerate() {
-            valid &= (i as u16).ct_lt(&length) | byte.ct_eq(&0);
-        }
+        valid &= zero_padding(slot, length);
         for (out, input) in selected.iter_mut().zip(slot) {
             out.conditional_assign(input, real);
         }
@@ -59,6 +79,53 @@ pub(crate) fn unpack(slots: &Slots, mut valid: Choice) -> Result<Vec<u8>, Error>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn padding_matches_the_layout_at_every_length_and_offset() {
+        let mut slot = [0; 256];
+        for offset in 0..slot.len() {
+            slot[offset] = 0x80;
+            for length in 0..=MAX_VALUE_LEN {
+                assert_eq!(
+                    bool::from(zero_padding(&slot, length as u16)),
+                    offset < 3 + length,
+                    "offset {offset}, length {length}"
+                );
+            }
+            slot[offset] = 0;
+        }
+    }
+
+    #[test]
+    fn every_length_and_slot_checks_the_first_and_last_padding_bytes() {
+        let data = [0xff; MAX_VALUE_LEN];
+        for len in 0..=MAX_VALUE_LEN {
+            let value = &data[..len];
+            for position in 0..4 {
+                let slots = pack(value, [value; 3], position).unwrap();
+                assert_eq!(unpack(&slots, Choice::from(1)).unwrap(), value);
+                if len == MAX_VALUE_LEN {
+                    continue;
+                }
+                for offset in [3 + len, 255] {
+                    for index in [position, (position + 1) % 4] {
+                        let mut changed = *slots;
+                        changed[usize::from(index)][offset] = 1;
+                        assert_eq!(unpack(&changed, Choice::from(1)), Err(Error));
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn oversized_lengths_are_rejected_without_overflow() {
+        let mut slots = pack(b"", [b""; 3], 3).unwrap();
+        for length in [254_u16, 255, 256, u16::MAX] {
+            slots[1][1..3].copy_from_slice(&length.to_be_bytes());
+            assert_eq!(unpack(&slots, Choice::from(1)), Err(Error));
+        }
+    }
 
     #[test]
     fn reject_invalid_role_length_padding_and_count() {

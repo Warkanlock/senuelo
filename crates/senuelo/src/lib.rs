@@ -8,8 +8,8 @@
 #![doc = "```"]
 
 use chacha20poly1305::{
-    aead::{AeadInPlace, KeyInit},
-    Tag, XChaCha20Poly1305, XNonce,
+    aead::{AeadInOut, KeyInit},
+    XChaCha20Poly1305,
 };
 use hkdf::Hkdf;
 use hmac::{Hmac, Mac};
@@ -64,10 +64,21 @@ struct Coins {
     nonces: [[u8; 24]; 4],
 }
 
-fn random<const N: usize>() -> Result<[u8; N], Error> {
-    let mut bytes = [0; N];
-    getrandom::fill(&mut bytes).map_err(|_| Error)?;
-    Ok(bytes)
+impl Coins {
+    fn generate() -> Result<Self, Error> {
+        // Disjoint slices of a single OS draw supply the v1 random inputs.
+        let mut bytes = [0; CODE_LEN + 1 + 4 * 24];
+        getrandom::fill(&mut bytes).map_err(|_| Error)?;
+        let mut nonces = [[0; 24]; 4];
+        nonces
+            .as_flattened_mut()
+            .copy_from_slice(&bytes[CODE_LEN + 1..]);
+        Ok(Self {
+            code: bytes[..CODE_LEN].try_into().map_err(|_| Error)?,
+            position: bytes[CODE_LEN],
+            nonces,
+        })
+    }
 }
 
 fn distinct(nonces: &[[u8; 24]; 4]) -> bool {
@@ -98,42 +109,22 @@ impl MasterKey {
         Self(Zeroizing::new(bytes))
     }
 
-    fn derive(&self, code: &[u8; 32], label: &[u8]) -> Result<Zeroizing<[u8; 32]>, Error> {
-        let hk = Hkdf::<Sha256>::new(Some(code), self.0.as_ref());
-        let mut out = Zeroizing::new([0; 32]);
-        hk.expand(label, out.as_mut()).map_err(|_| Error)?;
-        Ok(out)
+    fn record_keys<'a>(&self, code: &'a [u8; CODE_LEN]) -> RecordKeys<'a> {
+        RecordKeys {
+            code,
+            hkdf: Hkdf::new(Some(code), self.0.as_ref()),
+        }
     }
 
     /// Compute the storage index for this context and code word.
-    pub fn lookup(&self, context: &[u8], code: &[u8; 32]) -> Result<[u8; TOKEN_LEN], Error> {
-        let length = u16::try_from(context.len()).map_err(|_| Error)?;
-        if length == 0 {
-            return Err(Error);
-        }
-        let key = self.derive(code, b"senuelo/v1/lookup")?;
-        let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(key.as_ref()).map_err(|_| Error)?;
-        mac.update(HEADER);
-        mac.update(code);
-        mac.update(&length.to_be_bytes());
-        mac.update(context);
-        Ok(mac.finalize().into_bytes().into())
-    }
-
-    fn cipher(&self, code: &[u8; 32]) -> Result<XChaCha20Poly1305, Error> {
-        let key = self.derive(code, b"senuelo/v1/slots")?;
-        XChaCha20Poly1305::new_from_slice(key.as_ref()).map_err(|_| Error)
+    pub fn lookup(&self, context: &[u8], code: &[u8; CODE_LEN]) -> Result<[u8; TOKEN_LEN], Error> {
+        self.record_keys(code).token(context)
     }
 
     /// Seal one real field and three application-supplied plausible alternatives.
     /// Context must identify the logical field and contain 1 to 65,535 bytes.
     pub fn seal(&self, context: &[u8], value: &[u8], decoys: [&[u8]; 3]) -> Result<Sealed, Error> {
-        let coins = Coins {
-            code: random()?,
-            position: random::<1>()?[0],
-            nonces: [random()?, random()?, random()?, random()?],
-        };
-        self.seal_with(context, value, decoys, coins)
+        self.seal_with(context, value, decoys, Coins::generate()?)
     }
 
     fn seal_with(
@@ -151,17 +142,18 @@ impl MasterKey {
         if !distinct(&nonces) {
             return Err(Error);
         }
-        let token = self.lookup(context, &code)?;
-        let cipher = self.cipher(&code)?;
+        let keys = self.record_keys(&code);
+        let token = keys.token(context)?;
+        let cipher = keys.cipher()?;
         let mut slots = frame::pack(value, decoys, position)?;
         let mut record = [0; RECORD_LEN];
         record[..4].copy_from_slice(HEADER);
         for (i, part) in record[4..].chunks_exact_mut(SLOT_LEN).enumerate() {
             let tag = cipher
-                .encrypt_in_place_detached(
-                    XNonce::from_slice(&nonces[i]),
+                .encrypt_inout_detached(
+                    (&nonces[i]).into(),
                     &aad(&token, i),
-                    &mut slots[i],
+                    slots[i].as_mut_slice().into(),
                 )
                 .map_err(|_| Error)?;
             part[..24].copy_from_slice(&nonces[i]);
@@ -201,40 +193,74 @@ impl MasterKey {
         code: &[u8; CODE_LEN],
         fetch: impl FnOnce(&[u8; TOKEN_LEN]) -> Result<[u8; RECORD_LEN], Error>,
     ) -> Result<Vec<u8>, Error> {
-        let token = self.lookup(context, code)?;
+        let keys = self.record_keys(code);
+        let token = keys.token(context)?;
         let record = fetch(&token)?;
-        self.open_record(code, &token, &record)
+        keys.open_record(&token, &record)
     }
 
     /// Verify every slot before returning the real field. Clear the returned
     /// buffer after use if your application requires that memory discipline.
     pub fn open(&self, context: &[u8], code: &[u8; 32], record: &[u8]) -> Result<Vec<u8>, Error> {
         let record = record.try_into().map_err(|_| Error)?;
-        let token = self.lookup(context, code)?;
-        self.open_record(code, &token, record)
+        let keys = self.record_keys(code);
+        let token = keys.token(context)?;
+        keys.open_record(&token, record)
+    }
+}
+
+// One HKDF extract per operation. Each purpose keeps its own v1 expansion label.
+struct RecordKeys<'a> {
+    code: &'a [u8; CODE_LEN],
+    hkdf: Hkdf<Sha256>,
+}
+
+impl RecordKeys<'_> {
+    fn expand(&self, label: &[u8]) -> Result<Zeroizing<[u8; 32]>, Error> {
+        let mut out = Zeroizing::new([0; 32]);
+        self.hkdf.expand(label, out.as_mut()).map_err(|_| Error)?;
+        Ok(out)
+    }
+
+    fn token(&self, context: &[u8]) -> Result<[u8; TOKEN_LEN], Error> {
+        let length = u16::try_from(context.len()).map_err(|_| Error)?;
+        if length == 0 {
+            return Err(Error);
+        }
+        let key = self.expand(b"senuelo/v1/lookup")?;
+        let mut mac = Hmac::<Sha256>::new_from_slice(key.as_ref()).map_err(|_| Error)?;
+        mac.update(HEADER);
+        mac.update(self.code);
+        mac.update(&length.to_be_bytes());
+        mac.update(context);
+        Ok(mac.finalize().into_bytes().into())
+    }
+
+    fn cipher(&self) -> Result<XChaCha20Poly1305, Error> {
+        let key = self.expand(b"senuelo/v1/slots")?;
+        XChaCha20Poly1305::new_from_slice(key.as_ref()).map_err(|_| Error)
     }
 
     fn open_record(
         &self,
-        code: &[u8; CODE_LEN],
         token: &[u8; TOKEN_LEN],
         record: &[u8; RECORD_LEN],
     ) -> Result<Vec<u8>, Error> {
         if !record.starts_with(HEADER) {
             return Err(Error);
         }
-        let cipher = self.cipher(code)?;
+        let cipher = self.cipher()?;
         let mut slots = Zeroizing::new([[0_u8; 256]; 4]);
         let mut nonces = [[0_u8; 24]; 4];
         let mut valid = Choice::from(1);
         for (i, part) in record[4..].chunks_exact(SLOT_LEN).enumerate() {
             nonces[i].copy_from_slice(&part[..24]);
             slots[i].copy_from_slice(&part[24..280]);
-            let status = cipher.decrypt_in_place_detached(
-                XNonce::from_slice(&nonces[i]),
+            let status = cipher.decrypt_inout_detached(
+                (&nonces[i]).into(),
                 &aad(token, i),
-                &mut slots[i],
-                Tag::from_slice(&part[280..]),
+                slots[i].as_mut_slice().into(),
+                part[280..].try_into().map_err(|_| Error)?,
             );
             valid &= Choice::from(u8::from(status.is_ok()));
         }

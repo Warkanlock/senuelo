@@ -19,6 +19,8 @@ The application supplies an authoritative context, one field and three same-doma
 
 The application loads its key and reproduces the context. Both adapters call [`MasterKey::resolve_with`](adr/0004-record-resolution.md). The core derives the token once. A driver callback runs one query inside the caller’s connection or transaction and returns the entire record. The core verifies the record against the same token. A custom store can provide this callback without importing either SQL driver. The database receives no candidate-specific read. Timing, row counts, retries and token reuse remain observable. See [the leakage model](threat-model.md).
 
+See [the v1 performance decision](adr/0005-v1-performance.md) for the key schedule, fixed-size padding scan and independent parser checks.
+
 ## Extending the implementation
 
 Keep database drivers, connection management and migrations out of the core. New adapters should exercise insertion, duplicate rejection, atomic replacement, rollback, deletion and a real dump with synthetic input. Bindings should validate all caller sizes before returning data and consume the same [byte fixtures](../vectors/v1.json). Protocol changes require new specification text and independent expected bytes before implementation.
