@@ -1,6 +1,10 @@
 **[Señuelo](Home.md)**
 
-- [Getting started](Getting-started.md)
+- [Command line](Command-line.md)
+- [Rust library](Getting-started.md)
+- [Python binding](Integration-checks.md#use-the-python-binding)
+- [C interface](Integration-checks.md#call-the-c-interface)
+- [Protocol kit](Integration-checks.md#build-the-offline-protocol-kit)
 - [Use cases](Use-cases.md)
 - [Benchmarks](https://blog.ignaciobrasca.com/senuelo/#benchmarks)
 - [How it works](How-it-works.md)
@@ -17,7 +21,7 @@
 
 **Check your integration**
 
-- [Rust and C](Integration-checks.md)
+- [Integration checks](Integration-checks.md)
 - [Troubleshooting](Troubleshooting.md)
 - [Wire format v1](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md)
 - [Threat model](https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md)

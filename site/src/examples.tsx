@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
+import { RustProgram } from "./snippet"
 
-declare const TAG: string
 type Mode = "write" | "read" | "open"
 declare const DIAGRAMS: Record<Mode, {id: string, label: string, style: CSSProperties}[]>
 
@@ -12,7 +12,7 @@ const examples = [
     write: "Save a reference on customer 42’s row. Commit it with the encrypted record. Reports can still group invoices by customer ID.",
     read: "A report can count invoices without loading email addresses. When it’s time to send an invoice, the billing service resolves customer 42’s reference.",
     context: "tenant/7/customer/42/billing-email",
-    command: "cargo run --locked -p senuelo-sqlite --example quickstart"
+    program: "quickstart"
   },
   {
     id: "pickup", title: "Pickup phone", field: "+12025550142", ref: "orders.pickup_phone_ref",
@@ -20,7 +20,7 @@ const examples = [
     write: "Store a reference to the pickup number on order 84. Commit the reference and encrypted record together. Queue only the order ID.",
     read: "The worker loads order 84 and resolves its pickup number. The same reference fails with order 85’s context. This example sends no messages.",
     context: "tenant/7/order/84/pickup-phone",
-    command: "cargo run --locked -p senuelo-sqlite --example pickup"
+    program: "pickup"
   },
   {
     id: "seat", title: "Seat draw", field: "A2", ref: "sealed.code",
@@ -28,9 +28,9 @@ const examples = [
     write: "Draw a seat and three decoys independently from 64 labels. The simulator keeps the reference and record in memory. Seats can repeat.",
     read: "The simulator opens the record in memory and checks that the result matches its draw from 64 labels. A booking system would still need to check availability.",
     context: "simulation/7/draw/42/seat",
-    command: "cargo run --locked -p senuelo --example seat"
+    program: "seat"
   }
-]
+] as const
 
 function Diagram({mode, example}: {mode: Mode, example: typeof examples[number]}) {
   const [active, choose] = useState("")
@@ -77,10 +77,8 @@ export function Examples() {
               <div><dt>{example.id === "seat" ? "Possible draw" : "Sample value"}</dt><dd>{example.field}</dd></div>
               <div><dt>{example.id === "seat" ? "Rust field" : "Reference column"}</dt><dd>{example.ref}</dd></div>
             </dl>
-            <details><summary>Run the {example.title.toLowerCase()} example</summary>
-              <p>Run this in the private repository on <code>main</code>{example.id !== "pickup" && <> or <code>{TAG}</code></>}.</p>
-              <pre tabIndex={0}><code>{example.command}</code></pre>
-            </details>
+            <p className="hint">Requires the private repository on <code>main</code>.</p>
+            <RustProgram name={example.program}/>
           </div>
           <figure className="flow">
             <Tabs value={read ? "read" : "write"} onValueChange={v => setRead(v === "read")}>

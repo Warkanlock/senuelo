@@ -270,3 +270,13 @@ table + p { margin-top: 1rem; }
   .bars small { display:block; margin-left:0; }
   .snippet > div { padding-inline:1rem; flex-wrap:wrap; }
 }
+
+#start { column-gap:6%; }
+#examples [role="tablist"] { flex-wrap:wrap; }
+#examples [role="tabpanel"] { margin-top:.95rem; }
+#examples .hint,.scenarios .hint { margin-top:.9rem; }
+#verify .hint { margin-top:1.3rem; }
+#verify .download { margin-block:1.2rem; }
+.snippet pre { max-height:27rem; }
+.snippet:not(details .snippet) pre { white-space:pre-wrap; overflow-wrap:anywhere; }
+samp { display:block; white-space:pre-wrap; border-left:2px solid var(--accent); padding-left:.85rem; }

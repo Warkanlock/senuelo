@@ -7,11 +7,18 @@ on:
       - site/**
       - scripts/check-docs.py
       - scripts/benchmark-chart.py
+      - scripts/check-interfaces.sh
+      - cmd/senuelo/**
+      - bindings/python/**
+      - crates/senuelo/examples/field.rs
+      - crates/senuelo-sqlite/examples/pickup.rs
       - crates/senuelo/examples/in_place.rs
       - crates/senuelo/examples/seat.rs
       - crates/senuelo-sqlite/examples/quickstart.rs
       - vectors/v1.json
       - Cargo.toml
+      - Cargo.lock
+      - rust-toolchain.toml
       - LICENSE
       - .github/workflows/pages.yml
   workflow_dispatch:
@@ -36,8 +43,9 @@ jobs:
             site
             vectors
             scripts
-            crates/senuelo-sqlite/examples
-            crates/senuelo/examples
+            crates
+            cmd/senuelo
+            bindings/python
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
@@ -48,6 +56,8 @@ jobs:
           python3 scripts/check-docs.py --output public
           GUIDE_PATH="$PWD/public" npm test --prefix site
           python3 scripts/benchmark-chart.py --check
+      - name: Verify the command and Python example
+        run: ./scripts/check-interfaces.sh
       - name: Check the staged guide in offline Chrome
         env:
           GUIDE_PATH: ${{ github.workspace }}/public

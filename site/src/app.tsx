@@ -1,5 +1,5 @@
-import { useRef, useState } from "react"
-import { Check, Copy, LockKeyhole, Download, SquareTerminal, BookOpen } from "lucide-react"
+import { useState } from "react"
+import { LockKeyhole, Download, SquareTerminal, BookOpen } from "lucide-react"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./ui/accordion"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 import { Button } from "./ui/button"
@@ -8,75 +8,68 @@ import { Walkthrough } from "./walkthrough"
 import { RecordViewer } from "./record"
 import { Examples } from "./examples"
 import { Benchmark } from "./benchmark"
+import { Snippet, RustProgram, programs } from "./snippet"
 
-declare const QUICKSTART: string
-declare const IN_PLACE: string
 declare const TAG: string
 const repo = "https://github.com/Warkanlock/senuelo"
 
-function Snippet({label, code}: {label: string, code: string}) {
-  const ref = useRef<HTMLElement>(null)
-  const [status, setStatus] = useState("")
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(code)
-      setStatus("Copied")
-    } catch {
-      if (ref.current) window.getSelection()?.selectAllChildren(ref.current)
-      setStatus("Use the copy shortcut")
-    }
-  }
-  return <div className="snippet">
-    <div><span>{label}</span>
-      <Button variant="ghost" type="button" onClick={copy} aria-label={"Copy code (" + label + ")"}>
-        <span role="status">{status || "Copy"}</span>
-        {status === "Copied" ? <Check size={15}/> : <Copy size={15}/>}
-      </Button>
-    </div>
-    <pre tabIndex={0}><code ref={ref}>{code}</code></pre>
-  </div>
-}
-
 function Quickstart() {
   return <section id="start" className="spread">
-    <div>
-      <h2>Rust quickstart</h2>
-      <p>Check the sample email on your machine. The standalone verifier derives the token, opens all four slots and encrypts each one in place to reproduce the exact ciphertext and tag.</p>
-      <p className="hint">Use <a href="https://rustup.rs/">Rust 1.93.1 or later</a>. The verifier needs no database or GitHub account.</p>
-    </div>
     <div id="verify">
-      <Tabs defaultValue="fixture">
-        <TabsList aria-label="Choose a Rust example">
-          <TabsTrigger value="fixture">Verify a record</TabsTrigger>
+      <h2>Try Señuelo</h2>
+      <p>Verify the sample email with <a href="https://rustup.rs/">Rust 1.93.1 or later</a>. You can run this example without a database or GitHub account.</p>
+      <Button asChild className="download"><a href="./verify-email.zip" download><Download size={17}/> Download Rust verifier (.zip)</a></Button>
+      <p>Extract the archive, then run these commands from the folder containing <code>verify-email</code>.</p>
+      <Snippet label="Terminal" code={"cd verify-email\ncargo run --locked --quiet"}/>
+      <samp>Verified the v1 email token and all four slots.</samp>
+      <p className="hint">The verifier reproduces the ciphertext and tag for each slot. Its key and nonces are public test data. Never reuse them.</p>
+    </div>
+    <div id="examples">
+      <Tabs defaultValue="cli">
+        <TabsList aria-label="Choose an interface">
+          <TabsTrigger value="cli">CLI</TabsTrigger>
+          <TabsTrigger value="field">Rust</TabsTrigger>
           <TabsTrigger value="sqlite">SQLite</TabsTrigger>
           <TabsTrigger value="buffer">In place</TabsTrigger>
+          <TabsTrigger value="python">Python</TabsTrigger>
         </TabsList>
-        <TabsContent value="fixture">
-          <Button asChild className="download"><a href="./verify-email.zip" download><Download size={17}/> Download Rust verifier (.zip)</a></Button>
-          <p>Unzip the archive and open a terminal in the folder that contains <code>verify-email</code>.</p>
-          <Snippet label="Verify the sample record" code={"cd verify-email\ncargo run --locked --quiet"}/>
-          <p className="hint">Expected output</p>
-          <samp>Verified the v1 email token and all four slots.</samp>
-          <p className="hint">The key and nonces are public test data. Never reuse them.</p>
+        <p className="hint">These examples use <a href={repo}>the private repository</a> on <code>main</code>.</p>
+        <TabsContent value="cli">
+          <p>Use the <a href={repo+"/tree/main/cmd/senuelo"}>Unix command</a> to encrypt seat B3 with three alternative seats and read it back.</p>
+          <Snippet label="Install and run on Unix" code={"cargo install --locked --path cmd/senuelo\nsh cmd/senuelo/examples/seat.sh"}/>
+          <samp>B3</samp>
+          <details><summary>View seat.sh</summary><Snippet label="seat.sh" code={programs.cli}/></details>
+          <p className="hint">Use synthetic data. The command writes the reference and record to the same directory. The script removes it on exit.</p>
+        </TabsContent>
+        <TabsContent value="field">
+          <p>Seal a billing email and three decoys in memory. Open the record with the same key, reference and context.</p>
+          <RustProgram name="field"/>
+          <details><summary>Install the Rust library</summary>
+            <Snippet label={"Tagged release "+TAG} code={`cargo add --git ${repo}.git --tag ${TAG} senuelo`}/>
+          </details>
         </TabsContent>
         <TabsContent value="sqlite">
-          <p>With repository access and a C compiler, store customer 42’s email in an in-memory SQLite database. The example reads the reference and record from one snapshot.</p>
-          <Snippet label="SQLite quickstart" code={`git clone --branch main ${repo}.git
-cd senuelo
-cargo run --locked -p senuelo-sqlite --example quickstart`}/>
-          <details><summary>Read the SQLite source</summary><Snippet code={QUICKSTART} label="quickstart.rs"/></details>
-          <details><summary>Install an adapter from {TAG}</summary>
-            <Snippet label="Add the SQLite adapter" code={`cargo add --git ${repo}.git --tag ${TAG} senuelo senuelo-sqlite`}/>
-            <p>For PostgreSQL, replace <code>senuelo-sqlite</code> with <code>senuelo-postgres</code>. The <a href={repo+"/blob/main/CONTRIBUTING.md#postgresql"}>PostgreSQL billing example</a> runs on <code>main</code>.</p>
+          <p>Store customer 42’s email in SQLite. The reader fetches the reference and record in one snapshot. Building SQLite requires a C compiler.</p>
+          <RustProgram name="quickstart"/>
+          <details><summary>Install a database adapter</summary>
+            <Snippet label={"Tagged release "+TAG} code={`cargo add --git ${repo}.git --tag ${TAG} senuelo senuelo-sqlite`}/>
+            <p>For <a href={repo+"/blob/main/CONTRIBUTING.md#postgresql"}>PostgreSQL</a>, replace <code>senuelo-sqlite</code> with <code>senuelo-postgres</code>.</p>
           </details>
         </TabsContent>
         <TabsContent value="buffer">
-          <p>On <code>main</code>, <code>MasterKey::seal_in_place</code> replaces the plaintext at the start of a 1,188-byte buffer with the encrypted record. It returns the reference and token separately.</p>
-          <p>The example checks that a rejected write clears every byte. It reloads the input and verifies two writes in the same buffer.</p>
-          <Snippet label="Run from the private checkout" code={"git switch main\ncargo run --locked -p senuelo --example in_place"}/>
-          <details><summary>Read the Rust source</summary><Snippet code={IN_PLACE} label="in_place.rs"/></details>
+          <p><code>MasterKey::seal_in_place</code> replaces the plaintext in a 1,188-byte buffer with the encrypted record. A rejected write clears the buffer. Reload the input before retrying.</p>
+          <RustProgram name="in_place"/>
+        </TabsContent>
+        <TabsContent value="python">
+          <p>Call the Rust library from Python 3.11 or later through the <a href={repo+"/tree/main/bindings/python"}>ctypes binding</a>. On macOS replace <code>.so</code> with <code>.dylib</code>.</p>
+          <Snippet label="Linux" code={'cargo build --locked -p senuelo-ffi\npython3 -B bindings/python/example.py "${CARGO_TARGET_DIR:-target}/debug/libsenuelo_ffi.so"'}/>
+          <samp>Verified a 1,188-byte record.</samp>
+          <details><summary>View example.py</summary><Snippet label="example.py" code={programs.python}/></details>
         </TabsContent>
       </Tabs>
+      <details><summary>Get the source</summary>
+        <Snippet label="Clone the private repository" code={`git clone --branch main ${repo}.git\ncd senuelo`}/>
+      </details>
     </div>
   </section>
 }
@@ -121,7 +114,7 @@ export function App() {
     <header>
       <a href="#top" className="brand"><img alt="" width="36" height="36" src="./senuelo.svg"/>Señuelo</a>
       <nav aria-label="Sections">
-        <a href="#uses">Use cases</a><a href="#start">Quickstart</a>
+        <a href="#start">Quickstart</a><a href="#uses">Use cases</a>
         <a href="#limits">Specification</a><a href="#benchmarks">Performance</a>
       </nav>
       <a className="repo" href={repo}><LockKeyhole size={15}/> GitHub <span>(private)</span></a>
@@ -130,7 +123,7 @@ export function App() {
       <section id="storage" className="hero">
         <div className="intro">
           <h1>Encrypt a field. <br/>Store a reference.</h1>
-          <p>Señuelo is a Rust library for SQLite and PostgreSQL. It stores a field and three decoys in one encrypted record in a separate table. The original row keeps a random 32-byte reference.</p>
+          <p>Señuelo encrypts a field and three decoys in one record. Keep a random 32-byte reference in your SQLite or PostgreSQL row. Use the key and field context to read it back.</p>
           <div className="actions">
             <Button asChild><a href="#start" className="primary"><SquareTerminal size={17}/>Run the example</a></Button>
             <Button asChild variant="ghost"><a href="#limits"><BookOpen size={17}/>Alpha specification</a></Button>
@@ -138,14 +131,14 @@ export function App() {
         </div>
         <Walkthrough selected={selected} select={select}/>
       </section>
-      <Examples/>
       <Quickstart/>
+      <Examples/>
       <Specification selected={selected} select={select}/>
       <Benchmark/>
     </main>
     <footer id="access"><span>Private repository</span>
       <nav aria-label="Private GitHub resources">
-        <a href={repo+"/wiki"}>Wiki</a><a href={repo+"/blob/main/SPEC.md"}>Full specification</a>
+        <a href={repo+"/wiki"}>Wiki</a><a href={repo+"/tree/main/protocol"}>Protocol and vectors</a>
         <a href={repo+"/blob/main/docs/threat-model.md"}>Threat model</a>
         <a href={repo+"/blob/main/crates/senuelo-ffi/README.md"}>C interface</a>
         <a href={repo+"/releases/tag/"+TAG}>Release {TAG}</a>

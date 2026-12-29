@@ -125,11 +125,20 @@ test("The published controls update record layout, use cases and measurements", 
   }
   assert.equal(cursor,fixture.record.length/2)
 
+  function checkRust(section, pkg, name) {
+    const panel = section+' [role="tabpanel"][data-state="active"]'
+    assert.equal(element(panel+' .snippet code').textContent,
+      'cargo run --locked --quiet -p '+pkg+' --example '+name)
+    assert.equal(element(panel+' details .snippet code').textContent,
+      readFileSync('../crates/'+pkg+'/examples/'+name+'.rs', 'utf8'))
+  }
+  checkRust('#uses', 'senuelo-sqlite', 'quickstart')
   const billing = findTab("#uses", "Billing email")
   const pickup = findTab("#uses", "Pickup phone")
   billing.focus()
   press("ArrowRight")
   await selected(pickup)
+  checkRust("#uses", "senuelo-sqlite", "pickup")
   assert.ok(document.activeElement === pickup)
   assert.match(element(".case-text").textContent, /order 84/)
   press("ArrowLeft")
@@ -142,6 +151,7 @@ test("The published controls update record layout, use cases and measurements", 
   element('.diagram [aria-label="Key + context"]').click()
   await waitFor(() => assert.match(element('.flow [role="status"]').textContent,/tenant\/7\/order\/84\/pickup-phone/))
   await tab("#uses", "Seat draw")
+  checkRust("#uses", "senuelo", "seat")
   assert.match(element(".case-text").textContent, /64 labels/)
   const seatRef = element("#uses .field-pair div:last-child dd").textContent
   assert.ok(seatRef && source("../crates/senuelo/examples/seat.rs").includes(seatRef))
@@ -149,12 +159,15 @@ test("The published controls update record layout, use cases and measurements", 
   assert.equal(element(".flow img").getAttribute("src"), "./open.svg")
   assert.equal(document.querySelector('.diagram [aria-label="Fetch record"]'), null)
 
-  await tab("#verify", "SQLite")
-  assert.match(element("#verify pre").textContent, /git clone --branch main /)
-  assert.ok(element("#start").textContent.includes(source("../crates/senuelo-sqlite/examples/quickstart.rs")))
-  await tab("#verify", "In place")
-  assert.ok(element("#start").textContent.includes(source("../crates/senuelo/examples/in_place.rs")))
-  await tab("#verify", "Verify a record")
+  assert.equal(element("#examples details pre code").textContent, readFileSync("../cmd/senuelo/examples/seat.sh", "utf8"))
+  await tab("#examples", "Rust")
+  checkRust("#examples", "senuelo", "field")
+  await tab("#examples", "SQLite")
+  checkRust("#examples", "senuelo-sqlite", "quickstart")
+  await tab("#examples", "In place")
+  checkRust("#examples", "senuelo", "in_place")
+  await tab("#examples", "Python")
+  assert.equal(element("#examples details pre code").textContent, readFileSync("../bindings/python/example.py", "utf8"))
   const copy = element('#verify button[aria-label^="Copy code"]')
   const feedback = message => waitFor(() => assert.equal(copy.querySelector('[role="status"]').textContent, message))
   const commands = element("#verify pre").textContent

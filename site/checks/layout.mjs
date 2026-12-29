@@ -113,7 +113,7 @@ try {
     }
 
     await follow("#start")
-    for (const name of ["SQLite", "In place", "Verify a record"]) {
+    for (const name of ["CLI", "Rust", "SQLite", "In place", "Python"]) {
       const panel = await select(name)
       await panel.locator("pre").first().waitFor()
       for (const detail of await panel.locator("details").all()) {

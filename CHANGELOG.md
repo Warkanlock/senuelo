@@ -6,6 +6,13 @@ The [alpha specification](SPEC.md) defines the v1 record format. Software releas
 
 Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...main) retain the v1 test vectors and C header. Existing records need no conversion. [Pin one revision](README.md#install) for the core and adapters.
 
+### Command, bindings and protocol
+
+- The [Unix command](cmd/senuelo/) generates a key and seals or opens a synthetic field in raw files.
+- The [Python binding](bindings/python/) calls the existing C ABI with `ctypes`. A test exchanges binary fields with the command in both directions.
+- The [offline kit](protocol/) packages the specification and test vectors for independent implementations. It needs no Rust toolchain.
+- The [guide](https://blog.ignaciobrasca.com/senuelo/#start) builds and runs the Rust examples before publishing their source and output.
+
 ### Rust
 
 - [`MasterKey::seal_in_place`](docs/rust-api.md#in-place-encryption-on-main) encrypts a field in a reusable 1,188-byte buffer. A failed call clears the whole buffer.

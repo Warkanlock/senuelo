@@ -15,6 +15,7 @@ On Linux or macOS, install Git, rustup, a C11 compiler, Bash, Python 3.11 or new
 ```sh
 python3 -B scripts/test_wiki.py
 python3 scripts/wiki.py
+python3 scripts/check-protocol.py
 python3 scripts/benchmark-chart.py --check
 npm ci --prefix site --ignore-scripts
 npm run --prefix site check
@@ -30,10 +31,15 @@ cargo fmt --manifest-path fuzz/Cargo.toml -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
 cargo doc --locked --workspace --no-deps
-shellcheck crates/senuelo-ffi/tests/smoke.sh scripts/verify-build.sh
+shellcheck crates/senuelo-ffi/tests/smoke.sh scripts/verify-build.sh scripts/check-interfaces.sh cmd/senuelo/examples/seat.sh
 ./crates/senuelo-ffi/tests/smoke.sh
+./scripts/check-interfaces.sh
 ./scripts/verify-build.sh
 ```
+
+The [interface checks](scripts/check-interfaces.sh) install the command in a temporary directory.
+They run the Python and shell examples, compare their output byte for byte, then exchange a binary
+field between the two interfaces in both directions.
 
 The SQLite suite invokes `sqlite3 .dump`, restores the export and checks database and WAL bytes. The Rust and C checks use the same [v1 fixtures](vectors/v1.json). Their expected records came from a separate implementation using Python cryptography 46.0.5, HMAC-SHA-256 and PyNaCl 1.6.2. Do not regenerate them with the code under test.
 
@@ -51,7 +57,9 @@ Edit the guides in `docs/wiki/`. Use relative Markdown links between pages. To s
 
 The owner can save a first `Home` page in the GitHub wiki to trigger initial publication. The [Wiki workflow](.github/workflows/wiki.yml) checks for a single initial commit and a single `Home.md`. For later updates, review any wiki edits and run the workflow manually from `main`. It replaces matching guide pages and leaves unrelated files in place.
 
-The [Pages workflow](.github/workflows/pages.yml) builds the guide from TypeScript, the SQLite and in-place Rust examples and the benchmark output. Edit the write, database read and in-memory open diagrams in `site/src/*.mmd`. The build renders Mermaid locally and uses each node’s position to place its button. Keep the node explanations in [examples.tsx](site/src/examples.tsx) in sync. Run `node site/checks/mermaid.mjs` to render the diagrams in the README, architecture guide and wiki.
+The [Pages workflow](.github/workflows/pages.yml) builds the guide from TypeScript, runnable examples and benchmark output. The [example list](site/programs.mjs) names each public source file. The build runs each Rust example with Cargo and rejects unexpected output. The browser tests compare displayed code with the files in the checkout. When adding a sample, update the workflow path filters, source list and guide tests together.
+
+Edit the write, database read and in-memory open diagrams in `site/src/*.mmd`. The build renders Mermaid locally and uses each node’s position to place its button. Keep the node explanations in [examples.tsx](site/src/examples.tsx) in sync. Run `node site/checks/mermaid.mjs` to render the diagrams in the README, architecture guide and wiki.
 
 The React controls use adapted [shadcn/ui](https://ui.shadcn.com/) tabs, buttons and accordions. The public bundle includes self-hosted Unbounded, Geist and IBM Plex Mono fonts, scripts, diagrams, styles, licenses and the standalone verifier. Each layer of the interactive record maps the top two bits of each ciphertext byte to one of four shades. The [site checks](site/checks/guide.test.mjs) compare every tile and hex view to the public email fixture.
 

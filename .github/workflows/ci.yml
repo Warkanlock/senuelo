@@ -58,6 +58,7 @@ jobs:
         run: |
           python3 -B scripts/test_wiki.py
           python3 scripts/wiki.py
+          python3 scripts/check-protocol.py
           python3 scripts/benchmark-chart.py --check
           npm ci --prefix site --ignore-scripts
           npm run --prefix site check
@@ -66,7 +67,7 @@ jobs:
           GUIDE_PATH="$RUNNER_TEMP/public" npm test --prefix site
           cargo fmt --all -- --check
           cargo fmt --manifest-path fuzz/Cargo.toml -- --check
-          shellcheck crates/senuelo-ffi/tests/smoke.sh scripts/verify-build.sh
+          shellcheck crates/senuelo-ffi/tests/smoke.sh scripts/verify-build.sh scripts/check-interfaces.sh cmd/senuelo/examples/seat.sh
           cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Run the standalone public example from its archive
         run: |
@@ -86,22 +87,18 @@ jobs:
           cargo run --locked -p senuelo-postgres --example billing
           cargo test --locked -p senuelo-postgres --test database -- --ignored
           python3 scripts/check-wiki-examples.py --postgres
-      - name: Run C conformance checks
-        run: ./crates/senuelo-ffi/tests/smoke.sh
+      - name: Check the C ABI, Python binding and installed command
+        run: |
+          ./crates/senuelo-ffi/tests/smoke.sh
+          ./scripts/check-interfaces.sh
       - name: Verify Cargo archives and a standalone Rust consumer
         run: |
           cargo fetch --locked
           python3 scripts/check-packages.py
-      - name: Build documentation and examples
+      - name: Build API documentation
         env:
           RUSTDOCFLAGS: -D warnings
-        run: |
-          cargo doc --locked --workspace --no-deps
-          cargo run --locked -p senuelo --example field
-          cargo run --locked -p senuelo --example in_place
-          cargo run --locked -p senuelo --example seat
-          cargo run --locked -p senuelo-sqlite --example quickstart
-          cargo run --locked -p senuelo-sqlite --example pickup
+        run: cargo doc --locked --workspace --no-deps
       - name: Compare independently built C libraries
         run: ./scripts/verify-build.sh
       - name: Measure workloads on main

@@ -1,12 +1,13 @@
-# Verify a Rust or C integration
+# Check an integration against wire format v1
 
-The public example lets you verify one email record in wire format v1 with Rust alone. To test the Rust library or C interface against the repository's fixtures, use a [v1.0.0 checkout](Getting-started.md).
+Use the public verifier for one sample record. With access to the private repository, run the [Rust](#check-the-rust-implementation) and [C](#call-the-c-interface) tests from [v1.0.0](Getting-started.md) or `main`. Use [a checkout of `main`](Command-line.md#install-from-main) for [Python](#use-the-python-binding) and the [offline protocol kit](#build-the-offline-protocol-kit).
 
 ```mermaid
 flowchart TB
     Vectors["vectors/v1.json"] -->|"Email case"| Standalone["Public verifier"]
     Vectors -->|"All cases"| Rust["Rust tests"]
-    Vectors -->|"All cases"| ABI["C tests"]
+    Vectors -->|"All cases"| ABI["C and Python tests"]
+    Vectors --> Kit["Offline kit"]
     Standalone --> Email["Reproduce all four slots"]
     Rust --> Bytes["Check all record bytes"]
     ABI --> Read["Verify lookup and read"]
@@ -14,7 +15,7 @@ flowchart TB
 
 ## Check a record without the library
 
-Download `verify-email.zip` from the [Rust quickstart](https://blog.ignaciobrasca.com/senuelo/#verify) and extract it. Run these commands from the parent directory of `verify-email` with Rust 1.93.1 or later.
+Download `verify-email.zip` from the [public verifier](https://blog.ignaciobrasca.com/senuelo/#verify) and extract it. Run these commands from the parent directory of `verify-email` with Rust 1.93.1 or later.
 
 ```sh
 cd verify-email
@@ -30,6 +31,8 @@ Verified the v1 email token and all four slots.
 To test the Rust library’s [in-place API](Getting-started.md#write-into-a-reusable-buffer-on-main) with a fresh key and random nonces, use the `in_place` example on `main`.
 
 ## Check the Rust implementation
+
+Run the remaining examples from the repository root.
 
 ```sh
 cargo test --locked -p senuelo --lib independent_v1_fixtures
@@ -62,12 +65,35 @@ Give `senuelo_v1_open` at least 253 writable bytes and a separate `size_t` for t
 
 Read the result only after `SENUELO_V1_OK`. On failure the library leaves the buffer and length unchanged. A reused buffer can still contain the previous customer's address. Clear sensitive buffers when you finish with them.
 
-## Compare another implementation
+## Use the Python binding
 
-1. Open the [v1 fixtures](https://github.com/Warkanlock/senuelo/blob/v1.0.0/vectors/v1.json) and decode each hexadecimal string into bytes. Preserve leading zeros.
-2. Compute the token from each fixture's key, code word, and context. Compare all 32 bytes.
-3. Open the 1,188-byte record. Compare the output length and value with the fixture.
-4. For a writer test, supply the fixture's random draws inside the test harness only. Compare every record byte with the fixture. Follow [section 9 of the specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md#9-conformance).
-5. Run every entry in the fixture file's `reject` array. Check that each call returns the same failure without releasing plaintext. A C caller must also see unchanged output bytes and length.
+On Linux or macOS, use Python 3.11 or later and build the shared library from `main`. The [binding](https://github.com/Warkanlock/senuelo/tree/main/bindings/python) calls the C interface through Python’s built-in `ctypes`.
 
-Ordinary calls to `seal` generate fresh randomness. Two successful writes of the same email will usually differ. Keep the fixture keys out of application configuration.
+```sh
+cargo build --locked -p senuelo-ffi
+lib="${CARGO_TARGET_DIR:-target}/debug/libsenuelo_ffi"
+if [ "$(uname -s)" = Darwin ]
+then
+    lib="$lib.dylib"
+else
+    lib="$lib.so"
+fi
+python3 -B bindings/python/example.py "$lib"
+python3 -B bindings/python/test_senuelo.py "$lib"
+```
+
+The example prints `Verified a 1,188-byte record.` The tests check all four fixtures, binary data and invalid inputs. Expect `OK`.
+
+For your application, put [`senuelo.py`](https://github.com/Warkanlock/senuelo/blob/main/bindings/python/senuelo.py) on the import path. Run `from senuelo import Senuelo`, then call `Senuelo(path)` with the location of a trusted shared library. Use [one snapshot](Storage.md#read-one-version-of-a-field) for both reads. Python may retain copies of keys and plaintext.
+
+## Build the offline protocol kit
+
+Use Python 3 from the root of a `main` checkout. Building the kit requires no Rust toolchain.
+
+```sh
+python3 scripts/check-protocol.py --output target/senuelo-v1.zip
+```
+
+Extract the ZIP and open `senuelo-v1/README.md`. The [guide](https://github.com/Warkanlock/senuelo/tree/main/protocol) covers the `email` case first. The kit includes the specification, fixtures, threat model, prior art and license.
+
+For each fixture, verify all 32 token bytes, reproduce the 1,188-byte record and open the supplied record independently. Each case in `reject` must fail without releasing plaintext. Use the fixed keys and random draws only in the test harness. See [section 9 of the specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md#9-conformance).

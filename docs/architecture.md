@@ -1,23 +1,32 @@
 # Architecture
 
-The [Alpha specification](../SPEC.md) defines wire format **v1**. Both the [v1.0.0 software release](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) and `main` implement that format. Examples and implementation details below refer to `main`.
+The [alpha specification](../SPEC.md) defines wire format **v1**. Both the [v1.0.0 software release](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) and `main` implement that format. Examples and implementation details below refer to `main`.
 
 ```mermaid
 flowchart TB
-    Rust["Rust application"] --> SQLite["senuelo-sqlite"]
+    Tool["senuelo command"] --> Core["senuelo"]
+    Python["Python binding"] --> FFI["senuelo-ffi"]
+    Rust["Rust application"] --> Core
+    Rust --> SQLite["senuelo-sqlite"]
     Rust --> PG["senuelo-postgres"]
-    C["C application"] --> FFI["senuelo-ffi"]
-    SQLite --> Core["senuelo"]
+    C["C application"] --> FFI
+    SQLite --> Core
     PG --> Core
     FFI --> Core
     SQLite --> Lite[("SQLite")]
     PG --> Server[("PostgreSQL")]
 ```
 
+The [protocol kit](../protocol/) contains the specification, vectors and supporting documents.
+Implementers can use it without the Rust workspace.
+The [command and language bindings](adr/0009-tool-and-language-boundaries.md) share the same Rust core.
+
 The [workspace](../Cargo.toml) builds each adapter independently. A Rust application can also call the core directly or provide a custom store.
 
-| Package | Responsibilities |
+| Component | Responsibilities |
 | --- | --- |
+| [`cmd/senuelo`](../cmd/senuelo/) | Exchange one synthetic field using raw files and Unix standard streams. |
+| [`bindings/python`](../bindings/python/) | Convert Python byte strings to C buffers and translate failures to a single exception. |
 | [`senuelo`](../crates/senuelo/src/lib.rs) | Derive keys and tokens, seal candidates, verify records and return the original field. |
 | [`senuelo-sqlite`](../crates/senuelo-sqlite/src/lib.rs) | Cache statements on a borrowed SQLite connection or transaction. |
 | [`senuelo-postgres`](../crates/senuelo-postgres/src/lib.rs) | Bind binary parameters through a synchronous PostgreSQL client or transaction. |

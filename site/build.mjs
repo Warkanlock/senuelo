@@ -1,4 +1,5 @@
 // Build outside the publish directory. check-docs.py copies only named files.
+import { programs } from "./programs.mjs"
 import { buildSync } from "esbuild"
 import { createRequire } from "node:module"
 import { readFileSync, writeFileSync } from "node:fs"
@@ -58,8 +59,7 @@ const settings = {
       code: sample.code, token: sample.token, record: sample.record,
       value: utf8(sample.value), context: utf8(sample.context)
     }),
-    QUICKSTART: JSON.stringify(text("../crates/senuelo-sqlite/examples/quickstart.rs")),
-    IN_PLACE: JSON.stringify(text("../crates/senuelo/examples/in_place.rs")),
+    PROGRAMS: JSON.stringify(programs()),
     TIMES: execFileSync("python3", ["../scripts/benchmark-chart.py", "--json"], {encoding: "utf8"}).trim()
   }
 }

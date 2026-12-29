@@ -1,14 +1,19 @@
 # Señuelo developer guide
 
-Señuelo is a Rust library for encrypting fields in SQLite and PostgreSQL. The application stores a random reference on the original row. A separate table holds the encrypted field and three decoys in one record.
+Señuelo encrypts one field at a time. A billing service can replace a customer’s email with a random reference and store the encrypted address alongside three encrypted decoys in a separate table.
 
-The [alpha specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) defines [wire format v1](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md#3-binary-objects). Both [release v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) and `main` use this layout. Use synthetic data for [interoperability tests](Integration-checks.md).
+| Start here | What you can do |
+| --- | --- |
+| [Command line](Command-line.md) | Encrypt a synthetic seat number and read it back on Unix. |
+| [Rust library](Getting-started.md) | Store and retrieve an email in SQLite or [use PostgreSQL](Storage.md#postgresql). |
+| [Python binding](Integration-checks.md#use-the-python-binding) · [C interface](Integration-checks.md#call-the-c-interface) | Call the Rust implementation from your application. |
+| [Protocol](Integration-checks.md#build-the-offline-protocol-kit) | Test an independent implementation with the specification and four fixtures. |
 
-[Run the SQLite example](Getting-started.md) · [Compare use cases](Use-cases.md) · [Encrypt in place](Getting-started.md#write-into-a-reusable-buffer-on-main)
+The CLI, Python binding and offline kit are available on `main` in the private repository. Both `main` and [release v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) use wire format v1 from the [alpha specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md). You can [verify a sample record](Integration-checks.md#check-a-record-without-the-library) without repository access.
 
 ## Follow one field
 
-Reports can count invoices by customer ID without reading email addresses. When the billing service needs customer 42’s address, it reads `customers.email_ref` and calls `resolve`.
+Reports can count invoices by customer ID without reading email addresses. When the billing service needs customer 42’s address, it reads `customers.email_ref` and calls `resolve` in [one snapshot](Storage.md#read-one-version-of-a-field).
 
 ```mermaid
 flowchart TB
@@ -21,7 +26,7 @@ flowchart TB
 
 The adapter derives a [lookup token](How-it-works.md) from the 32-byte reference (code word), key and field context. It fetches one record by token. The Rust core verifies all four slots before returning the email.
 
-You can [verify a sample record](Integration-checks.md#check-a-record-without-the-library) without repository access. To try the in-memory SQLite example, run this command from a [v1.0.0 checkout](Getting-started.md).
+Run the SQLite example from a [v1.0.0 checkout](Getting-started.md).
 
 ```sh
 cargo run --locked -p senuelo-sqlite --example quickstart
@@ -42,7 +47,7 @@ Read   billing@example.org
 | Configure SQLite or PostgreSQL transactions | [Storage](Storage.md) |
 | Generate three alternatives for a field | [Choosing decoys](Choosing-decoys.md) |
 | Reopen a database or rotate keys | [Key management](Key-management.md) |
-| Check the standalone example, Rust API or C binding | [Integration checks](Integration-checks.md) |
+| Encrypt in a reusable buffer | [In-place encryption](Getting-started.md#write-into-a-reusable-buffer-on-main) |
 | Diagnose a build, write or read failure | [Troubleshooting](Troubleshooting.md) |
 
 ## Where the design fits
