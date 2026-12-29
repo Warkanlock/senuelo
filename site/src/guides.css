@@ -1,0 +1,49 @@
+.guides header,.guides header nav,.guides footer {
+  display:flex; align-items:center; gap:1.5rem; flex-wrap:wrap;
+}
+.guides header { padding:1rem 0; justify-content:space-between; border-bottom:1px solid var(--line); }
+.guides header nav a,.guides footer a { font:var(--title-4); padding:.5rem 0; }
+.guides header nav a { color:var(--copy); }
+.guides .guide-title { padding-block:3.5rem; }
+.guide-title p { font:var(--title-2); max-width:52ch; margin-block:1rem .5rem; }
+.guide-title .text-link { width:fit-content; }
+.guides h2 { font:var(--heading-3); letter-spacing:-.04em; }
+.guides h3 + p { margin-top:.5rem; }
+.guides .locations { margin-block:1.5rem; }
+.locations div {
+  display:flex; justify-content:space-between; align-items:baseline; gap:.5rem;
+  padding:.75rem 0; border-bottom:1px solid var(--line);
+}
+.locations dd { text-align:right; color:var(--signal); }
+.guides .steps { margin:0; padding:0; list-style:none; counter-reset:step; }
+.steps li { position:relative; padding-left:3.25rem; counter-increment:step; }
+.steps li + li { margin-top:1.75rem; }
+.steps li::before {
+  content:counter(step,decimal-leading-zero); position:absolute; left:0; top:.25rem;
+  font:var(--code); color:var(--accent);
+}
+.guides #examples [role="tablist"] { width:100%; }
+.guides #examples [role="tab"] { flex:1 0 auto; }
+.guides #examples [role="tabpanel"] { margin-top:1.5rem; }
+.guides #examples details + p { margin-top:.5rem; }
+.guides details .snippet pre { white-space:pre; }
+@media (max-width:50rem) {
+  .guides header,.guides header nav,.guides footer { gap:.25rem 1rem; }
+  .guides header nav { width:100%; }
+  .guides .guide-title { padding-block:2.5rem; }
+  .guides h1 { font:var(--heading-2); }
+}
+@media (max-width:30rem) {
+  .guides header nav { gap:.25rem .75rem; justify-content:space-between; }
+  .guides h1 { font:var(--heading-3); }
+  .guides h2 { font:var(--heading-4); }
+  .guide-title p { font:var(--body-3); }
+  .locations dd { font:var(--data); }
+  .steps li { padding-left:2rem; }
+  .guides .snippet > div { flex-wrap:wrap; padding-left:.75rem; }
+  .guides .snippet code { font:var(--data); }
+  .guides #examples [role="tablist"] { display:grid; grid-template-columns:repeat(3,1fr); }
+  .guides #examples [role="tab"] { padding:.5rem .125rem; }
+}
+.guides #javascript .steps { margin-top:1.75rem; }
+.guides #javascript .snippet { margin-top:0; }

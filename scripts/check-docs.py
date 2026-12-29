@@ -53,6 +53,12 @@ def check_bundle(output):
         "manrope.woff2",
         "geist-mono.woff2",
         "index.html",
+        "guides.html",
+        "guides.js",
+        "guides.css",
+        "senuelo.mjs",
+        "example.mjs",
+        "lookup.mjs",
         "404.html",
         "share.png",
         "licenses.txt",
@@ -148,13 +154,18 @@ def stage(output):
         subprocess.run(["node", "build.mjs", build, tag], cwd=site, check=True)
         output.mkdir()
         reference(output, build)
-        for name in ("index.html", "site.js", "write.svg", "read.svg", "open.svg"):
+        for name in (
+            "index.html", "site.js", "style.css", "write.svg", "read.svg", "open.svg",
+            "guides.html", "guides.js", "senuelo.mjs", "example.mjs", "lookup.mjs",
+        ):
             (output / name).write_bytes(public_bytes(build / name))
-    for name in ("style.css", "404.html", "share.png"):
+    for name in ("404.html", "share.png"):
         (output / name).write_bytes(public_bytes(site / name))
+    (output / "guides.css").write_bytes(public_bytes(site / "src/guides.css"))
     (output / "senuelo.svg").write_bytes(public_bytes(root / "docs/assets/senuelo.svg"))
     notices = [public_bytes(site / "shadcn-LICENSE")]
     for package in (
+        "@noble/ciphers", "@noble/hashes",
         "react", "react-dom", "scheduler", "@phosphor-icons/react",
         "@radix-ui/react-tabs", "@radix-ui/react-accordion", "@radix-ui/react-slot",
     ):

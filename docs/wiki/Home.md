@@ -1,9 +1,10 @@
 # Señuelo developer guide
 
-Señuelo encrypts one field at a time. A billing service can replace a customer’s email with a random reference and store the encrypted address alongside three encrypted decoys in a separate table.
+Señuelo replaces a sensitive field with a random reference. The app encrypts the secret and three decoys in four separate slots of one record. It uses its key, the reference and the field context to recover the secret.
 
 | Start here | What you can do |
 | --- | --- |
+| [JavaScript](https://blog.ignaciobrasca.com/senuelo/#start) | Add a secret in your browser or run the example with Node.js. [Find a stored record](https://blog.ignaciobrasca.com/senuelo/guides.html#javascript) with the same module. |
 | [Command line](Command-line.md) | Encrypt a synthetic seat number and read it back on Unix. |
 | [Rust library](Getting-started.md) | Store and retrieve an email in SQLite or [use PostgreSQL](Storage.md#postgresql). |
 | [Python binding](Integration-checks.md#use-the-python-binding) · [C interface](Integration-checks.md#call-the-c-interface) | Call the Rust implementation from your application. |
@@ -15,7 +16,7 @@ The CLI and Python binding are on `main` in the private repository. Both `main` 
 
 ## Follow one field
 
-Reports can count invoices by customer ID without reading email addresses. When the billing service needs customer 42’s address, it reads `customers.email_ref` and calls `resolve` in [one snapshot](Storage.md#read-one-version-of-a-field).
+Reports can count invoices by customer ID without reading email addresses. When the billing service needs the address, it reads `customers.email_ref` and calls `resolve` in [one snapshot](Storage.md#read-one-version-of-a-field).
 
 ```mermaid
 flowchart TB

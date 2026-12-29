@@ -12,7 +12,8 @@ Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...
 - The [Python binding](bindings/python/) calls the existing C ABI with `ctypes`. A test exchanges binary fields with the command in both directions.
 - The [public specification](https://blog.ignaciobrasca.com/senuelo/spec/) includes a [worked example](https://blog.ignaciobrasca.com/senuelo/spec/#92-worked-example), storage rules, failure behavior and a conformance checklist. Press `/` to search the text.
 - The [offline kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip) packages the same reference documents, SQLite and PostgreSQL integration examples and v1 fixtures. It needs no Rust toolchain.
-- The [guide](https://blog.ignaciobrasca.com/senuelo/#start) builds and runs the Rust examples before publishing their source and output.
+- The [interactive demo](https://blog.ignaciobrasca.com/senuelo/) writes and opens a sample secret in the browser. The [JavaScript module](site/src/sdk/) exposes `generateKey`, `seal`, `lookup` and `open` for UTF-8 fields.
+- The [integration guides](https://blog.ignaciobrasca.com/senuelo/guides.html) include JavaScript storage lookup and the native examples.
 
 ### Rust
 
@@ -29,7 +30,7 @@ Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...
 ### Distribution
 
 - Each Cargo archive includes its README and MIT notice. Core and C tests include the v1 fixtures.
-- The [public Rust verifier](https://blog.ignaciobrasca.com/senuelo/#verify) reproduces the token, ciphertexts and authentication tags of a synthetic record.
+- The [public Rust verifier](https://blog.ignaciobrasca.com/senuelo/verify-email.zip) reproduces the token, ciphertexts and authentication tags of a synthetic record.
 
 ## 1.0.0
 

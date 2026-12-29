@@ -1,5 +1,6 @@
 **[Señuelo](Home.md)**
 
+- [JavaScript](https://blog.ignaciobrasca.com/senuelo/#start)
 - [Command line](Command-line.md)
 - [Rust library](Getting-started.md)
 - [Python binding](Integration-checks.md#use-the-python-binding)

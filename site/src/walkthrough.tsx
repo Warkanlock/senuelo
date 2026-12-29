@@ -1,65 +1,52 @@
-import {
-  ArrowRightIcon, ArrowCounterClockwiseIcon, CaretDownIcon, CheckCircleIcon,
-  DatabaseIcon, EnvelopeSimpleIcon, IdentificationCardIcon, KeyIcon
-} from "@phosphor-icons/react/ssr"
+import { ArrowRightIcon, ArrowCounterClockwiseIcon, CaretDownIcon,
+  CheckCircleIcon, DatabaseIcon, KeyIcon } from "@phosphor-icons/react/ssr"
 import { Button } from "./ui/button"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 import { Stack, type StackProps } from "./stack"
-import type { Stage } from "./weave"
+import { fields, short, type Opened } from "./demo"
 
-const short = (hex:string) => hex.slice(0,8)+"…"+hex.slice(-8)
-const fields = [
-  {label:"API token", icon:KeyIcon, description:"A job carries the reference. The worker retrieves the API token just before deployment."},
-  {label:"Member ID", icon:IdentificationCardIcon, description:"An enrollment service checks eligibility without copying member IDs into reports."},
-  {label:"Email", icon:EnvelopeSimpleIcon, description:"A billing service opens the address only when it sends an invoice."}
-]
-
-type WalkthroughProps = StackProps & {
-  field:number, setField:(field:number)=>void, setStage:(stage:Stage)=>void
+type Props = StackProps & {
+  field:number, changeField:(index:number)=>void, draft:string, edit:(text:string)=>void,
+  opened:Opened | null, error:string, advance:()=>void
 }
 
-export function Walkthrough({stage,setStage,field,setField,...selection}:WalkthroughProps) {
-  const {sample} = selection
-  const source = fields[field]
-  const steps = [
-    {id:"field", label:"Input", action:"Trace a write", icon:source.icon,
-      value:sample.value, description:source.description},
-    {id:"stored", label:"Storage", action:"Trace a read", icon:DatabaseIcon,
-      value:short(sample.code), description:"The row holds this reference. The lookup token "+short(sample.token)+" indexes the encrypted record."},
-    {id:"lookup", label:"Lookup", action:"Start over", icon:CheckCircleIcon,
-      value:sample.value, description:"The app combines the key, reference and field context. It verifies all four slots before returning the value."}
-  ] as const
-  const index = steps.findIndex(step=>step.id===stage)
-  const step = steps[index]
-  return <div className="walkthrough">
-    <div className="intro">
-      <p className="medium"><span aria-hidden="true"/>Rust library for SQLite and PostgreSQL</p>
-      <h1>Encrypt sensitive <br/>database fields.</h1>
-      <p className="summary">Store API tokens, IDs and emails by reference. Señuelo encrypts each value with three decoys and verifies all four slots on read.</p>
-      <div className="trace">
-        <div className="chooser">
-          <select aria-label="Sample field" value={field} onChange={e=>setField(Number(e.target.value))}>
-            {fields.map(({label},i)=><option key={label} value={i}>{label}</option>)}
-          </select>
-          <CaretDownIcon size={14} weight="bold" aria-hidden="true"/>
-        </div>
-        <Tabs value={stage} onValueChange={id=>setStage(id as Stage)}>
-          <TabsList aria-label="Follow the sample field">
-            {steps.map(s=><TabsTrigger key={s.id} value={s.id}>{s.label}</TabsTrigger>)}
-          </TabsList>
-          <div className="readout" aria-live="polite" aria-atomic="true">
-            {steps.map(s=><TabsContent key={s.id} value={s.id} forceMount>
-              <div className="field-value"><s.icon size={20} aria-hidden="true"/><code>{s.value}</code></div>
-              <p className="hint">{s.description}</p>
-            </TabsContent>)}
+export function Walkthrough({field,changeField,draft,edit,opened,error,advance,...stack}:Props) {
+  const {stage,sample} = stack
+  const current = fields[field]
+  const input = stage==="field"
+  return <section id="storage" className="hero">
+    <div className="walkthrough">
+      <div className="intro">
+        <p className="medium"><span aria-hidden="true"/>Database field encryption</p>
+        <h1>Store secrets<br/>by reference.</h1>
+        <p className="summary">Señuelo replaces a sensitive field with a random reference. Your app uses its key to recover the secret from a record with three encrypted decoys.</p>
+        <form className="try" onSubmit={e=>{e.preventDefault();advance()}} autoComplete="off">
+          <div className="try-heading">
+            <label htmlFor={input?"secret":"result"}>{input?"Sample secret":opened?"Recovered secret":"Saved reference"}</label>
+            {input ? <div className="chooser">
+              <select aria-label="Sample field" value={field} onChange={e=>changeField(Number(e.target.value))}>
+                {fields.map(({name},i)=><option key={name} value={i}>{name}</option>)}
+              </select>
+              <CaretDownIcon size={14} weight="bold" aria-hidden="true"/>
+            </div> : <a href="#flow">Follow the record ↓</a>}
           </div>
-        </Tabs>
-        <Button className="advance primary" onClick={()=>setStage(steps[(index + 1) % steps.length].id)}>
-          {step.action}
-          {stage === "lookup" ? <ArrowCounterClockwiseIcon size={18}/> : <ArrowRightIcon size={18}/>}
-        </Button>
+          <div className="try-value">
+            {input ? <><KeyIcon size={20}/><input id="secret" value={draft} onChange={e=>edit(e.target.value)}
+              autoComplete="off" autoCorrect="off" spellCheck={false} autoCapitalize="off" aria-describedby="demo-help" aria-invalid={!!error}/></> :
+              <>{opened ? <CheckCircleIcon size={20}/> : <DatabaseIcon size={20}/>}
+                <output id="result">{opened?.value ?? short(sample.code)}</output></>}
+            <Button type="submit" className="advance primary">
+              {input ? "Add secret" : opened ? "Start over" : "Open secret"}
+              {opened ? <ArrowCounterClockwiseIcon size={18}/> : <ArrowRightIcon size={18}/>}
+            </Button>
+          </div>
+          <p id="demo-help" className="hint" role="status">{error || (input ?
+            "Use test data only. The demo runs in this tab." : opened ?
+            "Señuelo checked all four slots and returned your secret. Follow the record to see the three decoys." :
+            "The demo saved the reference and encrypted record in memory. Use the same key to open the secret.")}</p>
+        </form>
+        <a className="quick-link" href="#start">Use Señuelo in your app <ArrowRightIcon size={16}/></a>
       </div>
+      <Stack {...stack} candidates={input ? [{role:"Secret",text:draft},...current.decoys.map((text,i)=>({role:"Decoy "+(i+1),text}))] : opened?.candidates}/>
     </div>
-    <Stack stage={stage} {...selection}/>
-  </div>
+  </section>
 }

@@ -43,15 +43,17 @@ try {
   assert.ok(!input.equals(blank), "The WebGL scene is blank")
   assert.ok(input.equals(await frame()), "Reduced motion must hold a still frame")
   await page.getByRole("combobox", {name:"Sample field"}).selectOption({label:"Member ID"})
-  const member = await frame()
-  assert.ok(!member.equals(input), "New ciphertext must change the rendered cells")
+
   const advance = page.locator(".advance")
   await advance.click()
   const stored = await frame()
-  assert.ok(!stored.equals(member), "Writing must collapse the stack")
+  assert.ok(!stored.equals(input), "Writing must collapse the stack")
   await advance.click()
   assert.ok(!(await frame()).equals(stored), "Reading must separate the layers")
   await advance.click()
+  await advance.click()
+  const member = await frame()
+  assert.ok(!member.equals(stored), "Fresh ciphertext must change the rendered cells")
   const layer = page.locator('.stack [data-layer="2"]')
   await layer.press("Enter")
   assert.equal(await layer.getAttribute("aria-pressed"), "true")
@@ -82,10 +84,10 @@ try {
     return {x,y}
   })
   await page.mouse.click(first.x, first.y)
-  await page.locator(".stack figcaption").getByText(/Byte 28 /).waitFor()
+  await page.locator(".stack figcaption").getByText(/Byte 28\b/).waitFor()
   await contextControl.evaluate(control => control.restoreContext())
   await canvas.waitFor()
-  await page.locator(".stack figcaption").getByText(/Byte 28 /).waitFor()
+  await page.locator(".stack figcaption").getByText(/Byte 28\b/).waitFor()
   await advance.click()
   await page.waitForFunction(({face,basis}) => Math.abs(document.querySelector(face).getScreenCTM().a-basis.a) > .002, {face,basis})
   const rotated = await page.locator(face).evaluate(el => {
@@ -93,7 +95,7 @@ try {
     return {x,y}
   })
   await page.mouse.click(rotated.x, rotated.y)
-  await page.locator(".stack figcaption").getByText(/Byte 29 /).waitFor()
+  await page.locator(".stack figcaption").getByText(/Byte 29\b/).waitFor()
   assert.deepEqual(errors, [])
   console.log("Verified WebGL sample and stage changes, reduced motion, tilt, keyboard control and SVG recovery")
 } finally {

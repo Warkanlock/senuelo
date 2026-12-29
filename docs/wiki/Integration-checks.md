@@ -15,7 +15,7 @@ flowchart TB
 
 ## Check a record without the library
 
-Download `verify-email.zip` from the [public verifier](https://blog.ignaciobrasca.com/senuelo/#verify) and extract it. Run these commands from the parent directory of `verify-email` with Rust 1.93.1 or later.
+Download `verify-email.zip` from the [public verifier](https://blog.ignaciobrasca.com/senuelo/verify-email.zip) and extract it. Run these commands from the parent directory of `verify-email` with Rust 1.93.1 or later.
 
 ```sh
 cd verify-email

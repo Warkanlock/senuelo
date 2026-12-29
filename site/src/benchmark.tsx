@@ -1,60 +1,94 @@
+import { useState } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 
-declare const TIMES: Record<string, Record<"seal"|"open", number>>
-const profiles = [
-  ["senuelo", "Señuelo", "4 slots, reference and token",
-    "1,252 bytes. Four slots use 1,184 bytes, the header uses 4, and the reference and token use 32 each."],
-  ["rustcrypto4", "RustCrypto", "4 buffers, XChaCha20-Poly1305",
-    "1,184 bytes. Each buffer holds 256 bytes of ciphertext, 24 for the nonce and 16 for the tag."],
-  ["rustcrypto", "RustCrypto", "1 field, XChaCha20-Poly1305",
-    "59 bytes. The ciphertext uses 19 bytes, the nonce uses 24 and the tag uses 16."],
-  ["ring", "ring", "1 field, AES-256-GCM",
-    "47 bytes. The ciphertext uses 19 bytes, the nonce uses 12 and the tag uses 16."]
-]
-const max = Math.max(...Object.values(TIMES).flatMap(t => [t.seal, t.open]))
+type Operation = "seal" | "open"
+declare const TIMES: Record<string, Record<Operation, number>>
+
+// Match the stored objects and operations in benches/comparison.rs.
+const slot = 24 + 256 + 16
+const workloads = [
+  {
+    id:"senuelo", name:"Señuelo", label:"Señuelo", bytes:4 + 4*slot + 32 + 32,
+    seal:"Señuelo encrypts the email and three decoys in four padded slots. The header, reference and lookup token add 68 bytes.",
+    open:"Señuelo derives the lookup token, checks all four slots and returns the email. The record is already in memory."
+  },
+  {
+    id:"rustcrypto4", name:"RustCrypto × 4", label:"RustCrypto × 4", bytes:4*slot,
+    seal:"RustCrypto encrypts four prepared 256-byte buffers with XChaCha20-Poly1305. Your app would supply the reference and lookup logic.",
+    open:"RustCrypto authenticates and decrypts all four buffers with a preloaded key. Your app would decide which value to return."
+  },
+  {
+    id:"rustcrypto", name:"RustCrypto × 1", label:"RustCrypto × 1", bytes:24 + 19 + 16,
+    seal:"RustCrypto encrypts one email with XChaCha20-Poly1305. The nonce adds 24 bytes and the authentication tag adds 16.",
+    open:"RustCrypto authenticates and decrypts one email with XChaCha20-Poly1305. Your app would locate the ciphertext."
+  },
+  {
+    id:"ring", name:"ring × 1", label:"ring", bytes:12 + 19 + 16,
+    seal:"ring encrypts one email with AES-256-GCM. The nonce adds 12 bytes and the authentication tag adds 16.",
+    open:"ring authenticates and decrypts one email with AES-256-GCM. Your app would locate the ciphertext."
+  }
+] as const
+
+// Both views use the same zero-based scales.
+const end = Math.ceil(Math.max(...Object.values(TIMES).flatMap(t=>[t.seal,t.open])))
+const ticks = Array.from({length:5}, (_,i)=>i*end/4)
+const bytes = (value:number) => value.toLocaleString("en-US")
+const cost = (id:string, op:Operation) => TIMES[id][op].toFixed(2)+" µs"
 
 export function Benchmark() {
-  return <section id="benchmarks" className="spread">
-    <div>
-      <h2>Time per field</h2>
-      <p>Four RustCrypto calls use the same cipher and buffer sizes as Señuelo. The other two tests process one email of 19 bytes. Expand a bar to see storage costs.</p>
-      <p className="hint">Median of 25 runs on an Apple M6 using Señuelo’s <code>main</code> branch. Timings exclude SQL and decoy generation.</p>
-    </div>
-    <Tabs defaultValue="seal">
-      <TabsList aria-label="Compare field operations">
-        <TabsTrigger value="seal">Seal</TabsTrigger>
-        <TabsTrigger value="open">Open</TabsTrigger>
-        <TabsTrigger value="features">Capabilities</TabsTrigger>
-      </TabsList>
-      {(["seal", "open"] as const).map(operation =>
-        <TabsContent key={operation} value={operation}>
-          <ul className="bars">
-            {profiles.map(([id, name, note, size]) => <li key={id}>
-              <details>
-                <summary>
-                  <span><b>{name}</b> <small>{note}</small></span>
-                  <output>{TIMES[id][operation].toFixed(2)} µs</output>
-                  <span className="bar"><i style={{width: TIMES[id][operation] / max * 100 + "%"}}/></span>
-                </summary>
-                <p className="hint">{size}</p>
-              </details>
-            </li>)}
-          </ul>
-        </TabsContent>
-      )}
-      <TabsContent value="features">
-        <table>
-          <caption>Rust interfaces on main</caption>
-          <thead><tr><th>Feature</th><th>Señuelo</th><th>RustCrypto</th><th>ring</th></tr></thead>
-          <tbody>
-            <tr><th>In-place write</th><td>1,188 B buffer</td><td>Yes</td><td>Yes</td></tr>
-            <tr><th>Over 253 B</th><td>No</td><td>Yes</td><td>Yes</td></tr>
-            <tr><th>Four slots</th><td>Built in</td><td>App</td><td>App</td></tr>
-            <tr><th>SQL lookup</th><td>Built in</td><td>App</td><td>App</td></tr>
-          </tbody>
-        </table>
-        <p className="hint">“App” means you implement that feature in your application.</p>
-      </TabsContent>
+  const [selected,select] = useState(0)
+  const [preview,hover] = useState<number|null>(null)
+  const active = preview ?? selected
+  const current = workloads[active]
+  return <section id="benchmarks">
+    <Tabs defaultValue="seal" onValueChange={()=>hover(null)}>
+      <div className="section-head">
+        <h2>Time and storage per field</h2>
+        <TabsList aria-label="Compare field operations">
+          <TabsTrigger value="seal">Seal</TabsTrigger>
+          <TabsTrigger value="open">Open</TabsTrigger>
+        </TabsList>
+      </div>
+      {(["seal","open"] as const).map(op=>
+        <TabsContent key={op} value={op}>
+          <div className="spread">
+            <div>
+              <p>Señuelo protects a 19-byte email and three decoys. RustCrypto × 4 processes four prepared buffers of the same size. The single calls protect the email alone.</p>
+              <div className="cost-list" role="group" aria-label="Choose a workload" onPointerLeave={()=>hover(null)}>
+                <div aria-hidden="true"><span>Workload</span><span>Median</span><span>Stored</span></div>
+                {workloads.map(({id,name,bytes:size},i)=>
+                  <button key={id} type="button" data-workload={id} aria-pressed={selected===i}
+                    data-active={active===i} onPointerEnter={e=>{if (e.pointerType==="mouse") hover(i)}}
+                    onFocus={()=>hover(i)} onBlur={()=>hover(null)} onClick={()=>select(i)}>
+                    <span>{name}</span><output>{cost(id,op)}</output><span>{bytes(size)} B</span>
+                  </button>)}
+              </div>
+              <p className="hint">Rust library medians from 25 runs on an Apple M6. Times exclude key setup, decoy generation and SQL. Sizes exclude context, indexes and database overhead.</p>
+            </div>
+            <figure className="cost-plot">
+              {/* The workload buttons give keyboard and screen reader users the same data and selection. */}
+              <div aria-hidden="true">
+                <div>Stored bytes</div>
+                <div className="cost-grid">
+                  {[0,400,800,1200].map(y=><div key={y} className="cost-y" style={{bottom:y/14+"%"}}><span>{bytes(y)}</span></div>)}
+                  {ticks.map(x=><div key={x} className="cost-x" style={{left:x/end*100+"%"}}><span>{x}</span></div>)}
+                  {workloads.map(({id,label,bytes:size},i)=>
+                    <span key={id} className="cost-mark" data-point={id} data-active={active===i}
+                      style={{left:TIMES[id][op]/end*100+"%",bottom:size/14+"%"}}
+                      onPointerEnter={e=>{if (e.pointerType==="mouse") hover(i)}} onPointerLeave={()=>hover(null)}
+                      onClick={()=>select(i)}>
+                      <span>{label}</span>
+                    </span>)}
+                </div>
+                <div className="cost-axis">Time per {op==="seal" ? "write" : "read"} (µs)</div>
+              </div>
+              <figcaption aria-live="polite" aria-atomic="true">
+                <strong>{current.name} · {cost(current.id,op)} · {bytes(current.bytes)} bytes</strong>
+                {current[op]}
+              </figcaption>
+            </figure>
+          </div>
+        </TabsContent>)}
     </Tabs>
   </section>
 }

@@ -1,0 +1,182 @@
+// The module visitors download must also work as the only file in a fresh project.
+import assert from "node:assert/strict"
+import {readFileSync} from "node:fs"
+import {resolve} from "node:path"
+import {pathToFileURL} from "node:url"
+import test from "node:test"
+import {buildSync} from "esbuild"
+import {chromium} from "playwright-core"
+
+const bundle = resolve(process.env.GUIDE_PATH || "dist", "senuelo.mjs")
+const sdk = await import(pathToFileURL(bundle))
+const vectors = JSON.parse(readFileSync("../vectors/v1.json", "utf8"))
+const bytes = hex => Uint8Array.from(Buffer.from(hex, "hex"))
+const hex = bytes => Buffer.from(bytes).toString("hex")
+const failure = {name: "Error", message: "Field operation failed"}
+
+// Bundle the binary interface separately. Neither the test harness nor the
+// teaching view's slot position belongs in the downloadable module.
+const {outputFiles} = buildSync({
+  stdin:{contents:'export * from "./src/sdk/core"; export * from "./src/sdk/demo"', resolveDir:resolve(".")},
+  target:"es2022", format:"esm", bundle:true, write:false
+})
+const core = await import("data:text/javascript;base64,"+Buffer.from(outputFiles[0].contents).toString("base64"))
+
+function draws(v) {
+  return bytes(v.code + v.position_byte.toString(16).padStart(2,"0") + v.nonces.join(""))
+}
+
+function flip(a, i) {
+  const copy = a.slice()
+  copy[i] ^= 1
+  return copy
+}
+
+test("The SDK matches all four v1 records, tokens, positions and plaintexts", t => {
+  assert.deepEqual(Object.keys(sdk).sort(), ["generateKey", "lookup", "open", "seal"])
+  assert.equal(vectors.cases.length, 4)
+  for (const v of vectors.cases) {
+    const key = bytes(v.key), context = bytes(v.context), reference = bytes(v.code)
+    const fixed = t.mock.method(crypto, "getRandomValues", target => {
+      assert.equal(target.length, 129)
+      target.set(draws(v))
+      return target
+    })
+    const [sealed, position] = core.sealBytes(key, context, bytes(v.value), v.decoys.map(bytes))
+    assert.equal(position, v.position_byte % 4)
+    assert.equal(hex(sealed.reference), v.code)
+    assert.equal(hex(sealed.token), v.token)
+    assert.equal(hex(sealed.record), v.record)
+    assert.equal(hex(core.lookupBytes(key, context, reference)), v.token)
+    assert.equal(hex(core.openBytes(key, context, reference, bytes(v.record))), v.value)
+    if (v.name === "email") {
+      const text = input => Buffer.from(input, "hex").toString("utf8")
+      const args = [key, text(v.context), text(v.value), v.decoys.map(text)]
+      assert.deepEqual(sdk.seal(...args), sealed)
+      assert.deepEqual(core.sealDemo(...args), {...sealed, position})
+      assert.equal(hex(sdk.lookup(key, args[1], reference)), v.token)
+      assert.equal(sdk.open(key, args[1], reference, bytes(v.record)), args[2])
+    }
+    fixed.mock.restore()
+  }
+})
+
+test("Every v1 rejection produces the same failure across all 44 reads", () => {
+  const operations = [
+    "flip header byte 3", "truncate final byte", "append zero byte", "swap slots 0 and 1",
+    "flip final byte of each slot independently", "change context", "change key", "change code word"
+  ]
+  assert.deepEqual(vectors.reject, operations)
+  let count = 0
+  for (const v of vectors.cases) {
+    const key = bytes(v.key), context = bytes(v.context), reference = bytes(v.code), record = bytes(v.record)
+    const swapped = record.slice()
+    swapped.set(record.subarray(300,596), 4)
+    swapped.set(record.subarray(4,300), 300)
+    for (const invalid of [flip(record,3), record.slice(0,-1), Uint8Array.of(...record,0), swapped,
+      ...[299,595,891,1187].map(offset=>flip(record,offset))]) {
+      assert.throws(()=>core.openBytes(key, context, reference, invalid), failure)
+      count++
+    }
+    assert.throws(()=>core.openBytes(key, new TextEncoder().encode("other"), reference, record), failure)
+    assert.throws(()=>core.openBytes(new Uint8Array(32).fill(0x63), context, reference, record), failure)
+    assert.throws(()=>core.openBytes(key, context, flip(reference,0), record), failure)
+    count += 3
+  }
+  assert.equal(count,44)
+})
+
+test("All frame roles, lengths, padding and the count of real values matter", () => {
+  const frame = (...prefix) => {
+    const result = new Uint8Array(256)
+    result.set(prefix)
+    return result
+  }
+  const real = frame(1,0,1,65)
+  for (const bad of [frame(2), frame(0,0,254), frame(0,255,255), frame(0,0,0,9), real]) {
+    assert.throws(()=>core.selectFrame([real,frame(),frame(),bad],true),failure)
+  }
+  assert.throws(()=>core.selectFrame([frame(),frame(),frame(),frame()],true),failure)
+  assert.throws(()=>core.selectFrame([real,frame(),frame(),frame()],false),failure)
+})
+
+test("A failed draw or repeated nonce discards the operation", t => {
+  const args = [sdk.generateKey(), "tenant/7/deploy/key", "sample", ["a","b","c"]]
+  const random = t.mock.method(crypto, "getRandomValues", () => {throw Error("unavailable")})
+  assert.throws(()=>sdk.seal(args[0], "", args[2], args[3]), failure)
+  assert.equal(random.mock.callCount(), 0)
+  assert.throws(()=>sdk.generateKey(), failure)
+  assert.throws(()=>sdk.seal(...args), failure)
+  random.mock.mockImplementation(target => target.fill(0))
+  assert.throws(()=>sdk.seal(...args), failure)
+})
+
+test("The UTF-8 interface refuses to replace bytes from binary writers", () => {
+  const key = sdk.generateKey()
+  const context = new TextEncoder().encode("tenant/8/binary")
+  const decoys = Array.from({length:3}, () => new Uint8Array())
+  const [sealed] = core.sealBytes(key, context, Uint8Array.of(255), decoys)
+  assert.throws(()=>sdk.open(key,"tenant/8/binary",sealed.reference,sealed.record),failure)
+})
+
+test("The text interface preserves Unicode, enforces byte limits and only returns storage objects", () => {
+  const key = sdk.generateKey(), context = "tenant/7/service/key"
+  const max = "ñ".repeat(126)+"x"
+  assert.equal(key.length,32)
+  const decoys = [max,"", "test"]
+  for (const value of ["", max, "\uFEFFa\0🦀", "e\u0301"]) {
+    const sealed = sdk.seal(key, context, value, decoys)
+    assert.deepEqual(Object.keys(sealed).sort(), ["record","reference","token"])
+    const {reference, record, token} = sealed
+    assert.equal(reference.buffer.byteLength,32)
+    assert.equal(token.buffer.byteLength,32)
+    assert.equal(record.buffer.byteLength,1188)
+    assert.deepEqual(sdk.lookup(key, context, reference), token)
+    assert.equal(sdk.open(key, context, reference, record), value)
+    assert.throws(()=>sdk.open(key, context+"x", reference, record), failure)
+    assert.throws(()=>sdk.open(key, context, reference, flip(record,299)), failure)
+    assert.notDeepEqual(sdk.seal(key, context, value, decoys).reference, reference)
+  }
+  const reference = new Uint8Array(32)
+  for (const size of [1,65535]) assert.equal(sdk.lookup(key,"x".repeat(size),reference).length,32)
+  for (const invalid of ["","x".repeat(65536),"\ud800",null]) {
+    assert.throws(()=>sdk.lookup(key,invalid,reference),failure)
+  }
+  for (const invalid of [max+"x","\udfff",2,null]) {
+    assert.throws(()=>sdk.seal(key,context,invalid,decoys),failure)
+    for (let i=0; i<3; i++) assert.throws(()=>sdk.seal(key,context,"",decoys.with(i,invalid)),failure)
+  }
+  for (const invalid of [[],new Array(3),[...decoys,""],"abc"]) {
+    assert.throws(()=>sdk.seal(key,context,"",invalid),failure)
+  }
+  for (const invalid of [new Uint8Array(31),new Uint8Array(33),new Uint16Array(32),null]) {
+    assert.throws(()=>sdk.lookup(invalid,context,reference),failure)
+    assert.throws(()=>sdk.lookup(key,context,invalid),failure)
+  }
+})
+
+test("The standalone module seals, finds and opens a field in offline Chrome", async () => {
+  const browser = await chromium.launch({channel:"chrome"})
+  try {
+    const page = await browser.newPage({offline:true})
+    const origin = "https://example.invalid/"
+    await page.route("**/*", route => {
+      const url = route.request().url()
+      if (url === origin) return route.fulfill({contentType:"text/html",body:"<!doctype html>"})
+      if (url === origin+"senuelo.mjs") return route.fulfill({contentType:"text/javascript",path:bundle})
+      return route.abort()
+    })
+    await page.goto(origin)
+    const value = await page.evaluate(async () => {
+      const {generateKey, seal, lookup, open} = await import("./senuelo.mjs")
+      const key = generateKey()
+      const context = "tenant/8/deploy/token"
+      const {reference, token, record} = seal(key, context, "demo_123", ["demo_456","demo_789","demo_012"])
+      const records = new Map([[String(token),record]])
+      return open(key, context, reference, records.get(String(lookup(key,context,reference))))
+    })
+    assert.equal(value, "demo_123")
+  } finally {
+    await browser.close()
+  }
+})

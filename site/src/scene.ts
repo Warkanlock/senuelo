@@ -1,7 +1,7 @@
 import { fragment, plateMesh, vertex } from "./plate"
 import { positions } from "./slot-grid"
 import type { Sample } from "./fixture"
-import type { Stage } from "./weave"
+import type { Stage } from "./fixture"
 
 type Frame = {slots: Sample["slots"], stage: Stage, selected: number}
 const layers = [0,1,2,3]
@@ -50,9 +50,9 @@ function material(gl:WebGL2RenderingContext) {
   return {
     upload(slots:Sample["slots"]) {
       const texels = new Uint8Array(18*18*4)
-      for (const {index,ciphertext} of slots) {
+      for (const {index,shades} of slots) {
         positions.forEach((offset,cell)=>{
-          texels[18*18*index+cell] = parseInt(ciphertext.slice(offset*2,offset*2+2),16)
+          texels[18*18*index+cell] = shades[offset]*64
         })
       }
       gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,18,72,0,gl.RED,gl.UNSIGNED_BYTE,texels)

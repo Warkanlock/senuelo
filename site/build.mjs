@@ -10,12 +10,6 @@ import { execFileSync } from "node:child_process"
 
 const [, , output, tag] = process.argv
 const text = path => readFileSync(path, "utf8").trim()
-// Select only the public fields used by the walkthrough. Keep the key and
-// position out of the illustration, even for synthetic fixtures.
-execFileSync("cargo", ["test", "--quiet", "--locked", "--manifest-path",
-  "verify-email/Cargo.toml", "--test", "samples"], {stdio:"inherit"})
-const samples = [...JSON.parse(text("samples.json")), JSON.parse(text("verify-email/src/email.json"))]
-const utf8 = hex => Buffer.from(hex, "hex").toString("utf8")
 // Use the renderer's own node bounds for the HTML buttons. The diagrams
 // stay usable as standalone SVGs and Mermaid never ships to the browser.
 function diagram(name) {
@@ -56,13 +50,24 @@ const settings = {
   define: {
     "process.env.NODE_ENV": '"production"',
     TAG: JSON.stringify(tag),
+    EXAMPLE: JSON.stringify(text("example.mjs")),
+    LOOKUP: JSON.stringify(text("lookup.mjs")),
     DIAGRAMS: JSON.stringify(diagrams),
-    SAMPLES: JSON.stringify(samples.map(sample=>({
-      code: sample.code, token: sample.token, record: sample.record,
-      value: utf8(sample.value), context: utf8(sample.context)
-    }))),
     PROGRAMS: JSON.stringify(programs()),
     TIMES: execFileSync("python3", ["../scripts/benchmark-chart.py", "--json"], {encoding: "utf8"}).trim()
+  }
+}
+// The example and the landing page use the same public module.
+const notices = ["../LICENSE", "node_modules/@noble/ciphers/LICENSE", "node_modules/@noble/hashes/LICENSE"]
+const sdk = join(output,"senuelo.mjs")
+buildSync({
+  entryPoints:["src/sdk/index.ts"], outfile:sdk, bundle:true, format:"esm", target:"es2022",
+  banner:{js:notices.map(path=>"/*\n"+text(path)+"\n*/").join("\n")}
+})
+for (const file of ["example.mjs","lookup.mjs"]) {
+  writeFileSync(join(output,file), text(file)+"\n")
+  if (execFileSync(process.execPath,[join(output,file)],{encoding:"utf8"}) !== "demo_8142\n") {
+    throw Error("The public JavaScript example did not recover the input: "+file)
   }
 }
 const renderer = join(output, "render.cjs")
@@ -71,3 +76,11 @@ const { html } = createRequire(import.meta.url)(renderer)
 writeFileSync(join(output, "index.html"), text("index.html").replace("<!--guide-->", () => html))
 buildSync({...settings, entryPoints: ["src/client.tsx"], outfile: join(output, "site.js"),
   banner: { js: text("src/https.js") }})
+
+const guides = join(output, "guides.cjs")
+buildSync({...settings, entryPoints:["src/guide-render.tsx"], platform:"node", outfile:guides})
+const rendered = createRequire(import.meta.url)(guides)
+writeFileSync(join(output,"guides.html"),text("guides.html").replace("<!--guides-->",()=>rendered.html))
+buildSync({...settings, entryPoints:["src/guide-client.tsx"], outfile:join(output,"guides.js"),
+  banner:{js:text("src/https.js")}})
+writeFileSync(join(output,"style.css"),["style.css","src/demo.css","src/costs.css"].map(text).join("\n"))

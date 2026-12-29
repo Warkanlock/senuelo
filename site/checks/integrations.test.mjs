@@ -1,0 +1,127 @@
+// Exercise the exact prerendered page and production bundle without network access.
+import { readFileSync } from "node:fs"
+import { join, resolve } from "node:path"
+import { pathToFileURL } from "node:url"
+import test from "node:test"
+import assert from "node:assert/strict"
+import { Window } from "happy-dom"
+
+const root = resolve(process.env.GUIDE_PATH || "dist")
+const source = path => readFileSync(path, "utf8").trim()
+const page = source(join(root, "guides.html"))
+const win = new Window({url: "https://example.invalid/senuelo/guides.html", settings: {
+  disableJavaScriptFileLoading: true, disableCSSFileLoading: true, disableIframePageLoading: true
+}})
+const {document} = win
+document.write(page)
+const element = selector => {
+  const el = document.querySelector(selector)
+  assert.ok(el, "Missing " + selector)
+  return el
+}
+const findTab = (section, name) => {
+  const item = [...element(section).querySelectorAll('[role="tab"]')].find(t => t.textContent === name)
+  assert.ok(item, "Missing tab " + name)
+  return item
+}
+const press = key => {
+  for (const type of ["keydown", "keyup"]) {
+    document.activeElement.dispatchEvent(new win.KeyboardEvent(type, {key, bubbles:true, cancelable:true}))
+  }
+}
+
+test("The static guides link to the public example and identify private setup", () => {
+  assert.equal(element("#javascript pre code").textContent, source(join(root,"lookup.mjs")))
+  assert.equal(source("lookup.mjs"), source(join(root,"lookup.mjs")))
+  assert.ok(element('a[href="./#start"]').textContent.includes("JavaScript"))
+  assert.match(element("#start").textContent, /private repository/)
+  assert.match(element("#start pre code").textContent, /git clone --branch main/)
+  assert.match(element("#examples pre code").textContent, /cargo install --locked --path cmd\/senuelo/)
+  assert.equal(document.querySelector('a[href*="verify-email"]'), null)
+})
+
+test("Guide tabs show the checked-in examples, explain each diagram and copy commands", async t => {
+  for (const name of ["window","document","location","navigator","Node","HTMLElement","HTMLInputElement","MutationObserver",
+                      "CustomEvent","Event","NodeFilter","getComputedStyle","requestAnimationFrame","cancelAnimationFrame"]) {
+    Object.defineProperty(globalThis, name, {value: win[name], configurable: true})
+  }
+  const errors = []
+  win.addEventListener("error", event => errors.push(event.message))
+  t.after(() => win.close())
+  await import(pathToFileURL(join(root, "guides.js")))
+  const waitFor = check => t.waitFor(check, {interval:5, timeout:2000})
+  await waitFor(() => assert.equal(element('#uses [role="tablist"]').tabIndex, 0))
+  const selected = item => waitFor(() => {
+    assert.equal(item.getAttribute("aria-selected"), "true", item.textContent)
+    const panel = document.getElementById(item.getAttribute("aria-controls"))
+    assert.ok(panel, "Missing panel for " + item.textContent)
+    assert.equal(panel.getAttribute("aria-labelledby"), item.id)
+    assert.equal(panel.hidden, false)
+  })
+  const tab = async (section, name) => {
+    const item = findTab(section, name)
+    item.dispatchEvent(new win.MouseEvent("mousedown", {bubbles:true, button:0}))
+    await selected(item)
+  }
+
+  function checkRust(section, pkg, name) {
+    const panel = section+' [role="tabpanel"][data-state="active"]'
+    assert.equal(element(panel+' .snippet code').textContent,
+      'cargo run --locked --quiet -p '+pkg+' --example '+name)
+    assert.equal(element(panel+' details .snippet code').textContent,
+      readFileSync('../crates/'+pkg+'/examples/'+name+'.rs', 'utf8'))
+  }
+  checkRust('#uses', 'senuelo-sqlite', 'quickstart')
+  const billing = findTab("#uses", "Billing email")
+  const pickup = findTab("#uses", "Pickup phone")
+  billing.focus()
+  press("ArrowRight")
+  await selected(pickup)
+  checkRust("#uses", "senuelo-sqlite", "pickup")
+  assert.ok(document.activeElement === pickup)
+  assert.match(element(".case-text").textContent, /order 84/)
+  press("ArrowLeft")
+  await selected(billing)
+  assert.ok(document.activeElement === billing)
+  await tab("#uses", "Pickup phone")
+  assert.match(element(".case-text").textContent, /order 84/)
+  await tab("#uses", "Write")
+  assert.equal(element(".flow img").getAttribute("src"), "./write.svg")
+  element('.diagram [aria-label="Key + context"]').click()
+  await waitFor(() => assert.match(element('.flow [role="status"]').textContent,/tenant\/7\/order\/84\/pickup-phone/))
+  await tab("#uses", "Seat draw")
+  checkRust("#uses", "senuelo", "seat")
+  assert.match(element(".case-text").textContent, /64 labels/)
+  const seatRef = element("#uses .field-pair div:last-child dd").textContent
+  assert.ok(seatRef && source("../crates/senuelo/examples/seat.rs").includes(seatRef))
+  await tab("#uses", "Read")
+  assert.equal(element(".flow img").getAttribute("src"), "./open.svg")
+  assert.equal(document.querySelector('.diagram [aria-label="Fetch record"]'), null)
+
+  assert.equal(element("#examples details pre code").textContent, readFileSync("../cmd/senuelo/examples/seat.sh", "utf8"))
+  await tab("#examples", "Rust")
+  checkRust("#examples", "senuelo", "field")
+  await tab("#examples", "SQLite")
+  checkRust("#examples", "senuelo-sqlite", "quickstart")
+  await tab("#examples", "In place")
+  checkRust("#examples", "senuelo", "in_place")
+  await tab("#examples", "Python")
+  assert.equal(element("#examples details pre code").textContent, readFileSync("../bindings/python/example.py", "utf8"))
+  await tab("#examples", "PostgreSQL")
+  const command = element("#examples pre code").textContent
+  assert.ok(source("../CONTRIBUTING.md").split("\n").includes(command))
+  assert.ok(source("../crates/senuelo-postgres/examples/billing.rs").includes(element("#examples samp").textContent))
+
+  const copy = element('#start button[aria-label^="Copy code"]')
+  const feedback = message => waitFor(() => assert.equal(copy.querySelector('[role="status"]').textContent, message))
+  const commands = element("#start pre").textContent
+  copy.click()
+  await feedback("Copied")
+  assert.equal(await win.navigator.clipboard.readText(), commands)
+  t.mock.method(win.navigator.clipboard, "writeText", async () => { throw Error("Clipboard unavailable") }, {times:1})
+  copy.click()
+  await feedback("Use the copy shortcut")
+  assert.equal(win.getSelection().toString(), commands)
+
+  assert.deepEqual(errors, [])
+})

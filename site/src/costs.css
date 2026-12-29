@@ -1,0 +1,54 @@
+/* A shared scale keeps the two operations directly comparable. */
+.cost-list { margin:1.5rem 0 1rem; }
+.cost-list > * {
+  display:grid; grid-template-columns:1fr 5.5rem 5.5rem; width:100%;
+  align-items:center; text-align:right; border-bottom:1px solid var(--line);
+}
+.cost-list > div { color:var(--muted); font:var(--caption-1); padding-bottom:.5rem; }
+.cost-list button { min-height:3.25rem; color:var(--copy); font:var(--code); }
+.cost-list > * > :first-child { text-align:left; }
+.cost-list button > :first-child { display:flex; gap:.65rem; align-items:center; font:var(--title-3); }
+.cost-list button > :first-child::before,.cost-mark::before {
+  content:""; width:.625rem; height:.625rem; flex:none; border-radius:50%; background:currentColor;
+}
+.cost-list button[data-active="true"],.cost-mark[data-active="true"] { color:var(--signal); }
+.cost-list button[data-active="true"] > :first-child { font-weight:700; }
+.cost-list button[data-active="true"] > :first-child::before,
+.cost-mark[data-active="true"]::before { box-shadow:0 0 0 .25rem #294ce024; }
+.cost-plot { font:var(--caption-1); color:var(--muted); }
+.cost-grid { position:relative; margin:.5rem .625rem 0 3.625rem; height:14rem; font:var(--data); }
+.cost-x,.cost-y { position:absolute; border:0 dashed var(--line); }
+.cost-x { inset:0 auto 0 0; border-left-width:1px; }
+.cost-y { inset:auto 0 0 0; border-bottom-width:1px; }
+.cost-x > span,.cost-y > span { position:absolute; }
+.cost-x > span { top:100%; margin-top:.5rem; transform:translateX(-50%); }
+.cost-y > span { right:100%; margin-right:.9rem; transform:translateY(-50%); }
+.cost-axis { margin:1.75rem .5rem .75rem 0; text-align:right; }
+.cost-mark {
+  position:absolute; color:var(--muted); cursor:pointer;
+  width:1rem; height:1rem; margin:0 0 -.5rem -.5rem; font:var(--caption-1); white-space:nowrap;
+}
+.cost-mark::before {
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  border:2px solid var(--paper); box-sizing:content-box;
+}
+.cost-mark > span { position:absolute; padding:.5rem; font:inherit; }
+.cost-mark::after { content:""; position:absolute; inset:-.3rem -.6rem -.3rem 0; }
+.cost-mark:is([data-point="ring"],[data-point="rustcrypto4"])::after { inset:-.3rem 0 -.3rem -.6rem; }
+.cost-mark[data-active="true"] { font-weight:700; }
+.cost-mark[data-point="senuelo"] > span { right:.9rem; top:-1.25rem; }
+.cost-mark[data-point="rustcrypto4"] > span { right:.25rem; top:.85rem; }
+.cost-mark[data-point="rustcrypto"] > span { left:.75rem; top:-.8rem; }
+.cost-mark[data-point="ring"] > span { left:-.1rem; bottom:1.15rem; }
+.cost-plot figcaption { color:var(--copy); min-height:5rem; }
+.cost-plot strong { display:block; font:var(--button-md); color:var(--ink); margin-bottom:.375rem; }
+@media (max-width:61rem) {
+  .cost-list > * { grid-template-columns:1fr 4.75rem 4.75rem; }
+  .cost-list button,.cost-mark { font:var(--data); }
+  .cost-list button > :first-child { font:var(--title-4); }
+}
+@media (max-width:30rem) {
+  .cost-list > * { grid-template-columns:1fr 4rem 4.25rem; }
+  .cost-list button > :first-child { gap:.375rem; }
+  .cost-grid { height:12rem; }
+}
