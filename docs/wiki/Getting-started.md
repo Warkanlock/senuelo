@@ -45,6 +45,8 @@ The [SQLite example](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/se
 
 The database and key live in memory for one run. Keep real addresses out of logs.
 
+The tagged example has a single reader and no concurrent writes. If another connection can replace the field, use [one snapshot for both queries](Storage.md#read-one-version-of-a-field), as in the [SQLite example on `main`](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-sqlite/examples/quickstart.rs).
+
 ## 3. Install the tagged crates in a new application
 
 Start in the repository checkout. These POSIX shell commands create a project alongside `senuelo` and replace its generated `main.rs` with the SQLite example.

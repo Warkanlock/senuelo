@@ -134,6 +134,7 @@ test("The published controls update record layout, use cases and measurements", 
   assert.equal(element(".flow img").getAttribute("src"), "./read.svg")
 
   await tab("#verify", "SQLite")
+  assert.match(element("#verify pre").textContent, /git clone --branch main /)
   assert.ok(element("#start").textContent.includes(source("../crates/senuelo-sqlite/examples/quickstart.rs")))
   await tab("#verify", "In place")
   assert.ok(element("#start").textContent.includes(source("../crates/senuelo/examples/in_place.rs")))

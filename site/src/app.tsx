@@ -58,12 +58,12 @@ function Quickstart() {
           <p className="hint">The key and nonces are public test data. Never reuse them.</p>
         </TabsContent>
         <TabsContent value="sqlite">
-          <p>Clone {TAG} from the private repository. The example creates a fresh key, stores customer 42’s email in an encrypted record and reads it back. SQLite keeps the database in memory.</p>
-          <Snippet label="SQLite quickstart" code={`git clone --branch ${TAG} ${repo}.git
+          <p>This example requires access to the private repository. It encrypts customer 42’s email in memory, then reads the reference and record from one SQLite snapshot.</p>
+          <Snippet label="SQLite quickstart" code={`git clone --branch main ${repo}.git
 cd senuelo
 cargo run --locked -p senuelo-sqlite --example quickstart`}/>
           <details><summary>Read the SQLite source</summary><Snippet code={QUICKSTART} label="quickstart.rs"/></details>
-          <details><summary>Add an adapter to your project</summary>
+          <details><summary>Install an adapter from {TAG}</summary>
             <Snippet label="Add the SQLite adapter" code={`cargo add --git ${repo}.git --tag ${TAG} senuelo senuelo-sqlite`}/>
             <p>For PostgreSQL, replace <code>senuelo-sqlite</code> with <code>senuelo-postgres</code>. The <a href={repo+"/blob/main/CONTRIBUTING.md#postgresql"}>PostgreSQL billing example</a> runs on <code>main</code>.</p>
           </details>

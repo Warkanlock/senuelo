@@ -28,7 +28,7 @@ You can run it with [Rust 1.93.1 or later](https://rustup.rs/) without a databas
 
 ### Store and read an email in SQLite
 
-The [SQLite example](crates/senuelo-sqlite/examples/quickstart.rs) creates an in-memory database and a fresh key for each run.<br>
+The [v1.0.0 SQLite example](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/senuelo-sqlite/examples/quickstart.rs) creates an in-memory database and a fresh key for each run.<br>
 You need access to the private repository. Install Git, Rust and a C compiler. Cargo builds SQLite from source.
 
 <table align="center"><tr><td align="left">
@@ -163,10 +163,12 @@ flowchart TB
 ```
 
 Supply the field and three decoys, each up to 253 bytes. Write the reference (code word) to `customers.email_ref`.<br>
-Store the token and encrypted record in `senuelo_records`. Commit both rows in one transaction.<br>
+Store the token and encrypted record in `senuelo_records`. Commit both rows together or roll back on any error.<br>
 The three binary columns take **1,252 bytes** before indexes and database overhead.
 
-On read, the adapter derives the token from the reference, key and original field context.<br>
+Read the reference and call `resolve` in [one snapshot](https://github.com/Warkanlock/senuelo/wiki/Storage#read-one-version-of-a-field), as in the [SQLite example on `main`](crates/senuelo-sqlite/examples/quickstart.rs).<br>
+Both queries then see the same field version during key rotation.<br>
+The adapter derives the token from the reference, key and field context.<br>
 It fetches one record by token. The core verifies all four slots before returning the field.
 
 ### Limits

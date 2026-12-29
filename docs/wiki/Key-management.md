@@ -36,7 +36,7 @@ flowchart TD
 ```
 
 1. Provision an independent key for epoch 2. Keep epoch 1 available.
-2. Deploy readers that can load either key. Fetch the epoch and code word together so they describe the same field version.
+2. Deploy readers that can load either key. Read the epoch, code word and protected record from [one snapshot](Storage.md#read-one-version-of-a-field).
 3. Switch all writers to epoch 2 for new values. Then migrate the remaining epoch 1 rows.
 
 ## Rotate one field
@@ -113,7 +113,7 @@ For the one-customer example, expect one row with `epoch = 2` and `customers = 1
 
 ## Retire a key
 
-Check every protected table and replica for epoch 1 references. Confirm that all running clients use epoch 2. Test a restore of each backup generation you must keep readable.
+Check every protected table and replica for epoch 1 references. Wait for reads that still hold an epoch 1 snapshot to finish. Confirm that all running clients use epoch 2. Test a restore of each backup generation you must keep readable.
 
 An older backup may still need epoch 1 after every live row has moved to epoch 2. Keep the old key until the last backup that needs it expires or you replace that backup with a verified copy under epoch 2.
 

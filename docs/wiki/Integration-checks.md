@@ -50,6 +50,8 @@ Include [senuelo.h](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/sen
 | `senuelo_v1_lookup` | Key, context, and code word | Fetch a full record by the 32-byte token |
 | `senuelo_v1_open` | Key, context, code word, and record | Read exactly `value_len` bytes from the output buffer |
 
+The C caller manages the database transaction. Read the code word and fetch the record by token from [one snapshot](Storage.md#read-one-version-of-a-field). Roll back the entire transaction if any operation fails.
+
 Give `senuelo_v1_open` at least 253 writable bytes and a separate `size_t` for the length. Keep each output separate from all inputs and other outputs. Lengths count bytes. A field can contain a zero byte, so use the returned length instead of `strlen`.
 
 Read the result only after `SENUELO_V1_OK`. On failure the library leaves the buffer and length unchanged. A reused buffer can still contain the previous customer's address. Clear sensitive buffers when you finish with them.

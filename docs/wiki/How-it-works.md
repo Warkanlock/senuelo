@@ -35,14 +35,14 @@ Writing the same address twice generates independent references. The token calcu
 
 ## What a read does
 
-1. Read `email_ref` for customer 42.
-2. Pass the key, context and reference to the SQLite adapter's `resolve`. It derives the token and binds it to `?1` in a single query for the record.
+1. Authorize the request and start a [read transaction](Storage.md#read-one-version-of-a-field). Read `email_ref` for customer 42. If you rotate keys, fetch the key epoch in the same query.
+2. Pass the transaction, key, context and reference to the SQLite adapter's `resolve`. It derives the token and binds it to `?1` in a single query for the record.
 
    ```sql
    SELECT record FROM senuelo_records WHERE token = ?1
    ```
 
-3. The core authenticates every slot, validates the four plaintexts and checks that exactly one slot holds the real field. Only then does it return `billing@example.org`.
+3. The core authenticates every slot, validates the four plaintexts and checks that exactly one slot holds the real field. Once `resolve` succeeds, commit the read transaction and return `billing@example.org`.
 
 If any check fails, even for a decoy, return [the same error](Troubleshooting.md) to the caller without releasing plaintext.
 

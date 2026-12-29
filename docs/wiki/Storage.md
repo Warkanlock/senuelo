@@ -30,7 +30,21 @@ sequenceDiagram
 
 Build the context `tenant/7/customer/42/billing-email` from the authorized tenant, customer ID and field name. Keep the email and [three decoys](Choosing-decoys.md) out of SQL. Pass the same transaction to the adapter's `insert` and the customer write.
 
-To read the email, fetch the code word and epoch together. Pass the epoch's key, original context and code word to `resolve`. The adapter [derives the token](How-it-works.md) locally and fetches the entire record by token. A SQL join on `email_ref = token` cannot recover the email.
+Roll back the entire transaction on any error. A duplicate token aborts the PostgreSQL transaction. SQLite can leave earlier writes pending.
+
+Make `token` the primary key in every migration. The adapters on `main` add two safeguards for existing tables. The `v1.0.0` release predates these checks.
+
+- SQLite requires a unique key on `token` alone for inserts. It checks for a second match before deleting a record.
+- PostgreSQL requires an immediate unique index on `token` alone for both inserts and removals. A partial index cannot satisfy this check. For a partitioned table, declare the unique key on the parent. The adapter rejects writes through a parent with ordinary [inheritance](https://www.postgresql.org/docs/16/ddl-inherit.html) because its index excludes child rows.
+
+## Read one version of a field
+
+Authorize the request, then read the code word and epoch together. Pass the same transaction, the epoch's key, the original context and the code word to `resolve`. The adapter [derives the token](How-it-works.md) locally and fetches the entire record by token.
+
+A rotation can commit between those queries and remove the old record. Keep both queries on one snapshot so the reader can finish with the original value. Close the transaction promptly. A new read after rotation sees the replacement.
+
+- In [SQLite](https://www.sqlite.org/isolation.html), start a transaction with `db.transaction()?` before reading the reference.
+- In [PostgreSQL](https://www.postgresql.org/docs/16/transaction-iso.html#XACT-REPEATABLE-READ), use a read-only transaction with `IsolationLevel::RepeatableRead`, as in the [billing example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-postgres/examples/billing.rs). The default `READ COMMITTED` can use a different snapshot for each query.
 
 ## SQLite
 
@@ -65,12 +79,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     )?;
     tx.commit()?;
 
-    let code: [u8; CODE_LEN] = db.query_row(
+    let read = db.transaction()?;
+    let code: [u8; CODE_LEN] = read.query_row(
         "SELECT email_ref FROM customers WHERE id = 42 AND epoch = 1",
         [],
         |row| row.get(0),
     )?;
-    let email = resolve(&db, &key, context, &code)?;
+    let email = resolve(&read, &key, context, &code)?;
+    read.commit()?;
     assert_eq!(email, b"billing@example.org");
     Ok(())
 }

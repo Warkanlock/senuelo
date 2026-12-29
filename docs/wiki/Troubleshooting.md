@@ -45,7 +45,8 @@ Señuelo returns the same public error for every failed operation. If either ins
 1. Count the encoded bytes in the original value and each decoy separately. The limit is 253 bytes per value. A UTF-8 character can occupy several bytes.
 2. Check that the context contains 1 to 65,535 bytes. Use a stable encoding for the tenant, record, and field.
 3. Call the adapter's `init` during setup. Compare any existing tables with the [storage guide](Storage.md). The adapter leaves existing tables unchanged.
-4. Check that the application stores the 32-byte code word as binary data. A hexadecimal string has a different type and length.
+4. Verify that `token` is the primary key. A partial unique index or a unique key on `(token, record)` can allow duplicate tokens. On PostgreSQL, check that the constraint is nondeferrable and that no child table uses `INHERITS`.
+5. Check that the application stores the 32-byte code word as binary data. A hexadecimal string has a different type and length.
 
 After fixing the cause, call `seal` again to get a fresh code word, token and record. Never overwrite a conflicting token.
 
@@ -55,6 +56,7 @@ After fixing the cause, call `seal` again to get a fresh code word, token and re
 2. Read the current code word and [key epoch](Key-management.md) together. Load that epoch's key from your key manager. A replacement key cannot recover existing records.
 3. Compare how the writer and reader construct the context. For example, `customer/42` and `customer/042` produce different bytes.
 4. Confirm that the backup or migration included both the application table and `senuelo_records` at the same committed state.
+5. If the failure coincides with a rotation, check that both queries use [one snapshot](Storage.md#read-one-version-of-a-field) and that the previous key remains available to active readers.
 
 If verification still fails, preserve both rows for recovery. Return the same error to the caller and release no plaintext.
 
