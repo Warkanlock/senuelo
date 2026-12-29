@@ -96,11 +96,14 @@ h2 { font-size: clamp(1.85rem, 3.2vw, 2.6rem); }
 h3 { font-size: 1.27rem; }
 .guide > * + * { margin-top: 1rem; }
 .guide > * + h3 { margin-top: 2.2rem; }
+.guide ul { padding-inline-start: 1.2rem; }
+.guide li + li { margin-top: .6rem; }
+.guide { min-width: 0; }
 code, pre { font: .88rem/1.65 var(--mono); }
 p code { overflow-wrap: anywhere; color: var(--ink); }
 .codebox { background: var(--ink); color: #ebf8f4; border-radius: 10px; }
 .code-title { font: .82rem var(--mono); color: #c3dedc; padding: .5rem 1rem; border-bottom: 1px solid #37515d; }
-.copy { color: var(--mint); font: 600 .81rem/1.7 system-ui, sans-serif; padding: .12rem .32rem; }
+.copy { max-width: 70%; color: var(--mint); font: 600 .81rem/1.7 system-ui, sans-serif; padding: .12rem .32rem; }
 .copy:hover { text-decoration: underline; }
 pre { padding: 1rem; overflow: auto; tab-size: 4; }
 pre:focus-visible { outline-offset: -3px; }

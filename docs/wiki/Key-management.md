@@ -1,14 +1,17 @@
 # Manage the master key
 
-[Overview](Home.md) · [Storage](Storage.md)
+[Home](Home.md) · [Storage](Storage.md) · [Troubleshooting](Troubleshooting.md)
 
-## Choose the lifetime
+The application needs the same master key after a restart to resolve stored fields. An **epoch** is a public integer that tells the application which version of the key to load. Store the epoch beside the code word. Keep the key outside the database.
 
-Use `MasterKey::generate()?` for temporary data. Creating a new key on each process start would leave earlier records unreadable after a restart.
+## Provision the first key
 
-For persistent fields, provision 32 uniformly random bytes from an operating system cryptographic random source. Keep them in an external key manager with restricted application access. Retain a separate key backup for every database backup that must remain readable. Version 1 accepts no human passwords.
+For a disposable example, call `MasterKey::generate()?`. Each call generates a new key. Use a persistent key for any database you plan to reopen.
 
-Pass the bytes for the selected epoch into the application. A public epoch identifies which key the application should load. It contains no key material.
+1. Generate 32 uniformly random bytes once with the operating system's cryptographic random source. Version 1 takes no passwords.
+2. Store the bytes under epoch 1 in an external key manager. Restrict access to authorized application instances. Back up the key separately from the database.
+3. Map each supported epoch to a key identifier in your application configuration. Reject unknown epochs. If a key is unavailable, fail the operation. Generating a replacement cannot recover existing data.
+4. Import the 32 bytes for the selected epoch with `MasterKey::new`.
 
 ```rust
 use senuelo::MasterKey;
@@ -18,15 +21,30 @@ pub fn import_epoch_key(provisioned: [u8; 32]) -> MasterKey {
 }
 ```
 
-`MasterKey` clears its own stored bytes when dropped. The application remains responsible for its original input, any additional copies and buffers returned by reads. Keep those lifetimes short.
+`MasterKey` clears its own bytes when dropped. Your application owns the original input, any other copies, and the returned plaintext buffers. Clear those buffers when you finish using them.
+
+Before storing persistent data, write a synthetic field. Restart the application, reload epoch 1, and verify the value with the same context and stored code word.
+
+## Prepare readers and writers
+
+1. Provision an independent key for epoch 2. Keep epoch 1 available.
+2. Deploy readers that can load either key. Fetch the epoch and code word together so they describe the same field version.
+3. Switch all writers to epoch 2 for new values. Then migrate the remaining epoch 1 rows.
 
 ## Rotate one field
 
-Provision an independent key for epoch 2. Keep epoch 1 available during the transition. The function below uses the [SQLite schema](Storage.md#sqlite) and takes fresh synthetic candidates supplied by the application. It processes customer 42 only if that row is still at epoch 1.
+Add `zeroize` to the application for this example.
+
+```sh
+cargo add zeroize@1
+```
+
+Use the [SQLite schema](Storage.md#sqlite) and supply [fresh decoys](Choosing-decoys.md). Pass the epoch 1 key as `old` and the epoch 2 key as `next`. The context stays the same because the field still belongs to customer 42.
 
 ```rust
 use senuelo::{Error, MasterKey, CODE_LEN};
 use senuelo_sqlite::{insert, remove, resolve, rusqlite::Connection};
+use zeroize::Zeroizing;
 
 pub fn rotate_email(
     db: &mut Connection,
@@ -42,8 +60,10 @@ pub fn rotate_email(
         |row| row.get(0),
     ).map_err(|_| Error)?;
 
-    let value = resolve(&tx, old, context, &code)?;
-    let replacement = next.seal(context, &value, decoys)?;
+    let replacement = {
+        let value = Zeroizing::new(resolve(&tx, old, context, &code)?);
+        next.seal(context, &value, decoys)?
+    };
     insert(&tx, &replacement)?;
     let changed = tx.execute(
         "UPDATE customers SET email_ref = ?1, epoch = 2
@@ -58,8 +78,35 @@ pub fn rotate_email(
 }
 ```
 
-An early return drops the uncommitted transaction. On retry, check the current epoch first. Reprocess only unconverted rows and use fresh randomness and decoys. After an uncertain commit, read the committed reference and epoch before deciding whether to retry.
+The guard clears the recovered buffer when the inner block ends, including on an error. The conditional update checks both the old reference and the epoch. If another writer changed either, the update cannot replace that writer's value. Returning early drops the uncommitted transaction.
+
+After commit, fetch customer 42 again. Check that the epoch is `2` and that the new code word resolves to the original value under `next`.
+
+## Resume an interrupted rotation
+
+If you lost the connection during commit, read the committed state before retrying. Apply the same checks to each customer.
+
+| Current state | Action |
+| --- | --- |
+| Epoch 1 | Read the current reference and verify the value again. Retry the full transaction with fresh decoys. |
+| Epoch 2 | Verify the current reference under epoch 2. Skip the conversion. |
+| Unknown epoch or failed verification | Stop processing that row. Check the [key, context, and stored record](Troubleshooting.md) before writing anything. |
+
+Count the remaining rows by epoch without printing field values or references.
+
+```sql
+SELECT epoch, count(*) AS customers
+FROM customers
+GROUP BY epoch
+ORDER BY epoch;
+```
+
+For the one-customer example, expect one row with `epoch = 2` and `customers = 1`.
 
 ## Retire a key
 
-Confirm all active readers, replicas and required backups can use the new epoch before retiring the old key. Remove retired material from memory, key storage and recoverable backups according to the retention policy. Losing a needed key prevents normal recovery. Removing a row from the current database cannot erase previous snapshots.
+Check every protected table and replica for epoch 1 references. Confirm that all running clients use epoch 2. Test a restore of each backup generation you must keep readable.
+
+An older backup can still require epoch 1 even when the live database has no such rows. Retain that key until the last dependent backup expires or you replace it with a verified backup under epoch 2.
+
+Then remove the retired key from application memory, key storage, and recoverable key backups according to your retention policy. Rotation cannot revoke access to an earlier database copy held with its key.

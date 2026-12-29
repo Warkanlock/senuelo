@@ -1,0 +1,19 @@
+**[Señuelo](Home.md)**
+
+- [Getting started](Getting-started.md)
+- [How it works](How-it-works.md)
+- [Choosing decoys](Choosing-decoys.md)
+
+**Store a field**
+
+- [SQLite](Storage.md#sqlite)
+- [PostgreSQL](Storage.md#postgresql)
+- [Key rotation](Key-management.md#rotate-one-field)
+- [Recovery](Key-management.md#resume-an-interrupted-rotation)
+
+**Check your integration**
+
+- [Rust and C](Integration-checks.md)
+- [Troubleshooting](Troubleshooting.md)
+- [Protocol v1](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md)
+- [Threat model](https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md)

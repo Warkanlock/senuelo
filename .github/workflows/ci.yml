@@ -8,12 +8,31 @@ permissions:
   contents: read
 
 jobs:
+  dependencies:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check both lockfiles against RustSec
+        run: |
+          tool=cargo-audit-x86_64-unknown-linux-gnu-v0.23.0
+          archive="$RUNNER_TEMP/$tool.tgz"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.23.0/$tool.tgz" -o "$archive"
+          echo "b77993532b253fcbf550996d7716465ec3d734d4e74e7f87bfb65a19add0fb59  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          export PATH="$RUNNER_TEMP/$tool:$PATH"
+          cargo audit --deny warnings
+          cargo audit --deny warnings --no-fetch --file fuzz/Cargo.lock
+
   workspace:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
         env:
           POSTGRES_PASSWORD: local-test-only
         ports:
@@ -31,6 +50,9 @@ jobs:
           sudo apt-get install -y sqlite3 postgresql-client-16
       - name: Format and lint
         run: |
+          python3 scripts/wiki.py
+          python3 scripts/check-docs.py
+          node --check site/site.js
           cargo fmt --all -- --check
           cargo fmt --manifest-path fuzz/Cargo.toml -- --check
           shellcheck crates/senuelo-ffi/tests/smoke.sh scripts/verify-build.sh

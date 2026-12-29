@@ -1,57 +1,45 @@
-# Protect one field with Señuelo
+# Señuelo developer guide
 
-An application keeps a code word where it used to store a sensitive field. The code word identifies a constellation of four encrypted slots. One slot holds the field and three hold synthetic alternatives supplied by the application.
+Señuelo replaces a database field with a random 32-byte reference called a **code word**. The application stores the value and three decoys in a separate encrypted record. It keeps the master key outside the database.
 
-Version 1 is experimental. Start with synthetic data and a temporary key.
-
-## Try a round trip
-
-From the repository root, run the in-memory example.
+[Start with SQLite](Getting-started.md) to store a billing email and read it back. You need Git, Rust via rustup, a C compiler, and access to the [private repository](https://github.com/Warkanlock/senuelo). If you already have the checkout, run this from its root.
 
 ```sh
-cargo run --locked -p senuelo --example field
+cargo run --locked -p senuelo-sqlite --example quickstart
 ```
 
-The following Rust example also checks how the application finds the protected record.
-
-```rust
-use senuelo::{Error, MasterKey};
-
-fn main() -> Result<(), Error> {
-    let key = MasterKey::generate()?;
-    let context = b"tenant/7/customer/42/billing-email";
-    let email = b"billing@example.org";
-    let sealed = key.seal(
-        context,
-        email,
-        [b"orders@example.org", b"support@example.org", b"sales@example.org"],
-    )?;
-
-    let token = key.lookup(context, &sealed.code)?;
-    assert_eq!(token, sealed.token);
-    let value = key.open(context, &sealed.code, &sealed.record)?;
-    assert_eq!(value, email);
-    Ok(())
-}
+```text
+Input  billing@example.org
+Read   billing@example.org
 ```
 
-## What crosses the storage boundary
+## Follow one field
 
-| Output of `seal` | Bytes | Destination |
-| --- | ---: | --- |
-| `code` | 32 | Unique binary reference on the customer row |
-| `token` | 32 | Primary key of `senuelo_records` |
-| `record` | 1,188 | Entire four-slot constellation in one binary column |
+Customer 42's row contains an `email_ref`. The service that sends invoices needs the actual address. A reporting query can count customers without reading any addresses.
 
-Each write creates a fresh code word, even for the same email. A read derives the token locally, fetches the entire record and verifies every slot before releasing the value.
+| Step | Billing service | Database |
+| --- | --- | --- |
+| Write | Calls `seal` with the address, three decoys, and the field context | Stores the reference and the protected record in one transaction |
+| Look up | Uses the key, reference, and context to derive a lookup token | Returns the complete 1,188-byte record for that token |
+| Open | Checks all four encrypted slots and returns the address | Receives no request for a specific slot |
 
-The context identifies the tenant, logical record and field. Construct its 1 to 65,535 bytes from authoritative application information. Fix the component boundaries and encoding so readers reproduce the exact bytes. In this example the two IDs are decimal integers and the other components are fixed labels.
+[Follow the read in detail](How-it-works.md) or [explore the byte layout](https://blog.ignaciobrasca.com/senuelo/).
 
-Each candidate can contain 0 to 253 bytes. Apply the same domain rules to all four. These example addresses illustrate the interface. Realistic decoys require evidence about the application's own population.
+## Choose a task
 
-## Next steps
+| I want to… | Guide |
+| --- | --- |
+| Install a tagged version in my Rust app | [Getting started](Getting-started.md) |
+| Use SQLite or PostgreSQL | [Store and retrieve a field](Storage.md) |
+| Pick synthetic alternatives that fit my data | [Choose decoys](Choosing-decoys.md) |
+| Reopen the database or rotate a key | [Manage the master key](Key-management.md) |
+| Call the library from C or check the v1 fixtures | [Verify an integration](Integration-checks.md) |
+| Diagnose an install, write, or read failure | [Troubleshooting](Troubleshooting.md) |
 
-- [Storage](Storage.md) shows how to commit both records together in SQLite or PostgreSQL.
-- [Key management](Key-management.md) covers provisioning, rotating and retiring a persistent key.
+## Where the design fits
 
-The database still exposes counts and public metadata. Repeated lookups expose access patterns to a live observer. The protocol cannot detect restoration of a complete earlier valid state.
+Use this experimental version with synthetic data. It supports exact reads by reference. Each candidate can hold up to 253 bytes. The token cannot support an email search or a uniqueness constraint on the original address.
+
+The [threat model](https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md) covers a database snapshot without the master key. A live observer can see repeated reads. Restoring a complete older snapshot can bring an old value back. Decoy plausibility depends on the application's data.
+
+[Protocol v1](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) · [Rust API](https://github.com/Warkanlock/senuelo/blob/main/docs/rust-api.md) · [Benchmarks](https://github.com/Warkanlock/senuelo/blob/main/docs/benchmarks.md) · [Release files](https://github.com/Warkanlock/senuelo/releases/tag/v0.2.0)

@@ -4,9 +4,12 @@ Read the [architecture guide](docs/architecture.md) and [specification](SPEC.md)
 
 ## Local checks
 
-Install Git, rustup, a C11 compiler, Python 3, the SQLite command line client and ShellCheck. The [toolchain file](rust-toolchain.toml) pins Rust. Run these commands in the repository root.
+On Linux or macOS, install Git, rustup, a C11 compiler, Bash, Python 3.11 or newer, Node.js, the SQLite command line client, ShellCheck, and `shasum`. The [toolchain file](rust-toolchain.toml) pins Rust. Run these commands in the repository root.
 
 ```sh
+python3 scripts/wiki.py
+python3 scripts/check-docs.py
+node --check site/site.js
 cargo fmt --all -- --check
 cargo fmt --manifest-path fuzz/Cargo.toml -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
@@ -20,6 +23,14 @@ shellcheck crates/senuelo-ffi/tests/smoke.sh scripts/verify-build.sh
 The SQLite suite invokes `sqlite3 .dump`, restores the export and checks database and WAL bytes. The Rust and C checks use the same [v1 fixtures](vectors/v1.json). Their expected records came from a separate implementation using Python cryptography 46.0.5, HMAC-SHA-256 and PyNaCl 1.6.2. Do not regenerate them with the code under test.
 
 The [build check](scripts/verify-build.sh) fetches locked dependencies and runs two frozen release builds in empty target directories. It compares the C static and shared libraries byte for byte and prints SHA-256 digests. This tests repeatability in one checkout with the same compiler, linker and platform. Compiler versions, source paths, SDKs and signing can change the output on another host.
+
+### Documentation
+
+Edit the guides in `docs/wiki/`. Use relative Markdown links between pages. To stage a preview with GitHub wiki URLs, run `python3 scripts/wiki.py --output /tmp/senuelo-guides` with an unused output path.
+
+The owner can save a first `Home` page in the GitHub wiki to trigger initial publication. The [Wiki workflow](.github/workflows/wiki.yml) checks for a single initial commit and a single `Home.md`. For later updates, review any wiki edits and run the workflow manually from `main`. It replaces matching guide pages and leaves unrelated files in place.
+
+The [Pages workflow](.github/workflows/pages.yml) publishes four files from `site/` on changes to the site on `main`. Anyone can read the site. Keep examples synthetic. Keep the workspace, wiki, and release archives private.
 
 ### PostgreSQL
 

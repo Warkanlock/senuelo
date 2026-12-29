@@ -2,7 +2,7 @@
 
 # senuelo
 
-[![CI](https://github.com/Warkanlock/senuelo/actions/workflows/ci.yml/badge.svg)](https://github.com/Warkanlock/senuelo/actions/workflows/ci.yml) · [Protocol v1](SPEC.md) · [Rust API](docs/rust-api.md) · [C API](crates/senuelo-ffi/README.md) · [MIT](LICENSE)
+[![CI](https://github.com/Warkanlock/senuelo/actions/workflows/ci.yml/badge.svg)](https://github.com/Warkanlock/senuelo/actions/workflows/ci.yml) · [Website](https://blog.ignaciobrasca.com/senuelo/) · [Guide](docs/wiki/Home.md) · [Protocol v1](SPEC.md) · [Rust API](docs/rust-api.md) · [C API](crates/senuelo-ffi/README.md) · [MIT](LICENSE)
 
 Señuelo replaces a database field with a random 32-byte reference. It encrypts the original value and three decoys in a separate record. Your application resolves the reference with a master key it keeps outside the database.
 
@@ -13,7 +13,7 @@ Señuelo replaces a database field with a random 32-byte reference. It encrypts 
 Try the SQLite example with Git, [Rust via rustup](https://rustup.rs/) and a C compiler. You need read access to this repository. SQLite builds with the adapter.
 
 ```sh
-git clone https://github.com/Warkanlock/senuelo.git
+git clone --branch v0.2.0 https://github.com/Warkanlock/senuelo.git
 cd senuelo
 cargo run --locked -p senuelo-sqlite --example quickstart
 ```
@@ -25,15 +25,19 @@ Input  billing@example.org
 Read   billing@example.org
 ```
 
+If you see both lines, the transaction committed and the read returned the original email. [Troubleshoot a failed run](docs/wiki/Troubleshooting.md) or [try it in a new project](docs/wiki/Getting-started.md).
+
 ## Install
 
 In an existing Rust project, add the core library and the adapter you use. For SQLite, run
 
 ```sh
-cargo add --git https://github.com/Warkanlock/senuelo.git senuelo senuelo-sqlite
+cargo add --git https://github.com/Warkanlock/senuelo.git --tag v0.2.0 senuelo senuelo-sqlite
 ```
 
 For PostgreSQL, replace `senuelo-sqlite` with `senuelo-postgres`. Commit your application's `Cargo.lock` to pin the revision. If Cargo cannot use your existing Git credentials, run the command with `CARGO_NET_GIT_FETCH_WITH_CLI=true`.
+
+Upgrading from 0.1.0? Version 0.2.0 updates the SQLite driver to `rusqlite` 0.41. Use `senuelo_sqlite::rusqlite` to keep connection types compatible. The v1 record format stays the same. See [security and upgrades](SECURITY.md).
 
 ## Protect a field
 
@@ -72,4 +76,4 @@ fn main() -> Result<(), Error> {
 2. Store `field.code` on your application row. In the same transaction, insert `field.token` and `field.record` into `senuelo_records`. Each write generates a fresh code word.
 3. Call the adapter's `resolve` with the key, context and code word. It derives the lookup token, fetches all 1,188 bytes in one query and authenticates all four slots before returning the field.
 
-[Guide](docs/wiki/Home.md) · [SQLite and PostgreSQL](docs/wiki/Storage.md) · [Key rotation](docs/wiki/Key-management.md) · [Benchmarks](docs/benchmarks.md) · [Contributing](CONTRIBUTING.md) · [Citation](CITATION.cff)
+[How it works](docs/wiki/How-it-works.md) · [SQLite and PostgreSQL](docs/wiki/Storage.md) · [Key rotation](docs/wiki/Key-management.md) · [Benchmarks](docs/benchmarks.md) · [Contributing](CONTRIBUTING.md) · [Citation](CITATION.cff)

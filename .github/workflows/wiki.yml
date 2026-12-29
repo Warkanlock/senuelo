@@ -1,0 +1,52 @@
+name: Wiki
+
+on:
+  gollum:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.repository == 'Warkanlock/senuelo' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.pages[0].action == 'created' && github.event.pages[0].page_name == 'Home'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check guide links and render wiki URLs
+        run: python3 scripts/wiki.py --output "$RUNNER_TEMP/guides"
+      - name: Publish to the initialized wiki
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git -c 'credential.helper=!gh auth git-credential' clone \
+            "https://github.com/$GITHUB_REPOSITORY.wiki.git" "$RUNNER_TEMP/wiki"
+          cd "$RUNNER_TEMP/wiki"
+          if [[ "$GITHUB_EVENT_NAME" == "gollum" ]]; then
+            test "$(git rev-list --count HEAD)" = 1 || exit 0
+            test "$(git ls-files)" = Home.md || exit 0
+          fi
+          for page in "$RUNNER_TEMP/guides/"*.md; do
+            file=$(basename "$page")
+            test ! -L "$file"
+            cp "$page" "$file"
+            git add -- "$file"
+          done
+          git diff --cached --quiet && exit 0
+          git -c user.name='Ignacio Brasca' \
+            -c user.email='13340320+Warkanlock@users.noreply.github.com' \
+            commit -m "Docs: Update the Señuelo guides from ${GITHUB_SHA:0:7}"
+          git -c 'credential.helper=!gh auth git-credential' push origin HEAD

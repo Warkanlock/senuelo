@@ -1,14 +1,30 @@
 # Store and retrieve a protected field
 
-[Overview](Home.md) · [Key management](Key-management.md)
+[Home](Home.md) · [Getting started](Getting-started.md) · [Key management](Key-management.md)
 
-The application owns the customer table and its unique code word constraint. Each adapter creates `senuelo_records` with a 32-byte binary primary key and a 1,188-byte binary record. Call `init` during setup. It creates an absent table and leaves existing tables in place.
+Store a billing email for customer 42 in [SQLite](#sqlite) or [PostgreSQL](#postgresql). Both examples use synthetic data and start with an empty database.
 
-Keep the reference and protected record in the same transaction. Treat any conflict as a failed write. A retry must call `seal` again to obtain fresh randomness.
+## Plan the two writes
+
+Your application creates `customers`. Call the adapter's `init` during setup to create `senuelo_records`. If that table already exists, check its schema yourself. Neither adapter migrates existing tables.
+
+| Column | What to store | Constraint |
+| --- | --- | --- |
+| `customers.email_ref` | Code word from `sealed.code` | Unique, 32 bytes |
+| `customers.epoch` | Version of the master key, initially `1` | Required integer |
+| `senuelo_records.token` | Lookup token from `sealed.token` | Primary key, 32 bytes |
+| `senuelo_records.record` | All four encrypted slots from `sealed.record` | 1,188 bytes including the header |
+
+1. Build the context from the authorized tenant, customer ID, and field name. Here the exact bytes are `tenant/7/customer/42/billing-email`.
+2. Call `seal` in the application with the email and [three decoys](Choosing-decoys.md). Keep all four inputs out of SQL.
+3. Start a transaction. Pass it to `insert` to store the token and record. Write the code word and epoch to `customers` in that same transaction. Commit only if both writes succeed.
+4. To read the email, fetch the code word and epoch. Load the key for that epoch. Pass the key, original context, and code word to `resolve`.
+
+Both `email_ref` and `token` occupy 32 bytes. A SQL join on them cannot resolve the email. The adapter [derives the lookup token](How-it-works.md) in your application and reads the complete record.
 
 ## SQLite
 
-Run `cargo run --locked -p senuelo-sqlite --example quickstart` for a temporary database. The example below adds a public epoch column for [rotation](Key-management.md#rotate-one-field).
+Add `senuelo` and `senuelo-sqlite` to a [Rust project](Getting-started.md). Save this example as `src/main.rs`. The adapter bundles SQLite. The in-memory database and its key last for one run.
 
 ```rust
 use senuelo::{MasterKey, CODE_LEN};
@@ -50,9 +66,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
+Run `cargo run`. The program exits without output if the email matches after commit. Keep this schema to try [key rotation](Key-management.md#rotate-one-field).
+
 ## PostgreSQL
 
-Configure a trusted schema in the connection's search path. Create the application table once and call `senuelo_postgres::init` with a mutable client during setup.
+Add `senuelo` and `senuelo-postgres` to your project. Use a synchronous `Client` with a trusted schema in its search path. Run this migration once.
 
 ```sql
 CREATE TABLE customers (
@@ -62,7 +80,7 @@ CREATE TABLE customers (
 );
 ```
 
-The synchronous adapter accepts a mutable client or transaction. This function takes a preconfigured client, an epoch 1 key and fresh decoys for customer 42.
+Call `senuelo_postgres::init(&mut client)?` during setup. Pass the same client, the epoch 1 key, the email, and three decoys to this function.
 
 ```rust
 use senuelo::{Error, MasterKey, CODE_LEN};
@@ -91,8 +109,15 @@ pub fn store_and_read(
 }
 ```
 
-## Updates and failures
+Check that the returned bytes match your input. Here `RETURNING email_ref` reads the reference that PostgreSQL stored. Passing `&mut tx` to `resolve` lets the read see the uncommitted record. A second call for customer 42 would conflict with the existing customer ID.
 
-For a replacement, verify the current value and insert the fresh pair. Update the application reference only if the old code word and epoch still match. Require exactly one updated row. Use `key.lookup(context, &old_code)` to obtain the old token and `remove` to delete its record in the same transaction. For deletion, remove both the reference and the matching record atomically.
+## Replace or delete a field
 
-Keep plaintext, tokens, keys and candidate details out of logs. Map application query failures and adapter errors to one external failure. The SQLite demo propagates driver errors locally. Services must separately address differences in timing.
+1. Start a transaction. Read the current reference and epoch, then verify the field with `resolve`.
+2. For a replacement, seal the new value with fresh decoys and insert its protected record. For a deletion, skip this step.
+3. Update the customer reference and epoch, or delete the customer row in this example. Match the ID, old reference, and old epoch in the `WHERE` clause. Require exactly one changed row.
+4. Derive the old token with `old_key.lookup(context, &old_code)?`. Pass the token and transaction to `remove`. Commit only after removal succeeds.
+
+Roll back on any error. If a write conflicts, read the current state before retrying. Call `seal` again for each new attempt. Never overwrite a conflicting token.
+
+The SQLite example exposes driver errors locally. In a service, return one failure to callers. Check timing separately. A missing row and a failed verification can take different amounts of time in the database, application, and network. Keep plaintext, keys, tokens, and candidate details out of logs. See [Troubleshooting](Troubleshooting.md) for checks you can run with synthetic data.
