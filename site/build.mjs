@@ -46,7 +46,6 @@ function diagram(name) {
   return [name, nodes]
 }
 
-renderDiagram("locations")
 const diagrams = Object.fromEntries(["write", "read", "open"].map(diagram))
 const examples = programs()
 const settings = {
@@ -83,6 +82,7 @@ for (const file of ["example.mjs","phone.mjs","lookup.mjs","configurable.mjs","r
 const home = join(output, "home.cjs")
 buildSync({...settings, entryPoints: ["src/home-render.tsx"], platform: "node", outfile: home})
 const landing = createRequire(import.meta.url)(home)
+writeFileSync(join(output, "locations.svg"), landing.locations)
 writeFileSync(join(output, "index.html"), text("index.html").replace("<!--home-->", () => landing.html))
 buildSync({...settings, entryPoints: ["src/home-client.tsx"], outfile: join(output, "home.js"),
   banner: { js: text("src/https.js") }})

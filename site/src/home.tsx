@@ -4,6 +4,7 @@ import { PageIndex } from "./home-index"
 import { ArrowDownIcon, ArrowUpIcon, ArrowUpRightIcon, BookOpenIcon, CursorClickIcon, DatabaseIcon, IdentificationCardIcon, ReceiptIcon, TruckIcon } from "@phosphor-icons/react/ssr"
 import { MarshBank } from "./marsh"
 import { Ducks } from "./ducks"
+import { StorageFigure } from "./storage-map"
 import { HomeDemo } from "./home-demo"
 import { Snippet } from "./snippet"
 
@@ -39,10 +40,7 @@ function How() {
         <li><h3>Recover</h3><p>To send a text, your service uses the customer ID, the reference and its key to find the record. Señuelo checks every entry and returns the real number.</p></li>
       </ol>
     </div>
-    <figure>
-      <img src="./locations.svg" alt="The customer table holds a random reference. A separate table holds the encrypted number and its decoys. A service with the key uses both tables to recover the number."/>
-      <figcaption>One database, two tables. The key stays with the service.</figcaption>
-    </figure>
+    <StorageFigure/>
   </section>
 }
 

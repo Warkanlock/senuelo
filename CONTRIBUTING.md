@@ -69,7 +69,9 @@ The [Pages workflow](.github/workflows/pages.yml) builds the guide from TypeScri
 
 When changing a [record explorer example](site/src/start.tsx), edit the runnable file first. Copy its source and run command into the [README](README.md) and [wiki](docs/wiki/Examples.md). The [browser test](site/checks/showcase.test.mjs) checks both Markdown copies, syntax highlighting and clipboard text for every tab.
 
-Edit the [homepage storage diagram](site/src/locations.mmd) and the write, database read and in-memory open diagrams in `site/src/*.mmd`. The build renders Mermaid locally and uses node positions for buttons on the interactive diagrams. Keep the node explanations in [examples.tsx](site/src/examples.tsx) in sync. Run `node site/checks/mermaid.mjs` to render the diagrams in the README, architecture guide and wiki.
+Edit the [homepage storage illustration](site/src/storage-map.tsx) to update both the interactive figure and the standalone `locations.svg`. It shares the duck and reed artwork with the homepage.
+
+Edit the write, database read and in-memory open diagrams in `site/src/*.mmd`. The build renders Mermaid locally and uses node positions for buttons on these diagrams. Keep the node explanations in [examples.tsx](site/src/examples.tsx) in sync. Run `node site/checks/mermaid.mjs` to render the diagrams in the README, architecture guide and wiki.
 
 The [homepage](site/src/home.tsx) uses v1 to compare a recovered field with a shortened view of the encrypted record. The duck animation is independent of the record. Edit [phone.mjs](site/phone.mjs) to update its JavaScript example. The [browser test](site/checks/home.test.mjs) runs the displayed code against the built module. The [link test](site/checks/links.test.mjs) checks Markdown links against repository headings and the staged site.
 

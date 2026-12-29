@@ -84,8 +84,33 @@
 .chapters-body :is(h2,h3) + p { margin-top:1rem; }
 .how ol,.encrypted ol { list-style:none; padding:0; margin:0; }
 .how { align-items:center; }
-.how figure { align-self:stretch; display:grid; align-content:center; gap:1rem; }
-.how figure img { display:block; width:min(100%,26rem); margin:auto; mix-blend-mode:multiply; }
+.storage-figure { width:min(100%,31rem); margin:auto; }
+.storage-map { display:block; width:100%; }
+.storage-map .travel,.storage-figure button { display:none; }
+.storage-figure figcaption { margin-top:1rem; }
+@media (prefers-reduced-motion:no-preference) and (scripting:enabled) {
+  .storage-figure button {
+    display:flex; gap:.5rem; align-items:center; padding:.5rem; min-height:2.75rem;
+    margin:.25rem auto 0; color:var(--accent); font:var(--button-sm);
+  }
+  .storage-figure button:hover { text-decoration:underline; text-underline-offset:.2em; }
+  .entered .travel { display:inline; stroke:#ffbf39; stroke-width:10; stroke-dasharray:4 110; }
+  .entered .travel g { animation:trace-route 1s ease-in-out both; }
+  .entered .map-key { animation:turn-key .5s .86s var(--ease); }
+  .entered .storage-map .tables { animation:settle .45s 1.9s var(--ease); }
+  .entered .receiver { animation:ring .55s 2.9s ease-out; }
+  @keyframes turn-key { 45% { transform:rotate(-8deg); } }
+  @keyframes settle { 45% { transform:translateY(4px); } }
+  @keyframes ring {
+    20%,60% { transform:translateY(-5px) rotate(5deg); }
+    40%,80% { transform:translateY(-3px) rotate(-4deg); }
+  }
+  @keyframes trace-route {
+    from { stroke-dashoffset:5; opacity:0; }
+    15%,85% { opacity:1; }
+    to { stroke-dashoffset:-100; opacity:0; }
+  }
+}
 .how ol { counter-reset:step; margin-top:2rem; }
 .how li { position:relative; padding-left:3rem; counter-increment:step; }
 .how li::before {

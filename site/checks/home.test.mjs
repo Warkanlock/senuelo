@@ -49,6 +49,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
   const input = demo.getByRole("textbox",{name:"Try a value"})
   const app = demo.getByRole("region",{name:"Your app"})
   const copy = demo.getByRole("region",{name:"A copied database"})
+  const map = page.getByRole("img",{name:/customer table.*reference.*separate table.*decoys/i})
+  const trace = page.getByRole("button",{name:"Trace the path"})
   const preview = /^[0-9a-f]{8}…[0-9a-f]{8}$/
   const phone = "+12025550142"
 
@@ -130,12 +132,41 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.ok(await page.getByRole("banner").getByRole("link",{name:"Install"}).isVisible())
   })
 
+  await t.test("The storage illustration works on its own and replays without changing the saved value", async ()=>{
+    await page.goto(base+"locations.svg")
+    await map.waitFor()
+    assert.ok(await map.evaluate(svg=>[...svg.querySelectorAll("use")].every(node=>node.getBBox().width>0)))
+    const labels = await map.locator("text").allTextContents()
+    for (const label of ["Phone number","Decoys","Random reference","Encrypted record","Service with the key"]) {
+      assert.ok(labels.includes(label),"Missing diagram label: "+label)
+    }
+    await page.goto(base+"#how")
+    assert.deepEqual(await map.locator("text").allTextContents(),labels)
+    const reference = await compare(phone)
+    assert.ok(await trace.isHidden())
+    await page.emulateMedia({reducedMotion:"no-preference"})
+    await trace.waitFor()
+    await map.evaluate(svg=>svg.getAnimations({subtree:true}).forEach(animation=>animation.finish()))
+    await trace.press("Enter")
+    assert.ok(await map.evaluate(svg=>svg.getAnimations({subtree:true})
+      .some(animation=>animation.playState==="running")))
+    await page.emulateMedia({reducedMotion:"reduce"})
+    await trace.waitFor({state:"hidden"})
+    assert.equal(await map.evaluate(svg=>svg.getAnimations({subtree:true}).length),0)
+    assert.equal(await compare(phone),reference)
+  })
+
   for (const width of [1440,1024,768,390,320]) {
     await page.setViewportSize({width,height:width>800 ? 950 : 844})
     await page.goto(base)
     await page.evaluate(()=>document.fonts.ready)
-    const map = page.getByRole("img",{name:/customer table.*reference.*separate table.*decoys/i})
-    assert.ok(await map.evaluate(image=>image.complete && image.naturalWidth>0), "Storage diagram did not load")
+    assert.ok(await map.evaluate(svg=>{
+      const bounds = svg.getBoundingClientRect()
+      return bounds.width>0 && [...svg.querySelectorAll("text, :scope > use")].every(node=>{
+        const box = node.getBoundingClientRect()
+        return box.width>0 && box.left>=bounds.left && box.right<=bounds.right
+      })
+    }),"Missing or clipped artwork at "+width+"px")
     const headline = await page.getByRole("heading",{level:1}).innerText()
     assert.equal(headline.replace(/\s+/g," "), "Give attackers decoys, not data.")
     const start = page.locator("#storage").getByRole("link",{name:"Try it in your browser"})
