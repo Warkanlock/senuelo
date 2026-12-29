@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Señuelo is an experimental Rust library for decoy-based field protection in SQLite and PostgreSQL. Explore the record layout and run a local example.">
   <meta name="theme-color" content="#102939">
+  <link rel="canonical" href="https://blog.ignaciobrasca.com/senuelo/">
   <title>Señuelo · Field protection for Rust</title>
   <link rel="icon" href="./senuelo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
@@ -15,20 +16,20 @@
   <header class="wrap">
     <a href="#top" class="brand"><img src="./senuelo.svg" width="42" height="42" alt="">Señuelo</a>
     <nav aria-label="Documentation">
+      <a href="#storage">How it works</a>
       <a href="#start">Quickstart</a>
-      <a href="#storage">Storage</a>
       <a href="#limits">Limits</a>
-      <a href="https://github.com/Warkanlock/senuelo">GitHub <span aria-hidden="true">↗</span></a>
+      <a href="#access">Access</a>
     </nav>
   </header>
   <main id="main">
     <section class="wrap intro">
       <div class="heading">
         <h1>Protect database fields with decoys.</h1>
-        <p>Señuelo replaces a sensitive field with an opaque code word. The Rust library stores the encrypted value alongside three decoys in a separate table.</p>
+        <p>Señuelo replaces a field with a random reference. This Rust library encrypts the value and three decoys in a separate table. Your application keeps the key.</p>
         <div class="actions">
-          <a class="primary" href="#start">Try it with SQLite</a>
-          <a href="https://github.com/Warkanlock/senuelo/blob/main/SPEC.md">Read the specification</a>
+          <a class="primary" href="#storage">Follow a billing email</a>
+          <a href="#start">See the Rust example</a>
         </div>
         <p class="note">Experimental v1 protocol for SQLite and PostgreSQL.</p>
       </div>
@@ -47,16 +48,41 @@
       </figure>
     </section>
     <div class="band">
-      <section class="wrap split" id="start">
+      <section class="wrap split" id="storage">
         <div>
-          <h2>Run a round trip</h2>
-          <p>Store a synthetic billing email in an in-memory SQLite database and read it back with the same key.</p>
-          <p class="note">Requires Git, Rust with Cargo, a C compiler and access to the private repository. Sign in to GitHub through your Git credential manager first.</p>
+          <h2>What happens to the email?</h2>
+          <p>Customer 42 uses <code>billing@example.org</code>. The billing service needs the address to send an invoice. A report that counts customers only needs the customer ID.</p>
         </div>
         <div class="guide">
+          <h3>1. Prepare four values</h3>
+          <p>The service supplies the email and three synthetic alternatives, each up to 253 bytes. It identifies the field with a stable context, <code>tenant/7/customer/42/billing-email</code>.</p>
+          <h3>2. Write both rows together</h3>
+          <p><code>seal</code> places the email at random among the decoys and encrypts all four slots. The service stores a fresh reference, called a code word, on the customer row. It saves the lookup token and the full record in the same transaction.</p>
+          <table>
+            <caption>SQLite example</caption>
+            <thead><tr><th scope="col">Column</th><th scope="col">Bytes</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>customers.email_ref</code></th><td>32</td></tr>
+              <tr><th scope="row"><code>senuelo_records.token</code></th><td>32</td></tr>
+              <tr><th scope="row"><code>senuelo_records.record</code></th><td>1,188</td></tr>
+            </tbody>
+          </table>
+          <h3>3. Read the address</h3>
+          <p>The adapter derives the token from the code word, context and master key. It fetches the whole record in one query. The service verifies all four slots in the record, called a constellation, before returning <code>billing@example.org</code>. If any slot fails verification, the caller gets an error.</p>
+          <p>The code word changes on every write. Two customers with the same email receive independent references. The token indexes a reference, so you cannot search by email.</p>
+        </div>
+      </section>
+    </div>
+    <section class="wrap split" id="start">
+      <div>
+          <h2>Run a round trip</h2>
+          <p>Store a synthetic billing email in an in-memory SQLite database and read it back with the same key.</p>
+          <p class="note">You can read the full Rust example here. To run it, you need Git, Rust via rustup, a C compiler and read access to the private repository.</p>
+      </div>
+      <div class="guide">
           <div class="codebox">
             <div class="code-title">Terminal</div>
-            <pre><code>git clone https://github.com/Warkanlock/senuelo.git
+            <pre><code>git clone --branch v0.1.0 https://github.com/Warkanlock/senuelo.git
 cd senuelo
 cargo run --locked -p senuelo-sqlite --example quickstart</code></pre>
           </div>
@@ -113,45 +139,20 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
             </div>
           </details>
           <h3>Use it in your project</h3>
-          <p>In an existing Rust project, add both crates to the dependencies in <code>Cargo.toml</code>. Commit your application’s lockfile to keep both crates at the same revision.</p>
+          <p>In an existing Rust project, add both crates to the dependencies in <code>Cargo.toml</code>. Use the same tag for both crates.</p>
           <div class="codebox">
             <div class="code-title">Cargo.toml</div>
             <pre><code>[dependencies]
-senuelo = { git = "https://github.com/Warkanlock/senuelo.git" }
-senuelo-sqlite = { git = "https://github.com/Warkanlock/senuelo.git" }</code></pre>
+senuelo = { git = "https://github.com/Warkanlock/senuelo.git", tag = "v0.1.0" }
+senuelo-sqlite = { git = "https://github.com/Warkanlock/senuelo.git", tag = "v0.1.0" }</code></pre>
           </div>
-          <p>For PostgreSQL, use <code>senuelo-postgres</code> in place of the SQLite adapter. See the <a href="https://github.com/Warkanlock/senuelo/blob/main/docs/rust-api.md">Rust interfaces</a> for driver-specific calls.</p>
-        </div>
-      </section>
-    </div>
-    <section class="wrap split" id="storage">
-      <div>
-        <h2>What gets stored</h2>
-        <p>Every write gets a fresh 32-byte code word. The application keeps the master key outside the database.</p>
-        <a href="https://github.com/Warkanlock/senuelo/blob/main/vectors/v1.json">View the v1 test vectors</a>
-      </div>
-      <div class="guide">
-        <h3>Prepare four values</h3>
-        <p>Supply the real field and three synthetic values that follow the same domain rules. Each may contain up to 253 bytes. Use a stable, unambiguous context for the tenant, record and field.</p>
-        <h3>Write both rows together</h3>
-        <p>Call <code>seal</code> and write the code word to your application row. In the same transaction, insert the lookup token and the full record into <code>senuelo_records</code>.</p>
-        <table>
-          <caption>SQLite example</caption>
-          <thead><tr><th scope="col">Column</th><th scope="col">Bytes</th></tr></thead>
-          <tbody>
-            <tr><th scope="row"><code>customers.email_ref</code></th><td>32</td></tr>
-            <tr><th scope="row"><code>senuelo_records.token</code></th><td>32</td></tr>
-            <tr><th scope="row"><code>senuelo_records.record</code></th><td>1,188</td></tr>
-          </tbody>
-        </table>
-        <h3>Resolve the code word</h3>
-        <p>Use the same key and context. The adapter derives a lookup token, reads the whole constellation and verifies all four slots before releasing the real value.</p>
+          <p>For PostgreSQL, replace <code>senuelo-sqlite</code> with <code>senuelo-postgres</code>. Commit your application's lockfile to pin the revision.</p>
       </div>
     </section>
     <section class="wrap split" id="limits">
       <div>
         <h2>Security limits</h2>
-        <a href="https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md">Review the threat model</a>
+        <p>Protocol v1 is experimental. Use synthetic data during evaluation.</p>
       </div>
       <div class="guide">
         <p>The design targets a single database snapshot without the master key. A live observer can see repeated lookups, timing and access patterns. Restoring an older valid snapshot can replay an earlier state.</p>
@@ -159,14 +160,28 @@ senuelo-sqlite = { git = "https://github.com/Warkanlock/senuelo.git" }</code></p
         <p>The example generates a temporary key. For persistent data, provision a 32-byte key through a key manager and back it up separately. Anyone with the key and the required context can resolve the records.</p>
       </div>
     </section>
+    <section class="wrap split" id="access">
+      <div>
+        <h2>Repository access</h2>
+        <p>The site is public. The repository and guides are private.</p>
+      </div>
+      <div class="guide">
+        <p>Sign in to GitHub with an account that can read <code>Warkanlock/senuelo</code>. GitHub shows a 404 page to visitors without access.</p>
+        <ul>
+          <li><a href="https://github.com/Warkanlock/senuelo/releases/tag/v0.1.0">Download v0.1.0</a> and the protocol fixtures.</li>
+          <li><a href="https://github.com/Warkanlock/senuelo/blob/main/docs/wiki/Home.md">Read the guides</a> for SQLite, PostgreSQL and key rotation.</li>
+          <li>Check the <a href="https://github.com/Warkanlock/senuelo/blob/main/SPEC.md">specification</a> and <a href="https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md">threat model</a>.</li>
+        </ul>
+      </div>
+    </section>
   </main>
   <footer class="wrap">
     <a class="brand" href="#top"><img src="./senuelo.svg" width="30" height="30" alt="">Señuelo</a>
-    <nav aria-label="Repository resources">
-      <a href="https://github.com/Warkanlock/senuelo/blob/main/README.md">README</a>
-      <a href="https://github.com/Warkanlock/senuelo/blob/main/docs/architecture.md">Architecture</a>
-      <a href="https://github.com/Warkanlock/senuelo/blob/main/docs/rust-api.md">Rust and C</a>
-      <a href="https://github.com/Warkanlock/senuelo/blob/main/CITATION.cff">Citation</a>
+    <nav aria-label="Page navigation">
+      <a href="#storage">How it works</a>
+      <a href="#start">Quickstart</a>
+      <a href="#access">Access</a>
+      <a href="#top">Back to top</a>
     </nav>
   </footer>
 </body>
