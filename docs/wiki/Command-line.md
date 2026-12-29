@@ -70,7 +70,7 @@ cargo install --locked --path cmd/senuelo
 
 If you already have a checkout of `main`, run the final command from its root. Make sure Cargo’s binary directory is on your `PATH`.
 
-[Check the v1 fixtures](Integration-checks.md#build-the-offline-protocol-kit) · [How it works](How-it-works.md)
+[Check the v1 and v2 fixtures](Integration-checks.md#build-the-offline-protocol-kit) · [How it works](How-it-works.md)
 
 ## Choose the count
 
@@ -91,4 +91,4 @@ Use the [source build](#install-from-main) for v2. The prebuilt CLI release only
 )
 ```
 
-`open` selects the version from the record. Use `seal` with exactly three files when a v1 reader needs to open the result. [Compare the measured costs](https://blog.ignaciobrasca.com/senuelo/#decoy-costs) before choosing a count.
+`open` selects the version from the record. Use `seal` with exactly three files when a v1 reader needs to open the result. [Compare the measured costs](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs) before choosing a count.

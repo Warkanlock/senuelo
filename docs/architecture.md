@@ -36,7 +36,7 @@ The [workspace](../Cargo.toml) builds each adapter independently. A Rust applica
 
 ## One logical record, two storage layouts
 
-The [field policy](../GLOSSARY.md) determines the layout before lookup. The packed adapters return a complete record. In the optional [separate layout](adr/0011-separate-value-rows.md) the application collects every expected slot and reconstructs the same v2 bytes.
+V1 uses packed records. The diagram shows the two options for v2. The [field policy](../GLOSSARY.md) determines the layout before lookup. The packed adapters return a complete record. In the optional [separate layout](adr/0011-separate-value-rows.md) the application collects every expected slot and reconstructs the same v2 bytes.
 
 ```mermaid
 flowchart TB

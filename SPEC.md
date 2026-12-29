@@ -2,7 +2,9 @@
 
 **Alpha specification · Wire formats v1 and v2**
 
-Señuelo protects one field that an application can locate by identity. A billing service, for example, finds a customer by ID. The customer row holds a random 32-byte reference. By default, a second table contains the encrypted record under a 32-byte lookup token. In v1 each record holds one real value and three decoys in 1,188 bytes. In v2 the application supplies 1 through 255 decoys. With the key and the original field context, the service can retrieve the record and recover the billing email address.
+Señuelo protects a field that an application can locate by identity. For example, a billing service finds a customer by ID. The customer row holds a random 32-byte reference in place of the email address. The application supplies synthetic addresses as decoys. Señuelo chooses a random position for the real address and encrypts each address together with its role.
+
+By default, a second table stores the encrypted record under a 32-byte lookup token. With the master key, the reference and the original field context, the service retrieves the record and verifies every entry before returning the billing address. The [snapshot model](#81-observer) allows an observer without the key to know which record belongs to the customer.
 
 This document defines the octets, operations and failure behavior shared by implementations. The [worked example](#92-worked-example) traces a complete field through the algorithms. Use synthetic data for interoperability testing pending independent review. The [wire version](#95-versioning), specification maturity and software release identify different things.
 
@@ -25,9 +27,9 @@ Sections 1 through 9 specify v1. Section 10 specifies the changes for v2. A read
 
 The unit of protection is one application field at one logical identity. The application authorizes each operation, chooses the key, constructs the field context and supplies the decoys. The core transforms byte strings. Storage retrieves whole records, either directly or by collecting every slot. A deployment can implement these responsibilities in the same process.
 
-**Decoy count.** The general model places one real value among synthetic values. The model leaves the group size open. Wire format v1 fixes it at four slots, one real value and exactly three decoys. This choice gives every implementation the same record size and placement rules. It establishes no optimal count or extra confidentiality. [V2](#10-wire-format-v2) makes this a public choice per record. Implementations that support only v1 continue to use the original fixed layout.
+**Decoy count.** Wire format v1 fixes the record at 1,188 bytes with one real value and exactly three decoys. This choice gives every v1 implementation the same record size and placement rules. [V2](#10-wire-format-v2) allows 1 through 255 decoys. Packed v2 records carry the public count in the header. The optional [separate value rows](#108-separate-value-rows) profile takes the count from the field policy. Neither format claims an optimal count or extra confidentiality over one padded, authenticated ciphertext.
 
-Kerckhoffs's principle applies. The [snapshot model](#81-observer) assumes the observer knows the protocol, implementation, schema, context, decoy policy and every stored byte. The observer may even know which two rows belong together.
+Kerckhoffs's principle applies. The [snapshot model](#81-observer) assumes the observer knows the protocol, implementation, schema, context, decoy policy and every stored byte.
 
 **What stays private.** The master key is the only persistent cryptographic secret for a key epoch. The application protects [derived keys](#73-key-management), candidate plaintexts and the real slot's position during processing. The [worked example](#92-worked-example) shows these values for a synthetic record so implementers can check their results. Never publish them for an application record.
 
@@ -39,13 +41,13 @@ Kerckhoffs's principle applies. The [snapshot model](#81-observer) assumes the o
 | **Context** | Public bytes `C` identifying the authorized tenant, logical record and field. |
 | **Master key** | Secret `K` held by the application outside the database. |
 | **Epoch** | Public application identifier for a key generation. It helps a reader select `K`. |
-| **Candidate** | Either `V` or one of the three values in the ordered decoy list `D`. |
+| **Candidate** | Either `V` or one value in the ordered decoy list `D`. |
 | **Decoy** | A synthetic value the application supplies alongside the real value. It satisfies the same field rules as `V` and has the decoy role. |
-| **Code word** | The random public reference `W` on the application row. It carries no authority. |
+| **Code word** | The random public reference `W` on the application row. It carries no authority and is separate from the encrypted candidates. |
 | **Token** | The deterministic, keyed binary index `T` for `K`, `C` and `W`. |
 | **Frame** | A 256-byte plaintext encoding of one role, length, candidate and padding. |
 | **Slot** | A nonce, encrypted frame and authentication tag at public index `i`. |
-| **Constellation** | The slots for one field version. In v1 there are four slots and exactly one frame has the real role. |
+| **Constellation** | The slots for one write of a field. Exactly one frame has the real role. |
 | **Record** | The binary representation `R` of a constellation, including its version header. |
 
 **Example.** For a free-text field, the application supplies `real-value` as the value to recover and `fake-value-1`, `fake-value-2` and `fake-value-3` as decoys. If [placement](#52-placement) selects slot 2, the order before encryption is `fake-value-1`, `fake-value-2`, `real-value`, `fake-value-3`. A successful `Open` returns only `real-value`. The labels here illustrate the roles. The protocol never looks for a prefix or a similarity between strings.
@@ -577,13 +579,13 @@ The header identifies the wire format. A software release can change its interfa
 
 **Changing the decoy count.** V1 has no count parameter. The [record layout](#31-record-layout), [placement rule](#52-placement) and [whole-record check](#61-open) all depend on four slots. For example, appending a fifth slot to a v1 record produces an invalid length. A v1 reader MUST reject it. To select a count per record, use [v2](#10-wire-format-v2). Even at three decoys, a v2 record has a different header, key labels and authentication inputs.
 
-A new wire version requires a distinct header, derivation labels and test vectors. During a migration, applications need a way to identify the appropriate lookup procedure before fetching the record, since the header is an input to the token. V1 does not specify cross-version negotiation.
+A new wire version requires a distinct header, derivation labels and test vectors. During a migration, applications need the wire version before fetching the record. Lookup uses the four-byte version prefix and version-specific labels. The v2 count is absent from the token input. V1 does not specify cross-version negotiation.
 
 ## 10. Wire format v2
 
 V2 lets an application select **1 through 255 decoys per write**. The number of entries supplied to the writer determines the count. It is public. Use a consistent count across records that should look alike. Zero decoys would remove the choice of slot. The upper bound keeps each slot index within a byte and bounds resource use. Neither bound is a security recommendation.
 
-Sections 1 through 9 define v1. V2 inherits their field limits, cryptographic primitives, frame and slot layouts, transaction rules, failure behavior and key lifecycle except for the changes below. V1 operations and bytes remain unchanged. V2 is an opt-in alpha wire format.
+Sections 1 through 9 define v1. V2 inherits their field limits, cryptographic primitives, frame and slot layouts, transaction rules, failure behavior and key lifecycle except for the changes below. For example, [rotation](#74-rotation) uses the decoy count chosen for the new v2 record. V1 operations and bytes remain unchanged. V2 is an opt-in alpha wire format.
 
 ### 10.1 Public header and size
 
@@ -630,7 +632,9 @@ The v1 table stays intact. Use a separate `senuelo_records_v2` table with a uniq
 
 ### 10.5 Scope and limits
 
-The [snapshot goals](#81-observer) compare histories with the same public count per record. Different counts reveal different sizes and can identify field classes. The position draw accepts an exact multiple of n equally likely byte values, so each slot has the same probability. A random position guess has probability 1/n. This says nothing about the probability of reading the plaintext. No confidentiality improvement over v1 or one padded authenticated value is claimed. Each added decoy costs 296 bytes and one additional authenticated slot per successful read and write. Bound requests and choose counts by policy. Never let an unauthenticated count trigger unbounded work.
+The [snapshot goals](#81-observer) compare histories with the same public count per record. Different counts reveal different sizes and can identify field classes. The position draw accepts an exact multiple of n equally likely byte values, so each slot has the same probability. A random position guess has probability 1/n. This says nothing about the probability of reading the plaintext. No confidentiality improvement over v1 or one padded authenticated value is claimed.
+
+Each added decoy costs one additional authenticated slot per successful read and write. It adds 296 bytes to a packed record or 328 bytes including the ID in [separate value rows](#108-separate-value-rows). Bound requests and choose counts by policy. Never let an unauthenticated count trigger unbounded work.
 
 ### 10.6 Conformance
 
@@ -656,7 +660,7 @@ These timings are informative. The Rust implementation sealed and opened a 19-by
 | v2 | 127 | 37,893 | 37,957 | 175.52 (137.51 to 435.65) | 176.90 (141.44 to 436.87) |
 | v2 | 255 | 75,781 | 75,845 | 347.56 (281.09 to 794.60) | 372.65 (281.67 to 843.54) |
 
-The host was busy. At three decoys the ranges overlap for both operations, so the measurements establish no speed advantage for either format. Use the [interactive comparison](https://blog.ignaciobrasca.com/senuelo/#decoy-costs) to inspect individual counts. Measure the complete storage path before choosing a count for a latency budget.
+The host was busy. At three decoys the ranges overlap for both operations, so the measurements establish no speed advantage for either format. Use the [interactive comparison](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs) to inspect individual counts. Measure the complete storage path before choosing a count for a latency budget.
 
 ### 10.8 Separate value rows
 

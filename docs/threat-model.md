@@ -2,15 +2,17 @@
 
 Señuelo aims to protect a field when someone obtains every table, including the table holding the protected values. For a conservative analysis, give the reader the association between each reference and its group of encrypted entries. The intended secrets are which entry the application uses, which value belongs to which reference, and the contents of the field.
 
-[Protocol v1](../SPEC.md#8-security-argument-and-limits) gives the conditional argument for these goals. The [SQLite tests](../crates/senuelo-sqlite/tests/storage.rs) and [PostgreSQL tests](../crates/senuelo-postgres/tests/database.rs) examine specific stored representations. Storage engine behavior beyond those tests remains an assumption.
+The specification gives the [conditional argument for v1](../SPEC.md#8-security-argument-and-limits) and describes the [scope and limits for v2](../SPEC.md#105-scope-and-limits). Neither format claims more confidentiality than one padded, authenticated ciphertext. The [SQLite tests](../crates/senuelo-sqlite/tests/storage.rs) and [PostgreSQL tests](../crates/senuelo-postgres/tests/database.rs) examine specific stored representations. Storage engine behavior beyond those tests remains an assumption.
 
 ## Trust boundary
 
-The application holds one high-entropy master key outside the database. It handles plaintext, generates decoys and resolves references. Its execution, randomness and key storage are trusted. The database receives only public metadata and protected representations of sensitive fields. The protocol, schema, decoy generator, implementation and every format are public. This is the Kerckhoffs assumption.
+The application holds one high-entropy master key per epoch outside the database. It handles plaintext, generates decoys and resolves references. Its execution, randomness and key storage are trusted. The database receives only public metadata and protected representations of sensitive fields. The protocol, schema, decoy generator, implementation and every format are public. This is the Kerckhoffs assumption.
 
-Each successful field write receives a fresh opaque random **code word**. The application row holds that code word. The database indexes its **constellation** by a separate keyed token. This model allows a reader to know the correspondence, including through physical locality. Version 1 fixes the public width at `w = 4`. [Version 2](../SPEC.md#105-scope-and-limits) permits `w = 2` through `256`. The observer learns the version and width of each record. Compare histories only when both match at every corresponding write. Varying the count by customer type can disclose that type. Exactly one slot holds the real value. The other slots hold synthetic values from the same application domain. All slots use the same encrypted format, fixed stored length and independently sampled nonces.
+Each successful field write puts a fresh random **code word** on the application row. This public reference grants no authority. The encrypted entries for that write form a **constellation**. The default layout stores them together under one keyed token. The [separate v2 layout](#separate-value-rows) stores each under its own derived ID. In both layouts the observer may know the correspondence between references and entries.
 
-A hidden selector and keyed lookup let the application resolve the real slot. The code word alone grants no authority. A correct authorized read following an honest committed write must return the last value written to that field, including its exact contents when a synthetic value happens to match it.
+Version 1 fixes the public width at `w = 4`. [Version 2](../SPEC.md#105-scope-and-limits) permits `w = 2` through `256`. The observer knows the version and width of each record. Compare histories only when both match at every corresponding write. Varying the count by customer type can disclose that type. Exactly one slot has the real role. The other slots hold synthetic values from the same application domain. All slots use the same encrypted format, fixed stored length and independently sampled nonces.
+
+The application verifies every slot and selects the field by its encrypted role. An authorized read of an honestly committed snapshot returns the exact value for that snapshot, even if a decoy has identical bytes. A read overlapping a rotation can finish on the earlier snapshot.
 
 The observer knows the schema and can have auxiliary information, including likely values, public records and known examples. They receive one copy made after honest operation and may perform computationally bounded offline analysis. They have no master key, application memory, decryption service, interactive queries, write access or live telemetry. Access to public information before the copy is unrestricted.
 
@@ -20,7 +22,7 @@ The **view** is everything the observer receives. **Leakage** is the information
 
 | Profile | View | Allowed leakage |
 | --- | --- | --- |
-| Logical snapshot | All exported tables, relationships, schema, indexes and exported metadata at one committed state | Schema and versions, public fields and identifiers, protected field presence, counts, row order if exported, lengths, constellation width, membership, slot labels, public epochs and timestamps, and equality of repeated public references. |
+| Logical snapshot | All exported tables, relationships, schema, indexes and exported metadata at one committed state | Schema and versions, public fields and identifiers, protected field presence, counts, row order if exported, stored lengths, constellation width, membership, slot indexes, public epochs and timestamps, and equality of repeated public references. |
 | Physical snapshot | One consistent capture of database files, pages, indexes, free space, old row versions, and any accompanying journals and write-ahead logs (WAL) | Logical leakage plus file sizes, page layout, allocation and reuse, transaction boundaries and ordering, retained version links, and the locations, sizes and timing of changes recorded in those files. |
 
 Random public labels and nonces are visible in both views. Model fresh labels by their occurrence and equality pattern when comparing histories. Their actual bytes are sampled in the experiment. Public reference equality differs from equality of underlying values. Two writes of the same value should reveal no equality signal beyond the declared leakage. A row identifier or another public column can still imply that equality.
@@ -47,7 +49,7 @@ Apply the experiment to each question independently.
 
 | Goal | Allowed difference between worlds |
 | --- | --- |
-| Real-slot position | Fix one target write, the real value and the decoy values. Compare two possible positions for the real value, exchanging it with one decoy. Use the honest joint distribution conditioned on that placement, including all selector-dependent state. |
+| Real-slot position | Fix one target write, the real value and the ordered decoy list. Compare two possible positions for the real value. In each case preserve decoy order in the remaining slots and use the honest joint distribution conditioned on that placement. |
 | Mapping confidentiality | Hold the public reference graph and set of real values fixed. Exchange which of two compatible protected fields receives which real value. Keep public context fixed. The hidden association runs from a public reference to a protected value. |
 | Payload confidentiality | Change the real value within the supported domain. Include histories where two fields have equal values in one world and different values in the other. Generate dependent decoys under the same public policy in each world. |
 

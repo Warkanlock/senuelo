@@ -4,21 +4,21 @@ The [pickup worker](Use-cases.md#notify-a-customer-about-a-pickup) retrieves a p
 
 **If I can match a customer to an encrypted record, can I tell which slot holds the email?** The [snapshot model](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) gives the reader both rows and their relationship. The goal is to keep the real slot hidden even then. All four slots take the same space. Each label sits inside the encrypted data.
 
-**Does each decoy need a customer row?** No. A customer keeps one reference. You can store an entire constellation together, or use [separate value rows](Storage.md#separate-value-rows) in a shared table. The reader checks the same encrypted slots in both layouts.
+**Does each decoy need a customer row?** No. The customer row holds one public reference for this field. The service stores the encrypted email and decoys together in one record. V2 also supports [separate value rows](Storage.md#separate-value-rows) in a shared table. Both layouts require the reader to verify every slot.
 
 ## What a write stores
 
-For wire format v1, the billing service calls `seal` with the field context, the address and [exactly three decoys](Choosing-decoys.md). [V2](Choosing-decoys.md) accepts 1 to 255 decoys. Each value can occupy 0 to 253 bytes. The service writes three columns across two tables in [one transaction](Storage.md).
+The billing example uses v1. The service calls `seal` with the field context, the address and [exactly three decoys](Choosing-decoys.md). Each value can occupy 0 to 253 bytes. The service writes three columns across two tables in [one transaction](Storage.md).
 
 | Column | Bytes | Contents |
 | --- | ---: | --- |
 | `customers.email_ref` | 32 | Fresh random reference, or code word |
 | `senuelo_records.token` | 32 | Primary key for one record |
-| `senuelo_records.record` | 1,188 | One record, or constellation, containing a header and four slots |
+| `senuelo_records.record` | 1,188 | A header and four encrypted slots. The slots form a constellation. |
 
 The three columns take **1,252 bytes** before indexes and database overhead. The record starts with a four-byte v1 header followed by four 296-byte slots. Each slot contains a 24-byte nonce, 256 bytes of ciphertext and a 16-byte authentication tag.
 
-The Rust core chooses a slot for the billing email at random. In each slot it encrypts the role, length, value and padding together.
+The Rust core draws a fresh reference independently of the email and decoy values. It chooses a slot for the email uniformly at random and fills the other slots in the order the service supplied the decoys. In each slot it encrypts the role, length, value and padding together.
 
 ## Why the two tables have different keys
 
@@ -56,6 +56,6 @@ If any check fails, even for a decoy, return [the same error](Troubleshooting.md
 
 The [snapshot model](https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md) assumes an observer can associate customer 42 with the encrypted record. The observer sees public IDs, record counts and fixed sizes. A live observer also sees when the same token appears again.
 
-If someone restores both tables from an older snapshot, the previous address can still pass verification. [Wire format v1](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) cannot identify the newest valid version.
+If someone restores both tables from an older snapshot, the previous address can still pass verification. Neither wire format can identify the newest valid version.
 
-**Do I gain more confidentiality than with a single padded, authenticated ciphertext?** V1 makes [no such claim](https://blog.ignaciobrasca.com/senuelo/spec/#84-limits). It defines how to hide a slot's role and check the whole record in one read. [Compare the alternatives](https://blog.ignaciobrasca.com/senuelo/#limits).
+**Do I gain more confidentiality than with a single padded, authenticated ciphertext?** Neither [v1](https://blog.ignaciobrasca.com/senuelo/spec/#84-limits) nor [v2](https://blog.ignaciobrasca.com/senuelo/spec/#105-scope-and-limits) makes this claim. [Compare the alternatives](https://blog.ignaciobrasca.com/senuelo/guides.html#alternatives).

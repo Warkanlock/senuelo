@@ -6,7 +6,7 @@ To read a field after a restart, reload the same master key you used to write it
 
 Each call to `MasterKey::generate()?` creates a new key. Reserve it for disposable examples.
 
-1. Generate 32 uniformly random bytes once with the operating system's cryptographic random source. Wire format v1 has no password input.
+1. Generate 32 uniformly random bytes once with the operating system's cryptographic random source. Both wire formats require a key. Neither accepts a password.
 2. Store the bytes under epoch 1 in an external key manager. Restrict access to authorized application instances. Back up the key separately from the database.
 3. Map each supported epoch to a key identifier in your application configuration. If the epoch is unknown or its key is unavailable, fail the operation. A replacement key cannot recover existing data.
 4. Import the 32 bytes for the selected epoch with `MasterKey::new`.
@@ -47,7 +47,7 @@ Add `zeroize` to the application for this example.
 cargo add zeroize@1
 ```
 
-Use the [SQLite schema](Storage.md#sqlite) and supply [fresh decoys](Choosing-decoys.md). Pass the epoch 1 key as `old` and the epoch 2 key as `next`. The context stays the same because the field still belongs to customer 42.
+Use the [v1 SQLite schema](Storage.md#sqlite) and supply [fresh decoys](Choosing-decoys.md). Pass the epoch 1 key as `old` and the epoch 2 key as `next`. The context stays the same because the field still belongs to customer 42. Changing the key epoch leaves the wire format at v1.
 
 ```rust
 use senuelo::{Error, MasterKey, CODE_LEN};

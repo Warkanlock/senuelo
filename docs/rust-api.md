@@ -77,7 +77,7 @@ Verified two writes using one record buffer.
 
 ## Database adapters
 
-Both crates re-export their driver. SQLite functions take `&rusqlite::Connection`, including a borrowed transaction through deref. PostgreSQL functions take `&mut impl postgres::GenericClient`, including a transaction. Each function below takes the connection first. All return `Result<_, senuelo::Error>`.
+The table below covers packed v1 records. Both crates re-export their driver. SQLite functions take `&rusqlite::Connection`, including a borrowed transaction through deref. PostgreSQL functions take `&mut impl postgres::GenericClient`, including a transaction. Each function below takes the connection first. All return `Result<_, senuelo::Error>`.
 
 | Function and remaining arguments | Result |
 | --- | --- |
@@ -90,7 +90,9 @@ Keep the application row and the protected record in one transaction. A key chan
 
 ## C binding
 
-The C ABI uses a versioned prefix `senuelo_v1_`. It exposes key generation, sealing, lookup and opening. The caller owns all buffers. Pass explicit input lengths and output capacities, including lengths for fixed-size inputs. Check pointers, input bounds and output capacity before writing. Return 0 for success or 1 for any failure. Never expose a partial result on failure. Rust panics must not unwind into C. Use a checked-in C header and a C round-trip smoke test. Document non-aliasing and pointer validity preconditions.
+The [C header](../crates/senuelo-ffi/include/senuelo.h) declares the v1 functions under `senuelo_v1_`. On `main`, use `senuelo_v1_generate_key` for either version. Use `senuelo_v2_record_len`, `senuelo_v2_seal`, `senuelo_v2_lookup` and `senuelo_v2_open` for packed v2 records. With a complete record in hand, `senuelo_open_any` selects its reader by version.
+
+The caller owns the buffers. Pass explicit lengths and capacities, including for fixed-size inputs. Follow the header’s pointer validity and non-aliasing rules. Calls return 0 on success and 1 on failure. See the [C example](../crates/senuelo-ffi/).
 
 ## Configurable decoys on main
 
@@ -107,4 +109,8 @@ The C ABI uses a versioned prefix `senuelo_v1_`. It exposes key generation, seal
 | `key.open_v2(context, code, record)` | Accepts only v2 and authenticates every slot. |
 | `key.open_any(context, code, record)` | Chooses one reader by the exact version prefix. Rejects unknown versions. |
 
-Use `senuelo_sqlite::v2` or `senuelo_postgres::v2` for v2 storage. The [SQLite migration](../crates/senuelo-sqlite/examples/migrate_v2.rs) switches the version and reference in one transaction. [Measured costs](benchmarks.md#decoy-counts) include the complete in-memory seal and open operations.
+Use `senuelo_sqlite::v2` or `senuelo_postgres::v2` for packed v2 storage. The [SQLite migration](../crates/senuelo-sqlite/examples/migrate_v2.rs) switches the version and reference in one transaction. [Measured costs](benchmarks.md#decoy-counts) include the complete in-memory seal and open operations.
+
+### Separate value rows
+
+Use [`senuelo::v2::rows::Policy`](../crates/senuelo/src/v2/rows.rs) with one public decoy count per field policy. `Policy::seal` returns a reference and one row per candidate. `Policy::resolve_with` requests every expected ID and verifies the complete field. Use `senuelo_sqlite::rows` or `senuelo_postgres::rows` for this layout. The [SQLite example](../crates/senuelo-sqlite/examples/separate_rows.rs) shows the transaction boundaries.

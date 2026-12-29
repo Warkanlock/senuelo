@@ -6,9 +6,11 @@
 to reproduce the examples and tests. Never use them to protect application data.
 
 A v1 write produces a 32-byte code word, a 32-byte lookup token and a 1,188-byte
-record. The application keeps the code word on its row. To read, it derives the
-token from the code word, master key and original field context. It fetches
-one record and authenticates all four slots before releasing the field.
+record. The code word is the public reference on the application row. The record
+holds the real value and three application-supplied decoys. Each slot encrypts
+one value together with its role. To read, the application derives the token
+from the reference, master key and original field context. It fetches one
+record and verifies all four slots before releasing the value with the real role.
 
 This guide is informative. The [specification](../SPEC.md) defines the bytes,
 validation rules and failure behavior. The wire version identifies the record
@@ -22,7 +24,13 @@ The following walkthrough implements v1. For v2, apply the [write](../SPEC.md#10
 and [read](../SPEC.md#104-read-and-migration) changes and reproduce the
 [v2 cases](../vectors/v2.json), including the retry on a rejected position byte.
 
-For the optional [separate value rows profile](../SPEC.md#108-separate-value-rows), match cases in the [ID vectors](../vectors/rows-v2.json) by name to their v2 inputs. Derive the IDs in index order, pair each with its 296-byte slot, reverse the results and reconstruct the exact v2 record. A failed reconstruction must release no plaintext.
+For the optional [separate value rows profile](../SPEC.md#108-separate-value-rows),
+the field policy supplies the public count. Store one derived ID and one
+encrypted slot per row. Keep the token and packed record out of storage.
+To test a reader, match cases in the [ID vectors](../vectors/rows-v2.json)
+by name to their v2 inputs. Derive the IDs in index order, pair each with its
+296-byte slot, reverse the results and reconstruct the exact v2 record.
+A failed reconstruction must release no plaintext.
 
 ## Implement one operation at a time
 

@@ -36,7 +36,7 @@ Select the reader using the authorized row's version. Fail on unknown versions o
 
 ## Store v2 slots in separate rows
 
-The [separate rows example](examples/separate_rows.rs) stores two customer references and eight encrypted slots. Each row in `field_values` holds only a unique 32-byte ID and a 296-byte slot. The table has no group column. Physical layout and queries can still reveal which rows belong together.
+The [separate rows example](examples/separate_rows.rs) stores two customer references and eight encrypted slots. Each value, including each decoy, adds one row to `field_values`. Its unique 32-byte ID and 296-byte slot take 328 bytes before database overhead. The table has no group column. Physical layout and queries can still reveal which rows belong together.
 
 ```sh
 cargo run --locked -p senuelo-sqlite --example separate_rows

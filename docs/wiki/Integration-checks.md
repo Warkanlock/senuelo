@@ -1,6 +1,6 @@
 # Check an integration against both formats
 
-Use the public verifier for one sample record. Run the [Rust](#check-the-rust-implementation) and [C](#call-the-c-interface) tests from [v1.0.0](Getting-started.md) or `main`. Use [a checkout of `main`](Command-line.md#install-from-main) for [Python](#use-the-python-binding). For an independent implementation, start with the [worked example](https://blog.ignaciobrasca.com/senuelo/spec/#92-worked-example).
+Use the public verifier for one sample v1 record. The [v1.0.0 release](Getting-started.md) includes the v1 Rust and C tests. Use [a checkout of `main`](Command-line.md#install-from-main) to check both formats in Rust, C and [Python](#use-the-python-binding). For an independent implementation, start with the [worked example](https://blog.ignaciobrasca.com/senuelo/spec/#92-worked-example).
 
 ```mermaid
 flowchart TB
@@ -11,6 +11,8 @@ flowchart TB
     Cases["vectors/v2.json"] --> Rust
     Cases --> ABI
     Cases --> Kit
+    Rows["vectors/rows-v2.json"] --> Rust
+    Rows --> Kit
     Standalone --> Email["Reproduce all four slots"]
     Rust --> Bytes["Check all record bytes"]
     ABI --> Read["Verify lookup and read"]
@@ -53,7 +55,7 @@ On Linux or macOS, install a C11 compiler, Bash and Python 3 alongside Rust. Run
 
 The [script](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/senuelo-ffi/tests/smoke.sh) builds the shared library and runs two C programs. The [round-trip example](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/senuelo-ffi/examples/roundtrip.c) prints `Señuelo C round trip passed` before the fixture checks start. Wait for the script to exit with status 0 to confirm both passed. On `main`, the [same command](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-ffi/tests/smoke.sh) checks both debug and release builds.
 
-Include [senuelo.h](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/senuelo-ffi/include/senuelo.h) and follow the [linker instructions](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/senuelo-ffi/README.md#build-and-run) for your own build. The caller owns every buffer.
+Use the header that matches the library you build. The [tagged header](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/senuelo-ffi/include/senuelo.h) covers the v1 calls below. The [header on `main`](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-ffi/include/senuelo.h) also declares the [v2 functions](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-ffi/README.md#choose-a-wire-format). The caller owns every buffer.
 
 | Call | Supply | On success |
 | --- | --- | --- |
@@ -85,7 +87,7 @@ python3 -B bindings/python/example.py "$lib"
 python3 -B bindings/python/test_senuelo.py "$lib"
 ```
 
-The example prints `Verified a 1,188-byte record.` The tests check all four fixtures, binary data and invalid inputs. Expect `OK`.
+The example prints `Verified a 1,188-byte record.` The tests check the v1 and v2 fixtures, binary data and invalid inputs. Expect `OK`.
 
 For your application, put [`senuelo.py`](https://github.com/Warkanlock/senuelo/blob/main/bindings/python/senuelo.py) on the import path. Run `from senuelo import Senuelo`, then call `Senuelo(path)` with the location of a trusted shared library. Use [one snapshot](Storage.md#read-one-version-of-a-field) for both reads. Python may retain copies of keys and plaintext.
 

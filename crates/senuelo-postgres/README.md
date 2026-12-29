@@ -28,7 +28,7 @@ Add an application version column with a default of 1 for existing rows. Select 
 
 ## Store v2 slots in separate rows
 
-The optional [separate rows profile](../../SPEC.md#108-separate-value-rows) uses `senuelo_postgres::rows`. Call `rows::init` once per schema. The shared `field_values` table holds a 32-byte binary `id` and a 296-byte binary `slot`. Writes require an immediate unique index on `id` alone.
+The optional [separate rows profile](../../SPEC.md#108-separate-value-rows) uses `senuelo_postgres::rows`. Call `rows::init` once per schema. Each value, including each decoy, adds one row to `field_values`. Its 32-byte `id` and 296-byte `slot` take 328 bytes before database overhead. Writes require an immediate unique index on `id` alone.
 
 Choose the layout, key epoch and decoy count from trusted field policy. Use `senuelo::v2::rows::Policy::new(count)` with 1 through 255 decoys. The following operations borrow a mutable PostgreSQL transaction.
 

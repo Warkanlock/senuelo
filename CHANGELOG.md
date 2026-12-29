@@ -14,14 +14,14 @@ Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...
 ### Command, bindings and protocol
 
 - [Wire format v2](SPEC.md#10-wire-format-v2) supports 1 to 255 application-supplied decoys. Existing writes still produce v1. [Compare measured costs](docs/benchmarks.md#decoy-counts).
-- Rust, C, Python, JavaScript and the source CLI read both versions. SQLite and PostgreSQL use a separate v2 table. See the [transactional SQLite migration](crates/senuelo-sqlite/examples/migrate_v2.rs).
+- Rust, C, Python, JavaScript and the source CLI read both versions. SQLite and PostgreSQL store packed v2 records in a separate table. See the [transactional SQLite migration](crates/senuelo-sqlite/examples/migrate_v2.rs).
 - [V2 fixtures](vectors/v2.json) include a rejected position draw, empty and full-length inputs and a variable number of decoys.
 
 - The [Unix command](cmd/senuelo/) generates a key and seals or opens a synthetic field in raw files.
 - The [Python binding](bindings/python/) calls the existing C ABI with `ctypes`. A test exchanges binary fields with the command in both directions.
 - The [public specification](https://blog.ignaciobrasca.com/senuelo/spec/) includes a [worked example](https://blog.ignaciobrasca.com/senuelo/spec/#92-worked-example), storage rules, failure behavior and a conformance checklist. Press `/` to search the text.
-- The [offline kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip) packages the same reference documents, SQLite and PostgreSQL integration examples and v1 fixtures. It needs no Rust toolchain.
-- The [interactive demo](https://blog.ignaciobrasca.com/senuelo/) writes and opens a sample secret in the browser. The [JavaScript module](site/src/sdk/) exposes `generateKey`, `seal`, `lookup` and `open` for UTF-8 fields.
+- The [offline kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip) packages the same reference documents, SQLite and PostgreSQL integration examples, v1 and v2 fixtures and separate row IDs. It needs no Rust toolchain.
+- The [homepage demo](https://blog.ignaciobrasca.com/senuelo/#demo) compares a recovered field with a database copy using v1. The [record explorer](https://blog.ignaciobrasca.com/senuelo/explorer.html#storage) uses v2. The [JavaScript module](site/src/sdk/) supports both versions and separate value rows.
 - The [integration guides](https://blog.ignaciobrasca.com/senuelo/guides.html) include JavaScript storage lookup and the native examples.
 
 ### Rust
@@ -35,7 +35,7 @@ Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...
 
 - Both adapters reject inserts without a unique key on the token alone. An ambiguous removal leaves matching rows intact. PostgreSQL requires immediate uniqueness for removals and continues to abort a transaction on duplicate inserts.
 - Before upgrading, check existing indexes and [transaction boundaries](docs/wiki/Storage.md). Applications still own migrations. `init` leaves existing tables in place.
-- The examples read both rows in [one snapshot](docs/adr/0008-storage-consistency.md) during rotation. Keep the previous key available to active readers.
+- The packed examples read both rows in [one snapshot](docs/adr/0008-storage-consistency.md) during rotation. Keep the previous key available to active readers.
 - PostgreSQL checks index metadata on each write. Review the [measured write costs](docs/benchmarks.md#cost-of-checking-writes) for your workload.
 
 ### Distribution

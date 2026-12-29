@@ -42,7 +42,7 @@ cargo install --locked --git https://github.com/Warkanlock/senuelo.git --tag cli
 
 ## Try a seat assignment
 
-The file commands put the code word and encrypted record in the same directory, which reveals their association. For application storage, keep them separate with the [storage adapters](../../docs/rust-api.md).
+The file commands put the random reference (code word), lookup token and packed encrypted record in the same directory. This reveals their association. For application storage, use the [storage adapters](../../docs/rust-api.md).
 
 The example creates a private temporary directory. Each decoy file contains one alternative seat.
 

@@ -75,7 +75,7 @@ Draws can repeat. A booking service needs a separate inventory constraint to pre
 
 ## Account for storage and access
 
-Each field takes **1,252 bytes** before indexes and database overhead. The application row holds a 32-byte reference. The protected table holds a 32-byte token and a 1,188-byte record.
+Storing one field in the v1 examples takes **1,252 bytes** before indexes and database overhead. The application row holds a 32-byte reference. The protected table holds a 32-byte token and a 1,188-byte record. In [v2](Choosing-decoys.md#choose-a-count), the size depends on the decoy count and layout.
 
 Each [read](How-it-works.md) fetches the complete record. Anyone watching the queries can recognize repeated lookups of the same token. The [database benchmarks](https://github.com/Warkanlock/senuelo/blob/main/docs/benchmarks.md#database-reads) time token derivation, the query and verification together.
 

@@ -16,8 +16,9 @@ python3 -B bindings/python/example.py "$lib"
 python3 -B bindings/python/test_senuelo.py "$lib"
 ```
 
-The example prints `Verified a 1,188-byte record.` To check both directions
-with the [Unix command](../../cmd/senuelo/), run the following after installation.
+The example prints `Verified a 1,188-byte record.` To check both wire formats
+in both directions, [build the CLI from `main`](../../cmd/senuelo/README.md#build-from-source-instead).
+Check that `senuelo --help` lists `seal-v2` before running the test.
 
 ```sh
 python3 -B bindings/python/test_cli.py "$lib" "$(command -v senuelo)"
@@ -27,7 +28,8 @@ python3 -B bindings/python/test_cli.py "$lib" "$(command -v senuelo)"
 
 V1 always takes three decoys. V2 takes 1 through 255, with the count set by
 the list or tuple you pass. The original methods work with a v1-only shared
-library. Rebuild the shared library to use the new methods.
+library. Rebuild the shared library to use the new methods. The binding
+supports packed records in both versions.
 
 | Wire format | Write | Derive a lookup token | Read |
 | --- | --- | --- | --- |

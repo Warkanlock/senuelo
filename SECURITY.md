@@ -1,6 +1,6 @@
 # Security and upgrades
 
-The Señuelo specification is in alpha. Use synthetic fields for interoperability testing. This release has received an implementation review and automated checks. Independent review of the protocol and its use in your application remains open.
+The Señuelo specification is in alpha. Use synthetic fields for interoperability testing. The [implementation review](docs/engineering-review.md) and automated checks cover specific behaviors. The protocol still awaits independent review.
 
 ## Report a concern
 
@@ -24,10 +24,10 @@ Use `v1.0.0` for SQLite. Version 0.1.0 bundled an SQLite release affected by [RU
 
 - Keep the [master key](docs/wiki/Key-management.md) outside SQL, logs, and database backups. Keep a separate recovery copy. A new key cannot restore existing records.
 - Authorize the tenant and record before constructing the field context. Check the exact bytes on both read and write.
-- Use one [transaction](docs/wiki/Storage.md) for both rows. Authenticate every slot before using plaintext. Never fall back to an unverified value on failure.
-- Treat the wire version and decoy count as public. Avoid choosing counts from sensitive attributes. Bound v2 record reads at 75,781 bytes.
+- Commit the reference and all encrypted data in one [transaction](docs/wiki/Storage.md). Read them in one consistent snapshot. Authenticate every slot before using plaintext. Never fall back to an unverified value on failure.
+- Treat the wire version and decoy count as public. Avoid choosing counts from sensitive attributes. Bound packed v2 record reads at 75,781 bytes. For [separate rows](SPEC.md#108-separate-value-rows), require exactly the IDs derived from the field policy, reference, key and context.
 - Keep real values and decoys out of telemetry. Clear application buffers when finished. Check timing and access logs separately from error messages.
-- Restore both tables and the matching key epoch together. The protocol cannot identify a replay of an entire valid snapshot.
+- Restore the application references, encrypted data, field policies and matching keys together. The protocol cannot identify a replay of an entire valid snapshot.
 
 The [threat model](docs/threat-model.md) lists what a database reader can observe. The [decoy guide](docs/wiki/Choosing-decoys.md) separates the encrypted format from assumptions about a population.
 
@@ -46,7 +46,7 @@ A clean result covers advisories in the database at the time of the scan. It say
 
 | Check | Evidence and scope |
 | --- | --- |
-| Protocol compatibility | [Rust](crates/senuelo/src/vectors.rs) and [C](crates/senuelo-ffi/tests/conformance.c) check four independent fixtures and [eight rejection rules](SPEC.md#93-rejection-cases) covering 11 invalid reads per fixture. The C checks also require unchanged output on error. |
+| Protocol compatibility | [Rust](crates/senuelo/src/vectors.rs) and [C](crates/senuelo-ffi/tests/conformance.c) check the [v1 fixtures](vectors/v1.json), [v1 rejection cases](SPEC.md#93-rejection-cases) and [v2 fixtures](vectors/v2.json). The [separate row tests](crates/senuelo/src/v2/rows.rs) check the derived IDs against [their own vectors](vectors/rows-v2.json). |
 | Storage | [SQLite](crates/senuelo-sqlite/tests/storage.rs) and [PostgreSQL](crates/senuelo-postgres/tests/database.rs) exercise transactions, rotation, and dumps. The tests cover their synthetic records and selected storage representations. |
 | Memory handling | The [core](crates/senuelo/src/lib.rs) clears its stored key and guards temporary buffers. The [C caller](crates/senuelo-ffi/include/senuelo.h) owns pointer validity, buffer lifetimes, and cleanup. |
-| Distribution | [Two release builds](scripts/verify-build.sh) compare static and shared libraries on one host. The [Pages job](.github/workflows/pages.yml) checks [the exact public file list](scripts/check-docs.py) and the contents of both public downloads. The [kit checks](scripts/test_protocol.py) cover fixture structure, the worked example and archive reproducibility. |
+| Distribution | [Two release builds](scripts/verify-build.sh) compare static and shared libraries on one host. The [Pages job](.github/workflows/pages.yml) checks [the exact public file list](scripts/check-docs.py) and the contents of both ZIP archives. The [kit checks](scripts/test_protocol.py) cover fixture structure, the worked example and archive reproducibility. |

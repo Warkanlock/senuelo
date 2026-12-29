@@ -1,6 +1,6 @@
 # Store and retrieve a protected field
 
-To store customer 42's billing email, write the reference and public [key epoch](Key-management.md) to `customers` and the token and encrypted record to `senuelo_records`. Use one transaction for both writes in [SQLite](#sqlite) or [PostgreSQL](#postgresql).
+For v1, store customer 42's billing email by writing the reference and public [key epoch](Key-management.md) to `customers`. Write the token and encrypted record to `senuelo_records`. Use one transaction for both writes in [SQLite](#sqlite) or [PostgreSQL](#postgresql). V2 supports a [packed record](#upgrade-a-field-to-v2) or [separate value rows](#separate-value-rows).
 
 ## Separate value rows
 
@@ -23,13 +23,13 @@ sequenceDiagram
 
 1. Set the layout and count in trusted field policy. Keep old policies and key epochs available for backups. The count is public.
 2. Call `rows::init` on the chosen adapter. Check existing schemas. The shared table holds only a unique 32-byte `id` and a 296-byte `slot`. No customer ID, token, position or role belongs there.
-3. Create `senuelo::v2::rows::Policy::new(3)?`. Call `policy.seal` with three decoys. Commit the reference on the customer and all four slots with `rows::insert` in one transaction.
+3. Create `senuelo::v2::rows::Policy::new(3)?`. Call `policy.seal` with three decoys. Write the unique reference on the customer and call `rows::insert` for all four slots in the same transaction. Commit only if both writes succeed.
 4. Read the reference and call `rows::resolve` within a single snapshot. Use a SQLite transaction or PostgreSQL repeatable read. A missing or damaged row stops the read, even if it held a decoy.
 5. To change layouts, authorize and open the old value. Seal it afresh, guard the update with the prior reference and policy and retire the old storage in the same transaction. For separate rows use `rows::remove`. Roll back on any mismatch.
 
 [Run the example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-sqlite/examples/separate_rows.rs) or [compare copies](https://blog.ignaciobrasca.com/senuelo/explorer.html#value-rows). **Read field** marks only the rows the worker fetched. **Show database copy** clears those highlights. Logs, timing and physical placement can still group the rows. The [SQLite timings](https://blog.ignaciobrasca.com/senuelo/spec/#109-sqlite-layout-measurements) include that extra lookup work.
 
-The following examples use the default packed layout.
+The following examples use packed v1 records until the [v2 migration](#upgrade-a-field-to-v2).
 
 ## Plan the two writes
 
