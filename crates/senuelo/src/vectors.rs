@@ -8,6 +8,22 @@ fn bytes(value: &Value) -> Vec<u8> {
 #[test]
 fn independent_v1_fixtures() {
     let fixture: Value = serde_json::from_str(include_str!("../../../vectors/v1.json")).unwrap();
+    assert_eq!(fixture["version"], 1);
+    // The Rust and C suites apply these mutations independently.
+    assert_eq!(
+        fixture["reject"],
+        serde_json::json!([
+            "flip header byte 3",
+            "truncate final byte",
+            "append zero byte",
+            "swap slots 0 and 1",
+            "flip final byte of each slot independently",
+            "change context",
+            "change key",
+            "change code word"
+        ]),
+        "Update both v1 rejection suites when the fixture changes"
+    );
     let cases = fixture["cases"].as_array().unwrap();
     let mut positions = [false; 4];
     for case in cases {

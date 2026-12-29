@@ -36,4 +36,6 @@ cargo test --locked -p senuelo-ffi
 ./crates/senuelo-ffi/tests/smoke.sh
 ```
 
-The script runs the C example and [conformance checks](tests/conformance.c) against both debug and release builds of the shared library. It translates the [committed fixtures](../../vectors/v1.json) into C literals in a temporary directory. The checks compare lookup tokens and recovered bytes. They also verify that a successful read leaves bytes beyond the returned length untouched and that failed calls preserve all outputs.
+The script runs the C example and [conformance checks](tests/conformance.c) against both debug and release builds of the shared library. It translates the [committed fixtures](../../vectors/v1.json) into C literals in a temporary directory and compares lookup tokens and recovered bytes.
+
+The checks also round-trip 253-byte binary fields with embedded zeros and a 65,535-byte context. They test invalid keys, code words, contexts and records, plus null and oversized inputs for the value and each decoy. Successful reads must leave bytes beyond the returned length untouched. Failed calls must preserve all outputs, including the result length.

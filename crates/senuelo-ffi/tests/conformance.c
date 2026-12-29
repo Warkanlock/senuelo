@@ -97,6 +97,86 @@ static void check_open_buffers(fixture f) {
     expect_untouched(value, sizeof(value));
 }
 
+static void expect_bad_seal(senuelo_v1_input key, senuelo_v1_input context,
+                            senuelo_v1_fields fields) {
+    uint8_t code[SENUELO_V1_CODE_LEN], token[SENUELO_V1_TOKEN_LEN];
+    uint8_t record[SENUELO_V1_RECORD_LEN];
+    memset(code, SENTINEL, sizeof(code));
+    memset(token, SENTINEL, sizeof(token));
+    memset(record, SENTINEL, sizeof(record));
+    assert(senuelo_v1_seal(key, context, fields, OUTPUT(code), OUTPUT(token),
+                           OUTPUT(record)) == SENUELO_V1_ERROR);
+    expect_untouched(code, sizeof(code));
+    expect_untouched(token, sizeof(token));
+    expect_untouched(record, sizeof(record));
+}
+
+static void expect_bad_read(senuelo_v1_input key, senuelo_v1_input context,
+                            senuelo_v1_input code, senuelo_v1_input record) {
+    uint8_t token[SENUELO_V1_TOKEN_LEN];
+    memset(token, SENTINEL, sizeof(token));
+    assert(senuelo_v1_lookup(key, context, code, OUTPUT(token)) == SENUELO_V1_ERROR);
+    expect_untouched(token, sizeof(token));
+    expect_rejection(key, context, code, record);
+}
+
+static void check_inputs(senuelo_v1_input key) {
+    /* Give every oversized input a readable extra byte after a valid prefix. */
+    static const uint8_t context_bytes[SENUELO_V1_MAX_CONTEXT_LEN + 1] = {
+        1, 0, 2, [SENUELO_V1_MAX_CONTEXT_LEN - 1] = 3
+    };
+    static const uint8_t value_bytes[SENUELO_V1_MAX_VALUE_LEN + 1] = {
+        0xff, 0, 1, [SENUELO_V1_MAX_VALUE_LEN - 1] = 0x80
+    };
+    const senuelo_v1_input context = {context_bytes, SENUELO_V1_MAX_CONTEXT_LEN};
+    const senuelo_v1_input value = {value_bytes, SENUELO_V1_MAX_VALUE_LEN};
+    const senuelo_v1_input decoy = {value_bytes + 1, SENUELO_V1_MAX_VALUE_LEN};
+    const senuelo_v1_fields fields = {value, {decoy, decoy, decoy}};
+    uint8_t code[SENUELO_V1_CODE_LEN], token[SENUELO_V1_TOKEN_LEN];
+    uint8_t record[SENUELO_V1_RECORD_LEN];
+    assert(senuelo_v1_seal(key, context, fields, OUTPUT(code), OUTPUT(token),
+                           OUTPUT(record)) == SENUELO_V1_OK);
+    check_fixture((fixture){key, context, INPUT(code), INPUT(token), INPUT(record), value});
+
+    /* The prefix before the embedded zero identifies a different context. */
+    expect_rejection(key, (senuelo_v1_input){context_bytes, 1}, INPUT(code), INPUT(record));
+
+    for (size_t i = 0; i < 4; ++i) {
+        senuelo_v1_fields bad = fields;
+        senuelo_v1_input *field = i == 0 ? &bad.value : &bad.decoys[i - 1];
+        *field = INPUT(value_bytes);
+        expect_bad_seal(key, context, bad);
+        *field = (senuelo_v1_input){NULL, 1};
+        expect_bad_seal(key, context, bad);
+    }
+
+    uint8_t long_key[SENUELO_V1_KEY_LEN + 1] = {0}, long_code[SENUELO_V1_CODE_LEN + 1] = {0};
+    assert(key.len == SENUELO_V1_KEY_LEN);
+    memcpy(long_key, key.data, key.len);
+    memcpy(long_code, code, sizeof(code));
+    const senuelo_v1_input bad_keys[] = {
+        {NULL, key.len}, {key.data, key.len - 1}, INPUT(long_key)
+    };
+    const senuelo_v1_input bad_codes[] = {
+        {NULL, sizeof(code)}, {code, sizeof(code) - 1}, INPUT(long_code)
+    };
+    const senuelo_v1_input bad_contexts[] = {
+        {NULL, 0}, {NULL, 1}, {context_bytes, 0}, INPUT(context_bytes)
+    };
+    for (size_t i = 0; i < sizeof(bad_keys) / sizeof(bad_keys[0]); ++i) {
+        expect_bad_seal(bad_keys[i], context, fields);
+        expect_bad_read(bad_keys[i], context, INPUT(code), INPUT(record));
+    }
+    for (size_t i = 0; i < sizeof(bad_codes) / sizeof(bad_codes[0]); ++i) {
+        expect_bad_read(key, context, bad_codes[i], INPUT(record));
+    }
+    for (size_t i = 0; i < sizeof(bad_contexts) / sizeof(bad_contexts[0]); ++i) {
+        expect_bad_seal(key, bad_contexts[i], fields);
+        expect_bad_read(key, bad_contexts[i], INPUT(code), INPUT(record));
+    }
+    expect_rejection(key, context, INPUT(code), (senuelo_v1_input){NULL, sizeof(record)});
+}
+
 static void check_buffers(fixture f) {
     uint8_t code[SENUELO_V1_CODE_LEN], token[SENUELO_V1_TOKEN_LEN], key[SENUELO_V1_KEY_LEN];
     uint8_t record[SENUELO_V1_RECORD_LEN], value[SENUELO_V1_MAX_VALUE_LEN];
@@ -104,7 +184,6 @@ static void check_buffers(fixture f) {
     memset(token, SENTINEL, sizeof(token));
     memset(record, SENTINEL, sizeof(record));
     memset(key, SENTINEL, sizeof(key));
-    const senuelo_v1_input no_context = {NULL, 0}, no_key = {NULL, SENUELO_V1_KEY_LEN};
     const senuelo_v1_output no_buffer = {NULL, SENUELO_V1_KEY_LEN};
     const senuelo_v1_output short_key = {key, sizeof(key) - 1};
     const senuelo_v1_output short_token = {token, sizeof(token) - 1};
@@ -112,8 +191,6 @@ static void check_buffers(fixture f) {
     assert(senuelo_v1_generate_key(no_buffer) == SENUELO_V1_ERROR);
     assert(senuelo_v1_generate_key(short_key) == SENUELO_V1_ERROR);
     expect_untouched(key, sizeof(key));
-    assert(senuelo_v1_lookup(no_key, f.context, f.code, OUTPUT(token)) == SENUELO_V1_ERROR);
-    assert(senuelo_v1_lookup(f.key, no_context, f.code, OUTPUT(token)) == SENUELO_V1_ERROR);
     assert(senuelo_v1_lookup(f.key, f.context, f.code, no_buffer) == SENUELO_V1_ERROR);
     assert(senuelo_v1_lookup(f.key, f.context, f.code, short_token) == SENUELO_V1_ERROR);
     expect_untouched(token, sizeof(token));
@@ -149,6 +226,7 @@ int main(void) {
         check_rejection(cases[i]);
         check_open_buffers(cases[i]);
     }
+    check_inputs(cases[0].key);
     check_buffers(cases[0]);
     printf("Señuelo C checks passed for %zu fixtures\n", count);
     return 0;
