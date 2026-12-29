@@ -78,7 +78,7 @@ export function App() {
       <Benchmark/>
       <section id="limits" className="spread questions">
         <div><h2>Before you integrate</h2>
-          <p>Wire format v1 follows the <a href="./spec/">alpha specification</a>. Use test data while the protocol awaits independent review.</p>
+          <p>The <a href="./spec/">alpha specification</a> defines wire format v1. The protocol awaits independent review.</p>
         </div>
         <Questions/>
       </section>

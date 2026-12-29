@@ -71,7 +71,7 @@ test("The homepage supplies the exact runnable example without an account", () =
   assert.ok(source("../README.md").includes(source("example.mjs")))
   assert.equal(element("#start a[download]").getAttribute("href"), "./senuelo.mjs")
   assert.equal(element('meta[property="og:title"]').content, document.title)
-  assert.doesNotMatch(page,/cargo run|verify-email|Customer 42|Download Rust/)
+  assert.doesNotMatch(page,/cargo run|verify-email|Customer 42|Download Rust|use test data/i)
 })
 
 test("The decoy walkthrough explains placement and storage before scripts run", () => {

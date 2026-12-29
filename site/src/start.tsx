@@ -147,7 +147,7 @@ export function GetStarted() {
           <samp><span>Output</span><b>{e.output ?? "demo_8142"}</b></samp>
           <p className="hint">{e.id==="shell" ?
             <>To try piping a test token, add <code>~/.local/bin</code> to <code>PATH</code>, save this script as <code>token.sh</code> and run <code>sh token.sh</code>. It removes its temporary files on exit.</> :
-            "Use test data only. These examples use a temporary key."}</p>
+            "This example uses a temporary key."}</p>
         </div>
       </TabsContent>)}
     </Tabs>

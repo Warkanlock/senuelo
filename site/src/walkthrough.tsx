@@ -39,7 +39,7 @@ export function Walkthrough({field,changeField,draft,edit,opened,error,advance,.
             </Button>
           </div>
           <p id="demo-help" className="hint" role="status">{error || (input ?
-            "Use test data only. Everything runs in this tab. Nothing is sent." : opened ?
+            "Encryption runs in this tab. Your input stays in the browser." : opened ?
             `Your secret was in slot ${opened.position}. Señuelo checked all four slots and returned only your secret.` :
             "One record now holds all four encrypted values. Open it to see which slot holds your secret.")}</p>
         </form>
