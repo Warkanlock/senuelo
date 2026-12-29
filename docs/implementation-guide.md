@@ -17,7 +17,7 @@ The reference is public. Possession of it grants no access to the field. The app
 
 ## Define the field
 
-Use the `email` case in the [v1 vectors](../vectors/v1.json) as a common checkpoint. Tenant 8 and customer 42 come from an authorized request. Encode both as positive decimal integers without leading zeros. The fixed path includes the field name and has no trailing newline.
+The [public test vectors](../vectors/v1.json) include fixed keys for tests only. Use the `email` case as a checkpoint. In this example an authorized request identifies tenant 8 and customer 42. Encode both as positive decimal integers without leading zeros. The fixed path includes the field name and has no trailing newline.
 
 | Input | Bytes or text |
 | --- | --- |
@@ -163,7 +163,7 @@ Reconcile the source IDs with committed contacts. Open each destination record i
 
 ## Test the integration
 
-1. Decode the [vectors](../vectors/v1.json) from hex. For the `email` case, the context length prefix is `00 1a`. The position byte is 170, so the value occupies slot 2. Inject the supplied draws in a test harness only. Compare the entire token and record with the fixture.
+1. Decode the [public test vectors](../vectors/v1.json) from hex. For the `email` case, the context length prefix is `00 1a`. The position byte is 170, so the value occupies slot 2. Inject the supplied draws in a test harness only. Compare the entire token and record with the fixture.
 2. Open the supplied record independently of the writer. Repeat for `binary`, `empty` and `repeat`. Run every rejection case against a fresh copy. Follow the [conformance rules](../SPEC.md#9-conformance) even if a local round trip passes.
 3. Restart the application and recover the email with the stored epoch. Check that a different authorized customer context cannot open the same record. Verify that a failure releases no bytes.
 4. Force a duplicate token, a duplicate reference and a failed conditional update. After rollback, check both tables for unchanged rows and unexpected inserts.

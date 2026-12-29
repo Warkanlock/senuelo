@@ -17,7 +17,7 @@ class FixtureChecks(unittest.TestCase):
         self.cases = {c["name"]: c for c in self.vectors["cases"]}
 
     def test_manifest(self):
-        self.assertEqual(protocol.check_vectors(VECTORS), len(self.cases))
+        self.assertEqual(protocol.check_public_vectors(VECTORS), len(self.cases))
         for change in (
             {"version": True},
             {"version": 1.0},
@@ -30,6 +30,13 @@ class FixtureChecks(unittest.TestCase):
                 protocol.check_vectors(json.dumps(self.vectors | change))
         with self.assertRaisesRegex(SystemExit, "Duplicate JSON field"):
             protocol.check_vectors(b'{"version": 1, "version": 1}')
+
+    def test_publication_rejects_an_unreviewed_key_even_if_the_layout_matches(self):
+        original = self.cases["email"]["key"].encode()
+        changed = VECTORS.replace(original, b"ff" * 32, 1)
+        self.assertEqual(protocol.check_vectors(changed), len(self.cases))
+        with self.assertRaisesRegex(SystemExit, "reviewed public test vectors"):
+            protocol.check_public_vectors(changed)
 
     def test_invalid_case(self):
         original = self.cases["email"]
@@ -117,6 +124,14 @@ class FixtureChecks(unittest.TestCase):
 
 
 class OfflineKit(unittest.TestCase):
+    def test_reference_contains_no_repository_only_paths(self):
+        files = protocol.kit_files()
+        self.assertIn(b"SQLite tests and PostgreSQL tests", files["docs/threat-model.md"])
+        for name, data in files.items():
+            if name.endswith(".md"):
+                with self.subTest(page=name):
+                    self.assertNotRegex(data, rb"\b(?:crates|scripts|target)/")
+
     def test_relative_links_and_anchors(self):
         files = {
             "SPEC.md": b"### 3.1 Slot layout\n```text\n## Example\n```\n",

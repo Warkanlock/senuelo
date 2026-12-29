@@ -79,16 +79,17 @@ function render(file, prefix) {
 const [spec, ...guides] = Array.from(sources, ([file, prefix]) => render(file, prefix))
 const cases = JSON.parse(read("vectors/v1.json")).cases
 const vectors = cases.map(test => `<details id="vector-${escape(test.name)}">
-  <summary>${escape(test.name)} <span>${test.value.length / 2} bytes · Slot ${test.position_byte & 3}</span></summary>
+  <summary>${escape(test.name)} <span>Value ${test.value.length / 2} bytes · Real slot ${test.position_byte & 3}</span></summary>
+  <p><strong>Public test data.</strong> Use this key only to reproduce the test case.</p>
   <pre tabindex="0"><code>${escape(JSON.stringify(test, null, 2))}</code></pre></details>`).join("")
 const html = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Señuelo wire format v1. Binary layouts, field encryption and lookup algorithms, storage, key rotation, security assumptions and conformance vectors.">
+<meta name="description" content="Señuelo · ${edition.join(" · ")}. Field encryption, lookup, storage, key rotation, security assumptions and public test vectors.">
 <meta name="referrer" content="no-referrer">
-<title>Señuelo field protection specification · Wire format v1</title>
+<title>Señuelo · ${edition.join(" · ")}</title>
 <link rel="canonical" href="https://blog.ignaciobrasca.com/senuelo/spec/">
 <link rel="icon" href="../senuelo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
@@ -121,7 +122,7 @@ const html = `<!doctype html>
     ${guides.map(guide => `<article>${guide}</article>`).join("")}
     <article>
       <h2 id="fixtures" tabindex="-1">Vector explorer<a href="#fixtures" class="permalink" aria-label="Link to vector explorer">#</a></h2>
-      <p>Each case lists the inputs to the test harness and the expected token and record. These keys and nonces are public test inputs. Never reuse them.</p>
+      <p>Each case lists the fixed inputs and the expected token and record. The keys, nonces and real slot positions are public test data. Never use these keys or nonces to protect application data.</p>
       <p><a href="./v1.json" download>Download all cases and rejection tests (JSON)</a></p>
       ${vectors}
     </article>

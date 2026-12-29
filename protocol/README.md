@@ -1,6 +1,9 @@
 # Implementing Señuelo wire format v1
 
-[Alpha specification](../SPEC.md) · [Test vectors](../vectors/v1.json) · [Implementation guide](../docs/implementation-guide.md) · [Threat model](../docs/threat-model.md) · [Prior art](../docs/prior-art.md) · [MIT license](../LICENSE)
+[Alpha specification](../SPEC.md) · [Public test vectors](../vectors/v1.json) · [Implementation guide](../docs/implementation-guide.md) · [Threat model](../docs/threat-model.md) · [Prior art](../docs/prior-art.md) · [MIT license](../LICENSE)
+
+**Use synthetic data only.** All keys in this kit are public. Use them only
+to reproduce the examples and tests. Never use them to protect application data.
 
 A write produces a 32-byte code word, a 32-byte lookup token and a 1,188-byte
 record. The application keeps the code word on its row. To read, it derives the
@@ -9,8 +12,7 @@ one record and authenticates all four slots before releasing the field.
 
 This guide is informative. The [specification](../SPEC.md) defines the bytes,
 validation rules and failure behavior. The wire version identifies the record
-layout. Software releases have their own versions. Use synthetic data for
-interoperability testing.
+layout. Software releases have their own versions.
 
 ## Implement one operation at a time
 
@@ -61,19 +63,8 @@ duplicate tokens and interrupted key rotation. The database can observe
 repeated lookups. See [what a copy reveals](../docs/threat-model.md#what-a-copy-reveals)
 when choosing a storage profile.
 
-## Build the offline kit
+## Use the kit offline
 
-From the repository root, run the following command with Python 3.11 or later.
-
-```sh
-python3 scripts/check-protocol.py --output target/senuelo-v1.zip
-```
-
-Extract the ZIP and open `senuelo-v1/README.md`. The seven files include this
-index, the specification, the fixtures, the implementation guide, the threat
-model, prior art and the license. You can read or assemble the kit without
-a Rust toolchain.
-
-Omit `--output` to validate the fixture schema, record layout, rejection
-list and local links. The checker performs structural checks only. Run the
-known-answer tests in the implementation to verify cryptographic outputs.
+Extract all seven files together. Open `README.md` in a Markdown viewer.
+The links above work offline. Use a hex decoder to read the byte strings
+in `vectors/v1.json` and compare them with your implementation's output.

@@ -1,6 +1,7 @@
 """Check the language-independent v1 files and optionally build an offline ZIP."""
 
 import argparse
+import hashlib
 import json
 import posixpath
 import re
@@ -8,6 +9,8 @@ from pathlib import Path
 from zipfile import ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
+# Only this reviewed synthetic dataset belongs in the public v1 downloads.
+PUBLIC_V1_SHA256 = "8dc05633415b4adb787cf7bd2988fb5d00950ba750cfc709e2741ff5a536bf66"
 SOURCES = (
     "protocol/README.md",
     "SPEC.md",
@@ -57,7 +60,7 @@ def kit_files():
             data = data.replace(b"](../", b"](")
         elif name == "docs/threat-model.md":
             # The adapter tests live in the source repository only.
-            data = re.sub(rb"\[([^\]]+)\]\(\.\./(crates/[^)]+)\)", rb"\1 (`\2`)", data)
+            data = re.sub(rb"\[([^\]]+)\]\(\.\./crates/[^)]+\)", rb"\1", data)
         files[name] = data
     return files
 
@@ -188,6 +191,13 @@ def check_vectors(data):
     return len(draws)
 
 
+def check_public_vectors(data):
+    # A valid record layout alone cannot distinguish fixtures from application data.
+    if hashlib.sha256(data).hexdigest() != PUBLIC_V1_SHA256:
+        raise SystemExit("The v1 file differs from the reviewed public test vectors")
+    return check_vectors(data)
+
+
 def write_kit(output, files):
     with ZipFile(output, "w") as archive:
         for name, data in files.items():
@@ -205,7 +215,7 @@ def main():
     output = parser.parse_args().output
     files = kit_files()
     check_links(files)
-    count = check_vectors(files["vectors/v1.json"])
+    count = check_public_vectors(files["vectors/v1.json"])
     print(f"Checked {count} v1 fixture layouts, rejection manifest and local links")
     if output:
         if output.suffix != ".zip" or output.is_symlink():

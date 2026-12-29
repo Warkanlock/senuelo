@@ -1,5 +1,6 @@
 // Read the static HTML without the reader script, just like a text browser.
 import assert from "node:assert/strict"
+import {createHash, hkdfSync} from "node:crypto"
 import {readFileSync} from "node:fs"
 import {join, resolve} from "node:path"
 import {after, test} from "node:test"
@@ -27,6 +28,8 @@ test("every section is indexed, addressable and present without client scripts",
   assert.deepEqual([...published].map(h => h.textContent.slice(0,-1)), chapters)
   assert.equal(document.querySelectorAll("article script,article [onclick],article iframe").length, 0)
   assert.equal(document.querySelector(".edition").textContent, "Alpha specification Wire format v1")
+  assert.match(document.title, /Alpha specification · Wire format v1/)
+  assert.match(document.querySelector('meta[name="description"]').content, /Alpha specification · Wire format v1/)
 })
 
 test("algorithm listings and integration SQL preserve bytes and indentation", () => {
@@ -39,6 +42,34 @@ test("algorithm listings and integration SQL preserve bytes and indentation", ()
   }
 })
 
+test("the worked example publishes only the expected long hex values from the public email case", () => {
+  const example = JSON.parse(read("../vectors/v1.json")).cases.find(c => c.name === "email")
+  const bytes = hex => Buffer.from(hex, "hex")
+  const checkpoints = new Set([example.key, example.code, example.context, example.token, ...example.nonces])
+  const article = document.querySelector("article")
+  for (const [symbol, suffix] of [["L", "lookup"], ["E", "slots"]]) {
+    const info = "senuelo/v1/" + suffix
+    const result = hkdfSync("sha256", bytes(example.key), bytes(example.code), info, 32)
+    const hex = Buffer.from(result).toString("hex")
+    assert.ok(article.textContent.includes(symbol + " = " + hex), "Check the public " + symbol + " example")
+    checkpoints.add(hex)
+  }
+  const header = example.record.slice(0, 8)
+  const length = bytes(example.context).length.toString(16).padStart(4, "0")
+  checkpoints.add(header + example.code + length + example.context)
+  checkpoints.add(header + example.token + (example.position_byte & 3).toString(16).padStart(2, "0"))
+  checkpoints.add(createHash("sha256").update(bytes(example.record)).digest("hex"))
+  // Include the offline index. Check the expanded JSON separately against the pinned file.
+  const prose = [...document.querySelectorAll("article")]
+    .filter(section => !section.querySelector("#fixtures"))
+    .map(section => section.textContent)
+  for (const text of [...prose, read("../protocol/README.md")]) {
+    for (const match of text.matchAll(/[a-f0-9]{48,}/gi)) {
+      assert.ok(checkpoints.has(match[0]), "Unexpected hex value in the public reference")
+    }
+  }
+})
+
 test("the public download and expanded vectors match the v1 fixtures", () => {
   const original = read("../vectors/v1.json")
   assert.equal(read(join(root, "v1.json")), original)
@@ -47,6 +78,8 @@ test("the public download and expanded vectors match the v1 fixtures", () => {
   for (const fixture of cases) {
     const card = document.getElementById("vector-" + fixture.name)
     assert.deepEqual(JSON.parse(card.querySelector("pre").textContent), fixture)
-    assert.match(card.querySelector("summary").textContent, new RegExp("Slot " + (fixture.position_byte & 3)))
+    assert.equal(card.querySelector("summary span").textContent,
+      `Value ${fixture.value.length / 2} bytes · Real slot ${fixture.position_byte & 3}`)
+    assert.match(card.querySelector("pre").previousElementSibling.textContent, /Public test data/)
   }
 })

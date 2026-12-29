@@ -74,6 +74,14 @@ Edit [SPEC.md](SPEC.md) for protocol requirements. Put application choices and S
 
 The [public reference](https://blog.ignaciobrasca.com/senuelo/spec/) includes only the documents and test inputs listed in [the kit](protocol/README.md). The Pages build checks the archive allowlist, site files and local links before publication. Review any new text or file in that list as public content.
 
+Build the public kit from the repository root with Python 3.11 or later.
+
+```sh
+python3 scripts/check-protocol.py --output target/senuelo-v1.zip
+```
+
+The checker pins the SHA-256 digest of the published v1 test file. If it changes, inspect the diff against the public vectors before updating the digest. Never substitute deployment data. Keep repository paths and build commands here, outside the kit.
+
 The Pages job checks the staged files in offline Chrome at widths from 320 to 1,440 pixels. A second test uses Chrome’s software renderer to check the shaders, camera movement, reduced motion, context loss and recovery. The job saves screenshots in the `guide-layouts` artifact for three days. With Chrome installed, run both tests from `site/` after building the guide.
 
 ```sh

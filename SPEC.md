@@ -2,7 +2,7 @@
 
 **Alpha specification · Wire format v1**
 
-Señuelo protects one field that an application can locate by identity. A billing service, for example, finds a customer by ID. The customer row holds a random 32-byte reference. A second table contains a 1,188-byte record under a 32-byte lookup token. With the key and the original field context, the service can retrieve the record and recover the billing address.
+Señuelo protects one field that an application can locate by identity. A billing service, for example, finds a customer by ID. The customer row holds a random 32-byte reference. A second table contains a 1,188-byte record under a 32-byte lookup token. With the key and the original field context, the service can retrieve the record and recover the billing email address.
 
 This document defines the octets, operations and failure behavior shared by implementations. The [worked example](#92-worked-example) traces a complete field through the algorithms. Use synthetic data for interoperability testing pending independent review. The [wire version](#95-versioning), specification maturity and software release identify different things.
 
@@ -22,7 +22,9 @@ This document defines the octets, operations and failure behavior shared by impl
 
 The unit of protection is one application field at one logical identity. The application authorizes each operation, chooses the key, constructs the field context and supplies three decoys. The core transforms byte strings. The storage layer indexes whole records. A deployment can implement these responsibilities in the same process.
 
-Kerckhoffs's principle applies. The master key is the only persistent cryptographic secret for a key epoch. The observer can know the protocol, implementation, schema, context, decoy policy and every stored byte. The [snapshot model](#81-observer) even permits disclosure of the link between the two rows.
+Kerckhoffs's principle applies. The [snapshot model](#81-observer) assumes the observer knows the protocol, implementation, schema, context, decoy policy and every stored byte. The observer may even know which two rows belong together.
+
+**What stays private.** The master key is the only persistent cryptographic secret for a key epoch. The application protects [derived keys](#73-key-management), candidate plaintexts and the real slot's position during processing. The [worked example](#92-worked-example) shows these values for a synthetic record so implementers can check their results. Never publish them for an application record.
 
 ### 1.1 Terminology
 
@@ -132,7 +134,7 @@ All protocol random draws MUST come from an operating system cryptographically s
 
 The write draws are independent and uniform. An implementation MAY partition a single 129-byte random output into `W`, `b` and four nonces using disjoint slices in that order. An application supplies decoys separately. Never derive `W` from an identifier, the field contents, an earlier code word or a sequence number.
 
-Fixed random inputs belong only in a private [test harness](#91-test-vectors). They MUST NOT be exposed through a production write interface.
+Fixed random inputs belong only in a [test harness](#91-test-vectors). They MUST NOT be exposed through a production write interface.
 
 ## 3. Binary objects
 
@@ -344,7 +346,7 @@ The application stores `W` on its own row. A separate relation, `senuelo_records
 | Location | Column | Constraint |
 | --- | --- | --- |
 | Application relation | Application-defined reference | Exactly 32 binary bytes for a protected field, unique within the reference namespace |
-| Application relation | Application-defined epoch | Public key identifier when the application uses multiple key generations |
+| Application relation | Application-defined epoch | Public identifier for the master key generation, if more than one is in use |
 | `senuelo_records` | `token` | Non-null 32-byte binary primary key |
 | `senuelo_records` | `record` | Non-null 1,188-byte binary value |
 
@@ -443,13 +445,17 @@ Authentication binds each slot to the header, derived token and position. The to
 - **Access patterns.** Whole-record retrieval avoids a slot-specific query. It provides neither oblivious access nor history hiding.
 - **Plaintext plausibility.** The test with encrypted slots does not show that decrypted decoys resemble real values. A separate population model must account for public information, dependencies, duplicates and selection bias. See the [plaintext experiment](docs/threat-model.md#plausibility-is-a-separate-claim).
 - **Added protection.** This specification makes no claim that three decoys provide more confidentiality than one padded, authenticated ciphertext.
-- **Compromise and availability.** Key or application compromise, coercion resistance, intrusion detection and recovery of missing records lie outside the snapshot guarantee.
+- **Compromise and availability.** Key or application compromise, coercion resistance, intrusion detection and recovery of missing records lie outside the scope of the snapshot model.
 
 ## 9. Conformance
 
 ### 9.1 Test vectors
 
-The [v1 vector file](vectors/v1.json) supplies fixed inputs and expected bytes independently of the implementation under test. Its JSON object contains the integer `version` equal to 1, an array `cases` and an array `reject`. Each byte string uses two lowercase hexadecimal digits per byte. The empty string represents zero bytes. The test harness decodes the hexadecimal before performing protocol operations.
+**Public test data.** Use these fixed keys, code words, placement bytes and nonces only to reproduce the test cases. Never use them to protect application data.
+
+The [v1 vector file](vectors/v1.json) supplies fixed inputs and expected bytes. A separate implementation generated the expected records using Python cryptography 46.0.5, HMAC-SHA-256 and PyNaCl 1.6.2.
+
+The JSON object contains the integer `version` equal to 1, an array `cases` and an array `reject`. Each byte string uses two lowercase hexadecimal digits per byte. The empty string represents zero bytes. The test harness decodes the hexadecimal before performing protocol operations.
 
 | Case field | Interpretation |
 | --- | --- |
