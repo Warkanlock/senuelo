@@ -4,14 +4,13 @@ use std::time::Instant;
 
 fn measure<T>(operation: &str, mut call: impl FnMut() -> T) {
     const N: usize = 1_000;
-    let pass = || {
+    let mut pass = || {
         let start = Instant::now();
         for _ in 0..N {
             black_box(call());
         }
         start.elapsed().as_nanos() as f64 / N as f64
     };
-    let mut pass = pass;
     pass();
     let mut ns = [0.0; 20];
     ns.fill_with(pass);

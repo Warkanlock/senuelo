@@ -33,7 +33,7 @@ jobs:
         run: |
           cargo fmt --all -- --check
           cargo fmt --manifest-path fuzz/Cargo.toml -- --check
-          shellcheck crates/senuelo-ffi/tests/smoke.sh
+          shellcheck crates/senuelo-ffi/tests/smoke.sh scripts/verify-build.sh
           cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test Rust, binary fixtures, SQLite dump and documentation
         run: cargo test --workspace --locked
@@ -49,7 +49,10 @@ jobs:
         run: |
           cargo doc --locked --workspace --no-deps
           cargo run --locked -p senuelo --example field
+          cargo run --locked -p senuelo --example seat
           cargo run --locked -p senuelo-sqlite --example quickstart
+      - name: Compare independently built C libraries
+        run: ./scripts/verify-build.sh
       - name: Compile optimized targets
         run: cargo bench --workspace --locked --no-run
 

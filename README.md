@@ -72,4 +72,4 @@ fn main() -> Result<(), Error> {
 2. Store `field.code` on your application row. In the same transaction, insert `field.token` and `field.record` into `senuelo_records`. Each write generates a fresh code word.
 3. Call the adapter's `resolve` with the key, context and code word. It derives the lookup token, fetches all 1,188 bytes in one query and authenticates all four slots before returning the field.
 
-[SQLite and PostgreSQL examples](docs/wiki/Storage.md) · [Key rotation](docs/wiki/Key-management.md) · [Benchmarks](docs/benchmarks.md) · [Contributing](CONTRIBUTING.md) · [Citation](CITATION.cff)
+[Guide](docs/wiki/Home.md) · [SQLite and PostgreSQL](docs/wiki/Storage.md) · [Key rotation](docs/wiki/Key-management.md) · [Benchmarks](docs/benchmarks.md) · [Contributing](CONTRIBUTING.md) · [Citation](CITATION.cff)

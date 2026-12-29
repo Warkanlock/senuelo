@@ -12,11 +12,14 @@ cargo fmt --manifest-path fuzz/Cargo.toml -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
 cargo doc --locked --workspace --no-deps
-shellcheck crates/senuelo-ffi/tests/smoke.sh
+shellcheck crates/senuelo-ffi/tests/smoke.sh scripts/verify-build.sh
 ./crates/senuelo-ffi/tests/smoke.sh
+./scripts/verify-build.sh
 ```
 
 The SQLite suite invokes `sqlite3 .dump`, restores the export and checks database and WAL bytes. The Rust and C checks use the same [v1 fixtures](vectors/v1.json). Their expected records came from a separate implementation using Python cryptography 46.0.5, HMAC-SHA-256 and PyNaCl 1.6.2. Do not regenerate them with the code under test.
+
+The [build check](scripts/verify-build.sh) fetches locked dependencies and runs two frozen release builds in empty target directories. It compares the C static and shared libraries byte for byte and prints SHA-256 digests. This tests repeatability in one checkout with the same compiler, linker and platform. Compiler versions, source paths, SDKs and signing can change the output on another host.
 
 ### PostgreSQL
 
