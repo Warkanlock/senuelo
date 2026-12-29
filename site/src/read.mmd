@@ -1,0 +1,5 @@
+flowchart TD
+    A("32-byte reference") --> L("Derive token")
+    K("Key + context") --> L
+    L --> R("Fetch record")
+    R --> V("Verify all slots")

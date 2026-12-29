@@ -51,12 +51,17 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y sqlite3 postgresql-client-16
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
       - name: Format and lint
         run: |
           python3 scripts/wiki.py
           python3 scripts/benchmark-chart.py --check
+          npm ci --prefix site --ignore-scripts
+          npm run --prefix site check
           python3 scripts/check-docs.py --output "$RUNNER_TEMP/public"
-          node --check site/site.js
+          GUIDE_PATH="$RUNNER_TEMP/public" npm test --prefix site
           cargo fmt --all -- --check
           cargo fmt --manifest-path fuzz/Cargo.toml -- --check
           shellcheck crates/senuelo-ffi/tests/smoke.sh scripts/verify-build.sh
@@ -69,7 +74,9 @@ jobs:
           cargo clippy --manifest-path "$manifest" --locked -- -D warnings
           cargo run --manifest-path "$manifest" --locked
       - name: Test Rust, binary fixtures, SQLite dump and documentation
-        run: cargo test --workspace --locked
+        run: |
+          cargo test --workspace --locked
+          python3 scripts/check-wiki-examples.py
       - name: Check the billing example, PostgreSQL transactions and dump
         env:
           SENUELO_POSTGRES_URL: postgresql://postgres:local-test-only@127.0.0.1:5432/postgres
@@ -84,6 +91,7 @@ jobs:
         run: |
           cargo doc --locked --workspace --no-deps
           cargo run --locked -p senuelo --example field
+          cargo run --locked -p senuelo --example in_place
           cargo run --locked -p senuelo --example seat
           cargo run --locked -p senuelo-sqlite --example quickstart
           cargo run --locked -p senuelo-sqlite --example pickup

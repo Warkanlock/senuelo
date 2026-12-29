@@ -4,3 +4,5 @@
 /fuzz/corpus/
 .DS_Store
 /site/verify-email/target/
+/site/node_modules/
+/site/dist/

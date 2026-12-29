@@ -3,222 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Señuelo is an experimental Rust library for decoy-based field protection in SQLite and PostgreSQL. Inspect the four slots and verify a record with RustCrypto.">
+  <meta name="description" content="Use Señuelo to encrypt a field and three decoys in one record. Trace a keyed lookup, inspect the wire format and run a Rust example for SQLite or PostgreSQL.">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#102939">
+  <meta name="theme-color" content="#f8f9fc">
   <link rel="canonical" href="https://blog.ignaciobrasca.com/senuelo/">
-  <meta property="og:title" content="Señuelo | Field encryption in Rust">
-  <meta property="og:description" content="Follow a billing email through a four-slot record. Verify a synthetic example with RustCrypto and compare timings.">
+  <meta property="og:title" content="Señuelo | Field encryption for SQL">
+  <meta property="og:description" content="Trace a billing email from a 32-byte reference to a verified four-slot record.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://blog.ignaciobrasca.com/senuelo/">
   <title>Señuelo | Field encryption for SQLite and PostgreSQL in Rust</title>
   <link rel="icon" href="./senuelo.svg" type="image/svg+xml">
+  <link rel="preload" href="./space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
   <script src="./site.js" defer></script>
 </head>
 <body id="top">
-  <a class="skip" href="#main">Skip to content</a>
-  <header>
-    <a class="brand" href="#top"><img src="./senuelo.svg" alt="" width="34" height="34">Señuelo</a>
-    <nav aria-label="On this page">
-      <a href="#verify">Verify</a>
-      <a href="#uses">Examples</a>
-      <a href="#benchmarks">Benchmarks</a>
-      <a href="#access">Private GitHub</a>
-    </nav>
-  </header>
-  <main id="main">
-    <section class="intro" id="storage">
-      <div>
-        <h1>Encrypt a field with three decoys</h1>
-        <p>Señuelo replaces a field with a random 32-byte reference. Your Rust application supplies the decoys. Señuelo encrypts all four values in a separate SQLite or PostgreSQL table.</p>
-        <div class="links">
-          <a class="primary" href="#verify">Verify a record</a>
-          <a href="#start">SQLite · private repo</a>
-        </div>
-        <small>Experimental v1. Use synthetic data. <a href="#limits">Security limits</a></small>
-      </div>
-      <figure class="map">
-        <figcaption>Inside a record <span>1,188 bytes</span></figcaption>
-        <p id="hint">Each dot is one byte. Select a slot to see its offsets.</p>
-        <div class="matrix" role="radiogroup" aria-label="Record slot" aria-describedby="hint">
-          <input class="sr-only" type="radio" name="slot" id="slot0" aria-describedby="bytes0" checked>
-          <label for="slot0">Slot 0<span class="bytes" aria-hidden="true"></span></label>
-          <div id="bytes0" class="range">
-            <span>Nonce <b>4 to 27</b></span>
-            <span>Ciphertext <b>28 to 283</b></span>
-            <span>Tag <b>284 to 299</b></span>
-          </div>
-          <input class="sr-only" type="radio" name="slot" id="slot1" aria-describedby="bytes1">
-          <label for="slot1">Slot 1<span class="bytes" aria-hidden="true"></span></label>
-          <div id="bytes1" class="range">
-            <span>Nonce <b>300 to 323</b></span>
-            <span>Ciphertext <b>324 to 579</b></span>
-            <span>Tag <b>580 to 595</b></span>
-          </div>
-          <input class="sr-only" type="radio" name="slot" id="slot2" aria-describedby="bytes2">
-          <label for="slot2">Slot 2<span class="bytes" aria-hidden="true"></span></label>
-          <div id="bytes2" class="range">
-            <span>Nonce <b>596 to 619</b></span>
-            <span>Ciphertext <b>620 to 875</b></span>
-            <span>Tag <b>876 to 891</b></span>
-          </div>
-          <input class="sr-only" type="radio" name="slot" id="slot3" aria-describedby="bytes3">
-          <label for="slot3">Slot 3<span class="bytes" aria-hidden="true"></span></label>
-          <div id="bytes3" class="range">
-            <span>Nonce <b>892 to 915</b></span>
-            <span>Ciphertext <b>916 to 1171</b></span>
-            <span>Tag <b>1172 to 1187</b></span>
-          </div>
-        </div>
-        <p>4 header bytes + 4 slots of 296 bytes</p>
-      </figure>
-    </section>
-
-    <section id="verify">
-      <h2>Verify a record</h2>
-      <div>
-        <p><a href="./verify-email.zip" download>Download the Rust example</a> and unzip it. Use <a href="https://rustup.rs/">Rust</a> 1.93.1 or later. The check runs without the library, a database or GitHub access.</p>
-        <div class="codebox">
-          <div class="code-title">Verify email</div>
-          <pre><code>cd verify-email
-cargo run --locked --quiet</code></pre>
-        </div>
-        <p>RustCrypto checks the lookup token and authenticates all four slots. Expect <samp>Verified the v1 email token and all four slots.</samp></p>
-        <small>Never reuse the public test key or nonces.</small>
-      </div>
-    </section>
-
-    <section id="start">
-      <h2>SQLite quickstart</h2>
-      <div>
-        <p>With <a href="#access">repository access</a>, Git, Rust and a C compiler, run the in-memory example. Both lines should show <code>billing@example.org</code>.</p>
-        <div class="codebox">
-          <div class="code-title">SQLite quickstart</div>
-          <pre><code>git clone --branch v1.0.0 https://github.com/Warkanlock/senuelo.git
-cd senuelo
-cargo run --locked -p senuelo-sqlite --example quickstart</code></pre>
-        </div>
-        <details>
-          <summary>Read the SQLite example</summary>
-          <div class="codebox">
-            <div class="code-title">quickstart.rs</div>
-            <pre><code>use senuelo::{MasterKey, CODE_LEN};
-use senuelo_sqlite::{init, insert, resolve, rusqlite::Connection};
-
-fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
-    let mut db = Connection::open_in_memory()?;
-    init(&amp;db)?;
-    db.execute_batch(
-        "CREATE TABLE customers (
-             id INTEGER PRIMARY KEY,
-             email_ref BLOB NOT NULL UNIQUE CHECK (length(email_ref) = 32)
-         ) STRICT;",
-    )?;
-
-    // Real applications provision this key outside SQLite and retain it across runs.
-    let key = MasterKey::generate()?;
-    let context = b"tenant/7/customer/42/billing-email";
-    let input = "billing@example.org";
-    let decoys: [&amp;[u8]; 3] = [
-        b"orders@example.org",
-        b"support@example.org",
-        b"accounts@example.org",
-    ];
-    let sealed = key.seal(context, input.as_bytes(), decoys)?;
-
-    let tx = db.transaction()?;
-    insert(&amp;tx, &amp;sealed)?;
-    tx.execute(
-        "INSERT INTO customers (id, email_ref) VALUES (42, ?1)",
-        [sealed.code.as_slice()],
-    )?;
-    tx.commit()?;
-
-    let code: [u8; CODE_LEN] =
-        db.query_row("SELECT email_ref FROM customers WHERE id = 42", [], |row| {
-            row.get(0)
-        })?;
-    let result = String::from_utf8(resolve(&amp;db, &amp;key, context, &amp;code)?)?;
-    assert_eq!(result, input);
-    // Display only the synthetic example. Keep production values out of logs.
-    println!("Input  {input}");
-    println!("Read   {result}");
-    Ok(())
-}</code></pre>
-          </div>
-        </details>
-        <details>
-          <summary>Add the library to a Rust project</summary>
-          <div class="codebox">
-            <div class="code-title">Project root</div>
-            <pre><code>cargo add --git https://github.com/Warkanlock/senuelo.git \
-    --tag v1.0.0 senuelo senuelo-sqlite</code></pre>
-          </div>
-          <p>For PostgreSQL, replace <code>senuelo-sqlite</code> with <code>senuelo-postgres</code>. On <code>main</code>, try the <a href="https://github.com/Warkanlock/senuelo/blob/main/CONTRIBUTING.md#postgresql">PostgreSQL billing example</a>.</p>
-        </details>
-      </div>
-    </section>
-
-    <section id="uses">
-      <h2>When to use it</h2>
-      <div>
-        <p>Use a reference when you know the row ID. A billing worker can recover an email by customer ID. A pickup queue can carry just an order ID until the notification worker needs a phone number.</p>
-        <details>
-          <summary>How lookup works</summary>
-          <p>Store the reference on the customer row. Commit it together with the 32-byte token and the encrypted record. Each value can hold up to 253 bytes.</p>
-          <p>Read the reference from the customer row. Señuelo derives the token from that reference, the field context and the master key. It fetches the record in one query and verifies every slot before returning the value. A fresh reference on each write prevents direct searches by email.</p>
-        </details>
-        <details>
-          <summary>Run the pickup and seat examples</summary>
-          <p>After the SQLite quickstart, switch to <code>main</code> to check that order 85 cannot use order 84's reference. The seat simulation verifies one draw from 64 labels.</p>
-          <div class="codebox">
-            <div class="code-title">Repository root</div>
-            <pre><code>git switch main
-cargo run --locked -p senuelo-sqlite --example pickup
-cargo run --locked -p senuelo --example seat</code></pre>
-          </div>
-        </details>
-      </div>
-    </section>
-
-    <section id="benchmarks">
-      <h2>Benchmarks</h2>
-      <div>
-        <p>Señuelo took <strong>4.05 µs to seal</strong> and <strong>3.49 µs to open</strong> a field on <code>main</code>. These medians cover 25 runs on an Apple M6 and exclude SQL and decoy generation.</p>
-        <details>
-          <summary>Compare speed and flexibility</summary>
-          <p>Both four-slot tests process four 256-byte buffers. Señuelo also handles references, key derivation, lookup tokens and slot validation. The single-value tests encrypt one 19-byte email.</p>
-          <a class="chart" href="./comparison.svg"><img src="./comparison.svg" width="560" height="452" loading="lazy" alt="Seal and open times in microseconds. Señuelo 4.05 and 3.49, RustCrypto four slots 3.40 and 2.65, RustCrypto one field 1.13 and 0.36, ring 0.81 and 0.05."></a>
-          <a class="chart" href="./capabilities.svg"><img src="./capabilities.svg" width="560" height="452" loading="lazy" alt="Direct calls support in-place encryption and longer fields. Señuelo includes references, slots and SQL adapters."></a>
-        </details>
-        <details>
-          <summary>Method and database timings</summary>
-          <p>Each run used Rust 1.93.1 in release mode on one thread. We took the median of 20 batch means per run, then the median across runs. Every batch processed 1,000 records.</p>
-          <p>Across five runs on <code>main</code>, a lookup and verification took 4.66 µs with SQLite in memory and 85.80 µs with PostgreSQL in a local container. One connection read 1,000 distinct synthetic emails per pass.</p>
-        </details>
-        <a href="./measurements.csv" download>Download 4,000 batch means as CSV</a>
-      </div>
-    </section>
-
-    <section id="limits">
-      <h2>Security limits</h2>
-      <div>
-        <p>Keep the 32-byte master key outside the database. The design assumes one database snapshot without the key. Live observers can see repeated lookups. Restoring an old snapshot can replay earlier values.</p>
-        <p>Your application chooses plausible decoys. We have no evidence that decoys improve confidentiality over padded authenticated encryption.</p>
-      </div>
-    </section>
-  </main>
-  <footer id="access">
-    <h2>Private GitHub</h2>
-    <nav aria-label="Requires repository access">
-      <a href="https://github.com/Warkanlock/senuelo">Repository</a>
-      <a href="https://github.com/Warkanlock/senuelo/wiki">Wiki</a>
-      <a href="https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0">v1.0.0</a>
-      <a href="https://github.com/Warkanlock/senuelo/blob/main/SPEC.md">Protocol</a>
-      <a href="https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md">Threat model</a>
-      <a href="https://github.com/Warkanlock/senuelo/blob/main/docs/benchmarks.md">Benchmarks</a>
-    </nav>
-  </footer>
+  <div id="root"><!--guide--></div>
+  <noscript>JavaScript enables the diagram controls and alternate examples. The public verifier works without JavaScript.</noscript>
 </body>
 </html>

@@ -1,21 +1,22 @@
 """Verify the embedded examples and stage only the public Pages files."""
 
 import argparse
-from html import unescape
 import json
 import os
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import tempfile
 import tomllib
 from zipfile import ZipFile, ZipInfo
 
 root = Path(__file__).resolve().parents[1]
 site = root / "site"
-assets = (
-    "index.html", "site.js", "style.css", "senuelo.svg",
-    "comparison.svg", "capabilities.svg", "measurements.csv",
-)
+fonts = {
+    "space-grotesk": "@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2",
+    "ibm-plex-mono": "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2",
+}
 example = site / "verify-email"
 
 
@@ -24,30 +25,19 @@ def check_examples():
     tag = "v" + manifest["workspace"]["package"]["version"]
     if os.environ.get("GITHUB_REF_TYPE") == "tag" and os.environ["GITHUB_REF_NAME"] != tag:
         raise SystemExit(f"Expected the release tag {tag}")
-    page = (site / "index.html").read_text(encoding="utf-8")
     readme = (root / "README.md").read_text(encoding="utf-8")
-    for text, path in ((unescape(page), "senuelo-sqlite/examples/quickstart.rs"),
-                       (readme, "senuelo/examples/field.rs")):
-        source = (root / "crates" / path).read_text(encoding="utf-8").strip()
-        if source not in text:
-            raise SystemExit(f"Update the embedded copy of {path}")
-        if f"git clone --branch {tag} " not in text:
-            raise SystemExit(f"Update installation instructions for {tag}")
+    field = root / "crates/senuelo/examples/field.rs"
+    if field.read_text(encoding="utf-8").strip() not in readme:
+        raise SystemExit("Update the README field example")
+    if f"git clone --branch {tag} " not in readme:
+        raise SystemExit(f"Update installation instructions for {tag}")
 
     cases = json.loads((root / "vectors/v1.json").read_bytes())["cases"]
     public = json.loads((example / "src/email.json").read_bytes())
     if [case for case in cases if case["name"] == "email"] != [public]:
         raise SystemExit("The public email example must match the v1 fixture")
-    ranges = re.findall(r"(Nonce|Ciphertext|Tag) <b>(\d+) to (\d+)</b>", page)
-    offset = 4  # v1 header
-    expected = []
-    for _ in range(4):
-        for name, size in (("Nonce", 24), ("Ciphertext", 256), ("Tag", 16)):
-            expected.append((name, str(offset), str(offset + size - 1)))
-            offset += size
-    if ranges != expected or offset != len(bytes.fromhex(public["record"])):
-        raise SystemExit("The slot diagram must cover the v1 record in byte order")
     print(f"Verified examples and installation tag {tag}")
+    return tag
 
 
 def public_bytes(path):
@@ -57,9 +47,25 @@ def public_bytes(path):
 
 
 def stage(output):
-    output.mkdir()
-    for name in assets:
+    tag = check_examples()
+    with tempfile.TemporaryDirectory() as tmp:
+        build = Path(tmp).resolve()
+        subprocess.run(["node", "build.mjs", build, tag], cwd=site, check=True)
+        output.mkdir()
+        for name in ("index.html", "site.js", "write.svg", "read.svg"):
+            (output / name).write_bytes(public_bytes(build / name))
+    for name in ("style.css", "senuelo.svg"):
         (output / name).write_bytes(public_bytes(site / name))
+    notices = [public_bytes(site / "shadcn-LICENSE")]
+    for package in ("react", "react-dom", "scheduler", "@radix-ui/react-tabs", "lucide-react"):
+        license_text = public_bytes(site / "node_modules" / package / "LICENSE")
+        if license_text not in notices:
+            notices.append(license_text)
+    for name, filename in fonts.items():
+        source = site / "node_modules" / filename
+        (output / (name + ".woff2")).write_bytes(public_bytes(source))
+        notices.append(public_bytes(source.parents[1] / "LICENSE"))
+    (output / "licenses.txt").write_bytes(b"\n\n".join(notices))
     # Use fixed ZIP metadata. Never include a directory recursively.
     with ZipFile(output / "verify-email.zip", "w") as archive:
         for name in ("Cargo.toml", "Cargo.lock", "src/main.rs", "src/email.json", "LICENSE"):
@@ -80,8 +86,20 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, help="Write public files to a new directory")
     options = parser.parse_args()
-    check_examples()
-    if options.output:
+    if options.output and options.output.absolute() == site / "dist":
+        # Only the ignored local preview can be rebuilt in place.
+        preview = site / "dist"
+        with tempfile.TemporaryDirectory() as work:
+            generated = Path(work) / "public"
+            stage(generated)
+            preview.mkdir(exist_ok=True)
+            if preview.is_symlink() or any(
+                entry.is_symlink() or not entry.is_file() or not (generated / entry.name).is_file()
+                for entry in preview.iterdir()
+            ):
+                raise SystemExit("Unexpected files in site/dist. Choose a fresh output path.")
+            shutil.copytree(generated, preview, dirs_exist_ok=True)
+    elif options.output:
         stage(options.output)
     else:
         with tempfile.TemporaryDirectory() as work:

@@ -3,7 +3,15 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: [site/**, scripts/check-docs.py, .github/workflows/pages.yml]
+    paths:
+      - site/**
+      - scripts/check-docs.py
+      - scripts/benchmark-chart.py
+      - crates/senuelo/examples/in_place.rs
+      - crates/senuelo-sqlite/examples/quickstart.rs
+      - vectors/v1.json
+      - Cargo.toml
+      - .github/workflows/pages.yml
   workflow_dispatch:
 
 permissions: {}
@@ -28,10 +36,15 @@ jobs:
             scripts
             crates/senuelo-sqlite/examples
             crates/senuelo/examples
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
       - name: Stage only the public files
         run: |
-          node --check site/site.js
+          npm ci --prefix site --ignore-scripts
+          npm run --prefix site check
           python3 scripts/check-docs.py --output public
+          GUIDE_PATH="$PWD/public" npm test --prefix site
           python3 scripts/benchmark-chart.py --check
       - name: Verify the downloadable project before publishing
         run: |
