@@ -1,0 +1,91 @@
+"""Exercise the Python binding against a compiled v1 library."""
+
+import json
+import sys
+import unittest
+from pathlib import Path
+
+from senuelo import Error, Senuelo
+
+VECTORS = Path(__file__).resolve().parents[2] / "vectors" / "v1.json"
+
+
+def flip(data, index=0):
+    return data[:index] + bytes([data[index] ^ 1]) + data[index + 1 :]
+
+
+class BindingTests(unittest.TestCase):
+    api: Senuelo
+
+    def test_vectors(self):
+        fixtures = json.loads(VECTORS.read_text(encoding="utf-8"))
+        self.assertEqual(fixtures["version"], 1)
+        self.assertLessEqual(
+            {"email", "binary", "empty", "repeat"},
+            {case["name"] for case in fixtures["cases"]},
+        )
+        for case in fixtures["cases"]:
+            with self.subTest(case=case["name"]):
+                key, context, code, record, token, value = (
+                    bytes.fromhex(case[k])
+                    for k in ("key", "context", "code", "record", "token", "value")
+                )
+                self.assertEqual(self.api.lookup(key, context, code), token)
+                self.assertEqual(self.api.open(key, context, code, record), value)
+
+                # The public ABI chooses fresh randomness for every write.
+                decoys = [bytes.fromhex(d) for d in case["decoys"]]
+                self.round_trip(key, context, value, decoys)
+                self.reject_mutations(key, context, code, record)
+
+    def reject_mutations(self, key, context, code, record):
+        swapped = record[:4] + record[300:596] + record[4:300] + record[596:]
+        invalid = [
+            flip(record, 3),
+            record[:-1],
+            record + b"\x00",
+            swapped,
+            *(flip(record, i) for i in (299, 595, 891, 1187)),
+        ]
+        for changed in invalid:
+            self.reject(self.api.open, key, context, code, changed)
+        self.reject(self.api.open, key, flip(context), code, record)
+        self.reject(self.api.open, flip(key), context, code, record)
+        self.reject(self.api.open, key, context, flip(code), record)
+
+    def reject(self, operation, *args):
+        with self.assertRaises(Error) as failure:
+            operation(*args)
+        self.assertEqual(failure.exception.args, ())
+
+    def round_trip(self, key, context, value, decoys):
+        result = self.api.seal(key, context, value, decoys)
+        self.assertEqual(len(result.code), 32)
+        self.assertEqual(len(result.token), 32)
+        self.assertEqual(len(result.record), 1188)
+        self.assertEqual(self.api.lookup(key, context, result.code), result.token)
+        self.assertEqual(self.api.open(key, context, result.code, result.record), value)
+
+    def test_binary_boundaries(self):
+        key = self.api.generate_key()
+        self.assertEqual(len(key), 32)
+        value = b"\x00" + bytes(range(251)) + b"\x00"
+        self.round_trip(key, bytes(65535), value, (b"", b"\x00", value))
+
+    def test_invalid_inputs(self):
+        key, context, code = bytes(32), b"x", bytes(32)
+        for size in (31, 33):
+            self.reject(self.api.lookup, bytes(size), context, code)
+            self.reject(self.api.lookup, key, context, bytes(size))
+        for bad_context in (b"", bytes(65536), "x", bytearray(context)):
+            self.reject(self.api.lookup, key, bad_context, code)
+        self.reject(self.api.seal, key, context, bytes(254), [b""] * 3)
+        for decoys in ([b""] * 2, [b""] * 4, [b"", b"", bytes(254)], b"abc"):
+            self.reject(self.api.seal, key, context, b"", decoys)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit("Usage: python3 test_senuelo.py PATH_TO_LIBRARY")
+    BindingTests.api = Senuelo(sys.argv.pop())
+    unittest.main()
