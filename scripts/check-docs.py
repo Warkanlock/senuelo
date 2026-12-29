@@ -38,6 +38,15 @@ def check_examples():
     public = json.loads((example / "src/email.json").read_bytes())
     if [case for case in cases if case["name"] == "email"] != [public]:
         raise SystemExit("The public email example must match the v1 fixture")
+    ranges = re.findall(r"(Nonce|Ciphertext|Tag) <b>(\d+) to (\d+)</b>", page)
+    offset = 4  # v1 header
+    expected = []
+    for _ in range(4):
+        for name, size in (("Nonce", 24), ("Ciphertext", 256), ("Tag", 16)):
+            expected.append((name, str(offset), str(offset + size - 1)))
+            offset += size
+    if ranges != expected or offset != len(bytes.fromhex(public["record"])):
+        raise SystemExit("The slot diagram must cover the v1 record in byte order")
     print(f"Verified examples and installation tag {tag}")
 
 

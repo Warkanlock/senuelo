@@ -33,6 +33,10 @@ jobs:
           node --check site/site.js
           python3 scripts/check-docs.py --output public
           python3 scripts/benchmark-chart.py --check
+      - name: Verify the downloadable project before publishing
+        run: |
+          unzip -q public/verify-email.zip -d "$RUNNER_TEMP"
+          cargo run --locked --quiet --manifest-path "$RUNNER_TEMP/verify-email/Cargo.toml"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: public
