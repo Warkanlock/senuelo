@@ -15,12 +15,11 @@ export function Walkthrough({field,changeField,draft,edit,opened,error,advance,.
   return <section id="storage" className="hero">
     <div className="walkthrough">
       <div className="intro">
-        <p className="medium"><span aria-hidden="true"/>Database field encryption</p>
         <h1>Store secrets<br/>by reference.</h1>
-        <p className="summary">{fields[field].summary}</p>
+        <p className="summary">Encrypt database fields alongside decoys.</p>
         <form className="try" onSubmit={e=>{e.preventDefault();advance()}} autoComplete="off">
           <div className="try-heading">
-            <label htmlFor={input?"secret":"result"}>{input?"Real value":opened?"Recovered secret":"Saved reference"}</label>
+            <label htmlFor={input?"secret":"result"}>{input?"Sample secret":opened?"Recovered secret":"Saved reference"}</label>
             {input ? <div className="chooser">
               <select aria-label="Sample field" value={field} onChange={e=>changeField(Number(e.target.value))}>
                 {fields.map(({name},i)=><option key={name} value={i}>{name}</option>)}
@@ -39,12 +38,12 @@ export function Walkthrough({field,changeField,draft,edit,opened,error,advance,.
             </Button>
           </div>
           <p id="demo-help" className="hint" role="status">{error || (input ?
-            "Encryption runs in this tab. Your input stays in the browser." : opened ?
-            `Your secret was in slot ${opened.position}. Señuelo checked all four slots and returned only your secret.` :
-            "One record now holds all four encrypted values. Open it to see which slot holds your secret.")}</p>
+            "Your input stays in this tab." : opened ?
+            `Señuelo recovered your secret from slot ${opened.position}.` :
+            "Open the record to find your secret among the decoys.")}</p>
         </form>
         <div className="demo-links">
-          <a className="quick-link" href="#use-cases">See who gets what <ArrowDownIcon size={16}/></a>
+          <a className="quick-link" href="#use-cases">See use cases <ArrowDownIcon size={16}/></a>
           <a className="quick-link" href="#start">Get started <ArrowRightIcon size={16}/></a>
         </div>
       </div>
