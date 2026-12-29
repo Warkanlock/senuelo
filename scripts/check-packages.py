@@ -1,6 +1,7 @@
 """Exercise the unpacked Rust crates and a consumer that has no workspace paths."""
 
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -71,4 +72,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # Cargo keys its temporary registry by target path and package version.
+    # Two development snapshots can have the same version and different APIs.
+    with tempfile.TemporaryDirectory() as target:
+        os.environ["CARGO_TARGET_DIR"] = target
+        main()
