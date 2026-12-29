@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from "react"
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
-import { Placement } from "./placement"
+import { Placement, SlotWindow, visibleSlots } from "./placement"
 import type { Opened } from "./demo"
 import type { StackProps } from "./stack"
 
@@ -62,7 +62,7 @@ function Thread({index, cell}:{index:number,cell:number}) {
   useEffect(()=>{
     const svg=ref.current!, root=svg.parentElement!
     if (!window.ResizeObserver) return
-    const pick=root.querySelectorAll(".slot-picks button")[index]
+    const pick=root.querySelector(`.slot-picks [data-slot-index="${index}"]`)!
     const mark=root.querySelector(".hex-map circle")!
     function connect() {
       const area=root.getBoundingClientRect(), a=pick.getBoundingClientRect(), b=mark.getBoundingClientRect()
@@ -87,7 +87,9 @@ function Thread({index, cell}:{index:number,cell:number}) {
 export function Trace(props:Props) {
   const {opened,stage,sample,inspect,selected}=props
   const [hover,point] = useState<number|null>(null)
-  const index=hover ?? selected
+  const slots=visibleSlots(props)
+  const index=hover!==null && slots.some(s=>s.index===hover) ? hover : selected
+  const count=sample.slots.length
   const slot=sample.slots[index]
   const cell=props.cell ?? 3
   const candidate=opened?.candidates[index]
@@ -95,10 +97,10 @@ export function Trace(props:Props) {
   return <section id="flow">
     <div className="section-head">
       <h2>Why use decoys?</h2>
-      <a className="text-link" href="./spec/#31-record-layout">Record format <ArrowRightIcon size={16}/></a>
+      <a className="text-link" href="./spec/#101-public-header-and-size">Record format <ArrowRightIcon size={16}/></a>
     </div>
     <p className="decoy-intro">Suppose someone copies both tables and knows which rows go together. <strong>Can they tell which slot your app will use?</strong></p>
-    <p>A decoy is an invented value that fits the field. This demo uses v1 with three decoys, so your value can occupy any of four slots. The <a href="./spec/#81-observer">design goal</a> is to hide that choice from a reader without the key, even when they know how you make decoys.</p>
+    <p>A decoy is an invented value that fits the field. With {count-1} {count===2?"decoy":"decoys"}, this v2 record has {count} slots and takes {sample.recordBytes.toLocaleString("en-US")} bytes. The count is public. The <a href="./spec/#105-scope-and-limits">design goal</a> is to hide which slot holds your secret from a reader without the key.</p>
     <p><a href="#decoy-costs">How much does each extra decoy cost in v2?</a></p>
     <p><a href="#limits">Could I just hash the value or encrypt one column?</a></p>
     <Placement {...props}/>
@@ -109,8 +111,9 @@ export function Trace(props:Props) {
         <h3>{opened?"Trace a byte to its slot":"Inspect the encrypted slots"}</h3>
         <p>{opened?"Select a slot, then hover over a cell, tap it or use the arrow keys. Each hexagon is one encrypted byte.":
           "Select a slot to explore its encrypted bytes. Hover over a cell, tap it or use the arrow keys."}</p>
+        <SlotWindow {...props}/>
         <div className="slot-picks" onPointerLeave={()=>point(null)}>
-          {sample.slots.map(({index:i})=><button key={i} type="button" aria-pressed={selected===i}
+          {slots.map(({index:i})=><button key={i} type="button" data-slot-index={i} aria-pressed={selected===i}
             data-active={index===i} onPointerEnter={e=>{if(e.pointerType==="mouse") point(i)}}
             onFocus={()=>point(null)} onClick={()=>{point(null);inspect(i,27)}}>
             <small>Slot {i}</small>
@@ -119,7 +122,7 @@ export function Trace(props:Props) {
           </button>)}
         </div>
         <p className="hint">{opened?
-          <>The demo kept a copy of the input order and the secret’s position. Your app gets only the secret from <code>open()</code>.</> :
+          <>The demo remembers the input order and the secret’s position. Your app gets only the secret from <code>openV2()</code>.</> :
           "Each slot contains a 24-byte nonce, 256 bytes of ciphertext and a 16-byte authentication tag."}</p>
       </div>
       <div className="tracer">

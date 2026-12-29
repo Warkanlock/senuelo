@@ -3,7 +3,7 @@ import { ArrowDownRightIcon } from "@phosphor-icons/react/ssr"
 import type { Selection } from "./fixture"
 import type { Stage } from "./fixture"
 import { cells, positions } from "./slot-grid"
-import { mountScene } from "./scene"
+import { layout, mountScene } from "./scene"
 
 function engrave(tones:number[]) {
   const shades = ["", "", "", ""]
@@ -47,7 +47,7 @@ const Surface = memo(function Surface({index,tones}: {index:number,tones:number[
     <path d="M0 114L10 111.5 223 5Q228 2.5 228 0v16q0 2.5 -5 5L10 127.5 0 130Z" fill="var(--edge)"/>
     <path d={rim} transform="translate(0 13)" fill="none" stroke="white" strokeOpacity=".4"/>
     <g transform="matrix(1 .5 0 1 -210 14)" fill="var(--print)">
-      <text fontSize="10" y="8" letterSpacing="1">SNL / 0{index}</text>
+      <text fontSize="10" y="8" letterSpacing="1">SNL / {String(index).padStart(2,"0")}</text>
       <path d={pins} transform="translate(76 0)" stroke="currentColor" strokeWidth="1.6" opacity=".65"/>
     </g>
     <g transform="matrix(1 -.5 0 1 22 106)" fill="var(--print)">
@@ -73,15 +73,13 @@ const Surface = memo(function Surface({index,tones}: {index:number,tones:number[
 })
 
 // The plates move, but the labels keep the same tap targets in every stage.
-function Callout({index, stage}: {index:number, stage:Stage}) {
-  const x = 232 + (stage === "lookup" ? (index-1.5)*17 : 0)
-  const y = 6 + (stage === "stored" ? (index-1.5)*-38 : 0)
+function Callout({index, x, y, height}: {index:number, x:number, y:number, height:number}) {
   return <g className="callout">
     <path className="lead" fill="none" stroke="currentColor" strokeWidth="1.5" markerStart="url(#pin)"/>
     <path d={`M${x} ${y}L268 6l12 -12h9`} fill="none" stroke="currentColor" strokeWidth="1.5"/>
     <circle cx={x} cy={y} r="3" fill="currentColor"/>
-    <rect x="278" y="-38" width="68" height="64" rx="8" fill="transparent"/>
-    <text x="295" y="0" fill="currentColor">0{index}</text>
+    <rect x="278" y={-6-height/2} width="68" height={height} rx="8" fill="transparent"/>
+    <text x="295" y="0" fill="currentColor">{String(index).padStart(2,"0")}</text>
   </g>
 }
 
@@ -92,8 +90,15 @@ function parallax(e: PointerEvent<SVGSVGElement>) {
   e.currentTarget.style.setProperty("--dy", (14 * ((e.clientY - bounds.top) / bounds.height - .5)) + "px")
 }
 
-function layerStyle(i:number) {
-  return {"--level":3-i, "--distance":i-1.5, "--pose":`var(--pose-${i})`, "--counter":`var(--counter-${i})`} as CSSProperties
+function layerStyle(local:number, geometry:ReturnType<typeof layout>) {
+  const {last,mid,spread,gap,labelY} = geometry
+  const x = (local-mid)*spread
+  const y = 263.5 + (local-mid)*gap - labelY(local)
+  const style = {
+    "--level":3*(last-local)/last, "--shift-x":x+"px", "--shift-y":y+"px",
+    "--pose":`var(--pose-${local})`, "--counter":`var(--counter-${local})`
+  } as CSSProperties
+  return {style,transform:`translate(290 ${labelY(local)})`}
 }
 
 export type StackProps = Omit<Selection,"select"> & {
@@ -101,7 +106,10 @@ export type StackProps = Omit<Selection,"select"> & {
 }
 
 export function Stack({sample:{slots},stage,selected,inspect,cell,candidates}: StackProps) {
-  const [preview,previewCell] = useState<{layer:number,cell:number} | null>(null)
+  const geometry = layout({slots,stage,selected})
+  const {start,end,last,mid,spread,gap,labelY} = geometry
+  const [hover,previewCell] = useState<{layer:number,cell:number} | null>(null)
+  const preview = hover && hover.layer>=start && hover.layer<end ? hover : null
   const canvas = useRef<HTMLCanvasElement>(null)
   const svg = useRef<SVGSVGElement>(null)
   const scene = useRef<ReturnType<typeof mountScene>>(undefined)
@@ -119,6 +127,10 @@ export function Stack({sample:{slots},stage,selected,inspect,cell,candidates}: S
     scene.current = mountScene(canvas.current!, svg.current!, {slots,stage,selected},settled)
     return ()=>scene.current?.dispose()
   },[])
+  useEffect(()=>{
+    mouse.current = null
+    previewCell(null)
+  },[slots,start])
   useEffect(()=>scene.current?.update({slots,stage,selected}),[slots,stage,selected])
   const pinned = cell === null ? null : {layer:selected,cell}
   const probe = stage==="field" ? null : preview || pinned
@@ -130,7 +142,8 @@ export function Stack({sample:{slots},stage,selected,inspect,cell,candidates}: S
   const active = preview?.layer ?? selected
   const slot = slots[active]
   const candidate = candidates?.[active]
-  return <figure className="stack" data-stage={stage} aria-label={stage==="field"?"Explore four inputs":"Explore four encrypted slots"}>
+  const kind = stage==="field" ? "inputs" : "encrypted slots"
+  return <figure className="stack" data-stage={stage} aria-label={`Explore ${slots.length} ${kind}`}>
     <div className="blueprint" aria-hidden="true">
       <svg viewBox="0 0 640 544">
         <defs>
@@ -147,7 +160,7 @@ export function Stack({sample:{slots},stage,selected,inspect,cell,candidates}: S
             <path d="M0 5l640 320M0 293l586-293M0 223l640 320M0 511l640-320"/>
             <path d="M290 0v544M62 148V391M518 148V391M290 27L62 141l228 114 228-114Z" strokeDasharray="3 5"/>
           </g>
-          <path className="shadow" d={edge} transform="translate(290 407)" fill="#3762cc" filter="url(#soft)" opacity=".28"/>
+          <path className="shadow" d={edge} transform={`translate(290 ${297.5+mid*gap})`} fill="#3762cc" filter="url(#soft)" opacity=".28"/>
           <path d={edge} transform="translate(290 399) scale(1.07)" fill="none" stroke="#97abe3" strokeDasharray="4 6"/>
           {[[62,36],[518,36],[62,507],[518,507]].map(([x,y])=>
             <path key={x+','+y} stroke="#5f79be" strokeWidth="1.5" d={`M${x-5} ${y}h10m-5 -5v10`}/>)}
@@ -170,12 +183,12 @@ export function Stack({sample:{slots},stage,selected,inspect,cell,candidates}: S
           <circle cx="3" cy="3" r="2" fill="#6880c8"/>
         </marker>
       </defs>
-      {[...slots].reverse().map(({index:i})=>
-        <g key={i} role="button" tabIndex={0} aria-pressed={selected===i}
+      {slots.slice(start,end).reverse().map(({index:i,shades})=>{
+        const local = i-start
+        return <g key={i} role="button" tabIndex={0} aria-pressed={selected===i}
           aria-label={(stage==="field"?"Explore input ":"Explore slot ")+i} data-layer={i}
           aria-description={stage==="field"?undefined:"Use the left and right arrows to inspect ciphertext bytes."}
-          style={layerStyle(i)}
-          transform={`translate(290 ${154+73*i})`}
+          {...layerStyle(local,geometry)}
           onPointerMove={e=>{
             if (e.pointerType !== "mouse") return
             const cell = cellAt(e)
@@ -198,18 +211,28 @@ export function Stack({sample:{slots},stage,selected,inspect,cell,candidates}: S
             }
           }}>
           <g className="slab">
-            <g className="lift"><Surface index={i} tones={slots[i].shades}/></g>
+            <g className="lift"><Surface index={i} tones={shades}/></g>
           </g>
-          <Callout index={i} stage={stage}/>
-        </g>)}
-      {probe && (probe.layer===0 || preview) && <g aria-hidden="true" transform={`translate(290 ${154+73*probe.layer})`}
-        style={layerStyle(probe.layer)} pointerEvents="none">
+          <Callout index={i} x={232+(local-mid)*spread} y={269.5+(local-mid)*gap-labelY(local)}
+            height={Math.min(64,390/last-2)}/>
+        </g>
+      })}
+      {probe && (probe.layer===start || preview) && <g aria-hidden="true"
+        {...layerStyle(probe.layer-start,geometry)} pointerEvents="none">
         <g className="slab">
           <g className="lift" data-active={probe.layer===selected}><Probe ciphertext={slots[probe.layer].ciphertext} cell={probe.cell}/></g>
         </g>
       </g>}
     </svg>
     <figcaption>
+      {slots.length>end-start && <label className="stack-scrubber">
+        <span>{stage==="field" ? "Inputs" : "Slots"} {start}–{end-1} of {slots.length}</span>
+        <input type="range" min={0} max={slots.length-1} value={selected}
+          style={{"--progress":selected/(slots.length-1)*100+"%"} as CSSProperties}
+          aria-label={stage==="field"?"Select an input":"Select an encrypted slot"}
+          aria-valuetext={`${stage==="field"?"Input":"Slot"} ${selected}`}
+          onChange={event=>choose(event.currentTarget.valueAsNumber)}/>
+      </label>}
       <span aria-live="polite">
         {stage==="field" ? "Input "+active : "Slot "+active}
         {candidate && <> · {candidate.role} <code>{candidate.text}</code></>}

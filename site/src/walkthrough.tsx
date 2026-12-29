@@ -1,15 +1,43 @@
-import { ArrowDownIcon, ArrowRightIcon, ArrowCounterClockwiseIcon, CaretDownIcon,
+import { useState } from "react"
+import { MinusIcon, PlusIcon, ArrowDownIcon, ArrowRightIcon, ArrowCounterClockwiseIcon, CaretDownIcon,
   CheckCircleIcon, DatabaseIcon, KeyIcon } from "@phosphor-icons/react/ssr"
 import { Button } from "./ui/button"
 import { Stack, type StackProps } from "./stack"
 import { fields, short, type Opened } from "./demo"
 
+type CountProps = {count:number, changeCount:(count:number)=>void}
+
+function DecoyCount({count,changeCount}:CountProps) {
+  const [blank,setBlank] = useState(false)
+  function update(value:number) {
+    setBlank(false)
+    changeCount(Math.min(255,Math.max(1,Math.round(value))))
+  }
+  return <div className="decoy-count">
+    <button type="button" aria-label="Remove decoy" disabled={count===1} onClick={()=>update(count-1)}>
+      <MinusIcon size={14} weight="bold"/>
+    </button>
+    <label>
+      <input id="decoy-count" type="number" inputMode="numeric" min={1} max={255} required
+        title="Choose 1 to 255 decoys" aria-label="Decoy count" value={blank?"":count}
+        style={{width:(String(count).length+.35)+"ch"}}
+        onFocus={e=>e.currentTarget.select()} onBlur={()=>setBlank(false)}
+        onChange={e=>e.currentTarget.value==="" ? setBlank(true) : update(e.currentTarget.valueAsNumber)}/>
+      {count===1?"decoy":"decoys"}
+    </label>
+    <button type="button" aria-label="Add decoy" disabled={count===255} onClick={()=>update(count+1)}>
+      <PlusIcon size={14} weight="bold"/>
+    </button>
+  </div>
+}
+
 type Props = StackProps & {
+  changeCount:CountProps["changeCount"],
   field:number, changeField:(index:number)=>void, draft:string, edit:(text:string)=>void,
   opened:Opened | null, error:string, advance:()=>void
 }
 
-export function Walkthrough({field,changeField,draft,edit,opened,error,advance,...stack}:Props) {
+export function Walkthrough({field,changeField,changeCount,draft,edit,opened,error,advance,...stack}:Props) {
   const {stage,sample} = stack
   const input = stage==="field"
   return <section id="storage" className="hero">
@@ -19,16 +47,21 @@ export function Walkthrough({field,changeField,draft,edit,opened,error,advance,.
         <p className="summary">Encrypt database fields alongside decoys.</p>
         <form className="try" onSubmit={e=>{e.preventDefault();advance()}} autoComplete="off">
           <div className="try-heading">
-            <label htmlFor={input?"secret":"result"}>{input?"Sample secret":opened?"Recovered secret":"Saved reference"}</label>
-            {input ? <div className="chooser">
-              <select aria-label="Sample field" value={field} onChange={e=>changeField(Number(e.target.value))}>
-                {fields.map(({name},i)=><option key={name} value={i}>{name}</option>)}
-              </select>
-              <CaretDownIcon size={14} weight="bold" aria-hidden="true"/>
-            </div> : <a href="#slots">{opened?"See all four slots":"See what’s stored"} ↓</a>}
+            {input ? <>
+              <div className="chooser">
+                <select aria-label="Sample field" value={field} onChange={e=>changeField(Number(e.target.value))}>
+                  {fields.map(({name},i)=><option key={name} value={i}>{name}</option>)}
+                </select>
+                <CaretDownIcon size={14} weight="bold" aria-hidden="true"/>
+              </div>
+              <DecoyCount count={sample.slots.length-1} changeCount={changeCount}/>
+            </> : <>
+              <label htmlFor="result">{opened?"Recovered secret":"Saved reference"}</label>
+              <a href="#slots">{opened?`See ${sample.slots.length} slots`:"See what’s stored"} ↓</a>
+            </>}
           </div>
           <div className="try-value">
-            {input ? <><KeyIcon size={20}/><input id="secret" value={draft} onChange={e=>edit(e.target.value)}
+            {input ? <><KeyIcon size={20}/><input id="secret" aria-label="Sample secret" value={draft} onChange={e=>edit(e.target.value)}
               autoComplete="off" autoCorrect="off" spellCheck={false} autoCapitalize="off" aria-describedby="demo-help" aria-invalid={!!error}/></> :
               <>{opened ? <CheckCircleIcon size={20}/> : <DatabaseIcon size={20}/>}
                 <output id="result">{opened?.value ?? short(sample.code)}</output></>}

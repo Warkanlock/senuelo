@@ -56,7 +56,6 @@ test("The SDK matches all four v1 records, tokens, positions and plaintexts", t 
       const text = input => Buffer.from(input, "hex").toString("utf8")
       const args = [key, text(v.context), text(v.value), v.decoys.map(text)]
       assert.deepEqual(sdk.seal(...args), sealed)
-      assert.deepEqual(core.sealDemo(...args), {...sealed, position})
       assert.equal(hex(sdk.lookup(key, args[1], reference)), v.token)
       assert.equal(sdk.open(key, args[1], reference, bytes(v.record)), args[2])
       assert.equal(sdk.openAny(key, args[1], reference, bytes(v.record)), args[2])
@@ -71,7 +70,8 @@ test("V2 matches the shared binary fixtures, including every position draw", t =
   assert.ok(vectorsV2.cases.some(v => v.position_bytes.length > 1))
   for (const v of vectorsV2.cases) {
     const key = bytes(v.key), context = bytes(v.context), reference = bytes(v.code)
-    const inputs = [bytes(v.code + v.nonces.join("")), ...v.position_bytes.map(b => Uint8Array.of(b))]
+    const draws = [bytes(v.code + v.nonces.join("")), ...v.position_bytes.map(b => Uint8Array.of(b))]
+    const inputs = [...draws]
     const fixed = t.mock.method(crypto, "getRandomValues", target => {
       const input = inputs.shift()
       assert.equal(target.length, input.length)
@@ -80,7 +80,6 @@ test("V2 matches the shared binary fixtures, including every position draw", t =
     })
     const [sealed, position] = core.sealBytes(key, context, bytes(v.value), v.decoys.map(bytes), 2)
     assert.equal(inputs.length, 0)
-    fixed.mock.restore()
     assert.equal(position, v.position_bytes.at(-1) % (v.decoys.length + 1))
     assert.equal(hex(sealed.reference), v.code)
     assert.equal(hex(sealed.token), v.token)
@@ -89,10 +88,15 @@ test("V2 matches the shared binary fixtures, including every position draw", t =
     const field = Buffer.from(context).toString("utf8")
     assert.equal(hex(sdk.lookupV2(key, field, reference)), v.token)
     if (v.name !== "binary") {
-      assert.equal(sdk.openV2(key, field, reference, bytes(v.record)), Buffer.from(v.value, "hex").toString())
+      const text = value => Buffer.from(value, "hex").toString()
+      assert.equal(sdk.openV2(key, field, reference, bytes(v.record)), text(v.value))
+      inputs.push(...draws)
+      assert.deepEqual(core.sealDemo(key, field, text(v.value), v.decoys.map(text)), {...sealed, position})
+      assert.equal(inputs.length, 0)
     } else {
       assert.throws(()=>sdk.openAny(key, field, reference, bytes(v.record)), failure)
     }
+    fixed.mock.restore()
   }
 })
 

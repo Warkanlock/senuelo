@@ -116,7 +116,7 @@ All functions are synchronous. Keys, references, lookup tokens and records are `
 ## Limits
 
 Never embed a persistent master key in a web page. Code running in the same page can access secrets used by that page.
-The [browser demo](https://blog.ignaciobrasca.com/senuelo/#flow) keeps the writer's placement in memory to explain the four slots.
+The [browser demo](https://blog.ignaciobrasca.com/senuelo/#flow) uses v2. Choose 1 to 255 decoys before saving. The demo keeps the writer's placement in memory so it can show where the real value landed after you open it.
 The downloadable module returns no placement information.
 
 The client uses `@noble/ciphers` and `@noble/hashes`. It scans every frame.

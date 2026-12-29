@@ -50,8 +50,8 @@ Try `senuelo --help` or [encrypt a field from standard input](#command-line).
 
 ### Examples by language
 
-[Try it in your browser](https://blog.ignaciobrasca.com/senuelo/). Choose **Add secret** to see the reference.
-Choose **Open secret** to recover the original value and trace the decoys.
+[Try v2 in your browser](https://blog.ignaciobrasca.com/senuelo/). Use the plus and minus buttons or enter 1 to 255 decoys.
+Choose **Add secret** to see the reference, then **Open secret** to find the original value in the stack.
 
 [Switch languages online](https://blog.ignaciobrasca.com/senuelo/#start) or expand an example below.
 Each program generates a temporary key, protects the pickup number for order 84
@@ -231,7 +231,7 @@ Keep persistent keys outside the database.
 
 ## Choose a decoy count
 
-The examples above use v1. Each v1 record has three decoys. For v2, pass **1 to 255 decoys** to `sealV2`. Each write picks a random position for the real value. Anyone with the record can see the count. Choose the same count for fields that should look alike.
+The source examples above use v1. Each v1 record has three decoys. For v2, pass **1 to 255 decoys** to `sealV2`. Each write picks a random position for the real value. Anyone with the record can see the count. Choose the same count for fields that should look alike.
 
 Save [senuelo.mjs](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) and [configurable.mjs](site/configurable.mjs) together. Run `node configurable.mjs` with Node.js 22 or later.
 

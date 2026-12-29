@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { GetStarted } from "./start"
 import { Navigation } from "./navigation"
 import { inputs } from "./fixture"
-import { add, describeValues, fields, type Attempt, type Stored } from "./demo"
+import { add, describeValues, fields, sampleDecoys, type Attempt, type Stored } from "./demo"
 import { Walkthrough } from "./walkthrough"
 import { Trace } from "./trace"
 import { UseCases } from "./use-cases"
@@ -11,6 +11,9 @@ import { Benchmark } from "./benchmark"
 
 export function App() {
   const [field, setField] = useState(0)
+  const [count, setCount] = useState(3)
+  const decoys = useMemo(()=>sampleDecoys(fields[field],count),[field,count])
+  const preview = useMemo(()=>inputs(count+1),[count])
   const [draft, edit] = useState(fields[0].value)
   const [saved, save] = useState<Stored | null>(null)
   const [result, show] = useState<Attempt | null>(null)
@@ -29,6 +32,11 @@ export function App() {
     setField(index)
     edit(fields[index].value)
   }
+  function changeCount(next:number) {
+    if (saved || !Number.isInteger(next) || next<1 || next>255 || next===count) return
+    setCount(next)
+    inspect(0)
+  }
   // All three views use one record. Only a new save or a change of sample replaces it.
   function run(action:"save"|"match"|"other") {
     const current = fields[field]
@@ -39,7 +47,7 @@ export function App() {
         const value=opened?.value ?? draft
         if (!value) return report("Enter a sample secret to continue.")
         if (new TextEncoder().encode(value).length>253) return report("Shorten the sample to 253 UTF-8 bytes or fewer.")
-        record=add(current,value)
+        record=add(current,value,decoys)
         save(record)
         edit("")
       }
@@ -65,16 +73,16 @@ export function App() {
     inspect(0)
   }
   const advance = ()=>run(saved && !opened ? "match" : "save")
-  const candidates = saved ? opened?.candidates : describeValues(fields[field],draft,0)
-  const selection = {...focus, inspect, sample:saved?.sample ?? inputs, candidates}
+  const candidates = saved ? opened?.candidates : describeValues(decoys,draft,0)
+  const selection = {...focus, inspect, sample:saved?.sample ?? preview, candidates}
   return <>
     <a href="#main" className="skip">Skip to demo</a>
     <Navigation/>
     <main id="main">
-      <Walkthrough {...selection} field={field} changeField={reset} draft={draft}
+      <Walkthrough {...selection} field={field} changeField={reset} changeCount={changeCount} draft={draft}
         edit={text=>{edit(text);report("")}} opened={opened} error={error}
         advance={opened ? ()=>reset(field) : advance} stage={stage}/>
-      <UseCases field={field} changeField={reset} sample={saved?.sample} result={result}
+      <UseCases slotCount={selection.sample.slots.length} field={field} changeField={reset} sample={saved?.sample} result={result}
         error={error} attempt={run} viewStored={viewStored}/>
       <Trace {...selection} opened={opened} stage={stage}
         error={error} advance={advance} viewStored={viewStored}/>

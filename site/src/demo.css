@@ -5,6 +5,33 @@
 .try-heading { justify-content:space-between; min-height:2.5rem; font:var(--title-4); }
 .try-heading a { text-decoration:none; }
 .try-heading .chooser { position:relative; }
+.decoy-count {
+  display:flex; align-items:stretch; font:var(--button-sm); color:var(--signal);
+  background:var(--frost); border-radius:.5rem;
+}
+.decoy-count button {
+  display:grid; place-items:center; width:2.25rem; min-height:2.25rem; border:0;
+  background:transparent; border-radius:.5rem; color:inherit;
+}
+.decoy-count button:enabled:hover { background:#dce6ff; }
+.decoy-count button:disabled { color:var(--muted); opacity:.55; cursor:default; }
+.decoy-count label {
+  display:flex; align-items:center; justify-content:center; gap:.25rem; cursor:text;
+  min-width:6.25em; border-radius:.5rem;
+}
+.decoy-count label:focus-within { background:white; outline:2px solid var(--accent); outline-offset:-2px; }
+.decoy-count input {
+  appearance:textfield; min-width:0; height:100%; padding:0; border:0;
+  background:transparent; color:inherit; font:inherit; text-align:right; font-variant-numeric:tabular-nums;
+}
+.decoy-count input:focus { outline:none; }
+.decoy-count input::-webkit-inner-spin-button,.decoy-count input::-webkit-outer-spin-button {
+  appearance:none; margin:0;
+}
+@media (max-width:24rem) {
+  .decoy-count { font-size:.75rem; }
+  .decoy-count button { width:1.875rem; }
+}
 .try-value {
   border:1px solid #c2d1fa; border-radius:1rem; background:white; color:var(--muted);
   padding:.5rem .5rem .5rem 1rem; margin:.5rem 0 .75rem; box-shadow:0 3px 10px #264eb20a;
@@ -94,6 +121,18 @@
 #flow > .decoy-intro + p { margin-top:.625rem; }
 .job-controls .text-link { margin-top:.5rem; font:var(--button-sm); width:fit-content; }
 #slots { scroll-margin-top:1.5rem; }
+.slot-window {
+  display:flex; align-items:center; justify-content:space-between; gap:.375rem;
+  margin-top:1rem; color:var(--signal); font:var(--button-sm);
+}
+.slot-window button,.slot-window select {
+  border:0; border-radius:.5rem; background:var(--frost); color:inherit;
+  min-height:2.5rem; min-width:2.5rem; cursor:pointer;
+}
+.slot-window button { display:grid; place-items:center; }
+.slot-window button:disabled { opacity:.4; cursor:default; }
+.slot-window select { padding:0 .5rem; font:inherit; font-variant-numeric:tabular-nums; }
+.slot-window :enabled:hover { background:#dce6ff; }
 .placement-demo .snapshot-values { margin-bottom:0; border-bottom:0; }
 .placement-demo .snapshot-values > div { grid-template-columns:auto minmax(0,1fr); min-height:2.75rem; }
 .snapshot-values + .record-values { margin-top:0; }
@@ -130,8 +169,8 @@
 .placement-demo dt,.record-values span { font:var(--button-sm); color:var(--muted); }
 .placement-demo dd { margin:0; text-align:right; }
 .placement-demo code { white-space:pre-wrap; }
-.placement-demo :is(.input-values > div:first-child,[data-real=true]) { background:var(--frost); }
-.placement-demo :is(.input-values > div:first-child,[data-real=true]) > * { color:var(--signal); }
+.placement-demo [data-real=true] { background:var(--frost); }
+.placement-demo [data-real=true] > * { color:var(--signal); }
 .record-values dd { display:flex; gap:.75rem; align-items:center; justify-content:space-between; }
 .record-values span { flex-shrink:0; }
 .record-values [data-real=true] span { color:inherit; }
@@ -139,6 +178,7 @@
 .stripe { flex:1; min-width:0; height:1.25rem; }
 .placement-note p { min-height:4.5rem; }
 .placement-note strong { color:var(--signal); }
+.show-position { text-decoration:underline; text-underline-offset:.22em; }
 .flow-note { margin-top:1rem; gap:1rem; justify-content:space-between; flex-wrap:wrap; }
 .flow-note a { font:var(--button-sm); }
 .hive { position:relative; margin-top:2rem; border-top:1px solid var(--line); padding-top:2rem; align-items:center; }
@@ -191,7 +231,7 @@
   .decoy-intro { font:var(--body-3); }
   .placement-demo dl > div { padding:.5rem; gap:.375rem; }
   .placement-demo code { font:var(--data); }
-  .placement-demo .record-values > div { grid-template-columns:3rem minmax(0,1fr); }
+  .placement-demo .record-values > div { grid-template-columns:4rem minmax(0,1fr); }
   .record-values dd { gap:.5rem; }
   .record-values span { font-size:.8125rem; }
   .try-value input { font-size:1rem; }

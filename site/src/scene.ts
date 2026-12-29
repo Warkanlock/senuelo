@@ -1,14 +1,29 @@
 import { fragment, plateMesh, vertex } from "./plate"
-import { positions } from "./slot-grid"
+import { positions, slotWindow } from "./slot-grid"
 import type { Sample } from "./fixture"
 import type { Stage } from "./fixture"
 
 type Frame = {slots: Sample["slots"], stage: Stage, selected: number}
-const layers = [0,1,2,3]
 const view = {
   field:  {yaw:0, slope:.50, gap:73, spread:0},
   stored: {yaw:.24, slope:.41, gap:36, spread:0},
   lookup: {yaw:-.19, slope:.47, gap:75, spread:22}
+}
+
+// Keep the plates inside the same projection at every count. Labels keep
+// their own spacing across stages, including when the stack is collapsed.
+export function layout({slots, selected, stage}:Frame) {
+  const {start,end} = slotWindow(slots.length, selected)
+  const last = end - start - 1
+  const mid = last / 2
+  const camera = view[stage]
+  const scale = Math.min(1, 3 / last)
+  const density = Math.max(0, Math.log2(slots.length / 8)) / 5
+  const gap = stage==="stored" ? Math.max(24, camera.gap * scale)
+    : camera.gap * scale * (1 - density * .15)
+  const spread = camera.spread * scale
+  const labelY = (local:number) => 263.5 + (local-mid) * Math.min(73, 390 / last)
+  return {start,end,last,mid,gap,spread,labelY,yaw:camera.yaw,slope:camera.slope}
 }
 
 function material(gl:WebGL2RenderingContext) {
@@ -49,13 +64,13 @@ function material(gl:WebGL2RenderingContext) {
   const gap = location("gap"), light = location("light")
   return {
     upload(slots:Sample["slots"]) {
-      const texels = new Uint8Array(18*18*4)
-      for (const {index,shades} of slots) {
+      const texels = new Uint8Array(18*18*slots.length)
+      slots.forEach(({shades},local)=>{
         positions.forEach((offset,cell)=>{
-          texels[18*18*index+cell] = shades[offset]*64
+          texels[18*18*local+cell] = shades[offset]*64
         })
-      }
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,18,72,0,gl.RED,gl.UNSIGNED_BYTE,texels)
+      })
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,18,18*slots.length,0,gl.RED,gl.UNSIGNED_BYTE,texels)
     },
     begin(dx:number,dy:number,spacing:number) {
       gl.clear(gl.COLOR_BUFFER_BIT)
@@ -91,12 +106,12 @@ function camera(yaw:number, slope:number) {
   return [c,s*slope,s*h, -s,c*slope,c*h, 0,-Math.SQRT2*h,Math.SQRT2*slope]
 }
 
-function align(svg:SVGSVGElement, lead:SVGPathElement, i:number, matrix:number[], x:number, y:number) {
+function align(svg:SVGSVGElement, lead:SVGPathElement, i:number, labelY:number, matrix:number[], x:number, y:number) {
   // Compose with the inverse of the fallback's (x-y, (x+y)/2) projection.
   const [u,v,,p,q] = matrix
   const a=(u-p)/2, b=(v-q)/2, c=u+p, d=v+q
   const det = a*d-b*c
-  const dx=x-290, dy=y-154-73*i
+  const dx=x-290, dy=y-labelY
   svg.style.setProperty("--pose-"+i,`matrix(${a},${b},${c},${d},${dx},${dy})`)
   svg.style.setProperty("--counter-"+i,`matrix(${d/det},${-b/det},${-c/det},${a/det},0,0)`)
   // Keep the controls fixed. The leader points to the rotating corner.
@@ -111,25 +126,44 @@ function animate(gl:WebGL2RenderingContext,canvas:HTMLCanvasElement,svg:SVGSVGEl
                  frame:Frame, settled:()=>void) {
   const paint = material(gl)
   const root = canvas.parentElement!
-  const leads = layers.map(i=>svg.querySelector<SVGPathElement>(`[data-layer="${i}"] .lead`)!)
+  // React draws the farthest plate first, so reverse the SVG list for local indexing.
+  function upload() {
+    paint.upload(frame.slots.slice(to.start,to.end))
+    return Array.from(svg.querySelectorAll<SVGPathElement>("[data-layer] .lead")).reverse()
+  }
+  let to = layout(frame)
+  let leads = upload()
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
   let visible = true, request = 0, last = 0, started = performance.now()
   let dx=0, dy=0, targetX=0, targetY=0
-  let pose = {...view.stored, focus:layers.map(i=>Number(i===frame.selected))}
+  let pose = {
+    ...layout({...frame,stage:"stored"}),
+    layers:leads.map((_,i)=>({x:0,y:(i-to.mid)*24,focus:Number(i+to.start===frame.selected)}))
+  }
   let from = pose
+  let resizing = false
 
   function schedule() {
     if (!request && visible && !document.hidden) request=requestAnimationFrame(draw)
   }
   function draw(now:number) {
     request = 0
-    const t = reduced.matches ? 1 : clamp((now-started)/1050)
+    const t = reduced.matches ? 1 : clamp((now-started)/(resizing ? 580 : 1050))
     const ease = 1-Math.pow(1-t,4)
-    const to = view[frame.stage]
+    // Newly added layers expand from the previous bottom plate. A small
+    // compression wave also marks changes within a full eight-plate window.
+    const compression = resizing ? 1 - .2*Math.sin(Math.PI*t)**2 : 1
     pose = {
-      yaw:lerp(from.yaw,to.yaw,ease), slope:lerp(from.slope,to.slope,ease),
-      gap:lerp(from.gap,to.gap,ease), spread:lerp(from.spread,to.spread,ease),
-      focus:layers.map(i=>lerp(from.focus[i],Number(frame.selected===i),ease))
+      ...to, yaw:lerp(from.yaw,to.yaw,ease), slope:lerp(from.slope,to.slope,ease),
+      gap:lerp(from.gap,to.gap,ease),
+      layers:leads.map((_,i)=>{
+        const previous = from.layers[Math.min(i,from.last)]
+        return {
+          x:lerp(previous.x,(i-to.mid)*to.spread,ease),
+          y:lerp(previous.y,(i-to.mid)*to.gap,ease) * compression,
+          focus:lerp(previous.focus,Number(frame.selected===to.start+i),ease)
+        }
+      })
     }
     const damping = 1 - Math.exp(-Math.min(64,now-last)/75)
     last=now
@@ -137,21 +171,22 @@ function animate(gl:WebGL2RenderingContext,canvas:HTMLCanvasElement,svg:SVGSVGEl
     dy = reduced.matches ? 0 : lerp(dy,targetY,damping)
     const moving = !reduced.matches && Math.abs(dx-targetX)+Math.abs(dy-targetY)>.001
     paint.begin(dx*.55,dy*.4,pose.gap)
-    for (let i=3; i>=0; i--) {
-      const progress=clamp((t-i*.11)/.67)
+    for (let i=to.last; i>=0; i--) {
+      const progress=clamp((t-.33*i/to.last)/.67)
       const flash=Math.sin(Math.PI*progress)**2
       const read=frame.stage==="lookup" ? flash : 0
       const yaw=pose.yaw+dx*.16+read*.12
       const slope=pose.slope+dy*.048
       const matrix=camera(yaw,slope)
-      const x=290+(i-1.5)*pose.spread-12*pose.focus[i]-18*read
-      const y=263.5+(i-1.5)*pose.gap-12*pose.focus[i]-6*flash
-      if (i===3) {
+      const layer = pose.layers[i]
+      const x=290+layer.x-12*layer.focus-18*read
+      const y=263.5+layer.y-12*layer.focus-6*flash
+      if (i===to.last) {
         const [u,v,,p,q] = matrix
         root.style.setProperty("--floor",`matrix(${(u-p)/2},${(v-q)/2},${u+p},${v+q},${x},${y+34})`)
       }
-      paint.plate(i,matrix,x,y,pose.focus[i],progress*5-2.5)
-      align(svg,leads[i],i,matrix,x,y)
+      paint.plate(i,matrix,x,y,layer.focus,progress*5-2.5)
+      align(svg,leads[i],i,to.labelY(i),matrix,x,y)
     }
     if (!root.dataset.renderer) root.dataset.renderer="webgl"
     if (t<1 || moving) schedule()
@@ -179,7 +214,6 @@ function animate(gl:WebGL2RenderingContext,canvas:HTMLCanvasElement,svg:SVGSVGEl
     gl.viewport(0,0,width,canvas.height)
     schedule()
   }
-  paint.upload(frame.slots)
   const size = new ResizeObserver(resize)
   const viewport = new IntersectionObserver(([entry])=>{
     visible=entry.isIntersecting
@@ -196,9 +230,13 @@ function animate(gl:WebGL2RenderingContext,canvas:HTMLCanvasElement,svg:SVGSVGEl
   return {
     update(next:Frame) {
       if (next.slots===frame.slots && next.stage===frame.stage && next.selected===frame.selected) return
-      if (next.slots!==frame.slots) paint.upload(next.slots)
-      from=pose
+      const previous = frame
       frame=next
+      resizing = frame.slots.length!==previous.slots.length
+      const start = to.start
+      to = layout(frame)
+      if (frame.slots!==previous.slots || start!==to.start) leads=upload()
+      from=pose
       started=performance.now()
       schedule()
     },

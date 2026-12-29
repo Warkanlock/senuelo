@@ -108,6 +108,61 @@ try {
     await picker.selectOption({label:"Pickup phone"})
     assert.equal(await input.inputValue(), original)
 
+    // The same count drives the v2 header, input preview, database view and byte index.
+    const count = trace.getByRole("spinbutton", {name:"Decoy count"})
+    assert.equal(await count.inputValue(),"3")
+    if (width === 390 || width === 1440) {
+      const add=trace.getByRole("button",{name:"Add decoy",exact:true})
+      const remove=trace.getByRole("button",{name:"Remove decoy"})
+      const save=trace.locator(".advance")
+      await input.fill("sample-84")
+      await remove.click()
+      await remove.click()
+      assert.ok(await remove.isDisabled())
+      assert.equal(await count.inputValue(),"1")
+      assert.equal(await trace.locator("[data-layer]").count(),2)
+      await add.click()
+      assert.equal(await count.inputValue(),"2")
+      assert.equal(await trace.locator("[data-layer]").count(),3)
+      assert.equal(await input.inputValue(),"sample-84")
+      for (const n of [1,255,7]) {
+        await input.fill("sample-84")
+        await count.fill(String(n))
+        assert.equal(await input.inputValue(),"sample-84")
+        assert.equal(await trace.locator("[data-layer]").count(), Math.min(n+1,8))
+        assert.equal(await add.isDisabled(),n===255)
+        await assertFits()
+        await save.click()
+        await trace.getByRole("button",{name:"Open secret"}).waitFor()
+        assert.equal(await count.count(),0)
+        const size=(5+296*(n+1)).toLocaleString("en-US")
+        assert.ok((await page.locator("#flow").textContent()).includes(size+" bytes"))
+        const stores=page.locator("#use-cases .stores")
+        assert.ok((await stores.textContent()).includes((n+1)+" encrypted slots"))
+        assert.equal(await page.locator("#slots [data-real]").count(),0)
+        if(n===255) {
+          const window=page.locator("#bytes .slot-window select")
+          await window.selectOption("252")
+          await page.locator('.slot-picks button[data-slot-index="255"]').click()
+          const lastCell=page.locator(".hex-map")
+          await lastCell.press("End")
+          assert.equal(await lastCell.getAttribute("aria-valuenow"),String(5+296*255+24+255))
+          assert.equal(await trace.locator('[data-layer="255"]').getAttribute("aria-pressed"),"true")
+        }
+        await save.click()
+        assert.equal(await trace.locator("#result").textContent(),"sample-84")
+        assert.equal(await page.locator('#slots [data-real="true"] code').textContent(),"sample-84")
+        if (n===255) {
+          await page.locator("#slots .slot-window select").selectOption("0")
+          await page.locator("#slots .show-position").press("Enter")
+          assert.equal(await page.locator('#slots [data-real="true"] code').textContent(),"sample-84")
+        }
+        await assertFits()
+        await save.click()
+        assert.equal(await count.inputValue(),String(n))
+      }
+      await count.fill("3")
+    }
     // Each write draws a new position. Two writes may place the secret in the same slot.
     if (width === 390) {
       await input.fill("")
@@ -173,12 +228,12 @@ try {
     }
     await marker.waitFor()
     assert.match(await marker.textContent(), /0x[0-9a-f]{2}/i)
-    await trace.locator("figcaption").getByText(/Byte 28\b/).waitFor()
-    await topLayer.press("ArrowRight")
     await trace.locator("figcaption").getByText(/Byte 29\b/).waitFor()
+    await topLayer.press("ArrowRight")
+    await trace.locator("figcaption").getByText(/Byte 30\b/).waitFor()
     const map = page.locator("#flow .hex-map")
     await map.press("ArrowRight")
-    await trace.locator("figcaption").getByText(/Byte 30\b/).waitFor()
+    await trace.locator("figcaption").getByText(/Byte 31\b/).waitFor()
     const layer = trace.locator('[data-layer="2"]')
     await layer.press("Enter")
     assert.equal(await layer.getAttribute("aria-pressed"), "true")

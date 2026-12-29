@@ -42,6 +42,28 @@ try {
   await writeFile(join(shots, "scene.png"), input)
   assert.ok(!input.equals(blank), "The WebGL scene is blank")
   assert.ok(input.equals(await frame()), "Reduced motion must hold a still frame")
+  const count = page.locator("#decoy-count")
+  const layers = page.locator(".stack [data-layer]")
+  const scrub = page.locator(".stack-scrubber input")
+  const originalCanvas = await canvas.elementHandle()
+  const formY = (await count.boundingBox()).y
+  await count.fill("1")
+  assert.equal(await layers.count(),2)
+  assert.ok(!input.equals(await frame()), "Removing two layers must change the canvas")
+  await count.fill("7")
+  const eight = await frame()
+  assert.equal(await layers.count(),8)
+  assert.equal(await scrub.count(),0)
+  await count.fill("255")
+  assert.equal(await layers.count(),8)
+  assert.ok(!eight.equals(await frame()), "Larger groups must pack the visible layers closer together")
+  assert.equal((await count.boundingBox()).y,formY)
+  await scrub.press("End")
+  const last = page.locator('.stack [data-layer="255"]')
+  assert.equal(await last.getAttribute("aria-pressed"), "true")
+  await count.fill("3")
+  assert.ok(input.equals(await frame()), "Shrinking the stack must clear the old window and texture")
+  assert.ok(await canvas.evaluate((el,original)=>el===original,originalCanvas))
   await page.getByRole("combobox", {name:"Sample field"}).selectOption({label:"Member ID"})
 
   const advance = page.locator(".advance")
@@ -97,10 +119,10 @@ try {
     return {x,y}
   })
   await page.mouse.click(first.x, first.y)
-  await page.locator(".stack figcaption").getByText(/Byte 28\b/).waitFor()
+  await page.locator(".stack figcaption").getByText(/Byte 29\b/).waitFor()
   await contextControl.evaluate(control => control.restoreContext())
   await canvas.waitFor()
-  await page.locator(".stack figcaption").getByText(/Byte 28\b/).waitFor()
+  await page.locator(".stack figcaption").getByText(/Byte 29\b/).waitFor()
   await advance.click()
   await page.waitForFunction(({face,basis}) => Math.abs(document.querySelector(face).getScreenCTM().a-basis.a) > .002, {face,basis})
   const rotated = await page.locator(face).evaluate(el => {
@@ -108,9 +130,29 @@ try {
     return {x,y}
   })
   await page.mouse.click(rotated.x, rotated.y)
-  await page.locator(".stack figcaption").getByText(/Byte 29\b/).waitFor()
+  await page.locator(".stack figcaption").getByText(/Byte 30\b/).waitFor()
+  await advance.click()
+  await count.fill("15")
+  await setMotion("no-preference")
+  await count.fill("127")
+  // Resizing a full window must still move the plates without a pointer tilt.
+  await page.waitForFunction(selector=>{
+    const y=document.querySelector(selector).getScreenCTM().f
+    return new Promise(done=>requestAnimationFrame(()=>done(
+      Math.abs(document.querySelector(selector).getScreenCTM().f-y)>.01
+    )))
+  }, face)
+  await setMotion("reduce")
+  await count.fill("255")
+  await advance.click()
+  await scrub.press("End")
+  await last.press("ArrowRight")
+  await page.locator(".stack figcaption").getByText(/Byte 75509\b/).waitFor()
+  await advance.click()
+  assert.match(await page.locator(".stack figcaption").textContent(), /Real value/)
+  assert.equal(await page.locator('.stack [aria-pressed="true"]').count(),1)
   assert.deepEqual(errors, [])
-  console.log("Verified WebGL sample and stage changes, reduced motion, tilt, keyboard control and SVG recovery")
+  console.log("Verified WebGL stack resizing, paging, sample and stage changes, reduced motion, tilt, keyboard control and SVG recovery")
 } finally {
   await browser.close()
 }

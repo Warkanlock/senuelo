@@ -25,7 +25,9 @@ const element = selector => {
 // Reassemble cells in reading order, independent of how the SVG groups them by shade.
 function checkStack(record) {
   const bytes = Buffer.from(record, "hex")
-  for (let slot = 0; slot < 4; slot++) {
+  assert.equal(bytes[3], 2)
+  assert.equal(bytes.length, 5+296*(bytes[4]+1))
+  for (let slot = 0; slot <= bytes[4]; slot++) {
     const cells = new Map()
     for (let tone = 0; tone < 4; tone++) {
       const path = element(`.stack [data-layer="${slot}"] path[data-tone="${tone}"]`)
@@ -40,7 +42,7 @@ function checkStack(record) {
       }
     }
     assert.equal(cells.size, 256)
-    const start = 4 + slot*296 + 24
+    const start = 5 + slot*296 + 24
     const tones = [...cells.keys()].sort((a,b) => a-b).map(position => cells.get(position))
     assert.deepEqual(tones, Array.from(bytes.subarray(start,start+256), byte => byte >> 6))
   }
@@ -80,7 +82,7 @@ test("The decoy walkthrough explains placement and storage before scripts run", 
   assert.match(steps[0], /1 in 4.*in order/)
   assert.match(steps[1], /same space.*label/)
   assert.match(steps[2], /second table.*in one row/)
-  assert.match(steps[3], /checks all four slots/)
+  assert.match(steps[3], /checks all 4 slots/)
   assert.equal(element(".placement-demo").dataset.stage, "field")
 })
 
@@ -158,7 +160,7 @@ test("The live demo stores the right reference, slots and token, then reveals on
   let position=0
   t.mock.method(crypto,"getRandomValues",target=>{
     for(let i=0;i<target.length;i++) target[i]=i
-    if(target.length===129) target[32]=position
+    if(target.length===1) target[0]=position
     return target
   })
   const chooser=element(".chooser select")
@@ -175,7 +177,7 @@ test("The live demo stores the right reference, slots and token, then reveals on
     assert.deepEqual([...document.querySelectorAll(".input-values dt")].map(el=>el.textContent),labels)
     const [real,...decoys]=[...document.querySelectorAll(".input-values code")].map(el=>el.textContent)
     assert.equal(real,text)
-    const saved=sdk.seal(sdk.generateKey(),context,text,decoys)
+    const saved=sdk.sealV2(sdk.generateKey(),context,text,decoys)
     const short=bytes=>Buffer.from(bytes).toString("hex").replace(/^(.{8}).*(.{8})$/,"$1…$2")
     submit()
     await waitFor(()=>assert.equal(element("#result").textContent,short(saved.reference)))
@@ -208,7 +210,7 @@ test("The live demo stores the right reference, slots and token, then reveals on
       assert.equal(button.querySelector("b").textContent,roles[i])
       assert.equal(button.querySelector("code").textContent,expected[i])
       button.click()
-      const start=4+296*i+24
+      const start=5+296*i+24
       await waitFor(()=>assert.equal(element(".hex-map").getAttribute("aria-valuenow"),String(start+3)))
       assert.equal(element(".hex-map").querySelectorAll("use").length,256)
       assert.equal(element(".byte-path > code").textContent,expected[i])

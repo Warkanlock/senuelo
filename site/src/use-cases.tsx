@@ -6,11 +6,11 @@ import { Button } from "./ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 
 type Props = {
-  field:number, changeField:(index:number)=>void, sample?:Sample, result:Attempt|null,
+  field:number, changeField:(index:number)=>void, sample?:Sample, slotCount:number, result:Attempt|null,
   error:string, viewStored:()=>void, attempt:(action:"match"|"other")=>void
 }
 
-export function UseCases({field,changeField,sample,result,error,attempt,viewStored}:Props) {
+export function UseCases({field,changeField,sample,slotCount,result,error,attempt,viewStored}:Props) {
   const current=fields[field]
   const {row,id,worker,column,messageKey}=current
   const label=row==="deploy" ? "deployment" : row
@@ -60,8 +60,8 @@ export function UseCases({field,changeField,sample,result,error,attempt,viewStor
               <dd>{sample ? short(sample.code) : "32-byte reference"}</dd>
             </div>
             <div>
-              <dt>Stored lookup token<code>senuelo_records.token</code></dt>
-              <dd><span className="stored-token">{sample ? short(sample.token) : "32-byte token"}</span><small>4 encrypted slots</small></dd>
+              <dt>Stored lookup token<code>senuelo_records_v2.token</code></dt>
+              <dd><span className="stored-token">{sample ? short(sample.token) : "32-byte token"}</span><small>{slotCount} encrypted slots</small></dd>
             </div>
           </dl>
           <div ref={item===current ? output : undefined} className="worker-result" role="status" aria-atomic="true" data-outcome={outcome}>
@@ -71,7 +71,7 @@ export function UseCases({field,changeField,sample,result,error,attempt,viewStor
               <code className="worker-value">{opened?.value ?? (missed ? "No value returned" : "Waiting for lookup")}</code>
             </div>
             <p>{missed ? <>The key and reference stayed the same. Using ID {id+1} produced a different token, so no record matched.</> :
-              opened ? <>The token matched. Señuelo checked all four slots and returned the original value for {label} {id}.</> :
+              opened ? <>The token matched. Señuelo checked all {slotCount} slots and returned the original value for {label} {id}.</> :
               <>Your app authorizes the request. The worker then uses its key, the reference and the field details to calculate a lookup token.</>}</p>
             <div className="job-context">
               <span>Field context</span><code>{result?.context ?? contextFor(current,id)}</code>
