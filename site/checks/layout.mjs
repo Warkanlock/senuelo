@@ -189,6 +189,21 @@ try {
       await page.locator(`#start a[download][href="./${file}"]`).waitFor()
     }
     await page.locator("#start .snippet pre").first().waitFor()
+    const start = page.locator("#start")
+    for (const name of ["JavaScript", "Python", "Rust", "Shell", "C", "SQLite", "PostgreSQL"]) {
+      const panel = await select(name)
+      await panel.locator(".sample-source pre code span").first().waitFor()
+      await panel.locator(".run-example pre code span").first().waitFor()
+      const fits = await panel.locator("pre").evaluateAll(blocks => blocks.every(el => el.scrollWidth <= el.clientWidth + 1))
+      assert.ok(fits, name + " code requires horizontal scrolling at " + width + "px")
+      if ((width === 1440 || width === 390) && (name === "JavaScript" || name === "Python")) {
+        await start.screenshot({path:join(shots, "example-"+name+"-"+width+".png")})
+      }
+    }
+    await start.getByRole("button",{name:"Next example"}).click()
+    await start.getByRole("tabpanel",{name:"JavaScript"}).waitFor()
+    await start.getByRole("tab",{name:"JavaScript"}).press("ArrowLeft")
+    await start.getByRole("tabpanel",{name:"PostgreSQL"}).waitFor()
     await assertFits()
     await page.locator("#limits").scrollIntoViewIfNeeded()
     const items = page.locator('#limits [data-slot="accordion-item"]')
@@ -247,7 +262,7 @@ try {
     }
 
     await follow("#start")
-    for (const name of ["CLI", "Rust", "SQLite", "PostgreSQL", "In place", "Python"]) {
+    for (const name of ["CLI", "Rust", "C", "SQLite", "PostgreSQL", "In place", "Python"]) {
       const panel = await select(name)
       await panel.locator("pre").first().waitFor()
       for (const detail of await panel.locator("details").all()) {

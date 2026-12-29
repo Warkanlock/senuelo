@@ -1,36 +1,12 @@
 import { useEffect, useState } from "react"
-import { ArrowUpRightIcon, DownloadSimpleIcon } from "@phosphor-icons/react/ssr"
+import { GetStarted } from "./start"
 import { Navigation } from "./navigation"
-import { Button } from "./ui/button"
 import { inputs } from "./fixture"
 import { add, describeValues, fields, type Opened, type Stored } from "./demo"
 import { Walkthrough } from "./walkthrough"
 import { Trace } from "./trace"
 import { Questions } from "./questions"
 import { Benchmark } from "./benchmark"
-import { Snippet } from "./snippet"
-
-declare const EXAMPLE: string
-
-function GetStarted() {
-  return <section id="start" className="spread">
-    <div>
-      <h2>Use Señuelo in JavaScript</h2>
-      <p>To run the default API token example, save both files in one folder. Run <code>node example.mjs</code> with Node.js 22 or later.</p>
-      <div className="downloads">
-        <Button asChild><a href="./senuelo.mjs" download><DownloadSimpleIcon size={18}/>Download module</a></Button>
-        <a href="./example.mjs" download>Download example</a>
-      </div>
-      <p>This example uses a temporary key and holds the record in memory. In your app, store the key outside the database.</p>
-      <a className="text-link" href="./guides.html#javascript">Look up a stored record <ArrowUpRightIcon size={16}/></a>
-    </div>
-    <div>
-      <Snippet label="example.mjs" code={EXAMPLE}/>
-      <samp>Output <b>demo_8142</b></samp>
-      <p className="hint">Use test data only. The alpha JavaScript module includes its dependencies.</p>
-    </div>
-  </section>
-}
 
 export function App() {
   const [field, setField] = useState(0)

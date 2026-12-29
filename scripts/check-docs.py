@@ -163,9 +163,13 @@ def stage(output):
         (output / name).write_bytes(public_bytes(site / name))
     (output / "guides.css").write_bytes(public_bytes(site / "src/guides.css"))
     (output / "senuelo.svg").write_bytes(public_bytes(root / "docs/assets/senuelo.svg"))
-    notices = [public_bytes(site / "shadcn-LICENSE")]
+    notices = [
+        public_bytes(site / "shadcn-LICENSE"),
+        public_bytes(site / "node_modules/lowlight/license"),
+    ]
     for package in (
         "@noble/ciphers", "@noble/hashes",
+        "highlight.js",
         "react", "react-dom", "scheduler", "@phosphor-icons/react",
         "@radix-ui/react-tabs", "@radix-ui/react-accordion", "@radix-ui/react-slot",
     ):

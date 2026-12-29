@@ -65,7 +65,8 @@ test("the landing page and bundle omit all sample master keys", () => {
 })
 
 test("The homepage supplies the exact runnable example without an account", () => {
-  assert.equal(element("#start pre code").textContent,source("example.mjs"))
+  assert.equal(element("#start .sample-source pre code").textContent,source("example.mjs"))
+  assert.ok(element("#start .language-javascript .hljs-keyword"))
   assert.equal(source(join(root,"example.mjs")),source("example.mjs"))
   assert.ok(source("../README.md").includes(source("example.mjs")))
   assert.equal(element("#start a[download]").getAttribute("href"), "./senuelo.mjs")

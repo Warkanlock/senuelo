@@ -1,0 +1,8 @@
+.snippet pre { color:#e9edfa; }
+.snippet .hljs-comment { color:#9da9c2; font-style:italic; }
+.snippet .hljs-keyword { color:#c4abff; }
+.snippet .hljs-string { color:#99e5c2; }
+.snippet :is(.hljs-title, .hljs-built_in) { color:#8fcbff; }
+.snippet :is(.hljs-type, .hljs-variable, .hljs-meta) { color:#f3cd86; }
+.snippet :is(.hljs-number, .hljs-literal) { color:#ffa9ac; }
+.snippet :is(.hljs-punctuation, .hljs-subst) { color:#c6cde0; }

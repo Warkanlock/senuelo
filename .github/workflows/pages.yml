@@ -5,20 +5,27 @@ on:
     branches: [main]
     paths:
       - site/**
+      - README.md
       - SPEC.md
       - protocol/README.md
       - docs/implementation-guide.md
+      - docs/wiki/Examples.md
       - docs/assets/senuelo.svg
       - docs/threat-model.md
       - docs/prior-art.md
       - scripts/check-protocol.py
       - scripts/test_protocol.py
+      - scripts/wiki.py
+      - scripts/test_wiki.py
       - scripts/check-docs.py
       - scripts/benchmark-chart.py
       - scripts/check-interfaces.sh
       - cmd/senuelo/**
       - bindings/python/**
       - crates/senuelo/examples/field.rs
+      - crates/senuelo/examples/token.rs
+      - crates/senuelo-ffi/examples/token.c
+      - crates/senuelo-postgres/examples/billing.rs
       - crates/senuelo-sqlite/examples/pickup.rs
       - crates/senuelo/examples/in_place.rs
       - crates/senuelo/examples/seat.rs
@@ -64,10 +71,11 @@ jobs:
           npm ci --prefix site --ignore-scripts
           npm run --prefix site check
           python3 -B scripts/test_protocol.py
+          python3 -B scripts/test_wiki.py
           python3 scripts/check-docs.py --output public
           GUIDE_PATH="$PWD/public" npm test --prefix site
           python3 scripts/benchmark-chart.py --check
-      - name: Verify the command and Python example
+      - name: Verify native interface examples
         run: ./scripts/check-interfaces.sh
       - name: Check the staged guide in offline Chrome
         env:

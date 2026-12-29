@@ -20,12 +20,28 @@ function rust(pkg, name, expected) {
   }
 }
 
+// The landing page shows just the read transaction from each adapter example.
+function readTransaction(program) {
+  const transaction = program.match(/^    let (?:mut )?read = db[\s\S]*?^    read\.commit\(\)\?;/m)
+  if (!transaction) throw Error("Expected a complete read transaction")
+  return transaction[0].replace(/^    /gm, "")
+}
+
 export function programs() {
+  const quickstart = rust("senuelo-sqlite", "quickstart", "Input  billing@example.org\nRead   billing@example.org")
   return {
+    tokens: {
+      python: source("bindings/python/demo_token.py"),
+      rust: source("crates/senuelo/examples/token.rs"),
+      cli: source("cmd/senuelo/examples/token.sh"),
+      c: source("crates/senuelo-ffi/examples/token.c")
+    },
+    billing: readTransaction(source("crates/senuelo-postgres/examples/billing.rs")),
+    sqlite: readTransaction(quickstart.source),
     field: rust("senuelo", "field", "Verified one field in a 1188-byte record."),
     in_place: rust("senuelo", "in_place", "Rejected empty context. Cleared all 1188 bytes.\nVerified two writes using one record buffer."),
     seat: rust("senuelo", "seat", "Verified one synthetic seat assignment."),
-    quickstart: rust("senuelo-sqlite", "quickstart", "Input  billing@example.org\nRead   billing@example.org"),
+    quickstart,
     pickup: rust("senuelo-sqlite", "pickup", "Verified pickup lookup and rejected a different order context."),
     python: source("bindings/python/example.py"),
     cli: source("cmd/senuelo/examples/seat.sh")

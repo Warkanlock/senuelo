@@ -6,7 +6,7 @@
 
 **Store secrets by reference.**
 
-[Try the demo](https://blog.ignaciobrasca.com/senuelo/) · [Get started](https://blog.ignaciobrasca.com/senuelo/#start) · [JavaScript](site/src/sdk/) · [Guides](https://blog.ignaciobrasca.com/senuelo/guides.html#uses) · [Specification](https://blog.ignaciobrasca.com/senuelo/spec/) · [Wiki](https://github.com/Warkanlock/senuelo/wiki)
+[Try the demo](https://blog.ignaciobrasca.com/senuelo/) · [Examples by language](https://blog.ignaciobrasca.com/senuelo/#start) · [Guides](https://blog.ignaciobrasca.com/senuelo/guides.html#uses) · [Specification](https://blog.ignaciobrasca.com/senuelo/spec/) · [Wiki](https://github.com/Warkanlock/senuelo/wiki)
 
 </div>
 
@@ -23,10 +23,19 @@ It checks all four slots and recovers the API token just before deployment.
 [Try it in your browser](https://blog.ignaciobrasca.com/senuelo/). Choose **Add secret** to see the reference.
 Choose **Open secret** to recover the original value and trace the decoys.
 
-To run the [JavaScript example](https://blog.ignaciobrasca.com/senuelo/#start) locally, save
-[`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) and
-[`example.mjs`](https://blog.ignaciobrasca.com/senuelo/example.mjs) in one folder.
-The module includes its dependencies. Run `node example.mjs` with Node.js 22 or later.
+[Switch languages online](https://blog.ignaciobrasca.com/senuelo/#start) or expand an example below.
+Each program creates a temporary key, seals the synthetic token `demo_8142` with three decoys
+and prints `demo_8142` after opening the record. Only the JavaScript example runs without a checkout.
+For the other examples, [clone the private repository](#install) and run the commands from its root on `main`.
+
+<details open>
+<summary>JavaScript · Node.js</summary>
+
+Save [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) and [`example.mjs`](https://blog.ignaciobrasca.com/senuelo/example.mjs) in the same folder. Run the example there with Node.js 22 or later. The module includes its dependencies.
+
+```sh
+node example.mjs
+```
 
 ```js
 import { generateKey, seal, open } from "./senuelo.mjs"
@@ -39,9 +48,158 @@ const { reference, record } = seal(key, field, "demo_8142", decoys)
 console.log(open(key, field, reference, record))
 ```
 
-The example prints `demo_8142`. It keeps the key and encrypted record in memory.
-For persistent data, store the key outside the database. Use the [JavaScript client's lookup function](site/src/sdk/README.md#find-a-stored-record)
-to find the record by its 32-byte lookup token.
+</details>
+
+<details>
+<summary>Python · ctypes</summary>
+
+With Python 3.11 or later, [demo_token.py](bindings/python/demo_token.py) loads the shared library through `ctypes`. This command selects the Linux or macOS library.
+
+```sh
+cargo build --locked -p senuelo-ffi
+lib="${CARGO_TARGET_DIR:-target}/debug"
+ext=so
+if [ "$(uname)" = Darwin ]; then
+  ext=dylib
+fi
+python3 -B bindings/python/demo_token.py \
+  "$lib/libsenuelo_ffi.$ext"
+```
+
+```python
+import sys
+
+from senuelo import Senuelo
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit("Usage: python3 demo_token.py PATH_TO_LIBRARY")
+
+    client = Senuelo(sys.argv[1])
+    key = client.generate_key()
+    field = b"demo/deploy/token"
+    decoys = [b"demo_9583", b"demo_2751", b"demo_6308"]
+    sealed = client.seal(key, field, b"demo_8142", decoys)
+
+    value = client.open(key, field, sealed.code, sealed.record)
+    print(value.decode("utf-8"))
+```
+
+</details>
+
+<details>
+<summary>Rust · library</summary>
+
+Run [token.rs](crates/senuelo/examples/token.rs) in memory with the `senuelo` crate.
+
+```sh
+cargo run --locked --quiet -p senuelo --example token
+```
+
+```rust
+use senuelo::MasterKey;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let key = MasterKey::generate()?;
+    let field = b"demo/deploy/token";
+    let decoys: [&[u8]; 3] = [b"demo_9583", b"demo_2751", b"demo_6308"];
+    let sealed = key.seal(field, b"demo_8142", decoys)?;
+
+    let value = key.open(field, &sealed.code, &sealed.record)?;
+    println!("{}", String::from_utf8(value)?);
+    Ok(())
+}
+```
+
+</details>
+
+<details>
+<summary>Shell · Unix CLI</summary>
+
+On Unix, put Cargo’s binary directory on your `PATH`. [token.sh](cmd/senuelo/examples/token.sh) works in a temporary directory and removes it on exit.
+
+```sh
+cargo install --locked --path cmd/senuelo
+sh cmd/senuelo/examples/token.sh
+```
+
+```sh
+#!/bin/sh
+(
+    set -eu
+    work=$(mktemp -d /tmp/senuelo.XXXXXXXX)
+    trap 'rm -rf "$work"' EXIT
+    cd "$work"
+    field=demo/deploy/token
+    printf demo_9583 > one
+    printf demo_2751 > two
+    printf demo_6308 > three
+
+    senuelo keygen key
+    printf demo_8142 | senuelo seal key "$field" record one two three
+    senuelo open key "$field" record
+    printf '\n'
+)
+```
+
+</details>
+
+<details>
+<summary>C · shared library</summary>
+
+Build the shared library and link [token.c](crates/senuelo-ffi/examples/token.c) with a C11 compiler on Linux or macOS.
+
+```sh
+cargo build --locked -p senuelo-ffi
+lib="${CARGO_TARGET_DIR:-target}/debug"
+cc -std=c11 -Icrates/senuelo-ffi/include \
+  crates/senuelo-ffi/examples/token.c \
+  -L"$lib" -Wl,-rpath,"$(cd "$lib" && pwd)" \
+  -lsenuelo_ffi -o "$lib/token"
+"$lib/token"
+```
+
+```c
+#include "senuelo.h"
+#include <stdio.h>
+
+/* Use arrays and string literals here, never pointers. */
+#define IN(a) ((senuelo_v1_input){(a), sizeof(a)})
+#define OUT(a) ((senuelo_v1_output){(a), sizeof(a)})
+#define TEXT(s) ((senuelo_v1_input){(const uint8_t *)(s), sizeof(s) - 1})
+
+static void clear(volatile uint8_t *data, size_t len) {
+    for (size_t i = 0; i < len; ++i) data[i] = 0;
+}
+
+int main(void) {
+    const senuelo_v1_input field = TEXT("demo/deploy/token");
+    const senuelo_v1_fields inputs = {
+        .value = TEXT("demo_8142"),
+        .decoys = {TEXT("demo_9583"), TEXT("demo_2751"), TEXT("demo_6308")}
+    };
+    uint8_t key[SENUELO_V1_KEY_LEN], code[SENUELO_V1_CODE_LEN];
+    uint8_t token[SENUELO_V1_TOKEN_LEN], record[SENUELO_V1_RECORD_LEN];
+    uint8_t value[SENUELO_V1_MAX_VALUE_LEN];
+    size_t len;
+
+    int ok = senuelo_v1_generate_key(OUT(key)) == SENUELO_V1_OK &&
+        senuelo_v1_seal(IN(key), field, inputs, OUT(code), OUT(token),
+                        OUT(record)) == SENUELO_V1_OK &&
+        senuelo_v1_open(IN(key), field, IN(code), IN(record),
+                        OUT(value), &len) == SENUELO_V1_OK;
+    clear(key, sizeof(key));
+    if (ok) ok = fwrite(value, 1, len, stdout) == len && putchar('\n') != EOF;
+    clear(value, sizeof(value));
+    return ok ? 0 : 1;
+}
+```
+
+</details>
+
+The [examples guide](docs/wiki/Examples.md) covers setup for each language.
+To retrieve a stored record by reference, use [lookup](site/src/sdk/README.md#find-a-stored-record).
+Keep persistent keys outside the database.
 
 ## Store and retrieve
 
@@ -76,6 +234,54 @@ See the [table definitions and transaction examples](https://blog.ignaciobrasca.
 for SQLite and PostgreSQL.
 
 <details>
+<summary>SQLite · Rust adapter</summary>
+
+Run [quickstart.rs](crates/senuelo-sqlite/examples/quickstart.rs) in an in-memory database. The read below fetches the reference and resolves it in one transaction.
+
+```sh
+cargo run --locked -p senuelo-sqlite --example quickstart
+```
+
+```rust
+let read = db.transaction()?;
+let code: [u8; CODE_LEN] =
+    read.query_row("SELECT email_ref FROM customers WHERE id = 42", [], |row| {
+        row.get(0)
+    })?;
+let email = resolve(&read, &key, context, &code)?;
+read.commit()?;
+```
+
+</details>
+
+<details>
+<summary>PostgreSQL · Rust adapter</summary>
+
+Set `SENUELO_POSTGRES_URL` for a [disposable local database](CONTRIBUTING.md#postgresql). [billing.rs](crates/senuelo-postgres/examples/billing.rs) uses temporary tables and a read-only repeatable-read transaction.
+
+```sh
+cargo run --locked -p senuelo-postgres --example billing
+```
+
+```rust
+let mut read = db
+    .build_transaction()
+    .isolation_level(IsolationLevel::RepeatableRead)
+    .read_only(true)
+    .start()?;
+let row = read.query_one(
+    "SELECT email_ref FROM customers WHERE id = 42 AND epoch = 1",
+    &[],
+)?;
+let bytes: &[u8] = row.try_get(0)?;
+let code: &[u8; CODE_LEN] = bytes.try_into()?;
+let recovered = resolve(&mut read, &key, context, code)?;
+read.commit()?;
+```
+
+</details>
+
+<details>
 <summary>Watch an email move through the two tables</summary>
 
 <img src="docs/assets/field-flow.gif" width="760" alt="A billing service reads a reference, finds the encrypted record by its lookup token and opens the email address.">
@@ -95,10 +301,11 @@ confidentiality over one padded, authenticated ciphertext.
 | I want to | Start here |
 | --- | --- |
 | Use JavaScript | [Download the module](https://blog.ignaciobrasca.com/senuelo/#start) and [read the API guide](site/src/sdk/) |
+| Pipe a field through a Unix command | [CLI](cmd/senuelo/) and [shell example](cmd/senuelo/examples/token.sh) |
 | Embed the library in Rust | [Core crate](crates/senuelo/) and [Rust API](docs/rust-api.md) |
 | Store a field in SQL | [SQLite](crates/senuelo-sqlite/) or [PostgreSQL](crates/senuelo-postgres/) |
-| Use Python 3.11 or later | [Python binding](bindings/python/) and [example](bindings/python/example.py) |
-| Link from C or another runtime | [C ABI](crates/senuelo-ffi/) and [header](crates/senuelo-ffi/include/senuelo.h) |
+| Use Python 3.11 or later | [Python binding](bindings/python/) and [token example](bindings/python/demo_token.py) |
+| Link from C or another runtime | [C ABI](crates/senuelo-ffi/) and [token example](crates/senuelo-ffi/examples/token.c) |
 | Implement the protocol independently | [Offline kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip), [conformance checklist](https://blog.ignaciobrasca.com/senuelo/spec/#94-conformance-checklist) and [v1 vectors](vectors/v1.json) |
 
 The native examples require access to the private repository. Install [Rust with Cargo](https://rustup.rs/),
@@ -106,8 +313,9 @@ Git and a C compiler, then clone the source.
 
 ```sh
 git clone --branch main https://github.com/Warkanlock/senuelo.git
-cd senuelo
 ```
+
+Open the cloned `senuelo` directory in your terminal to run the [examples](#getting-started).
 
 To use the tagged release, run `cargo add` in your Rust application.
 Omit the adapter for in-memory use or replace `senuelo-sqlite` with `senuelo-postgres`.

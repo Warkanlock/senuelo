@@ -83,4 +83,4 @@ const rendered = createRequire(import.meta.url)(guides)
 writeFileSync(join(output,"guides.html"),text("guides.html").replace("<!--guides-->",()=>rendered.html))
 buildSync({...settings, entryPoints:["src/guide-client.tsx"], outfile:join(output,"guides.js"),
   banner:{js:text("src/https.js")}})
-writeFileSync(join(output,"style.css"),["style.css","src/demo.css","src/costs.css"].map(text).join("\n"))
+writeFileSync(join(output,"style.css"),["style.css","src/demo.css","src/costs.css","src/snippet.css"].map(text).join("\n"))

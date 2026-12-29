@@ -1,13 +1,17 @@
 # Señuelo developer guide
 
-Señuelo replaces a sensitive field with a random reference. The app encrypts the secret and three decoys in four separate slots of one record. It uses its key, the reference and the field context to recover the secret.
+Señuelo replaces a sensitive field with a random reference. The app supplies one real value and three invented values called decoys. It uses its key, the reference and the field context to recover the real value.
+
+[Run the same example in five interfaces](Examples.md) or [switch languages on the website](https://blog.ignaciobrasca.com/senuelo/#start). Each example encrypts a synthetic API token and prints `demo_8142` after opening the record.
 
 | Start here | What you can do |
 | --- | --- |
-| [JavaScript](https://blog.ignaciobrasca.com/senuelo/#start) | Add a secret in your browser or run the example with Node.js. [Find a stored record](https://blog.ignaciobrasca.com/senuelo/guides.html#javascript) with the same module. |
-| [Command line](Command-line.md) | Encrypt a synthetic seat number and read it back on Unix. |
-| [Rust library](Getting-started.md) | Store and retrieve an email in SQLite or [use PostgreSQL](Storage.md#postgresql). |
-| [Python binding](Integration-checks.md#use-the-python-binding) · [C interface](Integration-checks.md#call-the-c-interface) | Call the Rust implementation from your application. |
+| [JavaScript](Examples.md#javascript) | Run the example with Node.js or [find a stored record](https://blog.ignaciobrasca.com/senuelo/guides.html#javascript) with the same module. |
+| [Python](Examples.md#python) | Pass bytes to the shared library with `ctypes`. |
+| [Rust](Examples.md#rust) | Seal a field in memory or [install the crates](Getting-started.md#3-install-the-tagged-crates-in-a-new-application). |
+| [Shell](Examples.md#shell) | Pipe a field through the [Unix command](Command-line.md). |
+| [C](Examples.md#c) | Call the C ABI with buffers you own. |
+| [SQLite](Examples.md#sqlite) · [PostgreSQL](Examples.md#postgresql) | Read an email by reference in one transaction. |
 | [Protocol](Integration-checks.md#build-the-offline-protocol-kit) | Test an independent implementation with the specification and four fixtures. |
 
 The [alpha specification](https://blog.ignaciobrasca.com/senuelo/spec/), [implementation guide](https://blog.ignaciobrasca.com/senuelo/spec/#implementation-guide) and [offline kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip) are public. You can [verify a sample record](Integration-checks.md#check-a-record-without-the-library) without repository access.

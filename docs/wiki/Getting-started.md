@@ -1,6 +1,6 @@
 # Protect a billing email in SQLite
 
-You can [verify a sample record with Rust](Integration-checks.md#check-a-record-without-the-library) without access to the private repository.
+To try a single field without a database, [choose JavaScript, Python, Rust, Shell or C](Examples.md). The [JavaScript example](Examples.md#javascript) runs without access to the private repository.
 
 The two examples below use [release v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) from the private repository. Run `field` to check the Rust core in memory. Run `quickstart` to write two rows in SQLite and recover the email after commit.
 

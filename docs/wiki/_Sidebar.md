@@ -1,10 +1,13 @@
 **[Señuelo](Home.md)**
 
-- [JavaScript](https://blog.ignaciobrasca.com/senuelo/#start)
-- [Command line](Command-line.md)
-- [Rust library](Getting-started.md)
-- [Python binding](Integration-checks.md#use-the-python-binding)
-- [C interface](Integration-checks.md#call-the-c-interface)
+- [Examples by language](Examples.md)
+- [JavaScript](Examples.md#javascript)
+- [Python](Examples.md#python)
+- [Rust](Examples.md#rust)
+- [Shell](Examples.md#shell)
+- [C](Examples.md#c)
+- [Install the Rust crates](Getting-started.md)
+- [Command reference](Command-line.md)
 - [Protocol kit](Integration-checks.md#build-the-offline-protocol-kit)
 - [Use cases](Use-cases.md)
 - [Benchmarks](https://blog.ignaciobrasca.com/senuelo/#benchmarks)
