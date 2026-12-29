@@ -30,14 +30,18 @@ const press = key => {
   }
 }
 
-test("The static guides link to the public example and identify private setup", () => {
+test("The static guides link to the public example and identify the source checkout", () => {
   assert.equal(element("#javascript pre code").textContent, source(join(root,"lookup.mjs")))
   assert.equal(source("lookup.mjs"), source(join(root,"lookup.mjs")))
   assert.ok(source("src/sdk/README.md").includes(source("lookup.mjs")))
   assert.match(element("#javascript").textContent, /order 84/)
   assert.match(element("#javascript").textContent, /\+12025550142/)
   assert.ok(element('a[href="./#start"]').textContent.includes("example"))
-  assert.match(element("#start").textContent, /private repository/)
+  assert.match(element("#start").textContent, /source repository/)
+  const configurable = source("configurable.mjs")
+  assert.equal(element("#configurable pre code").textContent, configurable)
+  assert.equal(source(join(root,"configurable.mjs")), configurable)
+  assert.ok(source("../README.md").includes(configurable))
   assert.match(element("#start details pre code").textContent, /git clone --branch main/)
   const install = element("#examples pre code").textContent
   assert.match(install, /^gh release download cli-v\S+ -R Warkanlock\/senuelo -p install-senuelo\.sh &&\n  sh install-senuelo\.sh &&\n  "\$HOME\/\.local\/bin\/senuelo" demo$/)

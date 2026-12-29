@@ -1,17 +1,21 @@
 # Changes
 
-The [alpha specification](SPEC.md) defines the v1 record format. Software releases and wire versions have separate identifiers.
+The [alpha specification](SPEC.md) defines the v1 and v2 record formats. Software releases and wire versions have separate identifiers.
 
 ## CLI 1.0.0-alpha.1
 
-- [Install the standalone command](cmd/senuelo/#install) on macOS or Linux. The private CLI release is separate from the v1.0.0 library release.
+- [Install the standalone command](cmd/senuelo/#install) on macOS or Linux. The CLI release is separate from the v1.0.0 library release.
 - Run `senuelo demo` to encrypt and recover a sample token in memory. Use `senuelo --version` to check the installed version.
 
 ## Unreleased
 
-Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...main) retain the v1 test vectors and C header. Existing records need no conversion. [Pin one revision](README.md#install) for the core and adapters.
+Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...main) retain the v1 test vectors and C ABI. Existing records need no conversion. [Pin one revision](README.md#install) for the core and adapters.
 
 ### Command, bindings and protocol
+
+- [Wire format v2](SPEC.md#10-wire-format-v2) supports 1 to 255 application-supplied decoys. Existing writes still produce v1. [Compare measured costs](docs/benchmarks.md#decoy-counts).
+- Rust, C, Python, JavaScript and the source CLI read both versions. SQLite and PostgreSQL use a separate v2 table. See the [transactional SQLite migration](crates/senuelo-sqlite/examples/migrate_v2.rs).
+- [V2 fixtures](vectors/v2.json) include a rejected position draw, empty and full-length inputs and a variable number of decoys.
 
 - The [Unix command](cmd/senuelo/) generates a key and seals or opens a synthetic field in raw files.
 - The [Python binding](bindings/python/) calls the existing C ABI with `ctypes`. A test exchanges binary fields with the command in both directions.

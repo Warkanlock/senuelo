@@ -93,6 +93,8 @@ test("The static landing page includes the answers on decoy count, copying and a
     for (const item of items) assert.ok(item.querySelector('[data-slot=accordion-content] p')?.textContent)
   }
   assert.ok(element('#limits a[href="./spec/#95-versioning"]'))
+  assert.ok(element('#limits a[href="./guides.html#configurable"]'))
+  assert.ok(element('#start a[href="#decoy-costs"]'))
   assert.ok(element('#limits a[href="./guides.html#javascript"]'))
 })
 

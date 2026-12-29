@@ -63,6 +63,7 @@ def check_bundle(output):
         "senuelo.mjs",
         "example.mjs",
         "lookup.mjs",
+        "configurable.mjs",
         "404.html",
         "share.png",
         "licenses.txt",
@@ -77,6 +78,7 @@ def check_bundle(output):
         "spec/reader.css",
         "spec/reader.js",
         "spec/v1.json",
+        "spec/v2.json",
         "spec/senuelo-v1.zip",
     }
     staged = set()
@@ -113,8 +115,8 @@ def reference(output, build):
         check=True,
     )
     # Feed the renderer the same bytes as the download. Do not copy a tree
-    # from the private checkout to Pages.
-    names = ("README.md", "SPEC.md", "vectors/v1.json", "docs/implementation-guide.md",
+    # from the checkout to Pages.
+    names = ("README.md", "SPEC.md", "vectors/v1.json", "vectors/v2.json", "docs/implementation-guide.md",
              "docs/threat-model.md", "docs/prior-art.md", "LICENSE")
     with ZipFile(archive) as kit:
         approved = ["senuelo-v1/" + name for name in names]
@@ -123,7 +125,8 @@ def reference(output, build):
         for name in approved:
             kit.extract(name, build)
     source = build / "senuelo-v1"
-    (manual / "v1.json").write_bytes(public_bytes(source / "vectors/v1.json"))
+    for name in ("v1.json", "v2.json"):
+        (manual / name).write_bytes(public_bytes(source / "vectors" / name))
     subprocess.run(["node", "spec/render.mjs", source, manual], cwd=site, check=True)
     (manual / "reader.css").write_bytes(public_bytes(site / "spec/reader.css"))
     (manual / "reader.js").write_bytes(
@@ -160,7 +163,7 @@ def stage(output):
         reference(output, build)
         for name in (
             "index.html", "site.js", "style.css", "write.svg", "read.svg", "open.svg",
-            "guides.html", "guides.js", "senuelo.mjs", "example.mjs", "lookup.mjs",
+            "guides.html", "guides.js", "senuelo.mjs", "example.mjs", "lookup.mjs", "configurable.mjs",
         ):
             (output / name).write_bytes(public_bytes(build / name))
     for name in ("404.html", "share.png"):

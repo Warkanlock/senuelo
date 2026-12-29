@@ -1,4 +1,4 @@
-// This list is the publication boundary for source examples from the private repository.
+// This list is the publication boundary for source examples from the repository.
 import { execFileSync } from "node:child_process"
 import { readFileSync, realpathSync } from "node:fs"
 import { resolve } from "node:path"

@@ -10,7 +10,7 @@ In the private report, include the affected tag or Git commit, interface, operat
 
 ## Identify your build
 
-Use [`Cargo.lock`](README.md#install) to find the Git revision of each dependency. The [tagged release](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) and current development builds both use package version `1.0.0`. See [unreleased changes](CHANGELOG.md#unreleased) for newer storage checks. On either build, validate existing schemas before use and roll back on errors.
+Use [`Cargo.lock`](README.md#install) to find the Git revision of each dependency. The [tagged release](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) and current development builds both use package version `1.0.0`. See [unreleased changes](CHANGELOG.md#unreleased) for v2 support and newer storage checks. On either build, validate existing schemas before use and roll back on errors.
 
 ## Upgrade the SQLite adapter
 
@@ -24,7 +24,8 @@ Use `v1.0.0` for SQLite. Version 0.1.0 bundled an SQLite release affected by [RU
 
 - Keep the [master key](docs/wiki/Key-management.md) outside SQL, logs, and database backups. Keep a separate recovery copy. A new key cannot restore existing records.
 - Authorize the tenant and record before constructing the field context. Check the exact bytes on both read and write.
-- Use one [transaction](docs/wiki/Storage.md) for both rows. Verify all four slots before using plaintext. Never fall back to an unverified value on failure.
+- Use one [transaction](docs/wiki/Storage.md) for both rows. Authenticate every slot before using plaintext. Never fall back to an unverified value on failure.
+- Treat the wire version and decoy count as public. Avoid choosing counts from sensitive attributes. Bound v2 record reads at 75,781 bytes.
 - Keep real values and decoys out of telemetry. Clear application buffers when finished. Check timing and access logs separately from error messages.
 - Restore both tables and the matching key epoch together. The protocol cannot identify a replay of an entire valid snapshot.
 

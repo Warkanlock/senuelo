@@ -159,3 +159,27 @@ Roll back on any error. If a write conflicts, read the current state before retr
 In the [two-connection test](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-postgres/tests/database.rs), another writer commits first. The stale update matches zero rows. Rolling back discards the stale writer's new record and preserves the committed value.
 
 The SQLite example exposes driver errors locally. In a service, return one failure to callers and check timing separately. A missing row and failed verification may take different amounts of time. Keep plaintext, keys, tokens and candidate details out of logs. [Troubleshoot with synthetic data](Troubleshooting.md).
+
+## Upgrade a field to v2
+
+Existing readers keep using the v1 table. Deploy both readers before the first v2 write. With the SQLite or PostgreSQL adapter on `main`, call `v2::init` to create `senuelo_records_v2` separately. Store the wire version alongside the application reference. Default existing rows to 1. The key epoch remains independent of the format.
+
+```mermaid
+flowchart TD
+    Read["Read authorized row and reference in one snapshot"] --> Version{"Wire version"}
+    Version -->|1| Old["v1 lookup and table"]
+    Version -->|2| New["v2 lookup and table"]
+    Version -->|Other| Fail["Reject"]
+    Old --> Verify["Authenticate every slot"]
+    New --> Verify
+    Verify -->|Success| Value["Return one field"]
+    Verify -->|Failure| Fail
+```
+
+Run the [SQLite migration](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-sqlite/examples/migrate_v2.rs) from a checkout of `main`.
+
+```sh
+cargo run --locked -p senuelo-sqlite --example migrate_v2
+```
+
+The example opens v1, seals the field with fresh decoys and a new reference, inserts the v2 record, changes the reference and version conditionally, then removes the old record in one transaction. On a mismatch, roll back. Keep the v1 reader and keys for old rows and backups. [Review the migration rules](https://blog.ignaciobrasca.com/senuelo/spec/#104-read-and-migration).

@@ -4,7 +4,7 @@ import { Snippet, RustProgram, programs } from "./snippet"
 import { installCLI, runC } from "./commands"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 
-declare const TAG: string, LOOKUP: string
+declare const TAG: string, LOOKUP: string, CONFIGURABLE: string
 const repo = "https://github.com/Warkanlock/senuelo"
 
 function JavaScript() {
@@ -62,13 +62,13 @@ function Quickstart() {
     <div>
       <h2>Install Señuelo</h2>
       <p>For terminal use, install the standalone CLI on macOS (Intel or Apple silicon) or Linux (x86_64 or arm64). You can skip Rust and the source checkout.</p>
-      <p>The CLI and native libraries require access to the <a href={repo}>private repository</a>. For a public example, <a href="./#start">use JavaScript</a>.</p>
+      <p>Clone the <a href={repo}>source repository</a> for the native libraries or <a href="./#start">try the JavaScript example</a> with Node.js.</p>
       <details>
         <summary>Set up the library examples</summary>
         <p>Install Git and <a href="https://rustup.rs/">Rust with Cargo</a>, then run the Python, Rust, C and database examples from the repository root.</p>
         <Snippet language="bash" label="Clone the source" code={`git clone --branch main ${repo}.git\ncd senuelo`}/>
       </details>
-      <p className="hint">The <a href="./spec/">alpha specification</a> defines wire format v1.</p>
+      <p className="hint">The <a href="./spec/">alpha specification</a> defines both formats. The prebuilt CLI writes v1. Build from <code>main</code> for <code>seal-v2</code>.</p>
     </div>
     <div id="examples">
       <Tabs defaultValue="cli">
@@ -83,7 +83,7 @@ function Quickstart() {
         </TabsList>
         <TabsContent value="cli">
           <h3>Run the CLI demo</h3>
-          <p>Sign in to GitHub CLI with access to <code>Warkanlock/senuelo</code>. Run this in an empty directory to install the command in <code>~/.local/bin</code> without <code>sudo</code>.</p>
+          <p>Sign in to GitHub CLI with <code>gh auth login</code>. Run this in an empty directory to install the command in <code>~/.local/bin</code> without <code>sudo</code>.</p>
           <Snippet language="bash" label="Install and run the demo" code={installCLI}/>
           <samp>demo_8142</samp>
           <p>The built-in demo encrypts a sample token and reads it back in memory. It creates no files.</p>
@@ -166,6 +166,18 @@ export function Guides() {
         <a className="text-link" href="./#start">Choose an example <ArrowRightIcon size={18} aria-hidden="true"/></a>
       </section>
       <JavaScript/>
+      <section className="spread" id="configurable">
+        <div>
+          <h2>Choose a decoy count</h2>
+          <p>Pass 1 to 255 invented values to <code>sealV2</code>. Here two decoys give the pickup number three possible positions. The reference stays 32 bytes. The record takes 893 bytes.</p>
+          <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./configurable.mjs" download>configurable.mjs</a> together. Run <code>node configurable.mjs</code> with Node.js 22 or later. Add another fictional number to the list to encrypt a fourth slot.</p>
+          <p>Anyone with the record can see the count. Use one count for orders that should look alike. <a href="./#decoy-costs">Compare sizes and timings</a>.</p>
+        </div>
+        <div>
+          <Snippet language="javascript" label="configurable.mjs" code={CONFIGURABLE}/>
+          <p className="hint"><code>openAny</code> reads either format. For database lookups, store the version with the reference and use <code>lookup</code> for v1 or <code>lookupV2</code> for v2. <a href="./spec/#104-read-and-migration">Read the migration rules</a>.</p>
+        </div>
+      </section>
       <Storage/>
       <Quickstart/>
       <Examples/>

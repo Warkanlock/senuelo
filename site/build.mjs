@@ -53,8 +53,10 @@ const settings = {
     TAG: JSON.stringify(tag),
     EXAMPLE: JSON.stringify(text("example.mjs")),
     LOOKUP: JSON.stringify(text("lookup.mjs")),
+    CONFIGURABLE: JSON.stringify(text("configurable.mjs")),
     DIAGRAMS: JSON.stringify(diagrams),
     PROGRAMS: JSON.stringify(examples),
+    COUNTS: execFileSync("python3", ["../scripts/decoy-costs.py", "--json"], {encoding: "utf8"}).trim(),
     TIMES: execFileSync("python3", ["../scripts/benchmark-chart.py", "--json"], {encoding: "utf8"}).trim()
   }
 }
@@ -65,7 +67,7 @@ buildSync({
   entryPoints:["src/sdk/index.ts"], outfile:sdk, bundle:true, format:"esm", target:"es2022",
   banner:{js:notices.map(path=>"/*\n"+text(path)+"\n*/").join("\n")}
 })
-for (const file of ["example.mjs","lookup.mjs"]) {
+for (const file of ["example.mjs","lookup.mjs","configurable.mjs"]) {
   writeFileSync(join(output,file), text(file)+"\n")
   if (execFileSync(process.execPath,[join(output,file)],{encoding:"utf8"}) !== examples.pickupExamples.output+"\n") {
     throw Error("The public JavaScript example did not recover the input: "+file)

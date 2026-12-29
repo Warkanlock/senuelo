@@ -291,6 +291,26 @@ try {
       }
     }
     await follow("#benchmarks")
+    const costs = page.locator("#decoy-costs")
+    assert.ok(spec.includes('id="107-measured-costs"'))
+    assert.equal(await costs.locator("input:checked").inputValue(), "7")
+    const counts = [1,3,7,15,31,63,127,255]
+    assert.equal(await costs.getByRole("radio").count(), counts.length)
+    for (const count of counts) {
+      await costs.getByRole("radio", {name:String(count),exact:true}).check()
+      assert.equal(await costs.locator("thead th:last-child").textContent(), "v2 · "+(count+1)+" slots")
+      const cells = costs.locator("tbody td:last-child")
+      const size = 5+296*(count+1)
+      assert.equal(await cells.nth(0).textContent(), size.toLocaleString("en-US")+" B")
+      assert.equal(await cells.nth(1).textContent(), (size+64).toLocaleString("en-US")+" B")
+      for (const cell of [cells.nth(2),cells.nth(3)]) {
+        const [median,range] = (await cell.textContent()).split(" µs")
+        assert.ok(spec.includes(median+" ("+range+")"))
+      }
+      await assertFits()
+    }
+    await costs.locator("input:checked").press("ArrowLeft")
+    assert.equal(await costs.locator("input:checked").inputValue(), "127")
     for (const name of ["Open", "Seal"]) {
       const panel = await select(name)
       const workloads = panel.locator("button[data-workload]")

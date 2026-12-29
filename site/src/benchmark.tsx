@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { DecoyCosts } from "./decoy-costs"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 
 type Operation = "seal" | "open"
@@ -41,9 +42,10 @@ export function Benchmark() {
   const active = preview ?? selected
   const current = workloads[active]
   return <section id="benchmarks">
+    <DecoyCosts />
     <Tabs defaultValue="seal" onValueChange={()=>hover(null)}>
-      <div className="section-head">
-        <h2>Time and storage per field</h2>
+      <div className="section-head" id="workloads">
+        <h2>V1 and direct encryption</h2>
         <TabsList aria-label="Compare field operations">
           <TabsTrigger value="seal">Seal</TabsTrigger>
           <TabsTrigger value="open">Open</TabsTrigger>
@@ -53,7 +55,7 @@ export function Benchmark() {
         <TabsContent key={op} value={op}>
           <div className="spread">
             <div>
-              <p>Señuelo protects a 19-byte email and three decoys. RustCrypto × 4 processes four prepared buffers of the same size. The single calls protect the email alone.</p>
+              <p>Señuelo v1 protects a 19-byte email and three decoys. RustCrypto × 4 processes four prepared buffers of the same size. The single calls protect the email alone.</p>
               <div className="cost-list" role="group" aria-label="Choose a workload" onPointerLeave={()=>hover(null)}>
                 <div aria-hidden="true"><span>Workload</span><span>Median</span><span>Stored</span></div>
                 {workloads.map(({id,name,bytes:size},i)=>
@@ -63,7 +65,7 @@ export function Benchmark() {
                     <span>{name}</span><output>{cost(id,op)}</output><span>{bytes(size)} B</span>
                   </button>)}
               </div>
-              <p className="hint">Rust library medians from 25 runs on an Apple M6. Times exclude key setup, decoy generation and SQL. Sizes exclude context, indexes and database overhead.</p>
+              <p className="hint">An earlier comparison used 25 runs on an Apple M6 under different load. Compare medians within this chart. Times exclude key setup, decoy generation and SQL. Sizes exclude context, indexes and database overhead.</p>
             </div>
             <figure className="cost-plot">
               {/* The workload buttons give keyboard and screen reader users the same data and selection. */}

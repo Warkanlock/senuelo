@@ -9,6 +9,7 @@ on:
       - SPEC.md
       - protocol/README.md
       - docs/implementation-guide.md
+      - docs/benchmarks.md
       - docs/wiki/Examples.md
       - docs/assets/senuelo.svg
       - docs/threat-model.md
@@ -31,6 +32,8 @@ on:
       - crates/senuelo/examples/seat.rs
       - crates/senuelo-sqlite/examples/quickstart.rs
       - vectors/v1.json
+      - vectors/v2.json
+      - scripts/decoy-costs.py
       - Cargo.toml
       - Cargo.lock
       - rust-toolchain.toml

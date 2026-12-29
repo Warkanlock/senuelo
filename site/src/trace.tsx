@@ -98,7 +98,8 @@ export function Trace(props:Props) {
       <a className="text-link" href="./spec/#31-record-layout">Record format <ArrowRightIcon size={16}/></a>
     </div>
     <p className="decoy-intro">Suppose someone copies both tables and knows which rows go together. <strong>Can they tell which slot your app will use?</strong></p>
-    <p>A decoy is an invented value that fits the field. Wire format v1 uses three decoys, so your value can occupy any of four slots. The <a href="./spec/#81-observer">design goal</a> is to hide that choice from a reader without the key, even when they know how you make decoys.</p>
+    <p>A decoy is an invented value that fits the field. This demo uses v1 with three decoys, so your value can occupy any of four slots. The <a href="./spec/#81-observer">design goal</a> is to hide that choice from a reader without the key, even when they know how you make decoys.</p>
+    <p><a href="#decoy-costs">How much does each extra decoy cost in v2?</a></p>
     <p><a href="#limits">Could I just hash the value or encrypt one column?</a></p>
     <Placement {...props}/>
     {stage!=="field" &&

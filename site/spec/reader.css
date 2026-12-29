@@ -69,7 +69,7 @@ article details pre { max-height:32rem; }
 @media print {
   @page {
     margin:17mm 16mm 20mm;
-    @bottom-left { content:"Señuelo   /   Alpha specification   /   Wire format v1"; font:9pt Manrope,sans-serif; }
+    @bottom-left { content:"Señuelo   /   Alpha specification   /   Wire formats v1 and v2"; font:9pt Manrope,sans-serif; }
     @bottom-right { content:counter(page) "   /   " counter(pages); font:9pt Manrope,sans-serif; }
   }
   :root { background:white; }
@@ -87,7 +87,7 @@ article details pre { max-height:32rem; }
   article:first-of-type h2:first-of-type { break-before:page; border:none; margin:0; padding-top:0; }
   article:first-of-type ol:first-of-type::after {
     display:block; margin:2rem 0 0 -1.45rem; padding-top:1rem; border-top:1px solid var(--line);
-    content:"Implementation guide, threat model, prior art and test vectors follow section 9.\A https://blog.ignaciobrasca.com/senuelo/spec/";
+    content:"Implementation guide, threat model, prior art and test vectors follow section 10.\A https://blog.ignaciobrasca.com/senuelo/spec/";
     white-space:pre-line; color:var(--muted);
   }
   article h3 { font-size:15pt; margin-top:1.2rem; }
@@ -105,4 +105,7 @@ article details pre { max-height:32rem; }
   article details pre { padding:0; border:none; break-inside:auto; }
   article details pre,article details pre code { font-size:8pt; line-height:1.3; }
   article details::details-content { content-visibility:visible; }
+}
+@media print and (max-width:24rem) {
+  article td,article th { padding-inline:.3rem; }
 }

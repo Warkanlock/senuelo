@@ -88,10 +88,10 @@ export function App() {
         <a href="#limits">Why choose Señuelo?</a>
         <a href="#start">Get started</a><a href="./guides.html">Guides</a>
         <a href="./spec/">Specification</a><a href="./spec/#threat-model">Threat model</a>
-        <a href="./spec/v1.json">Test vectors</a>
+        <a href="./spec/#fixtures">Test vectors</a>
       </nav>
       <nav aria-label="Project">
-        <a href="https://github.com/Warkanlock/senuelo">GitHub (private)</a>
+        <a href="https://github.com/Warkanlock/senuelo">GitHub</a>
         <a href="./licenses.txt">Licenses</a>
       </nav>
       <div className="notices">

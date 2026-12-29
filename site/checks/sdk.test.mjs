@@ -10,6 +10,7 @@ import {chromium} from "playwright-core"
 const bundle = resolve(process.env.GUIDE_PATH || "dist", "senuelo.mjs")
 const sdk = await import(pathToFileURL(bundle))
 const vectors = JSON.parse(readFileSync("../vectors/v1.json", "utf8"))
+const vectorsV2 = JSON.parse(readFileSync("../vectors/v2.json", "utf8"))
 const bytes = hex => Uint8Array.from(Buffer.from(hex, "hex"))
 const hex = bytes => Buffer.from(bytes).toString("hex")
 const failure = {name: "Error", message: "Field operation failed"}
@@ -33,7 +34,9 @@ function flip(a, i) {
 }
 
 test("The SDK matches all four v1 records, tokens, positions and plaintexts", t => {
-  assert.deepEqual(Object.keys(sdk).sort(), ["generateKey", "lookup", "open", "seal"])
+  assert.deepEqual(Object.keys(sdk).sort(), [
+    "generateKey", "lookup", "lookupV2", "open", "openAny", "openV2", "seal", "sealV2"
+  ])
   assert.equal(vectors.cases.length, 4)
   for (const v of vectors.cases) {
     const key = bytes(v.key), context = bytes(v.context), reference = bytes(v.code)
@@ -56,9 +59,85 @@ test("The SDK matches all four v1 records, tokens, positions and plaintexts", t 
       assert.deepEqual(core.sealDemo(...args), {...sealed, position})
       assert.equal(hex(sdk.lookup(key, args[1], reference)), v.token)
       assert.equal(sdk.open(key, args[1], reference, bytes(v.record)), args[2])
+      assert.equal(sdk.openAny(key, args[1], reference, bytes(v.record)), args[2])
+      assert.throws(()=>sdk.openV2(key, args[1], reference, bytes(v.record)), failure)
     }
     fixed.mock.restore()
   }
+})
+
+test("V2 matches the shared binary fixtures, including every position draw", t => {
+  assert.equal(vectorsV2.version, 2)
+  assert.ok(vectorsV2.cases.some(v => v.position_bytes.length > 1))
+  for (const v of vectorsV2.cases) {
+    const key = bytes(v.key), context = bytes(v.context), reference = bytes(v.code)
+    const inputs = [bytes(v.code + v.nonces.join("")), ...v.position_bytes.map(b => Uint8Array.of(b))]
+    const fixed = t.mock.method(crypto, "getRandomValues", target => {
+      const input = inputs.shift()
+      assert.equal(target.length, input.length)
+      target.set(input)
+      return target
+    })
+    const [sealed, position] = core.sealBytes(key, context, bytes(v.value), v.decoys.map(bytes), 2)
+    assert.equal(inputs.length, 0)
+    fixed.mock.restore()
+    assert.equal(position, v.position_bytes.at(-1) % (v.decoys.length + 1))
+    assert.equal(hex(sealed.reference), v.code)
+    assert.equal(hex(sealed.token), v.token)
+    assert.equal(hex(sealed.record), v.record)
+    assert.equal(hex(core.openBytes(key, context, reference, bytes(v.record), 2)), v.value)
+    const field = Buffer.from(context).toString("utf8")
+    assert.equal(hex(sdk.lookupV2(key, field, reference)), v.token)
+    if (v.name !== "binary") {
+      assert.equal(sdk.openV2(key, field, reference, bytes(v.record)), Buffer.from(v.value, "hex").toString())
+    } else {
+      assert.throws(()=>sdk.openAny(key, field, reference, bytes(v.record)), failure)
+    }
+  }
+})
+
+test("V2 supports the full range and dispatches without fallback", () => {
+  const key = sdk.generateKey(), field = "warehouse/7/locker", value = "\uFEFFa\0🦀"
+  for (const count of [1, 2, 3, 7, 128, 255]) {
+    const {reference, record, token} = sdk.sealV2(key, field, value, Array(count).fill("B23"))
+    assert.equal(record.length, 5 + (count + 1) * 296)
+    assert.equal(record[4], count)
+    assert.equal(reference.buffer.byteLength, 32)
+    assert.deepEqual(sdk.lookupV2(key, field, reference), token)
+    assert.notDeepEqual(sdk.lookup(key, field, reference), token)
+    assert.equal(sdk.openV2(key, field, reference, record), value)
+    assert.equal(sdk.openAny(key, field, reference, record), value)
+    assert.throws(()=>sdk.open(key, field, reference, record), failure)
+  }
+  const {reference, record} = sdk.sealV2(key, field, value, ["X", "Y"])
+  const shortened = record.slice(0, -296)
+  shortened[4] = 1
+  const extended = new Uint8Array(record.length + 1)
+  extended.set(record)
+  for (const invalid of [record.slice(0, 4), flip(record, 0), flip(record, 3), flip(record, 4),
+    shortened, extended, record.slice(0, -1), ...[300, 596, 892].map(i => flip(record, i))]) {
+    assert.throws(()=>sdk.openV2(key, field, reference, invalid), failure)
+    assert.throws(()=>sdk.openAny(key, field, reference, invalid), failure)
+  }
+})
+
+test("V2 rejects invalid candidates before drawing and fails on position retries or repeated nonces", t => {
+  const key = sdk.generateKey()
+  const random = t.mock.method(crypto, "getRandomValues", target => target.fill(0))
+  for (const decoys of [[], Array(256).fill("a"), new Array(2), ["ñ".repeat(127)], "a"]) {
+    assert.throws(()=>sdk.sealV2(key, "field", "", decoys), failure)
+  }
+  assert.equal(random.mock.callCount(), 0)
+  assert.throws(()=>sdk.sealV2(key, "field", "", ["a"]), failure)
+  const retry = vectorsV2.cases.find(v => v.name === "retry")
+  const draws = [bytes(retry.code + retry.nonces.join("")), Uint8Array.of(255)]
+  random.mock.mockImplementation(target => {
+    if (!draws.length) throw new Error("random source unavailable")
+    target.set(draws.shift())
+    return target
+  })
+  assert.throws(()=>sdk.sealV2(key, "field", "", ["a", "b"]), failure)
+  assert.equal(draws.length, 0)
 })
 
 test("Every v1 rejection produces the same failure across all 44 reads", () => {
@@ -184,14 +263,19 @@ test("The standalone module seals, finds and opens a field in offline Chrome", a
     })
     await page.goto(origin)
     const value = await page.evaluate(async () => {
-      const {generateKey, seal, lookup, open} = await import("./senuelo.mjs")
+      const {generateKey, seal, lookup, open, sealV2, lookupV2, openAny} = await import("./senuelo.mjs")
       const key = generateKey()
       const context = "tenant/8/deploy/token"
       const {reference, token, record} = seal(key, context, "demo_123", ["demo_456","demo_789","demo_012"])
       const records = new Map([[String(token),record]])
-      return open(key, context, reference, records.get(String(lookup(key,context,reference))))
+      const second = sealV2(key, context, "sample", ["alt"])
+      records.set(String(second.token), second.record)
+      return [
+        open(key, context, reference, records.get(String(lookup(key, context, reference)))),
+        openAny(key, context, second.reference, records.get(String(lookupV2(key, context, second.reference))))
+      ]
     })
-    assert.equal(value, "demo_123")
+    assert.deepEqual(value, ["demo_123", "sample"])
   } finally {
     await browser.close()
   }

@@ -4,7 +4,7 @@ The standalone `senuelo` command works on macOS (Apple silicon or Intel) and Lin
 
 ## Install the CLI
 
-Sign in to [GitHub CLI](https://cli.github.com/) with `gh auth login` using an account that can read the private `Warkanlock/senuelo` repository. Start in a new directory.
+Sign in to [GitHub CLI](https://cli.github.com/) with `gh auth login`. Start in a new directory.
 
 ```sh
 gh release download cli-v1.0.0-alpha.1 -R Warkanlock/senuelo -p install-senuelo.sh &&
@@ -60,7 +60,7 @@ Keep the key file accessible only to its owner. The command refuses to overwrite
 
 ## Install from main
 
-To build the development version yourself, install [Rust](https://rustup.rs/) and a C compiler. With read access to the private repository, run these commands on Unix.
+To build the development version yourself, install [Rust](https://rustup.rs/) and a C compiler. Run these commands on Unix.
 
 ```sh
 git clone --branch main https://github.com/Warkanlock/senuelo.git
@@ -71,3 +71,24 @@ cargo install --locked --path cmd/senuelo
 If you already have a checkout of `main`, run the final command from its root. Make sure Cargo’s binary directory is on your `PATH`.
 
 [Check the v1 fixtures](Integration-checks.md#build-the-offline-protocol-kit) · [How it works](How-it-works.md)
+
+## Choose the count
+
+Use the [source build](#install-from-main) for v2. The prebuilt CLI release only supports v1. Check `senuelo --help` for `seal-v2`. Each file after the destination directory supplies one decoy, from 1 through 255. This example encrypts a seat with two alternatives. It prints `B3` and checks the 893-byte record.
+
+```sh
+(
+    set -eu
+    work=$(mktemp -d)
+    trap 'rm -rf "$work"' EXIT
+    cd "$work"
+    senuelo keygen key
+    printf C4 > one
+    printf A2 > two
+    printf B3 | senuelo seal-v2 key booking/42/seat field one two
+    test "$(wc -c < field/record)" -eq 893
+    senuelo open key booking/42/seat field
+)
+```
+
+`open` selects the version from the record. Use `seal` with exactly three files when a v1 reader needs to open the result. [Compare the measured costs](https://blog.ignaciobrasca.com/senuelo/#decoy-costs) before choosing a count.

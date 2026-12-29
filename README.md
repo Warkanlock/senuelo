@@ -22,6 +22,8 @@ It encrypts each number and its role in an equal-sized slot.
 The worker reads the whole record. Señuelo checks all four slots and returns only the customer's number.
 [Try two order IDs](https://blog.ignaciobrasca.com/senuelo/#use-cases) or read the [snapshot model](SPEC.md#81-observer).
 
+To choose the number of decoys, [use v2](#choose-a-decoy-count) on `main`. V1 records and the original APIs keep working.
+
 > [!WARNING]
 > Señuelo is still under development and is not ready for production use.
 
@@ -32,8 +34,7 @@ The worker reads the whole record. Señuelo checks all four slots and returns on
 Run Señuelo directly on macOS (Apple silicon or Intel) or Linux (x86_64 or arm64).
 The standalone command needs no source checkout, Rust toolchain, library setup or database.
 
-Sign in to [GitHub CLI](https://cli.github.com/) with `gh auth login` using an account that can read
-the private `Warkanlock/senuelo` repository. In a new directory, run these commands.
+Sign in to [GitHub CLI](https://cli.github.com/) with `gh auth login`. In a new directory, run these commands.
 
 ```sh
 gh release download cli-v1.0.0-alpha.1 -R Warkanlock/senuelo -p install-senuelo.sh &&
@@ -56,7 +57,7 @@ Choose **Open secret** to recover the original value and trace the decoys.
 Each program generates a temporary key, protects the pickup number for order 84
 and prints `+12025550142` after opening the record. No texts are sent.
 JavaScript and Shell run without a checkout.
-For Python, Rust and C, [clone the private repository](#install) and run the commands from its root on `main`.
+For Python, Rust and C, [clone the repository](#install) and run the commands from its root on `main`.
 
 <details open>
 <summary>JavaScript · Node.js</summary>
@@ -228,7 +229,37 @@ The [examples guide](docs/wiki/Examples.md) covers setup for each language.
 To retrieve a stored record by reference, use [lookup](site/src/sdk/README.md#find-a-stored-record).
 Keep persistent keys outside the database.
 
+## Choose a decoy count
+
+The examples above use v1. Each v1 record has three decoys. For v2, pass **1 to 255 decoys** to `sealV2`. Each write picks a random position for the real value. Anyone with the record can see the count. Choose the same count for fields that should look alike.
+
+Save [senuelo.mjs](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) and [configurable.mjs](site/configurable.mjs) together. Run `node configurable.mjs` with Node.js 22 or later.
+
+```js
+import { generateKey, sealV2, openAny } from "./senuelo.mjs"
+
+const key = generateKey()
+const field = "tenant/7/order/84/pickup-phone"
+const decoys = ["+12025550173", "+12025550126"]
+const { reference, record } = sealV2(key, field, "+12025550142", decoys)
+
+console.log(openAny(key, field, reference, record))
+```
+
+Two decoys give this number three possible positions. The record takes 893 bytes and each extra decoy adds 296 bytes. A larger group costs more to read and write. There is no established confidentiality gain. [Compare measured counts](https://blog.ignaciobrasca.com/senuelo/#decoy-costs).
+
+| Interface on `main` | Write v2 | Read either format |
+| --- | --- | --- |
+| [CLI](cmd/senuelo/) | `seal-v2` with one file per decoy | `open` |
+| [JavaScript](site/src/sdk/) | `sealV2` | `openAny` |
+| [Rust](crates/senuelo/examples/configurable.rs) and [Python](bindings/python/) | `seal_v2` | `open_any` |
+| [C](crates/senuelo-ffi/) | `senuelo_v2_seal` | `senuelo_open_any` |
+
+The prebuilt CLI and tagged libraries support v1. Build from [source](#install) for v2. For SQL, keep the wire version with each reference so the worker can choose the lookup before fetching the record. [Migrate a v1 row in SQLite](crates/senuelo-sqlite/examples/migrate_v2.rs) in one transaction.
+
 ## Store and retrieve
+
+The following example uses v1.
 
 ```mermaid
 flowchart TB
@@ -330,7 +361,7 @@ See how the [worker example](https://blog.ignaciobrasca.com/senuelo/guides.html#
 
 **Could I use more decoys?** The idea allows other group sizes. V1 fixes four slots so every implementation
 reads the same record size. Three decoys are a [format choice](docs/adr/0003-v1-record-profile.md).
-A different or configurable count requires a [new wire version](SPEC.md#95-versioning).
+[V2](SPEC.md#10-wire-format-v2) supports 1 through 255 decoys per write. Changing an existing count requires opening and sealing the field again.
 
 **Could I just hash the number?** A worker needs the original number to send a text.
 A [hash](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) can check a proposed number. It cannot supply the destination.
@@ -356,10 +387,10 @@ An earlier value can pass verification after a snapshot restore.
 | Store a field in SQL | [SQLite](crates/senuelo-sqlite/) or [PostgreSQL](crates/senuelo-postgres/) |
 | Use Python 3.11 or later | [Python binding](bindings/python/) and [pickup example](bindings/python/pickup.py) |
 | Link from C or another runtime | [C ABI](crates/senuelo-ffi/) and [pickup example](crates/senuelo-ffi/examples/pickup.c) |
-| Implement the protocol independently | [Offline kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip), [conformance checklist](https://blog.ignaciobrasca.com/senuelo/spec/#94-conformance-checklist) and [v1 vectors](vectors/v1.json) |
+| Implement the protocol independently | [Offline kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip), [conformance checklist](https://blog.ignaciobrasca.com/senuelo/spec/#94-conformance-checklist) and [v1](vectors/v1.json) and [v2](vectors/v2.json) vectors |
 
 For the Python, Rust, C and database examples, install [Rust with Cargo](https://rustup.rs/),
-Git and a C compiler, then clone the private repository.
+Git and a C compiler, then clone the repository.
 
 ```sh
 git clone --branch main https://github.com/Warkanlock/senuelo.git
@@ -377,7 +408,7 @@ cargo add --git https://github.com/Warkanlock/senuelo.git \
 
 [Release v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) includes Rust, SQL and C.
 The [standalone CLI](https://github.com/Warkanlock/senuelo/releases/tag/cli-v1.0.0-alpha.1) has a separate prerelease.
-The JavaScript client, Python binding, in-place API and [additional storage checks](CHANGELOG.md#unreleased)
+Wire format v2, the JavaScript client, Python binding, in-place API and [additional storage checks](CHANGELOG.md#unreleased)
 are on `main`. Both builds report package version `1.0.0`. Pin the same Git revision for every
 Señuelo dependency and commit `Cargo.lock`.
 
@@ -487,7 +518,9 @@ The [interactive guide](https://blog.ignaciobrasca.com/senuelo/guides.html#uses)
 
 ## Time and storage per field
 
-[Compare Rust workloads](https://blog.ignaciobrasca.com/senuelo/#benchmarks) for a 19-byte email.
+[Compare decoy counts](https://blog.ignaciobrasca.com/senuelo/#decoy-costs) for a 19-byte email. At three decoys, v2 adds one byte over v1. Moving from three to seven v2 decoys increases total bytes from 1,253 to 2,437 and measured median open time from 5.20 to 11.81 µs on the [benchmark machine](docs/benchmarks.md#decoy-counts).
+
+[Compare Rust workloads](https://blog.ignaciobrasca.com/senuelo/#workloads) for the original v1 format.
 The timings exclude SQL, key setup and decoy generation. See [database benchmarks](docs/benchmarks.md#database-reads)
 for adapter costs.
 

@@ -1,4 +1,4 @@
-// Wire format v1. Keep the byte operations independent of the UTF-8 interface.
+// Keep the wire operations independent of the UTF-8 interface.
 import { xchacha20poly1305 } from "@noble/ciphers/chacha.js"
 import { equalBytes } from "@noble/ciphers/utils.js"
 import { extract, expand } from "@noble/hashes/hkdf.js"
@@ -6,14 +6,25 @@ import { hmac } from "@noble/hashes/hmac.js"
 import { sha256 } from "@noble/hashes/sha2.js"
 
 const encoder = new TextEncoder()
-const header = Uint8Array.of(0x53, 0x4e, 0x4c, 1)
-const lookupLabel = encoder.encode("senuelo/v1/lookup")
-const slotsLabel = encoder.encode("senuelo/v1/slots")
+export type Version = 1 | 2
+
+function parameters(version: Version) {
+  return {
+    prefix: Uint8Array.of(0x53, 0x4e, 0x4c, version),
+    lookupLabel: encoder.encode(`senuelo/v${version}/lookup`),
+    slotsLabel: encoder.encode(`senuelo/v${version}/slots`),
+  }
+}
+
+const formats = {1: parameters(1), 2: parameters(2)}
 const slotSize = 296
-const recordSize = header.length + 4 * slotSize
 
 function check(valid: boolean) {
   if (!valid) throw new Error("Field operation failed")
+}
+
+export function checkDecoys(version: Version, decoys: readonly unknown[]) {
+  check(Array.isArray(decoys) && (version === 1 ? decoys.length === 3 : decoys.length >= 1 && decoys.length <= 255))
 }
 
 export function random(length: number) {
@@ -27,9 +38,10 @@ function validate(key: Uint8Array, context: Uint8Array) {
   check(context instanceof Uint8Array && context.length > 0 && context.length <= 65535)
 }
 
-function withKeys<T>(key: Uint8Array, context: Uint8Array, reference: Uint8Array,
+function withKeys<T>(version: Version, key: Uint8Array, context: Uint8Array, reference: Uint8Array,
                      use: (token: Uint8Array, slotsKey: Uint8Array) => T): T {
   check(reference instanceof Uint8Array && reference.length === 32)
+  const {prefix, lookupLabel, slotsLabel} = formats[version]
   const prk = extract(sha256, key, reference)
   let lookupKey, slotsKey
   try {
@@ -37,7 +49,7 @@ function withKeys<T>(key: Uint8Array, context: Uint8Array, reference: Uint8Array
     slotsKey = expand(sha256, prk, slotsLabel, 32)
     const length = Uint8Array.of(context.length >>> 8, context.length)
     const token = hmac.create(sha256, lookupKey)
-      .update(header).update(reference).update(length).update(context).digest()
+      .update(prefix).update(reference).update(length).update(context).digest()
     return use(token, slotsKey)
   } finally {
     prk.fill(0)
@@ -46,25 +58,33 @@ function withKeys<T>(key: Uint8Array, context: Uint8Array, reference: Uint8Array
   }
 }
 
-export function lookupBytes(key: Uint8Array, context: Uint8Array, reference: Uint8Array) {
+export function lookupBytes(key: Uint8Array, context: Uint8Array, reference: Uint8Array, version: Version = 1) {
   validate(key, context)
-  return withKeys(key, context, reference, token => token)
+  return withKeys(version, key, context, reference, token => token)
 }
 
-function aad(token: Uint8Array, index: number) {
-  const data = new Uint8Array(37)
+function aad(header: Uint8Array, token: Uint8Array, index: number) {
+  const data = new Uint8Array(header.length + 33)
   data.set(header)
-  data.set(token, 4)
-  data[36] = index
+  data.set(token, header.length)
+  data[data.length - 1] = index
   return data
 }
 
 function distinct(nonces: Uint8Array[]) {
-  let duplicate = 0
-  for (let i = 0; i < 4; i++) {
-    for (let j = 0; j < i; j++) duplicate |= Number(equalBytes(nonces[i], nonces[j]))
+  // Nonces are public. Compare exact byte sequences without a quadratic scan.
+  return new Set(nonces.map(nonce => nonce.join(","))).size === nonces.length
+}
+
+function drawPosition(slots: number) {
+  // SPEC 10.3. A complete set of residues avoids bias for non-power-of-two counts.
+  const limit = 256 - 256 % slots
+  for (;;) {
+    const byte = random(1)
+    const draw = byte[0]
+    byte.fill(0)
+    if (draw < limit) return draw % slots
   }
-  return duplicate === 0
 }
 
 function frame(role: number, value: Uint8Array) {
@@ -75,21 +95,25 @@ function frame(role: number, value: Uint8Array) {
   return bytes
 }
 
-export function sealBytes(key: Uint8Array, context: Uint8Array, value: Uint8Array, decoys: Uint8Array[]) {
+export function sealBytes(key: Uint8Array, context: Uint8Array, value: Uint8Array, decoys: Uint8Array[], version: Version = 1) {
   validate(key, context)
-  check(Array.isArray(decoys) && decoys.length === 3)
-  const candidates = [value, decoys[0], decoys[1], decoys[2]]
+  checkDecoys(version, decoys)
+  const candidates = [value, ...decoys]
   for (const item of candidates) check(item instanceof Uint8Array && item.length <= 253)
-  const draws = random(129)
+  const {prefix} = formats[version]
+  const header = version === 1 ? prefix : Uint8Array.of(...prefix, decoys.length)
+  // V1 packs the position byte before the nonces in its single draw.
+  const start = version === 1 ? 33 : 32
+  const draws = random(start + candidates.length * 24)
   const frames = candidates.map((item, index) => frame(Number(index === 0), item))
   try {
     // A copy prevents the reference's backing buffer from revealing the position draw.
     const reference = draws.slice(0, 32)
-    const position = draws[32] & 3
-    const nonces = frames.map((_, i) => draws.subarray(33 + 24*i, 57 + 24*i))
+    const nonces = frames.map((_, i) => draws.subarray(start + 24*i, start + 24*(i+1)))
     check(distinct(nonces))
+    const position = version === 1 ? draws[32] & 3 : drawPosition(frames.length)
     // SPEC 5.2. Move a whole frame across each adjacent boundary using a mask.
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < frames.length - 1; i++) {
       const mask = (i - position) >> 31
       for (let j = 0; j < 256; j++) {
         const swap = (frames[i][j] ^ frames[i+1][j]) & mask
@@ -97,12 +121,12 @@ export function sealBytes(key: Uint8Array, context: Uint8Array, value: Uint8Arra
         frames[i+1][j] ^= swap
       }
     }
-    return withKeys(key, context, reference, (token, slotsKey) => {
-      const record = new Uint8Array(recordSize)
+    return withKeys(version, key, context, reference, (token, slotsKey) => {
+      const record = new Uint8Array(header.length + frames.length * slotSize)
       record.set(header)
-      for (let i = 0; i < 4; i++) {
-        const offset = 4 + i * slotSize
-        const cipher = xchacha20poly1305(slotsKey, nonces[i], aad(token, i))
+      for (let i = 0; i < frames.length; i++) {
+        const offset = header.length + i * slotSize
+        const cipher = xchacha20poly1305(slotsKey, nonces[i], aad(header, token, i))
         record.set(nonces[i], offset)
         record.set(cipher.encrypt(frames[i]), offset + 24)
       }
@@ -117,7 +141,7 @@ export function sealBytes(key: Uint8Array, context: Uint8Array, value: Uint8Arra
 // SPEC 6.1. Scan all authenticated frames and all padding before slicing a value.
 // The fixed scan avoids a role-dependent index. JavaScript makes no timing guarantee.
 export function selectFrame(frames: Uint8Array[], authenticated: boolean) {
-  check(frames.length === 4 && frames.every(frame => frame.length === 256))
+  check(frames.length >= 2 && frames.length <= 256 && frames.every(frame => frame.length === 256))
   const selected = new Uint8Array(256)
   let count = 0, invalid = Number(!authenticated)
   try {
@@ -140,20 +164,27 @@ export function selectFrame(frames: Uint8Array[], authenticated: boolean) {
   }
 }
 
-export function openBytes(key: Uint8Array, context: Uint8Array, reference: Uint8Array, record: Uint8Array) {
+export function openBytes(key: Uint8Array, context: Uint8Array, reference: Uint8Array, record: Uint8Array,
+                          expected: Version | "any" = 1) {
   validate(key, context)
-  check(record instanceof Uint8Array && record.length === recordSize && equalBytes(header, record.subarray(0, 4)))
-  return withKeys(key, context, reference, (token, slotsKey) => {
+  check(record instanceof Uint8Array && record.length >= 4)
+  const version = expected === "any" ? record[3] : expected
+  if (version !== 1 && version !== 2) throw new Error("Field operation failed")
+  check(equalBytes(formats[version].prefix, record.subarray(0, 4)))
+  const header = record.subarray(0, version === 1 ? 4 : 5)
+  const slots = version === 1 ? 4 : header[4] + 1
+  check(slots >= 2 && record.length === header.length + slots * slotSize)
+  return withKeys(version, key, context, reference, (token, slotsKey) => {
     const frames: Uint8Array[] = []
     const nonces: Uint8Array[] = []
     let authenticated = true
     try {
-      for (let i = 0; i < 4; i++) {
-        const offset = 4 + i * slotSize
+      for (let i = 0; i < slots; i++) {
+        const offset = header.length + i * slotSize
         const nonce = record.subarray(offset, offset + 24)
         nonces.push(nonce)
         try {
-          const cipher = xchacha20poly1305(slotsKey, nonce, aad(token, i))
+          const cipher = xchacha20poly1305(slotsKey, nonce, aad(header, token, i))
           frames.push(cipher.decrypt(record.subarray(offset + 24, offset + slotSize)))
         } catch {
           authenticated = false

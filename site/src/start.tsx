@@ -63,8 +63,8 @@ function Instructions({example}:{example:Example}) {
     <div>
     {example.command ? <>
       {example.id==="shell" ?
-        <p className="hint">Sign in to GitHub CLI with access to the private <code>Warkanlock/senuelo</code> repository. Run this in an empty directory.</p> :
-        <p className="hint">Run from the <a href="./guides.html#start">private repository</a> root on <code>main</code>.</p>}
+        <p className="hint">Sign in to GitHub CLI with <code>gh auth login</code>. Run this in an empty directory.</p> :
+        <p className="hint">Run from the <a href="./guides.html#start">repository</a> root on <code>main</code>.</p>}
       <Snippet language="bash" label="Terminal" code={example.command}/>
       {example.id==="shell" && <p>The last command checks the installation with the built-in demo. Run <code>pickup.sh</code> separately to recover the pickup number.</p>}
       <a className="text-link" href={"https://github.com/Warkanlock/senuelo/wiki/Examples#"+example.id}>
@@ -133,6 +133,7 @@ export function GetStarted() {
         <button type="button" aria-label="Next example" onClick={()=>{play(false);move(current+1)}}><CaretRightIcon size={18}/></button>
       </div>
     </div>
+    <p>These examples use v1 with three decoys. To choose 1 to 255 decoys, <a href="./guides.html#configurable">try the v2 example</a> or <a href="#decoy-costs">compare the costs</a>.</p>
     <Tabs value={examples[current].id} onValueChange={id=>{play(false);move(examples.findIndex(e=>e.id===id))}}>
       <TabsList aria-label="Language or database" onFocus={()=>play(false)}>
         {examples.map(e=><TabsTrigger key={e.id} value={e.id}>

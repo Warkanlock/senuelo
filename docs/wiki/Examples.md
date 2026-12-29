@@ -1,5 +1,7 @@
 # Examples by language
 
+These examples write v1. To change the number of decoys, [run the v2 JavaScript example](https://blog.ignaciobrasca.com/senuelo/guides.html#configurable) or [build the CLI from main](Command-line.md#choose-the-count). Existing v1 records remain readable.
+
 Support retries a pickup text by order ID. The notification worker needs the phone number for order 84. Run any of the five programs to encrypt and recover that number. Each run creates a fresh key and prints `+12025550142`. None sends a text.
 
 [JavaScript](#javascript) · [Python](#python) · [Rust](#rust) · [Shell](#shell) · [C](#c) · [SQLite](#sqlite) · [PostgreSQL](#postgresql)
@@ -46,7 +48,7 @@ To retrieve a record by reference, follow the [lookup example](https://blog.igna
 
 ## Native setup
 
-For Python, Rust, C or either database adapter, install Git, [Rust with Cargo](https://rustup.rs/) and a C compiler. These examples require access to the private repository.
+For Python, Rust, C or either database adapter, install Git, [Rust with Cargo](https://rustup.rs/) and a C compiler. Run these examples from a checkout of `main`.
 
 ```sh
 git clone --branch main https://github.com/Warkanlock/senuelo.git
@@ -117,7 +119,7 @@ For persistent data, load the same key on each run. See [key management](Key-man
 
 ## Shell
 
-Use the [prebuilt CLI](Command-line.md#install-the-cli) on macOS (Apple silicon or Intel) or Linux (x86_64 or arm64). Sign in to [GitHub CLI](https://cli.github.com/) with `gh auth login` using an account with access to the private repository. In a new directory, run these commands.
+Use the [prebuilt CLI](Command-line.md#install-the-cli) on macOS (Apple silicon or Intel) or Linux (x86_64 or arm64). Sign in to [GitHub CLI](https://cli.github.com/) with `gh auth login`. In a new directory, run these commands.
 
 ```sh
 gh release download cli-v1.0.0-alpha.1 -R Warkanlock/senuelo -p install-senuelo.sh &&

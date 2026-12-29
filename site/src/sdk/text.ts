@@ -1,4 +1,4 @@
-import { sealBytes } from "./core"
+import { checkDecoys, sealBytes, type Version } from "./core"
 
 const encoder = new TextEncoder()
 
@@ -17,12 +17,13 @@ export function encode(text: string, limit = 65535) {
   return encoder.encode(text)
 }
 
-export function write(key: Uint8Array, context: string, value: string, decoys: readonly string[]) {
-  if (!Array.isArray(decoys) || decoys.length !== 3) throw new Error()
+export function write(key: Uint8Array, context: string, value: string, decoys: readonly string[], version: Version = 1) {
+  checkDecoys(version, decoys)
   const candidates: Uint8Array[] = []
   try {
-    for (const text of [value, decoys[0], decoys[1], decoys[2]]) candidates.push(encode(text, 253))
-    return sealBytes(key, encode(context), candidates[0], candidates.slice(1))
+    candidates.push(encode(value, 253))
+    for (let i = 0, count = decoys.length; i < count; i++) candidates.push(encode(decoys[i], 253))
+    return sealBytes(key, encode(context), candidates[0], candidates.slice(1), version)
   } finally {
     for (const bytes of candidates) bytes.fill(0)
   }

@@ -1,10 +1,10 @@
 # Reference interfaces
 
-The [alpha specification](../SPEC.md) defines wire format v1. The tagged release is v1.0.0. Additions on `main` are marked below. Replace package hyphens with underscores in Rust imports.
+The [alpha specification](../SPEC.md) defines wire formats v1 and v2. The tagged release is v1.0.0. Additions on `main` are marked below. Replace package hyphens with underscores in Rust imports.
 
 ## Core
 
-Wire format v1 fixes the decoy count at three. The Rust type expresses that count at compile time. A different count requires a [new wire version](../SPEC.md#95-versioning).
+Wire format v1 fixes the decoy count at three. The Rust type expresses that count at compile time. Use [v2](../SPEC.md#10-wire-format-v2) on `main` to choose the count at runtime.
 
 ```rust
 pub const CODE_LEN: usize = 32;
@@ -91,3 +91,20 @@ Keep the application row and the protected record in one transaction. A key chan
 ## C binding
 
 The C ABI uses a versioned prefix `senuelo_v1_`. It exposes key generation, sealing, lookup and opening. The caller owns all buffers. Pass explicit input lengths and output capacities, including lengths for fixed-size inputs. Check pointers, input bounds and output capacity before writing. Return 0 for success or 1 for any failure. Never expose a partial result on failure. Rust panics must not unwind into C. Use a checked-in C header and a C round-trip smoke test. Document non-aliasing and pointer validity preconditions.
+
+## Configurable decoys on main
+
+[Run the example](../crates/senuelo/examples/configurable.rs) with `cargo run --locked -p senuelo --example configurable`. All v1 methods keep their signatures and their original bytes.
+
+| Operation | Behavior |
+| --- | --- |
+| `key.seal_v2(context, value, decoys)` | Accepts `&[&[u8]]` with 1 to 255 entries. Returns `v2::Sealed` with a 32-byte code, 32-byte token and a variable-length record. |
+| `v2::record_len(count)` | Computes the exact buffer length. Returns `Error` for counts outside 1 to 255. |
+| `key.seal_in_place_v2(context, record, value_len, decoys)` | Encrypts the prefix of an exactly sized buffer. Clears the whole buffer on error. |
+| `v2::decoy_count(record)` | Checks framing and length only. Treat the result as untrusted until the field opens. |
+| `key.lookup_v2(context, code)` | Computes the token from the field and code before the record is available. |
+| `key.resolve_with_v2(context, code, fetch)` | Calls the fetch closure once for a valid request. Enforce `v2::MAX_RECORD_LEN` at the storage boundary. |
+| `key.open_v2(context, code, record)` | Accepts only v2 and authenticates every slot. |
+| `key.open_any(context, code, record)` | Chooses one reader by the exact version prefix. Rejects unknown versions. |
+
+Use `senuelo_sqlite::v2` or `senuelo_postgres::v2` for v2 storage. The [SQLite migration](../crates/senuelo-sqlite/examples/migrate_v2.rs) switches the version and reference in one transaction. [Measured costs](benchmarks.md#decoy-counts) include the complete in-memory seal and open operations.

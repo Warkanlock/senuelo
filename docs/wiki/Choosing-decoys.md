@@ -1,6 +1,18 @@
 # Choose decoys for a field
 
-**Can I choose how many decoys to use?** The model allows other group sizes. [Wire format v1](https://blog.ignaciobrasca.com/senuelo/spec/#31-record-layout) requires exactly three decoys and one real value. Four slots give every reader a 1,188-byte record to check. Three is an interoperability choice. No evidence establishes an optimal count. More, fewer or configurable decoys require a [new wire version](https://blog.ignaciobrasca.com/senuelo/spec/#95-versioning).
+**Can I choose how many decoys to use?** The model allows other group sizes. [Wire format v1](https://blog.ignaciobrasca.com/senuelo/spec/#31-record-layout) requires exactly three decoys and one real value. Four slots give every reader a 1,188-byte record to check. Three is an interoperability choice. No evidence establishes an optimal count. [Wire format v2](https://blog.ignaciobrasca.com/senuelo/spec/#10-wire-format-v2) accepts **1 to 255 decoys**. Choose the count by passing that many alternatives to the writer.
+
+## Choose a count
+
+With two decoys, the real value has three possible positions. A write chooses one uniformly at random, then encrypts every value and its role separately. All three slots live together in a single 893-byte record. A read authenticates every slot, including those after the real one. Anyone holding that record can see how many slots it contains.
+
+Every added decoy costs 296 bytes. At three decoys v2 stores 1,253 bytes including the reference and token. At seven it stores 2,437 bytes. In the [in-memory measurements](https://blog.ignaciobrasca.com/senuelo/#decoy-costs), median read time rose from 5.20 to 11.81 µs between these counts. The [full results](https://blog.ignaciobrasca.com/senuelo/spec/#107-measured-costs) include ranges and exclusions.
+
+Pick the same count for fields that should blend together. If only priority orders get seven decoys, the record length identifies those orders. A larger group gives more possible positions. It does not establish stronger confidentiality.
+
+[Try two decoys in JavaScript](https://blog.ignaciobrasca.com/senuelo/guides.html#configurable), [use the CLI](Command-line.md#choose-the-count) or [migrate a stored field](Storage.md#upgrade-a-field-to-v2).
+
+## Generate the values
 
 **Can someone copy my decoys?** Anyone can copy a literal from source. The [pickup worker example](https://blog.ignaciobrasca.com/senuelo/guides.html#javascript) generates decoys at write time. The generator can be public. Keep the live inputs, their roles and the key out of source and logs. A reader who sees all four plaintexts and recognizes three fakes could identify the real value by elimination.
 

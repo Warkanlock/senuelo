@@ -24,7 +24,7 @@ function link(file, href) {
   if (href.startsWith("https://")) return href
   const [path, anchor] = href.split("#")
   const name = path ? posix.join(posix.dirname(file), path) : file
-  if (name === "vectors/v1.json") return "./v1.json"
+  if (name === "vectors/v1.json" || name === "vectors/v2.json") return "./" + posix.basename(name)
   if (!sources.has(name)) throw Error("Unpublished link: " + href)
   return "#" + ([sources.get(name), anchor].filter(Boolean).join("-") || "introduction")
 }
@@ -77,11 +77,18 @@ function render(file, prefix) {
 }
 
 const [spec, ...guides] = Array.from(sources, ([file, prefix]) => render(file, prefix))
-const cases = JSON.parse(read("vectors/v1.json")).cases
-const vectors = cases.map(test => `<details id="vector-${escape(test.name)}">
-  <summary>${escape(test.name)} <span>Value ${test.value.length / 2} bytes · Real slot ${test.position_byte & 3}</span></summary>
+function vectors(version) {
+  const cases = JSON.parse(read(`vectors/v${version}.json`)).cases
+  return cases.map(test => {
+    const count = test.decoys.length
+    const index = version === 1 ? test.position_byte & 3 : test.position_bytes.at(-1) % (count + 1)
+    const id = (version === 1 ? "vector-" : "vector-v2-") + escape(test.name)
+    return `<details id="${id}">
+  <summary>${escape(test.name)} <span>Value ${test.value.length / 2} bytes · Real slot ${index}</span></summary>
   <p><strong>Public test data.</strong> Use this key only to reproduce the test case.</p>
-  <pre tabindex="0"><code>${escape(JSON.stringify(test, null, 2))}</code></pre></details>`).join("")
+  <pre tabindex="0"><code>${escape(JSON.stringify(test, null, 2))}</code></pre></details>`
+  }).join("")
+}
 const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -123,8 +130,10 @@ const html = `<!doctype html>
     <article>
       <h2 id="fixtures" tabindex="-1">Vector explorer<a href="#fixtures" class="permalink" aria-label="Link to vector explorer">#</a></h2>
       <p>Each case lists the fixed inputs and the expected token and record. The keys, nonces and real slot positions are public test data. Never use these keys or nonces to protect application data.</p>
-      <p><a href="./v1.json" download>Download all cases and rejection tests (JSON)</a></p>
-      ${vectors}
+      <p><a href="./v1.json" download>V1 cases and rejection tests (JSON)</a></p>
+      ${vectors(1)}
+      <p><a href="./v2.json" download>V2 cases with 1, 2, 3 and 7 decoys (JSON)</a></p>
+      ${vectors(2)}
     </article>
     <footer><a href="#introduction">Back to the specification</a><a href="../">Señuelo home</a></footer>
   </main>

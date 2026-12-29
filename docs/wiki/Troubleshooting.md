@@ -14,13 +14,13 @@ flowchart TD
 
 ## Git cannot find the release
 
-Check whether your current Git credentials can read the tag.
+Check the repository URL and the tag name.
 
 ```sh
 git ls-remote --exit-code https://github.com/Warkanlock/senuelo.git refs/tags/v1.0.0
 ```
 
-A successful check prints an object ID and `refs/tags/v1.0.0`. If Git reports a missing repository, confirm that the account in your Git credential manager has read access to the private repository.
+A successful check prints an object ID and `refs/tags/v1.0.0`. If Git reports a missing repository, check that the remote URL matches the command above.
 
 If Git finds the tag but Cargo fails to fetch it, let Cargo use the Git command line. Run this in your application directory in a POSIX shell.
 

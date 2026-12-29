@@ -4,7 +4,9 @@ When a pickup text fails, support can retry it by order ID. The queue holds the 
 
 **What if I can match the order to its encrypted record?** The [snapshot model](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) assumes you can. The question is whether the snapshot tells you which slot holds the number without the key. Wire format v1 puts one number and [exactly three decoys](Choosing-decoys.md) in four equal-sized encrypted slots. The role of each value stays inside its encrypted slot.
 
-[Try order 84 and order 85](https://blog.ignaciobrasca.com/senuelo/#use-cases) or [run the pickup example in five interfaces](Examples.md). To run the [shell example](Examples.md#shell) on macOS or Linux, [install the standalone CLI](Command-line.md#install-the-cli) from the private release. No Rust toolchain or database is required.
+**How many decoys can I use?** The release uses v1, which always takes three. On `main`, [choose 1 to 255 decoys](Choosing-decoys.md#choose-a-count) with v2. [Compare time and storage](https://blog.ignaciobrasca.com/senuelo/#decoy-costs) or [upgrade a field](Storage.md#upgrade-a-field-to-v2) in one transaction.
+
+[Try order 84 and order 85](https://blog.ignaciobrasca.com/senuelo/#use-cases) or [run the pickup example in five interfaces](Examples.md). To run the [shell example](Examples.md#shell) on macOS or Linux, [install the standalone CLI](Command-line.md#install-the-cli) from the CLI prerelease. No Rust toolchain or database is required.
 
 | Start here | What you can do |
 | --- | --- |
@@ -53,7 +55,7 @@ Verified pickup lookup and rejected a different order context.
 | Add the Rust crates to an application | [Installation](Getting-started.md#3-install-the-tagged-crates-in-a-new-application) |
 | Trace a lookup or inspect the record format | [How it works](How-it-works.md) |
 | Configure SQLite or PostgreSQL transactions | [Storage](Storage.md) |
-| Generate three alternatives for a field | [Choosing decoys](Choosing-decoys.md) |
+| Choose a decoy count and generate alternatives | [Choosing decoys](Choosing-decoys.md) |
 | Reopen a database or rotate keys | [Key management](Key-management.md) |
 | Encrypt in a reusable buffer | [In-place encryption](Getting-started.md#write-into-a-reusable-buffer-on-main) |
 | Diagnose a build, write or read failure | [Troubleshooting](Troubleshooting.md) |

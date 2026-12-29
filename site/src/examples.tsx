@@ -77,7 +77,7 @@ export function Examples() {
               <div><dt>{example.id === "seat" ? "Possible draw" : "Sample value"}</dt><dd>{example.field}</dd></div>
               <div><dt>{example.id === "seat" ? "Rust field" : "Reference column"}</dt><dd>{example.ref}</dd></div>
             </dl>
-            <p className="hint">Requires the private repository on <code>main</code>.</p>
+            <p className="hint">Run from the repository root on <code>main</code>.</p>
             <RustProgram name={example.program}/>
           </div>
           <figure className="flow">

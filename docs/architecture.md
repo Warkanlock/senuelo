@@ -1,9 +1,11 @@
 # Architecture
 
-The [alpha specification](../SPEC.md) defines wire format **v1**. Both the [v1.0.0 software release](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) and `main` implement that format. Examples and implementation details below refer to `main`.
+The [alpha specification](../SPEC.md) defines wire formats **v1** and **v2**. Both the [v1.0.0 software release](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) and `main` implement v1. The [v2 profile](adr/0010-configurable-decoys.md) is available on `main`. Examples and implementation details below refer to `main`.
 
 ```mermaid
 flowchart TB
+    JS["JavaScript implementation"] --> Vectors["Shared v1 and v2 vectors"]
+    Core --> Vectors
     Tool["senuelo command"] --> Core["senuelo"]
     Python["Python binding"] --> FFI["senuelo-ffi"]
     Rust["Rust application"] --> Core
@@ -19,7 +21,7 @@ flowchart TB
 
 The [protocol kit](../protocol/) contains the specification, vectors and supporting documents.
 Implementers can use it without the Rust workspace.
-The [command and language bindings](adr/0009-tool-and-language-boundaries.md) share the same Rust core.
+The [command, C and Python bindings](adr/0009-tool-and-language-boundaries.md) share the same Rust core.
 
 The [workspace](../Cargo.toml) builds each adapter independently. A Rust application can also call the core directly or provide a custom store.
 
@@ -33,6 +35,8 @@ The [workspace](../Cargo.toml) builds each adapter independently. A Rust applica
 | [`senuelo-ffi`](../crates/senuelo-ffi/include/senuelo.h) | Validate sizes and expose the core through a versioned C ABI with caller-owned buffers. |
 
 ## One write
+
+The diagrams below show v1. In [v2](../SPEC.md#10-wire-format-v2), `seal_v2` accepts 1 to 255 decoys. The record occupies 597 to 75,781 bytes. Keep the version with the application reference. Choose the corresponding table and lookup procedure before fetching any bytes. The [storage guide](wiki/Storage.md#upgrade-a-field-to-v2) shows both paths.
 
 `MasterKey::seal` takes a trusted field context, one value and three [decoys](decoys.md). It returns three binary objects. The application opens a transaction and passes it to the adapter.
 
@@ -49,7 +53,7 @@ flowchart LR
 
 The application enforces code word uniqueness. The adapter uses the token as the primary key. Roll back the whole transaction on any error. A duplicate token aborts a PostgreSQL transaction. SQLite can leave earlier statements pending. For a collision, retry in a new transaction with a fresh call to `seal`. See [replacement and deletion](wiki/Storage.md#replace-or-delete-a-field) for conditional updates.
 
-For a caller-owned record buffer, [`seal_in_place`](rust-api.md#in-place-encryption-on-main) uses the [same writer](adr/0007-in-place-writes.md) and returns the code word and token separately. Only this Rust entry point clears the caller’s record on failure.
+For a caller-owned record buffer, [`seal_in_place`](rust-api.md#in-place-encryption-on-main) uses the [same writer](adr/0007-in-place-writes.md) and returns the code word and token separately. Both this method and `seal_in_place_v2` clear the caller’s entire record buffer on failure.
 
 ## One read
 
@@ -83,7 +87,7 @@ For a custom store, implement the synchronous callback in the [Rust API](rust-ap
 ## Extending the implementation
 
 - **Adapters** own their SQL statements. Applications own connections, migrations and transactions. Test duplicate rejection, conditional replacement, rollback, deletion and a dump with synthetic data.
-- **Bindings** must check buffer lengths before writing and preserve outputs on failure. Run the [v1 fixtures](../vectors/v1.json) through the binding.
+- **Bindings** must check buffer lengths before writing and preserve outputs on failure. Run the [v1](../vectors/v1.json) and [v2 fixtures](../vectors/v2.json) through the binding.
 - **Wire changes** require a versioned specification and independently generated expected bytes. Run the [local checks](../CONTRIBUTING.md#local-checks), including Rust documentation tests and the [C smoke test](../crates/senuelo-ffi/tests/smoke.sh).
 
 [Package boundaries](adr/0002-package-boundaries.md) · [Core implementation](adr/0005-v1-performance.md) · [Database statements](adr/0006-database-statements.md) · [Engineering review](engineering-review.md) · [Benchmarks](benchmarks.md)

@@ -1,7 +1,7 @@
 # Señuelo for JavaScript
 
 Use this ES module to seal one UTF-8 field, look up its record and recover the field.
-The [alpha specification](../../../SPEC.md) defines the v1 wire format. V1 requires exactly three decoys. Changing that count requires a [new wire version](../../../SPEC.md#95-versioning).
+The [alpha specification](../../../SPEC.md) defines two wire formats. V1 fixes the count at three decoys. [V2](../../../SPEC.md#10-wire-format-v2) accepts 1 through 255.
 
 ## Run the example
 
@@ -67,9 +67,35 @@ Authorize the operation before constructing the field context from trusted tenan
 Write the application reference and the indexed record in one transaction.
 Read both rows from a consistent snapshot. See the [SQL integration guide](https://blog.ignaciobrasca.com/senuelo/spec/#implementation-guide).
 
+## Choose the decoy count in v2
+
+Pass one string per decoy. In this example, a locker assignment and two fictional alternatives occupy three encrypted slots. The 893-byte record includes a public count and one 296-byte slot per value.
+
+```js
+import { generateKey, sealV2, lookupV2, openV2 } from "./senuelo.mjs"
+
+const key = generateKey()
+const field = "warehouse/7/locker"
+const { reference, token, record } = sealV2(key, field, "C01", ["B23", "D19"])
+const records = new Map([[Buffer.from(token).toString("hex"), record]])
+const search = lookupV2(key, field, reference)
+const saved = records.get(Buffer.from(search).toString("hex"))
+if (!saved) throw new Error("Field operation failed")
+console.log(openV2(key, field, reference, saved))
+```
+
+Run the snippet with Node.js alongside `senuelo.mjs`. It prints `C01`.
+Use a consistent count for rows that should look alike. Each added decoy requires
+one more slot to encrypt and authenticate. The [Rust measurements](../../../docs/benchmarks.md)
+compare counts from 1 through 255. Measure JavaScript in your target runtime.
+
+Save the wire version with the application reference. Use the authorized row's
+version to choose the lookup method. Existing rows without a version use v1.
+Changing the count requires a new seal and a fresh reference.
+
 ## API
 
-All four functions are synchronous. Keys, references, lookup tokens and records are `Uint8Array` values.
+All functions are synchronous. Keys, references, lookup tokens and records are `Uint8Array` values.
 
 | Call | Result |
 | --- | --- |
@@ -77,9 +103,13 @@ All four functions are synchronous. Keys, references, lookup tokens and records 
 | `seal(key, field, value, decoys)` | An object containing a fresh 32-byte `reference`, a 32-byte lookup `token` and a 1,188-byte encrypted `record`. |
 | `lookup(key, field, reference)` | The lookup token. Your application fetches one complete record using this token. |
 | `open(key, field, reference, record)` | The original string after all four slots authenticate and pass validation. |
+| `sealV2(key, field, value, decoys)` | The same three properties with a v2 record of `5 + 296 * (decoys.length + 1)` bytes. |
+| `lookupV2(key, field, reference)` | The v2 lookup token. The count is unnecessary for lookup. |
+| `openV2(key, field, reference, record)` | The original string after every v2 slot authenticates and passes validation. |
+| `openAny(key, field, reference, record)` | The original string from a v1 or v2 record already in hand. The prefix selects one reader. |
 
 - `field` is the context string. Use exactly the same UTF-8 bytes for every operation on a given field. Its length must be 1 through 65,535 bytes.
-- `value` is the secret string. `decoys` is an array of exactly three strings in the same format. Each string may occupy 0 through 253 UTF-8 bytes.
+- `value` is the secret string. `decoys` is an array of strings in the same format. Supply three for `seal` or 1 through 255 for `sealV2`. Each string may occupy 0 through 253 UTF-8 bytes.
 - The client preserves embedded zero bytes and performs no normalization. It rejects unpaired surrogates and refuses to decode malformed UTF-8. Use the [Rust interface](../../../crates/senuelo/) for arbitrary binary fields.
 - A failed call throws `Error("Field operation failed")`. Roll back any associated write. An empty string is a valid result.
 
@@ -89,7 +119,7 @@ Never embed a persistent master key in a web page. Code running in the same page
 The [browser demo](https://blog.ignaciobrasca.com/senuelo/#flow) keeps the writer's placement in memory to explain the four slots.
 The downloadable module returns no placement information.
 
-The client uses `@noble/ciphers` and `@noble/hashes`. It scans all four frames.
+The client uses `@noble/ciphers` and `@noble/hashes`. It scans every frame.
 JavaScript engines do not guarantee constant-time execution or erasure of sensitive data from memory.
-The [SDK tests](../../checks/sdk.test.mjs) compare the internal byte operations against the v1 vectors
+The [SDK tests](../../checks/sdk.test.mjs) compare the internal byte operations against the v1 and v2 vectors
 and exercise the published text interface in Node.js and offline Chrome.

@@ -6,7 +6,7 @@ The [pickup worker](Use-cases.md#notify-a-customer-about-a-pickup) retrieves a p
 
 ## What a write stores
 
-For wire format v1, the billing service calls `seal` with the field context, the address and [exactly three decoys](Choosing-decoys.md). A different count requires a [new wire version](https://blog.ignaciobrasca.com/senuelo/spec/#95-versioning). Each value can occupy 0 to 253 bytes. The service writes three columns across two tables in [one transaction](Storage.md).
+For wire format v1, the billing service calls `seal` with the field context, the address and [exactly three decoys](Choosing-decoys.md). [V2](Choosing-decoys.md) accepts 1 to 255 decoys. Each value can occupy 0 to 253 bytes. The service writes three columns across two tables in [one transaction](Storage.md).
 
 | Column | Bytes | Contents |
 | --- | ---: | --- |

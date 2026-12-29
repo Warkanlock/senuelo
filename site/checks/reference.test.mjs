@@ -27,9 +27,9 @@ test("every section is indexed, addressable and present without client scripts",
   const published = document.querySelector("article").querySelectorAll("h2,h3")
   assert.deepEqual([...published].map(h => h.textContent.slice(0,-1)), chapters)
   assert.equal(document.querySelectorAll("article script,article [onclick],article iframe").length, 0)
-  assert.equal(document.querySelector(".edition").textContent, "Alpha specification Wire format v1")
-  assert.match(document.title, /Alpha specification · Wire format v1/)
-  assert.match(document.querySelector('meta[name="description"]').content, /Alpha specification · Wire format v1/)
+  assert.equal(document.querySelector(".edition").textContent, "Alpha specification Wire formats v1 and v2")
+  assert.match(document.title, /Alpha specification · Wire formats v1 and v2/)
+  assert.match(document.querySelector('meta[name="description"]').content, /Alpha specification · Wire formats v1 and v2/)
 })
 
 test("algorithm listings and integration SQL preserve bytes and indentation", () => {
@@ -74,12 +74,23 @@ test("the public download and expanded vectors match the v1 fixtures", () => {
   const original = read("../vectors/v1.json")
   assert.equal(read(join(root, "v1.json")), original)
   const {cases} = JSON.parse(original)
-  assert.equal(document.querySelectorAll("article details").length, cases.length)
+  assert.equal(document.querySelectorAll('article details:not([id^="vector-v2-"])').length, cases.length)
   for (const fixture of cases) {
     const card = document.getElementById("vector-" + fixture.name)
     assert.deepEqual(JSON.parse(card.querySelector("pre").textContent), fixture)
     assert.equal(card.querySelector("summary span").textContent,
       `Value ${fixture.value.length / 2} bytes · Real slot ${fixture.position_byte & 3}`)
     assert.match(card.querySelector("pre").previousElementSibling.textContent, /Public test data/)
+  }
+})
+
+test("v2 cases show the accepted position draw and preserve all input bytes", () => {
+  const original = read("../vectors/v2.json")
+  assert.equal(read(join(root, "v2.json")), original)
+  for (const fixture of JSON.parse(original).cases) {
+    const card = document.getElementById("vector-v2-" + fixture.name)
+    assert.deepEqual(JSON.parse(card.querySelector("pre").textContent), fixture)
+    const position = fixture.position_bytes.at(-1) % (fixture.decoys.length + 1)
+    assert.ok(card.querySelector("summary span").textContent.endsWith("Real slot " + position))
   }
 })

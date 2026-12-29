@@ -1,6 +1,6 @@
-# Check an integration against wire format v1
+# Check an integration against both formats
 
-Use the public verifier for one sample record. With access to the private repository, run the [Rust](#check-the-rust-implementation) and [C](#call-the-c-interface) tests from [v1.0.0](Getting-started.md) or `main`. Use [a checkout of `main`](Command-line.md#install-from-main) for [Python](#use-the-python-binding). For an independent implementation, start with the [worked example](https://blog.ignaciobrasca.com/senuelo/spec/#92-worked-example).
+Use the public verifier for one sample record. Run the [Rust](#check-the-rust-implementation) and [C](#call-the-c-interface) tests from [v1.0.0](Getting-started.md) or `main`. Use [a checkout of `main`](Command-line.md#install-from-main) for [Python](#use-the-python-binding). For an independent implementation, start with the [worked example](https://blog.ignaciobrasca.com/senuelo/spec/#92-worked-example).
 
 ```mermaid
 flowchart TB
@@ -8,6 +8,9 @@ flowchart TB
     Vectors -->|"All cases"| Rust["Rust tests"]
     Vectors -->|"All cases"| ABI["C and Python tests"]
     Vectors --> Kit["Offline kit"]
+    Cases["vectors/v2.json"] --> Rust
+    Cases --> ABI
+    Cases --> Kit
     Standalone --> Email["Reproduce all four slots"]
     Rust --> Bytes["Check all record bytes"]
     ABI --> Read["Verify lookup and read"]
@@ -97,3 +100,14 @@ python3 scripts/check-protocol.py --output target/senuelo-v1.zip
 Extract the ZIP and open `senuelo-v1/README.md`. The [guide](https://github.com/Warkanlock/senuelo/tree/main/protocol) covers the `email` case first. The kit includes the specification, [integration guide](https://blog.ignaciobrasca.com/senuelo/spec/#implementation-guide), [fixtures](https://blog.ignaciobrasca.com/senuelo/spec/#fixtures), threat model, prior art and license.
 
 For each fixture, verify all 32 token bytes, reproduce the 1,188-byte record and open the supplied record independently. Each case in `reject` must fail without releasing plaintext. Use the fixed keys and random draws only in the test harness. See [section 9 of the specification](https://blog.ignaciobrasca.com/senuelo/spec/#9-conformance).
+
+## Check v2 on main
+
+The [v2 fixtures](https://blog.ignaciobrasca.com/senuelo/spec/v2.json) include 1, 2, 3 and 7 decoys. The `retry` case rejects 255 before accepting 254 for a three-slot record. Run the two independent fixture tests and the edge cases from `main`.
+
+```sh
+cargo test --locked -p senuelo --lib independent_
+cargo test --locked -p senuelo --test configurable
+```
+
+V1 and v2 with three decoys have different headers, lookup tokens and record lengths. A strict v1 reader must reject v2. A multi-version reader selects one format by prefix and fails if authentication fails. The [offline kit](#build-the-offline-protocol-kit) keeps its original download URL and contains both fixture sets.
