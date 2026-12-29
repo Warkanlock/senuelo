@@ -3,7 +3,7 @@ flowchart TB
     D("Decoys") --> E
     subgraph DB["Database"]
         E --> R("Customer table<br/>Random reference")
-        E --> C("Separate table<br/>Encrypted number<br/>and decoys")
+        E --> C("Separate table<br/>Encrypted record<br/>Number + decoys")
     end
     R --> S("Service with the key")
     C --> S

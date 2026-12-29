@@ -34,7 +34,7 @@ function Storage() {
   return <section id="storage" className="spread">
     <div>
       <h2>Store a field by reference</h2>
-      <p>A store sends a text when an order is ready for pickup. Queue only the order ID. The notification worker can retrieve the phone number just before sending the text.</p>
+      <p>In this v1 example, a store sends a text when an order is ready for pickup. Queue only the order ID. The notification worker can retrieve the phone number just before sending the text.</p>
       <dl className="locations">
         <div><dt>Order row</dt><dd>32-byte reference</dd></div>
         <div><dt>Separate table</dt><dd>32-byte lookup token<br/>1,188-byte record</dd></div>
@@ -188,7 +188,7 @@ export function Guides() {
       <section className="spread guide-title">
         <div>
           <h1>Integration guides</h1>
-          <p>Store a reference in your table and recover the original value when a service needs it.</p>
+          <p>Your table keeps a random reference. Your app supplies the decoys. Señuelo encrypts them alongside the original value. Only an authorized service should have the key to recover it.</p>
           <a className="text-link" href="./explorer.html#start">Browse examples by language <ArrowRightIcon size={18} aria-hidden="true"/></a>
         </div>
         <nav aria-label="Guide topics" className="guide-topics">
@@ -210,11 +210,11 @@ export function Guides() {
           <p>Anyone with the record can see the count. Use one count for orders that should look alike.</p>
           <h3 id="cost">Cost per field</h3>
           <p>With three decoys, the packed record, reference and lookup token take 1,252 bytes in v1 and 1,253 bytes in v2. Both totals exclude database overhead.</p>
-          <p>Each extra decoy in v2 adds 296 bytes and one more check per read. <a href="#benchmarks">Compare sizes and timings</a> or <a href="#workloads">compare direct encryption</a>.</p>
+          <p>Each extra decoy adds 296 bytes to a packed v2 record, or 328 bytes with <a href="#separate-rows">separate rows</a>. Both require one more check per read. <a href="#benchmarks">Compare sizes and timings</a> or <a href="#workloads">compare direct encryption</a>.</p>
         </div>
         <div>
           <Snippet language="javascript" label="configurable.mjs" code={CONFIGURABLE}/>
-          <p className="hint"><code>openAny</code> reads either format. For database lookups, store the version with the reference and use <code>lookup</code> for v1 or <code>lookupV2</code> for v2. <a href="./spec/#104-read-and-migration">Read the migration rules</a>.</p>
+          <p className="hint"><code>openAny</code> reads either format. For packed database lookups, store the version with the reference and use <code>lookup</code> for v1 or <code>lookupV2</code> for v2. <a href="./spec/#104-read-and-migration">Read the migration rules</a>.</p>
         </div>
       </section>
       <section className="spread" id="separate-rows">

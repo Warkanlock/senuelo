@@ -27,8 +27,8 @@ function How() {
       <p>The <code>phone</code> column is an obvious target. If you encrypt numbers in that column, every export of the customer table still includes them in encrypted form.</p>
       <ol aria-label="How Señuelo works">
         <li><h3>Swap</h3><p>Save a random reference in place of the number.</p></li>
-        <li><h3>Hide</h3><p>Your app supplies fake numbers as decoys. Señuelo encrypts each number separately and keeps them in one record. No visible label identifies the real one.</p></li>
-        <li><h3>Recover</h3><p>When it’s time to send a text, your service uses the reference and its key to recover the number.</p></li>
+        <li><h3>Hide</h3><p>Your app supplies fictional numbers as decoys. Señuelo puts the real number in a random position and encrypts each number separately. By default, one record holds them all.</p></li>
+        <li><h3>Recover</h3><p>To send a text, your service uses the customer ID, the reference and its key to find the record. Señuelo checks every entry and returns the real number.</p></li>
       </ol>
     </div>
     <figure>
@@ -40,7 +40,7 @@ function How() {
 function Demo() {
   return <section id="demo" aria-labelledby="try-title">
     <h2 id="try-title">See what a database copy reveals.</h2>
-    <p>Type a number, an email address or an ID. Only the app has the key.</p>
+    <p>Replace the fictional number with any short text. Only the app has the key. The database view shortens the reference and encrypted entries for display.</p>
     <HomeDemo/>
     <a className="primary-link" href="#start">Install the module <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
   </section>
@@ -64,13 +64,13 @@ function Limits() {
   return <section id="limits" className="spread">
     <div>
       <h2>What stays visible?</h2>
-      <p>A database copy still shows record counts, sizes and any fields you leave in plain text. Someone with the key and the database can recover the values.</p>
+      <p>A database copy shows record counts, sizes and any fields you leave in plain text. Assume someone can match the customer to the record. Without the key, no visible label identifies the real entry.</p>
       <p>The <a href="./spec/#84-limits">alpha specification</a> is open for independent review.</p>
     </div>
     <div className="objections">
       <details>
         <summary>If the value is encrypted, what do decoys add?</summary>
-        <p>Decoys hide which entry holds the value your app needs. Even a correct guess leaves that entry encrypted. There’s no evidence that adding decoys protects the value better than encrypting it alone.</p>
+        <p>Each entry has the same size. Señuelo encrypts the label that tells your service which one to return. Even a correct guess leaves the entry encrypted. We make no claim that decoys protect the value better than encryption alone.</p>
       </details>
       <details>
         <summary>Would encrypting one column be enough?</summary>

@@ -1,7 +1,7 @@
 import { generateKey, seal, open } from "./senuelo.mjs"
 
 const key = generateKey()
-const field = "contact/phone"
+const field = "tenant/7/contact/15/text"
 const decoys = ["+12025550173", "+12025550126", "+12025550191"]
 const { reference, record } = seal(
   key, field, "+12025550142", decoys

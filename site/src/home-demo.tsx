@@ -5,7 +5,7 @@ import { decodeRecord } from "./fixture"
 import { generateKey, open, seal } from "./sdk"
 
 const phone = fields[0]
-const field = "contact/phone"
+const field = "tenant/7/contact/15/text"
 
 type Preview = { recovered:string, reference:string, entries:string[] } | { error:string }
 
