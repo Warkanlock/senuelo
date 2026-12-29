@@ -77,16 +77,26 @@ test("The published controls update record layout, use cases and measurements", 
   }
 
   const fixture = JSON.parse(source("verify-email/src/email.json"))
-  const trace = element(".walkthrough")
-  const graphic = () => [...trace.querySelectorAll("path[d^=M]")].filter(node => node.closest(".weave"))
-  const strokes = () => graphic().map(path => path.getAttribute("d")).join("")
+  for (let i=0;i<4;i++) {
+    const layer = element('[aria-label="Select slot '+i+'"]')
+    const cells = Array(256)
+    for (let shade=0;shade<4;shade++) {
+      const tiles = layer.querySelector(".shade"+shade).getAttribute("d")
+      for (const [,x,y] of tiles.matchAll(/M(\d+) (\d+)/g)) cells[+x/12+16*(+y/12)] = shade
+    }
+    const start = 4 + i*296 + 24
+    assert.deepEqual(cells,[...Buffer.from(fixture.record,"hex").subarray(start,start+256)].map(b => b >> 6))
+  }
+  const layer = element('[aria-label="Select slot 3"]')
+  layer.dispatchEvent(new win.MouseEvent("click", {bubbles:true}))
+  await waitFor(() => assert.equal(element(".record dd").textContent,"3"))
+  assert.match(element(".stack a").textContent, /slot 3/)
   const email = Buffer.from(fixture.value, "hex").toString("utf8")
   const activeText = () => element('.trace [role="tabpanel"][data-state="active"]').textContent
   assert.ok(activeText().includes(email))
-  const before = strokes()
-  assert.equal(before.split("M").length-1, fixture.record.length/2-4)
+  const before = layer.style.transform
   await tab("#storage", "Storage")
-  assert.notEqual(strokes(),before)
+  assert.notEqual(layer.style.transform,before)
   for (const value of [fixture.code, fixture.token]) {
     assert.ok(activeText().includes(value.slice(0,8)+"…"+value.slice(-8)))
   }
@@ -96,13 +106,16 @@ test("The published controls update record layout, use cases and measurements", 
   assert.ok(activeText().includes(Buffer.from(fixture.context, "hex").toString("utf8")))
   element(".advance").click()
   await selected(findTab("#storage", "Input"))
-  assert.equal(strokes(),before)
+  assert.equal(layer.style.transform,before)
 
   let cursor = 4
   for (let i=0;i<4;i++) {
     const button = element('[aria-label="Inspect slot '+i+'"]')
     button.click()
     await waitFor(() => assert.equal(button.getAttribute("aria-pressed"), "true"))
+    assert.equal(element('[aria-label="Select slot '+i+'"]').getAttribute("aria-pressed"), "true")
+    const displayed = element(".hex code").textContent.replace(/Nonce|Ciphertext|Tag|\s/g,"")
+    assert.equal(displayed,fixture.record.slice(cursor*2, (cursor+296)*2))
     const values = [...document.querySelectorAll(".record dd")].map(d => d.textContent)
     assert.equal(values.shift(), String(i))
     for (const count of [24,256,16]) {
@@ -112,8 +125,8 @@ test("The published controls update record layout, use cases and measurements", 
   }
   assert.equal(cursor,fixture.record.length/2)
 
-  const billing = findTab("#uses", "Billing")
-  const pickup = findTab("#uses", "Pickup")
+  const billing = findTab("#uses", "Billing email")
+  const pickup = findTab("#uses", "Pickup phone")
   billing.focus()
   press("ArrowRight")
   await selected(pickup)
@@ -122,16 +135,19 @@ test("The published controls update record layout, use cases and measurements", 
   press("ArrowLeft")
   await selected(billing)
   assert.ok(document.activeElement === billing)
-  await tab("#uses", "Pickup")
+  await tab("#uses", "Pickup phone")
   assert.match(element(".case-text").textContent, /order 84/)
   await tab("#uses", "Write")
   assert.equal(element(".flow img").getAttribute("src"), "./write.svg")
+  element('.diagram [aria-label="Key + context"]').click()
+  await waitFor(() => assert.match(element('.flow [role="status"]').textContent,/tenant\/7\/order\/84\/pickup-phone/))
   await tab("#uses", "Seat draw")
   assert.match(element(".case-text").textContent, /64 labels/)
   const seatRef = element("#uses .field-pair div:last-child dd").textContent
   assert.ok(seatRef && source("../crates/senuelo/examples/seat.rs").includes(seatRef))
   await tab("#uses", "Read")
-  assert.equal(element(".flow img").getAttribute("src"), "./read.svg")
+  assert.equal(element(".flow img").getAttribute("src"), "./open.svg")
+  assert.equal(document.querySelector('.diagram [aria-label="Fetch record"]'), null)
 
   await tab("#verify", "SQLite")
   assert.match(element("#verify pre").textContent, /git clone --branch main /)

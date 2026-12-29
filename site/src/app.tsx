@@ -1,7 +1,9 @@
 import { useRef, useState } from "react"
-import { Check, Copy, LockKeyhole, Download, SquareTerminal } from "lucide-react"
+import { Check, Copy, LockKeyhole, Download, SquareTerminal, BookOpen } from "lucide-react"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./ui/accordion"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
+import { Button } from "./ui/button"
+import type { Selection } from "./fixture"
 import { Walkthrough } from "./walkthrough"
 import { RecordViewer } from "./record"
 import { Examples } from "./examples"
@@ -26,10 +28,10 @@ function Snippet({label, code}: {label: string, code: string}) {
   }
   return <div className="snippet">
     <div><span>{label}</span>
-      <button type="button" onClick={copy} aria-label={"Copy code (" + label + ")"}>
+      <Button variant="ghost" type="button" onClick={copy} aria-label={"Copy code (" + label + ")"}>
         <span role="status">{status || "Copy"}</span>
         {status === "Copied" ? <Check size={15}/> : <Copy size={15}/>}
-      </button>
+      </Button>
     </div>
     <pre tabIndex={0}><code ref={ref}>{code}</code></pre>
   </div>
@@ -39,8 +41,8 @@ function Quickstart() {
   return <section id="start" className="spread">
     <div>
       <h2>Rust quickstart</h2>
-      <p>The standalone verifier uses RustCrypto to check the sample email’s lookup token and all four slots. You can run it without a database or GitHub access.</p>
-      <p className="hint">Use <a href="https://rustup.rs/">Rust 1.93.1 or later</a>. The SQLite adapter also needs a C compiler.</p>
+      <p>Check the sample email on your machine. The standalone verifier derives the token, opens all four slots and encrypts each one in place to reproduce the exact ciphertext and tag.</p>
+      <p className="hint">Use <a href="https://rustup.rs/">Rust 1.93.1 or later</a>. The verifier needs no database or GitHub account.</p>
     </div>
     <div id="verify">
       <Tabs defaultValue="fixture">
@@ -50,7 +52,7 @@ function Quickstart() {
           <TabsTrigger value="buffer">In place</TabsTrigger>
         </TabsList>
         <TabsContent value="fixture">
-          <a href="./verify-email.zip" className="download" download><Download size={17}/> Download the verifier (.zip)</a>
+          <Button asChild className="download"><a href="./verify-email.zip" download><Download size={17}/> Download Rust verifier (.zip)</a></Button>
           <p>Unzip the archive and open a terminal in the folder that contains <code>verify-email</code>.</p>
           <Snippet label="Verify the sample record" code={"cd verify-email\ncargo run --locked --quiet"}/>
           <p className="hint">Expected output</p>
@@ -58,7 +60,7 @@ function Quickstart() {
           <p className="hint">The key and nonces are public test data. Never reuse them.</p>
         </TabsContent>
         <TabsContent value="sqlite">
-          <p>This example requires access to the private repository. It encrypts customer 42’s email in memory, then reads the reference and record from one SQLite snapshot.</p>
+          <p>With repository access and a C compiler, store customer 42’s email in an in-memory SQLite database. The example reads the reference and record from one snapshot.</p>
           <Snippet label="SQLite quickstart" code={`git clone --branch main ${repo}.git
 cd senuelo
 cargo run --locked -p senuelo-sqlite --example quickstart`}/>
@@ -69,9 +71,9 @@ cargo run --locked -p senuelo-sqlite --example quickstart`}/>
           </details>
         </TabsContent>
         <TabsContent value="buffer">
-          <p>On the private repository’s <code>main</code> branch, the example reuses one 1,188-byte buffer to encrypt two emails in succession.</p>
-          <p><code>seal_in_place</code> reads the plaintext at the start of the buffer, overwrites the buffer with the encrypted record and returns the reference and token. An error clears the entire buffer, including the input.</p>
-          <Snippet label="Run from the repository root" code={"git switch main\ncargo run --locked -p senuelo --example in_place"}/>
+          <p>On <code>main</code>, <code>MasterKey::seal_in_place</code> replaces the plaintext at the start of a 1,188-byte buffer with the encrypted record. It returns the reference and token separately.</p>
+          <p>The example checks that a rejected write clears every byte. It reloads the input and verifies two writes in the same buffer.</p>
+          <Snippet label="Run from the private checkout" code={"git switch main\ncargo run --locked -p senuelo --example in_place"}/>
           <details><summary>Read the Rust source</summary><Snippet code={IN_PLACE} label="in_place.rs"/></details>
         </TabsContent>
       </Tabs>
@@ -79,12 +81,12 @@ cargo run --locked -p senuelo-sqlite --example quickstart`}/>
   </section>
 }
 
-function Specification() {
+function Specification(selection: Selection) {
   return <section className="spread" id="limits">
     <div>
       <h2>Specification</h2>
-      <p>The specification is in alpha. Use synthetic data to test compatibility with wire format v1. The protocol still needs independent review.</p>
-      <RecordViewer/>
+      <p>The alpha specification defines wire format v1. Use synthetic data for interoperability testing pending independent review.</p>
+      <RecordViewer {...selection}/>
     </div>
     <Accordion type="multiple" defaultValue={["layout"]}>
       <AccordionItem value="layout">
@@ -113,6 +115,7 @@ function Specification() {
 }
 
 export function App() {
+  const [selected, select] = useState(0)
   return <>
     <a href="#main" className="skip">Skip to content</a>
     <header>
@@ -126,21 +129,18 @@ export function App() {
     <main id="main">
       <section id="storage" className="hero">
         <div className="intro">
-          <div>
-            <h1>Encrypt database fields</h1>
-            <p>Señuelo is a Rust library for SQLite and PostgreSQL. Replace a field with a random 32-byte reference to an encrypted record.</p>
+          <h1>Encrypt a field. <br/>Store a reference.</h1>
+          <p>Señuelo is a Rust library for SQLite and PostgreSQL. It stores a field and three decoys in one encrypted record in a separate table. The original row keeps a random 32-byte reference.</p>
+          <div className="actions">
+            <Button asChild><a href="#start" className="primary"><SquareTerminal size={17}/>Run the example</a></Button>
+            <Button asChild variant="ghost"><a href="#limits"><BookOpen size={17}/>Alpha specification</a></Button>
           </div>
-          <a href="#start" className="primary"><SquareTerminal size={19}/>View Rust examples</a>
         </div>
-        <Walkthrough/>
-        <div className="caption">
-          <p>Each stroke shows one byte from an encrypted slot in the public test record.</p>
-          <a href="#limits">Alpha specification</a>
-        </div>
+        <Walkthrough selected={selected} select={select}/>
       </section>
       <Examples/>
       <Quickstart/>
-      <Specification/>
+      <Specification selected={selected} select={select}/>
       <Benchmark/>
     </main>
     <footer id="access"><span>Private repository</span>

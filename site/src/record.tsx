@@ -1,25 +1,28 @@
-import { useState } from "react"
+import { slots, type Selection } from "./fixture"
 
-export function RecordViewer() {
-  const [index, select] = useState(0)
-  const offset = 4 + index * 296
+export function RecordViewer({selected, select}: Selection) {
+  const {start, nonce, ciphertext, tag} = slots[selected]
   return <figure className="record" aria-label="Wire format v1">
     <figcaption>Record layout <span>1,188 bytes</span></figcaption>
     <div className="slot-options">
-      {[0, 1, 2, 3].map(i =>
-        <button key={i} aria-label={"Inspect slot " + i}
-          aria-pressed={i === index} onClick={() => select(i)}>
-          <span className="slot-dots" aria-hidden="true"/>
-          Slot {i}
+      {slots.map(({index}) =>
+        <button key={index} aria-label={"Inspect slot " + index}
+          aria-pressed={index === selected} onClick={() => select(index)}>
+          Slot {index}
         </button>
       )}
     </div>
-    <p className="hint">Select a slot to see its byte offsets. The header occupies bytes 0–3.</p>
+    <p className="hint">Byte offsets start at zero. The header occupies bytes 0–3.</p>
     <dl aria-live="polite" aria-atomic="true">
-      <div><dt>Slot</dt><dd>{index}</dd></div>
-      <div><dt>Nonce</dt><dd>{offset}–{offset + 23}</dd></div>
-      <div><dt>Ciphertext</dt><dd>{offset + 24}–{offset + 279}</dd></div>
-      <div><dt>Tag</dt><dd>{offset + 280}–{offset + 295}</dd></div>
+      <div><dt>Slot</dt><dd>{selected}</dd></div>
+      <div><dt>Nonce</dt><dd>{start}–{start + 23}</dd></div>
+      <div><dt>Ciphertext</dt><dd>{start + 24}–{start + 279}</dd></div>
+      <div><dt>Tag</dt><dd>{start + 280}–{start + 295}</dd></div>
     </dl>
+    <details className="hex">
+      <summary>View slot {selected} in hex</summary>
+      <p>Bytes from the public email record</p>
+      <pre tabIndex={0}><code>{`Nonce\n${nonce}\n\nCiphertext\n${ciphertext.match(/.{32}/g)?.join("\n")}\n\nTag\n${tag}`}</code></pre>
+    </details>
   </figure>
 }

@@ -14,7 +14,8 @@ from zipfile import ZipFile, ZipInfo
 root = Path(__file__).resolve().parents[1]
 site = root / "site"
 fonts = {
-    "space-grotesk": "@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2",
+    "unbounded": "@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2",
+    "geist": "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2",
     "ibm-plex-mono": "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2",
 }
 example = site / "verify-email"
@@ -53,9 +54,11 @@ def check_bundle(output):
         "index.html",
         "licenses.txt",
         "read.svg",
+        "open.svg",
         "senuelo.svg",
         "site.js",
-        "space-grotesk.woff2",
+        "unbounded.woff2",
+        "geist.woff2",
         "style.css",
         "verify-email.zip",
         "write.svg",
@@ -89,12 +92,15 @@ def stage(output):
         build = Path(tmp).resolve()
         subprocess.run(["node", "build.mjs", build, tag], cwd=site, check=True)
         output.mkdir()
-        for name in ("index.html", "site.js", "write.svg", "read.svg"):
+        for name in ("index.html", "site.js", "write.svg", "read.svg", "open.svg"):
             (output / name).write_bytes(public_bytes(build / name))
     for name in ("style.css", "senuelo.svg"):
         (output / name).write_bytes(public_bytes(site / name))
     notices = [public_bytes(site / "shadcn-LICENSE")]
-    for package in ("react", "react-dom", "scheduler", "@radix-ui/react-tabs", "lucide-react"):
+    for package in (
+        "react", "react-dom", "scheduler", "lucide-react",
+        "@radix-ui/react-tabs", "@radix-ui/react-accordion", "@radix-ui/react-slot",
+    ):
         license_text = public_bytes(site / "node_modules" / package / "LICENSE")
         if license_text not in notices:
             notices.append(license_text)

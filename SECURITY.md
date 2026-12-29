@@ -38,7 +38,7 @@ A clean result covers advisories in the database at the time of the scan. It say
 | Protocol compatibility | [Rust](crates/senuelo/src/vectors.rs) and [C](crates/senuelo-ffi/tests/conformance.c) check four independent fixtures and the eight rejection cases. The C checks also require unchanged output on error. |
 | Storage | [SQLite](crates/senuelo-sqlite/tests/storage.rs) and [PostgreSQL](crates/senuelo-postgres/tests/database.rs) exercise transactions, rotation, and dumps. The tests cover their synthetic records and selected storage representations. |
 | Memory handling | The [core](crates/senuelo/src/lib.rs) clears its stored key and guards temporary buffers. The [C caller](crates/senuelo-ffi/include/senuelo.h) owns pointer validity, buffer lifetimes, and cleanup. |
-| Distribution | [Two release builds](scripts/verify-build.sh) compare static and shared libraries on one host. The [Pages job](.github/workflows/pages.yml) checks [the exact list of ten public files](scripts/check-docs.py) and compares all five files in `verify-email.zip` with their sources byte for byte. |
+| Distribution | [Two release builds](scripts/verify-build.sh) compare static and shared libraries on one host. The [Pages job](.github/workflows/pages.yml) checks [the exact public file list](scripts/check-docs.py) and compares all five files in `verify-email.zip` with their sources byte for byte. |
 
 ## Report a concern
 

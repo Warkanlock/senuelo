@@ -1,5 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44" role="img" aria-labelledby="title">
   <title id="title">Señuelo</title>
-  <rect width="40" height="40" rx="11" fill="#073f41"/>
-  <path d="M6 15Q13 8 20 13T34 11M6 20Q13 13 20 18T34 16M6 25Q13 18 20 23T34 21M6 30Q13 23 20 28T34 26" fill="none" stroke="#98ebd3" stroke-width="2.3" stroke-linecap="round"/>
+  <g fill="#254fe8">
+    <path d="M22 1 43 11 22 21 1 11Z"/>
+    <path id="layer" d="m1 18 5-2.4L22 23.2 38 15.6 43 18 22 28Z"/>
+    <use href="#layer" y="7"/>
+    <use href="#layer" y="14"/>
+  </g>
 </svg>

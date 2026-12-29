@@ -59,7 +59,7 @@ try {
     await page.keyboard.press("Enter")
     await page.waitForURL(url => url.hash === "#main")
     await follow("#top", ".brand")
-    await follow("#limits", ".caption a")
+    await follow("#limits", '.actions a[href="#limits"]')
     const advanceTop = () => trace.locator(".advance").evaluate(el => el.offsetTop)
     const firstTop = await advanceTop()
     for (const name of ["Storage", "Lookup"]) {
@@ -74,7 +74,14 @@ try {
       await trace.locator(".advance").click()
       await trace.getByRole("tabpanel", {name}).waitFor()
     }
-    await follow("#limits", ".weave a")
+    const slot = page.getByRole("button", {name:"Select slot 2"})
+    await slot.focus()
+    await page.keyboard.press("Enter")
+    await page.locator('.stack [aria-label="Select slot 2"][aria-pressed="true"]').waitFor()
+    await follow("#limits", ".stack a")
+    assert.equal(await page.locator(".record dd").first().textContent(), "2")
+    await page.locator(".hex summary").click()
+    await assertFits()
     for (let i = 0; i < 4; i++) {
       await page.locator(".record").getByRole("button").nth(i).click()
       const offset = 4 + 296 * i
@@ -86,11 +93,19 @@ try {
     await follow("#start", ".primary")
     await page.locator("#verify a[download]").waitFor()
     await follow("#uses")
-    for (const name of ["Billing", "Pickup", "Seat draw"]) {
+    for (const name of ["Billing email", "Pickup phone", "Seat draw"]) {
       const example = await select(name)
       for (const mode of ["Write", "Read"]) {
         const diagram = await select(mode)
         await diagram.locator("img").evaluate(img => img.decode())
+        const nodes = diagram.locator(".diagram button")
+        assert.equal(await nodes.count(), 5)
+        for (const node of await nodes.all()) {
+          await node.click()
+          assert.equal(await node.getAttribute("aria-pressed"), "true")
+          assert.ok((await diagram.getByRole("status").innerText()).length > 15)
+        }
+        await assertFits()
       }
       await example.locator("summary").click()
       await example.locator("details[open] pre").waitFor()
@@ -128,6 +143,15 @@ try {
     for (const name of ["Open", "Seal", "Capabilities"]) {
       const panel = await select(name)
       await panel.locator(name === "Capabilities" ? "table" : "output").first().waitFor()
+      if (name !== "Capabilities") {
+        const bars = panel.locator("details")
+        assert.equal(await bars.count(), 4)
+        for (const bar of await bars.all()) {
+          await bar.locator("summary").click()
+          await bar.locator("p").waitFor()
+          await assertFits()
+        }
+      }
     }
     await page.locator('footer a[href="./licenses.txt"]').click()
     await page.waitForURL("**/licenses.txt")

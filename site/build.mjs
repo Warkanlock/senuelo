@@ -4,6 +4,7 @@ import { createRequire } from "node:module"
 import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { renderMermaidSVG } from "beautiful-mermaid"
+import { Window } from "happy-dom"
 import { execFileSync } from "node:child_process"
 
 const [, , output, tag] = process.argv
@@ -12,11 +13,47 @@ const text = path => readFileSync(path, "utf8").trim()
 // position out of the illustration, even for this public fixture.
 const sample = JSON.parse(text("verify-email/src/email.json"))
 const utf8 = hex => Buffer.from(hex, "hex").toString("utf8")
+// Use the renderer's own node bounds for the HTML buttons. The diagrams
+// stay usable as standalone SVGs and Mermaid never ships to the browser.
+function diagram(name) {
+  const svg = renderMermaidSVG(text("src/"+name+".mmd"), {
+    font: "Arial", bg: "#ffffff", fg: "#101831", line: "#7285b5", accent: "#254fe8",
+    border: "#a6bafd", surface: "#edf2ff", transparent: true, padding: 6, layerSpacing: 22
+  }).replace(/@import url\(.*?\);/g, "")
+  if (/https?:\/\/(?!www.w3.org)/.test(svg)) throw Error("Unexpected external diagram resource")
+  writeFileSync(join(output, name+".svg"), svg)
+
+  const view = new Window()
+  const doc = new view.DOMParser().parseFromString(svg, "image/svg+xml")
+  const [, , width, height] = doc.documentElement.getAttribute("viewBox").split(" ").map(Number)
+  const groups = [...doc.querySelectorAll("g.node")]
+  // Give keyboard navigation the same reading order as the top-down diagrams.
+  const coord = (node, axis) => Number(node.querySelector("rect").getAttribute(axis))
+  groups.sort((a,b) => coord(a,"y") - coord(b,"y") || coord(a,"x") - coord(b,"x"))
+  const nodes = groups.map(node => {
+    const rect = node.querySelector("rect")
+    const percent = (field, size) => {
+      const value = 100 * Number(rect.getAttribute(field)) / size
+      if (!(value > 0 && value <= 100)) throw Error("Invalid node geometry in " + name)
+      return value.toFixed(4) + "%"
+    }
+    return {id: node.dataset.id, label: node.dataset.label, style: {
+      left: percent("x", width), top: percent("y", height),
+      width: percent("width", width), height: percent("height", height)
+    }}
+  })
+  view.close()
+  if (!nodes.length || nodes.some(node => !node.id || !node.label)) throw Error("Missing nodes in "+name)
+  return [name, nodes]
+}
+
+const diagrams = Object.fromEntries(["write", "read", "open"].map(diagram))
 const settings = {
   bundle: true, minify: true, jsx: "automatic", target: "es2022", legalComments: "eof",
   define: {
     "process.env.NODE_ENV": '"production"',
     TAG: JSON.stringify(tag),
+    DIAGRAMS: JSON.stringify(diagrams),
     SAMPLE: JSON.stringify({
       code: sample.code, token: sample.token, record: sample.record,
       value: utf8(sample.value), context: utf8(sample.context)
@@ -32,12 +69,3 @@ const { html } = createRequire(import.meta.url)(renderer)
 writeFileSync(join(output, "index.html"), text("index.html").replace("<!--guide-->", () => html))
 buildSync({...settings, entryPoints: ["src/client.tsx"], outfile: join(output, "site.js"),
   banner: { js: text("src/https.js") }})
-
-for (const name of ["write", "read"]) {
-  const svg = renderMermaidSVG(text("src/"+name+".mmd"), {
-    font: "Arial", bg: "#ffffff", fg: "#102F34", line: "#087368", accent: "#07544F",
-    border: "#77aea7", surface: "#E5F5ED", transparent: true, padding: 6, layerSpacing: 23
-  }).replace(/@import url\(.*?\);/g, "")
-  if (/https?:\/\/(?!www.w3.org)/.test(svg)) throw Error("Unexpected external diagram resource")
-  writeFileSync(join(output, name+".svg"), svg)
-}
