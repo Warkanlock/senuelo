@@ -128,7 +128,10 @@ section { border-top: 1px solid var(--line); padding-block: clamp(2.9rem,5.25vw,
 }
 .trace [data-slot="tabs-trigger"]:hover { background: #205659; }
 .trace [data-slot="tabs-trigger"][data-state="active"] { background: var(--glass); color: var(--deep); }
-.trace [data-slot="tabs-content"] { margin-top: clamp(1.4rem,2.8vw,2.65rem); }
+/* Size the stack to the tallest step so the next action stays under the pointer. */
+.trace [data-slot="tabs"] { display: grid; grid-template-columns: minmax(0, 1fr); }
+.trace [data-slot="tabs-content"] { grid-area: 2 / 1; margin-top: clamp(1.4rem,2.8vw,2.65rem); }
+.trace [data-slot="tabs-content"][data-state="inactive"] { visibility: hidden; }
 [data-slot="accordion-item"] { border-bottom: 1px solid var(--line); }
 [data-slot="accordion-trigger"] {
   display: flex; align-items: center; justify-content: space-between; text-align: left;
@@ -142,7 +145,7 @@ section { border-top: 1px solid var(--line); padding-block: clamp(2.9rem,5.25vw,
 
 /* Use cases */
 .scenarios { margin-top: 1.2rem; }
-.scenarios .spread { align-items: start; gap: 6%; }
+.scenarios .spread { align-items: start; column-gap: 6%; }
 .field-pair { margin-top: 1.35rem; }
 .field-pair div { padding-block: .55rem; border-bottom: 1px solid var(--line); flex-wrap: wrap; gap: .2rem 1rem; }
 .flow { display: grid; justify-items: center; align-content: start; text-align: center; }
@@ -176,7 +179,7 @@ pre:focus-visible,.snippet button:focus-visible { outline-offset: -3px; }
 }
 .record dl { margin-top: .9rem; display: flex; gap: .45rem; justify-content: space-between; }
 .record dd { font-size: clamp(.75rem,1.2vw,.86rem); }
-.bars { list-style: none; }
+.bars { list-style: none; padding: 0; }
 .bars li { display: grid; grid-template-columns: 1fr auto; gap: .5rem; margin-bottom: 1.1rem; }
 .bars span { color: var(--muted); font-size: .87rem; margin-left: .2rem; }
 .bars output { font-variant-numeric: tabular-nums; font-weight: 560; }

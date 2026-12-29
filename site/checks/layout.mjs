@@ -36,9 +36,13 @@ try {
     await page.locator('#uses [role="tablist"][tabindex="0"]').first().waitFor()
     await page.screenshot({path: join(shots, `guide-${width}.png`), fullPage: true})
     await assertFits(width)
+    const advanceTop = () => trace.locator(".advance").evaluate(el => el.offsetTop)
+    const firstTop = await advanceTop()
     for (const name of ["Storage", "Lookup"]) {
       await tab(name).click()
       await trace.getByRole("tabpanel", {name}).waitFor()
+      assert.equal(await trace.getByRole("tabpanel").count(), 1)
+      assert.equal(await advanceTop(), firstTop, `Next action moved at ${width}px on ${name}`)
       await assertFits(width)
       if (width === 390 || width === 1440) {
         await trace.screenshot({path: join(shots, name+"-"+width+".png")})

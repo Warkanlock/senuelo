@@ -31,6 +31,9 @@ const press = key => {
 }
 
 test("First render includes a usable verifier without JavaScript", () => {
+  const title = "Señuelo | " + element("h1").textContent
+  assert.equal(document.title, title)
+  assert.equal(element('meta[property="og:title"]').content, title)
   assert.equal(element("#verify a[download]").getAttribute("href"), "./verify-email.zip")
   assert.match(element("#verify pre").textContent, /cargo run --locked --quiet/)
   assert.equal(document.querySelectorAll('a[href$=".csv"]').length, 0)
@@ -78,18 +81,19 @@ test("The published controls update record layout, use cases and measurements", 
   const graphic = () => [...trace.querySelectorAll("path[d^=M]")].filter(node => node.closest(".weave"))
   const strokes = () => graphic().map(path => path.getAttribute("d")).join("")
   const email = Buffer.from(fixture.value, "hex").toString("utf8")
-  assert.ok(trace.textContent.includes(email))
+  const activeText = () => element('.trace [role="tabpanel"][data-state="active"]').textContent
+  assert.ok(activeText().includes(email))
   const before = strokes()
   assert.equal(before.split("M").length-1, fixture.record.length/2-4)
   await tab("#storage", "Storage")
   assert.notEqual(strokes(),before)
   for (const value of [fixture.code, fixture.token]) {
-    assert.ok(trace.textContent.includes(value.slice(0,8)+"…"+value.slice(-8)))
+    assert.ok(activeText().includes(value.slice(0,8)+"…"+value.slice(-8)))
   }
   element(".advance").click()
   await selected(findTab("#storage", "Lookup"))
-  assert.ok(trace.textContent.includes(email))
-  assert.ok(trace.textContent.includes(Buffer.from(fixture.context, "hex").toString("utf8")))
+  assert.ok(activeText().includes(email))
+  assert.ok(activeText().includes(Buffer.from(fixture.context, "hex").toString("utf8")))
   element(".advance").click()
   await selected(findTab("#storage", "Input"))
   assert.equal(strokes(),before)

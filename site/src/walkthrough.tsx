@@ -24,22 +24,22 @@ export function Walkthrough() {
         <TabsList aria-label="Follow a billing email">
           {steps.map(step => <TabsTrigger key={step.id} value={step.id}>{step.label}</TabsTrigger>)}
         </TabsList>
-        <TabsContent value="field">
+        <TabsContent value="field" forceMount>
           <p>Customer 42’s billing email</p>
           <h2>{SAMPLE.value}</h2>
           <p>The application supplies three other addresses as decoys. Señuelo encrypts all four in one record.</p>
         </TabsContent>
-        <TabsContent value="stored">
+        <TabsContent value="stored" forceMount>
           <dl className="stored">
             <div><dt>customers.email_ref</dt><dd>{short(SAMPLE.code)}</dd></div>
             <div><dt>senuelo_records.token</dt><dd>{short(SAMPLE.token)}</dd></div>
           </dl>
-          <p>Store the reference on the customer row. Save the token and record together in a second table.</p>
+          <p>Keep the reference on the customer row. Store the record under its token.</p>
         </TabsContent>
-        <TabsContent value="lookup">
+        <TabsContent value="lookup" forceMount>
           <p>Recovered email</p>
           <h2>{SAMPLE.value}</h2>
-          <p>The application derives the token from the key, reference and context. It fetches one record and verifies all four slots.</p>
+          <p>Derive the token from the key, reference and context. Fetch one record and verify all four slots.</p>
           <code>{SAMPLE.context}</code>
         </TabsContent>
       </Tabs>
