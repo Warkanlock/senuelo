@@ -16,7 +16,8 @@ Señuelo encrypts each value in a separate slot of one record.
 The worker uses the reference, its key and the field context to find the record.
 It checks all four slots and recovers the API token just before deployment.
 
-**Use test data only.** The [alpha specification](SPEC.md) defines wire format v1 and awaits [independent review](SECURITY.md).
+> [!WARNING]
+> Señuelo is still under development and is not ready for production use.
 
 ## Getting started
 
