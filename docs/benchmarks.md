@@ -1,16 +1,56 @@
 # Field protection benchmarks
 
-Sealing a 19-byte email on an Apple M6 took **3.67 µs** on `main`. Opening the record took **3.37 µs**. The [interactive comparison](https://blog.ignaciobrasca.com/senuelo/#benchmarks) uses the same measurements.
+## Decoy counts
+
+Changing from v1 to v2 with three decoys adds **one byte** per field. Increasing v2 from three to seven doubles the slot count from four to eight. The extra **1,184 bytes** per field add up to 1.184 GB per million fields before database overhead. [Compare the measured counts](https://blog.ignaciobrasca.com/senuelo/#decoy-costs).
+
+V1 uses three decoys. V2 accepts any count from 1 through 255. Every extra decoy adds 296 bytes and one more slot to encrypt and verify. The count is public. Choose a common count for records that should have the same length. The [wire format](../SPEC.md#101-public-header-and-size) determines the exact sizes. Stored bytes include a 32-byte reference and a 32-byte lookup token, excluding application metadata, indexes and database overhead.
+
+| Format | Decoys | Record (B) | Stored (B) | Seal (µs) | Open (µs) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| v1 | 3 | 1,188 | 1,252 | 6.51 (4.81 to 18.21) | 6.05 (4.40 to 13.12) |
+| v2 | 1 | 597 | 661 | 5.96 (4.73 to 10.98) | 2.74 (2.58 to 6.81) |
+| v2 | 3 | 1,189 | 1,253 | 8.08 (6.74 to 20.15) | 5.20 (4.52 to 11.27) |
+| v2 | 7 | 2,373 | 2,437 | 13.78 (10.64 to 33.16) | 11.81 (8.54 to 18.66) |
+| v2 | 15 | 4,741 | 4,805 | 24.17 (18.48 to 48.46) | 22.50 (17.61 to 43.01) |
+| v2 | 31 | 9,477 | 9,541 | 47.14 (36.53 to 118.11) | 45.95 (36.07 to 76.17) |
+| v2 | 63 | 18,949 | 19,013 | 81.84 (68.91 to 227.17) | 87.24 (68.70 to 177.95) |
+| v2 | 127 | 37,893 | 37,957 | 175.52 (137.51 to 435.65) | 176.90 (141.44 to 436.87) |
+| v2 | 255 | 75,781 | 75,845 | 347.56 (281.09 to 794.60) | 372.65 (281.67 to 843.54) |
+
+Each time is the median of nine run medians in microseconds, with the lowest and highest run medians in parentheses. The [Rust benchmark](../crates/senuelo/benches/counts.rs) collected all [729 batches](../site/decoy-counts.csv) on an Apple M6, macOS 27.2.1 arm64, Rust 1.93.1, with the workspace release profile and ThinLTO. The host was busy. Its one-minute load average went from 34.69 to 39.50 across 12 logical CPUs. At three decoys the ranges overlap for both operations. These timings cannot establish a speed difference between v1 and v2.
+
+The [v2 read and write loops](../crates/senuelo/src/v2.rs) process every slot. In a separate two-second macOS `sample` profile with symbols retained, 840 of 1,627 samples landed in stream cipher processing and 290 in Poly1305 block processing. That profile covers the full count sweep. The table excludes the profiling run.
+
+### Reproduce the count comparison
+
+1. Use one thread with a fresh key per run. Each profile uses the same 19-byte email, 26-byte context and the first required number of distinct, prebuilt 19-byte decoys.
+2. Warm up each profile with 128 writes and reads. Rotate the order after each batch. Every profile occupies each of the nine positions once per run.
+3. Time 128 seals with fresh randomness, then 128 opens of those records. These calls include allocation and key derivation. They exclude key setup, decoy generation, SQL, network and disk. A database lookup and any transaction costs come on top of the in-memory operation.
+4. Check every returned field, token and length outside the timers. Stop on any failure. All 93,312 measured round trips and 10,368 warm-ups passed.
+5. Divide each batch duration in nanoseconds by 128. Take the median of nine batch means per run, then report the median and range across nine runs. Batch averages do not estimate tail latency.
+
+```sh
+cargo bench --locked -p senuelo --bench counts > /tmp/senuelo-counts.csv
+python3 scripts/decoy-costs.py --report /tmp/senuelo-counts.csv
+python3 scripts/decoy-costs.py --check
+```
+
+The report summarizes a fresh run. The check compares both published tables with the checked-in CSV. To refresh them, replace `site/decoy-counts.csv`, run `python3 scripts/decoy-costs.py --write` and review the host details and interpretation. The site build reads the same data and checks both tables.
+
+## V1 and direct encryption
+
+The [workload comparison](https://blog.ignaciobrasca.com/senuelo/#workloads) below used a separate run with different host load and batch sizes. Compare values within each table.
 
 ![Time per operation across four workloads](../site/comparison.svg)
 
-## Time per field
+### Time per field
 
 Each cell gives the median in microseconds across 25 runs and the range of run medians. Lower is faster. The [current measurements](../site/measurements.csv) and [v1.0.0 rerun](benchmarks-v1.csv) contain every batch mean used for this table.
 
 | Workload | Seal | Open | Stored bytes |
 | --- | ---: | ---: | ---: |
-| Señuelo on `main` | 3.67 (3.64 to 4.12) | 3.37 (3.35 to 3.60) | 1,252 |
+| Señuelo wire format v1 | 3.67 (3.64 to 4.12) | 3.37 (3.35 to 3.60) | 1,252 |
 | RustCrypto, four 256-byte buffers | 3.31 (3.27 to 3.66) | 2.57 (2.56 to 2.80) | 1,184 |
 | RustCrypto, one 19-byte field | 1.08 (1.08 to 1.20) | 0.35 (0.34 to 0.39) | 59 |
 | ring, one 19-byte field | 0.78 (0.77 to 0.87) | 0.04 (0.04 to 0.05) | 47 |

@@ -2,7 +2,7 @@
 
 Follow a billing email from a write through a restart, a read and a key rotation. The service knows the tenant and customer IDs before it needs the address. It can count invoices without opening any email records. Searching by email would require a separate index and a new assessment of what that index reveals.
 
-Use synthetic data while evaluating the [alpha specification](../SPEC.md#1-scope). The specification defines the v1 bytes. The schema and transaction choices below describe one integration.
+Use synthetic data while evaluating the [alpha specification](../SPEC.md#1-scope). The worked SQL uses v1. For v2, follow the [migration steps](#migrate-to-v2).
 
 ## Divide the work
 
@@ -17,7 +17,7 @@ The reference is public. Possession of it grants no access to the field. The app
 
 ## Define the field
 
-**Can I choose the number of decoys?** You choose how to generate them. Wire format v1 fixes the count at exactly three per field. Every v1 reader expects four slots in 1,188 bytes. Changing the count requires a [new wire version](../SPEC.md#95-versioning). Changing the database column size alone cannot change the format.
+**Can I choose the number of decoys?** You choose how to generate them. Wire format v1 fixes the count at exactly three per field. Every v1 reader expects four slots in 1,188 bytes. To choose 1 to 255 decoys per write, use [v2](../SPEC.md#10-wire-format-v2). Each extra decoy adds 296 bytes to the record and one slot to authenticate. [Compare the measured costs](../SPEC.md#107-measured-costs).
 
 The [public test vectors](../vectors/v1.json) include fixed keys for tests only. Use the `email` case as a checkpoint. In this example an authorized request identifies tenant 8 and customer 42. Encode both as positive decimal integers without leading zeros. The fixed path includes the field name and has no trailing newline.
 
@@ -192,3 +192,14 @@ Reconcile the source IDs with committed contacts. Open each destination record i
 - Disable logging of bound parameters. Keep keys, plaintext, tokens and slot-specific outcomes out of logs and traces.
 - Review observable query timing and repeated lookups separately from the snapshot model.
 - Test recovery from each retained backup before retiring a key it may need.
+
+## Migrate to v2
+
+1. Deploy readers for both versions first. Add an application wire version defaulting to 1 for legacy rows. Keep key epoch separate. The wire version chooses a parser and label set. The epoch chooses the master key.
+2. Create a separate `senuelo_records_v2` table. Give its 32-byte binary token a unique index. Bound the binary record at 597 to 75,781 bytes. Preserve the original v1 table and its 1,188-byte constraint.
+3. Pick the decoy count by field policy. A uniform count for a class of fields avoids revealing categories by size within that class. The v2 record length is `5 + 296 × (1 + count)`. Add 64 bytes for the two references. The count and record length are public.
+4. Authorize the operation and use one transaction with a consistent snapshot. Read the version, epoch and reference together. Route v1 to its original lookup and table. Route v2 to the v2 lookup and table. Reject any other version. Authenticate the full record. Never retry another format on failure.
+5. To upgrade a field, seal the recovered value with fresh decoys under v2. Insert the new token and record. Update the application row only if the version, epoch and reference still match what you read. Retire the previous protected row. Require exactly one affected row for each change. Roll back the transaction on any failure.
+6. Test recovery with a mix of old and new backups. Keep the corresponding readers and keys until those backups expire. Rolling back to a v1-only application after writing v2 would leave new records unreadable.
+
+For example, a v2 record with two decoys contains three slots and occupies 893 bytes. The [retry vector](../vectors/v2.json) uses this size. Its first position byte is 255, which the writer rejects. The next byte is 254, which selects index 2. The application never supplies these random bytes in production.

@@ -1,4 +1,4 @@
-"""Check the language-independent v1 files and optionally build an offline ZIP."""
+"""Check the language-independent protocol files and optionally build an offline ZIP."""
 
 import argparse
 import hashlib
@@ -9,12 +9,14 @@ from pathlib import Path
 from zipfile import ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-# Only this reviewed synthetic dataset belongs in the public v1 downloads.
+# Limit public downloads to reviewed synthetic datasets.
 PUBLIC_V1_SHA256 = "8dc05633415b4adb787cf7bd2988fb5d00950ba750cfc709e2741ff5a536bf66"
+PUBLIC_V2_SHA256 = "077f5620d1ef1f6f00ae90400e66171a1dd021d7be04d689cb05a88d575c122b"
 SOURCES = (
     "protocol/README.md",
     "SPEC.md",
     "vectors/v1.json",
+    "vectors/v2.json",
     "docs/implementation-guide.md",
     "docs/threat-model.md",
     "docs/prior-art.md",
@@ -198,6 +200,31 @@ def check_public_vectors(data):
     return check_vectors(data)
 
 
+def check_v2_vectors(data):
+    if hashlib.sha256(data).hexdigest() != PUBLIC_V2_SHA256:
+        raise SystemExit("The v2 file differs from the reviewed public test vectors")
+    fixtures = json.loads(data)
+    cases = fixtures["cases"]
+    for case in cases:
+        count = len(case["decoys"])
+        slots = count + 1
+        record = bytes.fromhex(case["record"])
+        draws = case["position_bytes"]
+        limit = 256 - 256 % slots
+        if not (
+            fixtures["version"] == 2
+            and 1 <= count <= 255
+            and record[:5] == b"SNL\x02" + bytes([count])
+            and len(record) == 5 + 296 * slots
+            and len(set(case["nonces"])) == slots
+            and all(record[5+i*296:29+i*296].hex() == n for i, n in enumerate(case["nonces"]))
+            and all(limit <= b < 256 for b in draws[:-1])
+            and 0 <= draws[-1] < limit
+        ):
+            raise SystemExit("Invalid v2 layout or position draws")
+    return len(cases)
+
+
 def write_kit(output, files):
     with ZipFile(output, "w") as archive:
         for name, data in files.items():
@@ -216,7 +243,8 @@ def main():
     files = kit_files()
     check_links(files)
     count = check_public_vectors(files["vectors/v1.json"])
-    print(f"Checked {count} v1 fixture layouts, rejection manifest and local links")
+    v2_count = check_v2_vectors(files["vectors/v2.json"])
+    print(f"Checked {count} v1 and {v2_count} v2 fixture layouts and local links")
     if output:
         if output.suffix != ".zip" or output.is_symlink():
             parser.error("--output must name a .zip file")

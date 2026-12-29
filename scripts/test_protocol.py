@@ -171,6 +171,7 @@ class OfflineKit(unittest.TestCase):
                         "README.md",
                         "SPEC.md",
                         "vectors/v1.json",
+                        "vectors/v2.json",
                         "docs/implementation-guide.md",
                         "docs/threat-model.md",
                         "docs/prior-art.md",
@@ -181,12 +182,21 @@ class OfflineKit(unittest.TestCase):
             for path in (
                 "SPEC.md",
                 "vectors/v1.json",
+                "vectors/v2.json",
                 "docs/implementation-guide.md",
                 "docs/prior-art.md",
                 "LICENSE",
             ):
                 self.assertEqual(files[path], (protocol.ROOT / path).read_bytes())
             protocol.check_links(files)
+
+
+class V2Fixtures(unittest.TestCase):
+    def test_only_reviewed_cases_can_be_published(self):
+        data = (protocol.ROOT / "vectors/v2.json").read_bytes()
+        self.assertEqual(protocol.check_v2_vectors(data), 4)
+        with self.assertRaises(SystemExit):
+            protocol.check_v2_vectors(data + b" ")
 
 
 if __name__ == "__main__":

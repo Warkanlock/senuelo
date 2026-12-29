@@ -1,11 +1,11 @@
-# Implementing Señuelo wire format v1
+# Implementing Señuelo wire formats v1 and v2
 
-[Alpha specification](../SPEC.md) · [Public test vectors](../vectors/v1.json) · [Implementation guide](../docs/implementation-guide.md) · [Threat model](../docs/threat-model.md) · [Prior art](../docs/prior-art.md) · [MIT license](../LICENSE)
+[Alpha specification](../SPEC.md) · [V1 vectors](../vectors/v1.json) · [V2 vectors](../vectors/v2.json) · [Implementation guide](../docs/implementation-guide.md) · [Threat model](../docs/threat-model.md) · [Prior art](../docs/prior-art.md) · [MIT license](../LICENSE)
 
 **Use synthetic data only.** All keys in this kit are public. Use them only
 to reproduce the examples and tests. Never use them to protect application data.
 
-A write produces a 32-byte code word, a 32-byte lookup token and a 1,188-byte
+A v1 write produces a 32-byte code word, a 32-byte lookup token and a 1,188-byte
 record. The application keeps the code word on its row. To read, it derives the
 token from the code word, master key and original field context. It fetches
 one record and authenticates all four slots before releasing the field.
@@ -15,8 +15,12 @@ validation rules and failure behavior. The wire version identifies the record
 layout. Software releases have their own versions.
 
 The general model leaves the group size open. Wire format v1 requires exactly
-three decoys and one real value. No setting changes that count. A different
-or configurable count requires a [new wire version](../SPEC.md#95-versioning).
+three decoys and one real value. No setting changes that count. [Wire format v2](../SPEC.md#10-wire-format-v2)
+takes 1 to 255 decoys. It authenticates the count and uses distinct labels
+for lookup and encryption. Even at three decoys its bytes differ from v1.
+The following walkthrough implements v1. For v2, apply the [write](../SPEC.md#103-write)
+and [read](../SPEC.md#104-read-and-migration) changes and reproduce the
+[v2 cases](../vectors/v2.json), including the retry on a rejected position byte.
 
 ## Implement one operation at a time
 
