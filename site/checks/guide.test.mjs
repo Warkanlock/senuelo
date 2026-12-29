@@ -74,6 +74,16 @@ test("The homepage supplies the exact runnable example without an account", () =
   assert.doesNotMatch(page,/cargo run|verify-email|Customer 42|Download Rust/)
 })
 
+test("The decoy walkthrough explains placement and storage before scripts run", () => {
+  const steps = Array.from(document.querySelectorAll("#flow .steps li"), step => step.textContent)
+  assert.equal(steps.length, 4)
+  assert.match(steps[0], /1 in 4.*in order/)
+  assert.match(steps[1], /same space.*label/)
+  assert.match(steps[2], /second table.*in one row/)
+  assert.match(steps[3], /checks all four slots/)
+  assert.equal(element(".placement-demo").dataset.stage, "field")
+})
+
 test("The page has unique IDs and working fragment links", () => {
   const ids = new Set()
   for (const node of document.querySelectorAll("[id]")) {
@@ -127,6 +137,9 @@ test("The live demo stores the right reference, slots and token, then reveals on
     assert.ok(stores.includes(short(saved.reference)) && stores.includes(short(saved.token)))
     assert.equal(document.querySelectorAll(".slot-picks button").length,4)
     assert.equal(document.querySelector(".input-values"),null)
+    assert.equal(document.querySelectorAll("#slots .stripe").length,4)
+    assert.equal(document.querySelector("#slots [data-real]"),null)
+    assert.equal(document.querySelector("#slots code"),null)
     assert.deepEqual([...document.querySelectorAll(".slot-picks b")].map(el=>el.textContent),Array(4).fill("Encrypted"))
     for (const input of [text,...decoys]) {
       assert.ok(!element("#flow").textContent.includes(input))
@@ -141,6 +154,9 @@ test("The live demo stores the right reference, slots and token, then reveals on
     expected.splice(position,0,text)
     const roles=labels.slice(1)
     roles.splice(position,0,labels[0])
+    assert.deepEqual([...document.querySelectorAll("#slots dd span")].map(el=>el.textContent),roles)
+    assert.deepEqual([...document.querySelectorAll("#slots dd code")].map(el=>el.textContent),expected)
+    assert.equal(element('#slots [data-real="true"] dt').textContent,"Slot "+position)
     assert.equal(choices[position].getAttribute("aria-pressed"),"true")
     for (const [i,button] of choices.entries()) {
       assert.equal(button.querySelector("b").textContent,roles[i])
@@ -150,9 +166,18 @@ test("The live demo stores the right reference, slots and token, then reveals on
       await waitFor(()=>assert.equal(element(".hex-map").getAttribute("aria-valuenow"),String(start+3)))
       assert.equal(element(".hex-map").querySelectorAll("use").length,256)
       assert.equal(element(".byte-path > code").textContent,expected[i])
+      assert.equal(element(".placement-note strong").textContent,"slot "+position)
       const hex="0x"+saved.record[start+3].toString(16).padStart(2,"0")
       assert.ok(element(".byte-path").textContent.includes(hex))
     }
+    // The next draw may repeat the previous position, even after inspecting a decoy.
+    element("#slots button").click()
+    await waitFor(()=>assert.equal(element("#slots").dataset.stage,"stored"))
+    assert.equal(document.querySelector("#slots [data-real]"),null)
+    for(const input of expected) assert.ok(!element("#flow").textContent.includes(input))
+    element("#slots button").click()
+    await waitFor(()=>assert.equal(element("#result").textContent,text))
+    assert.equal(element(".placement-note strong").textContent,"slot "+position)
     submit()
     await waitFor(()=>assert.ok(!document.querySelector(".hive")))
   }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from "react"
 import { ArrowRightIcon, DatabaseIcon, KeyIcon, LockKeyIcon, TableIcon } from "@phosphor-icons/react/ssr"
-import { Button } from "./ui/button"
+import { Placement } from "./placement"
 import { short, type Field, type Opened } from "./demo"
 import type { StackProps } from "./stack"
 
@@ -54,7 +54,7 @@ function Route({stage,field,sample,opened,draft}:Props) {
     <div className="node">
       <KeyIcon size={22}/><b>Your app</b>
       <code>{active ? field.context : draft || "Enter a sample"}</code>
-      <span>{active?"Field context":"1 real value + 3 decoys"}</span>
+      <span>{active?"Field identifier":"1 real value + 3 decoys"}</span>
     </div>
     <svg viewBox="0 0 100 200" preserveAspectRatio="none" aria-hidden="true">
       <defs><marker id="tip" orient="auto" markerWidth="6" markerHeight="6" refX="5" refY="3">
@@ -70,7 +70,7 @@ function Route({stage,field,sample,opened,draft}:Props) {
       </div>
       <div className="node"><DatabaseIcon size={20}/><b>Record table</b>
         <code>{active ? short(sample.token) : "Lookup token"}</code>
-        <span>Lookup token → four encrypted slots</span>
+        <span>{active?"Lookup token + four slots":"One row with four encrypted slots"}</span>
       </div>
     </div>
     <svg viewBox="0 0 100 200" preserveAspectRatio="none" aria-hidden="true">
@@ -78,7 +78,7 @@ function Route({stage,field,sample,opened,draft}:Props) {
     </svg>
     <div className="node">
       <LockKeyIcon size={22}/><b>{opened?"Opened secret":"Authorized read"}</b>
-      <code>{opened?.value ?? "Key + context"}</code>
+      <code>{opened?.value ?? "Key + reference + field"}</code>
       <span>{opened?"All four slots verified":"Return one value"}</span>
     </div>
   </div>
@@ -121,7 +121,7 @@ function Thread({index, cell}:{index:number,cell:number}) {
 }
 
 export function Trace(props:Props) {
-  const {field,opened,stage,sample,inspect,selected,advance,error}=props
+  const {field,opened,stage,sample,inspect,selected}=props
   const [hover,point] = useState<number|null>(null)
   const index=hover ?? selected
   const slot=sample.slots[index]
@@ -130,30 +130,22 @@ export function Trace(props:Props) {
   const offset=slot.start+24+cell
   return <section id="flow">
     <div className="section-head">
-      <h2>Where the secret goes</h2>
+      <h2>How decoys work</h2>
       <a className="text-link" href="./spec/#31-record-layout">Record format <ArrowRightIcon size={16}/></a>
     </div>
+    <p className="decoy-intro">A decoy is a made-up value that fits the same field as your secret. Your app supplies three. Someone reading a database export sees four encrypted values and no label saying which one is real.</p>
+    <Placement {...props}/>
+    <h3 className="storage-heading">Where the data lives</h3>
     <p>{field.use}</p>
     <Route {...props}/>
-    <div className="flow-note">
-      <p>{stage==="field" ? "Your app supplies these four values. Señuelo picks a random slot for the real value and encrypts each slot separately." :
-        opened ? "The app used its key, the field context and the reference to derive the lookup token. It fetched one record and checked all four slots." :
-        "The app saved two rows. The reference stays in the application row. The lookup token indexes the encrypted record. The key stays with the app."}</p>
-      {opened ? <a href="#storage">Back to the secret ↑</a> :
-        <Button onClick={advance}>{stage==="field"?"Add secret":"Open secret"}<ArrowRightIcon size={16}/></Button>}
-    </div>
-    {error && <p role="alert">{error} <a href="#storage">Edit sample</a></p>}
-    {stage==="field" ? <dl className="input-values" aria-label="Values before encryption">
-      {props.candidates?.map(({role,text})=><div key={role}>
-        <dt>{role}</dt><dd><code>{text || "Enter a sample"}</code></dd>
-      </div>)}
-    </dl> :
-    <div className="hive spread">
+    <p className="hint">In SQLite and PostgreSQL, your app uses the reference, key and field details to calculate a lookup token. That token finds the row in <code>senuelo_records</code>. This demo keeps both rows in your browser’s memory.</p>
+    {stage!=="field" &&
+    <div id="bytes" className="hive spread">
       <Thread index={index} cell={cell}/>
       <div>
-        <h3>{opened?"Trace a byte to its slot":"What the database sees"}</h3>
+        <h3>{opened?"Trace a byte to its slot":"Inspect the encrypted slots"}</h3>
         <p>{opened?"Select a slot, then hover over a cell, tap it or use the arrow keys. Each hexagon is one encrypted byte.":
-          "All four slots have the same size. Open the secret to see which inputs the demo placed in them."}</p>
+          "Select a slot to explore its encrypted bytes. Hover over a cell, tap it or use the arrow keys."}</p>
         <div className="slot-picks" onPointerLeave={()=>point(null)}>
           {sample.slots.map(({index:i})=><button key={i} type="button" aria-pressed={selected===i}
             data-active={index===i} onPointerEnter={e=>{if(e.pointerType==="mouse") point(i)}}
@@ -164,7 +156,7 @@ export function Trace(props:Props) {
           </button>)}
         </div>
         <p className="hint">{opened?
-          <>The demo remembers where it put each input. Those labels stay out of the database. Only the secret comes back from <code>open()</code>.</> :
+          <>The demo kept a copy of the input order and the secret’s position. Your app gets only the secret from <code>open()</code>.</> :
           "Each slot contains a 24-byte nonce, 256 bytes of ciphertext and a 16-byte authentication tag."}</p>
       </div>
       <div className="tracer">
@@ -175,7 +167,7 @@ export function Trace(props:Props) {
           {candidate && <code>{candidate.text}</code>}
         </div>
         <p className="hint">{candidate ? meaning(candidate.text,cell) :
-          "A ciphertext byte identifies a position in the record. It cannot tell you which slot holds the secret."}</p>
+          "Each hexagon shows one encrypted byte. Open the secret to trace a byte back to its input."}</p>
       </div>
     </div>}
   </section>

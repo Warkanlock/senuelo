@@ -105,8 +105,7 @@ try {
     await picker.selectOption({label:"API token"})
     assert.equal(await input.inputValue(), original)
 
-    // Follow an edited value through a fresh write and read. Slot positions,
-    // references and ciphertext change on every run.
+    // Each write draws a new position. Two writes may place the secret in the same slot.
     if (width === 390) {
       await input.fill("")
       await input.press("Enter")
@@ -140,7 +139,8 @@ try {
       if (width === 390 || width === 1440) {
         await trace.screenshot({path:join(shots, stage+"-"+width+".png")})
       }
-      await follow("#flow", stage === "stored" ? undefined : '.stack a[href="#flow"]')
+      if (stage === "stored") await follow("#flow")
+      else await follow("#bytes", '.stack a[href="#bytes"]')
       const flow = page.locator("#flow")
       await flow.locator(".hive").first().waitFor()
       await flow.locator(".hex-map").first().waitFor()
@@ -180,6 +180,15 @@ try {
     await layer.press("Enter")
     assert.equal(await layer.getAttribute("aria-pressed"), "true")
     await assertFits()
+    await follow("#slots", '.try-heading a[href="#slots"]')
+    const slotDemo = page.locator("#slots")
+    await slotDemo.getByRole("button", {name:"Save again"}).click()
+    await slotDemo.locator(".stripe").first().waitFor()
+    assert.notEqual(await result.textContent(),reference)
+    assert.equal(await slotDemo.locator("[data-real]").count(),0)
+    await slotDemo.getByRole("button", {name:"Open secret"}).click()
+    assert.equal(await slotDemo.locator('[data-real="true"] code').textContent(),secret)
+    assert.equal(await result.textContent(),secret)
     await action.click()
     await input.waitFor()
     assert.equal(await result.count(), 0)

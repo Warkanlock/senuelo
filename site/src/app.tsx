@@ -27,10 +27,16 @@ export function App() {
     setField(index)
     edit(fields[index].value)
   }
+  function write(value:string) {
+    save(add(fields[field],value))
+    edit("")
+    show(null)
+    inspect(0)
+  }
   function advance() {
     report("")
     try {
-      if (opened) reset(field)
+      if (opened) write(opened.value)
       else if (saved) {
         const result=saved.read()
         show(result)
@@ -38,9 +44,7 @@ export function App() {
       } else {
         if (!draft) return report("Enter a sample secret to continue.")
         if (new TextEncoder().encode(draft).length>253) return report("Shorten the sample to 253 UTF-8 bytes or fewer.")
-        save(add(fields[field], draft))
-        edit("")
-        inspect(0)
+        write(draft)
       }
     } catch {
       reset(field)
@@ -54,7 +58,8 @@ export function App() {
     <Navigation/>
     <main id="main">
       <Walkthrough {...selection} field={field} changeField={reset} draft={draft}
-        edit={text=>{edit(text);report("")}} opened={opened} error={error} advance={advance} stage={stage}/>
+        edit={text=>{edit(text);report("")}} opened={opened} error={error}
+        advance={opened ? ()=>reset(field) : advance} stage={stage}/>
       <Trace {...selection} field={fields[field]} draft={draft} opened={opened} stage={stage}
         error={error} advance={advance}/>
       <GetStarted/>

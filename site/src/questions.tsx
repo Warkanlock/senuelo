@@ -3,10 +3,16 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./
 export function Questions() {
   return <Accordion type="multiple" defaultValue={["decoys"]}>
     <AccordionItem value="decoys">
-      <AccordionTrigger>What makes a value a decoy?</AccordionTrigger>
+      <AccordionTrigger>Does a wrong key return a decoy?</AccordionTrigger>
       <AccordionContent>
-        <p>Your app supplies the one value it needs back and three invented values. All four must pass the same field checks. For an email field, the decoys can use different names and domains.</p>
-        <p>Each slot has an encrypted role. After checking all four slots, <code>open()</code> returns only the value marked as real.</p>
+        <p>No. A wrong key or a damaged slot gives your app an error. Even a damaged decoy prevents the secret from opening.</p>
+        <p>Only the demo shows you the decoys. It remembers the inputs and their positions in this tab. A successful <code>open()</code> returns just the secret.</p>
+      </AccordionContent>
+    </AccordionItem>
+    <AccordionItem value="choose">
+      <AccordionTrigger>How do I choose the three decoys?</AccordionTrigger>
+      <AccordionContent>
+        <p>Make up three values that pass the same checks as the real field. For an email field, you can use unrelated names and domains. For an API token, use invented strings in the expected format.</p>
         <p>The key protects the data. The <a href="./spec/#84-limits">specification</a> makes no claim that adding decoys improves confidentiality over encrypting one padded value.</p>
       </AccordionContent>
     </AccordionItem>

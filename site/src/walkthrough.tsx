@@ -17,7 +17,7 @@ export function Walkthrough({field,changeField,draft,edit,opened,error,advance,.
       <div className="intro">
         <p className="medium"><span aria-hidden="true"/>Database field encryption</p>
         <h1>Store secrets<br/>by reference.</h1>
-        <p className="summary">Your app stores a random reference in place of a secret. Señuelo encrypts the real value alongside three invented values called decoys.</p>
+        <p className="summary">Your app replaces a secret with a random reference. Señuelo encrypts the secret and three made-up values called decoys, then packs all four into one record.</p>
         <form className="try" onSubmit={e=>{e.preventDefault();advance()}} autoComplete="off">
           <div className="try-heading">
             <label htmlFor={input?"secret":"result"}>{input?"Real value":opened?"Recovered secret":"Saved reference"}</label>
@@ -26,7 +26,7 @@ export function Walkthrough({field,changeField,draft,edit,opened,error,advance,.
                 {fields.map(({name},i)=><option key={name} value={i}>{name}</option>)}
               </select>
               <CaretDownIcon size={14} weight="bold" aria-hidden="true"/>
-            </div> : <a href="#flow">Follow the record ↓</a>}
+            </div> : <a href="#slots">{opened?"See all four slots":"See what’s stored"} ↓</a>}
           </div>
           <div className="try-value">
             {input ? <><KeyIcon size={20}/><input id="secret" value={draft} onChange={e=>edit(e.target.value)}
@@ -40,8 +40,8 @@ export function Walkthrough({field,changeField,draft,edit,opened,error,advance,.
           </div>
           <p id="demo-help" className="hint" role="status">{error || (input ?
             "Use test data only. The demo runs in this tab." : opened ?
-            "Señuelo checked all four slots and returned your secret. Follow the record to see the three decoys." :
-            "The demo saved the reference and encrypted record in memory. Use the same key to open the secret.")}</p>
+            `Your secret was in slot ${opened.position}. Señuelo checked all four slots and returned only your secret.` :
+            "One record now holds all four encrypted values. Open it to see which slot holds your secret.")}</p>
         </form>
         <a className="quick-link" href="#start">Use Señuelo in your app <ArrowRightIcon size={16}/></a>
       </div>
