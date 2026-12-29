@@ -1,6 +1,6 @@
 # Security and upgrades
 
-Señuelo is experimental. Evaluate it with synthetic fields. This release has received an implementation review and automated checks. Independent review of the protocol and its use in your application remains open.
+The Señuelo specification is in alpha. Use synthetic fields for interoperability testing. This release has received an implementation review and automated checks. Independent review of the protocol and its use in your application remains open.
 
 ## Upgrade the SQLite adapter
 

@@ -1,6 +1,6 @@
 # Señuelo for C
 
-This crate exposes the experimental [v1 protocol](../../SPEC.md) through four C functions. The [header](include/senuelo.h) defines the ABI and the [invoice example](examples/roundtrip.c) shows a complete in-memory round trip.
+Four C functions implement [wire format v1](../../SPEC.md) of the alpha specification. The [header](include/senuelo.h) defines the ABI and the [invoice example](examples/roundtrip.c) shows a complete in-memory round trip.
 
 ## Build and run
 

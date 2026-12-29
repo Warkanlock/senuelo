@@ -1,6 +1,6 @@
-# Señuelo field protection protocol, version 1
+# Señuelo field protection specification
 
-Status: experimental. This document defines the bytes shared by independent implementations. The words MUST, MUST NOT, SHOULD and MAY follow [BCP 14](https://www.rfc-editor.org/rfc/rfc8174). An implementation change cannot redefine these bytes.
+**Alpha specification.** This draft defines wire format v1 for interoperability testing. The version byte identifies the record layout. Specification maturity and software releases are tracked separately. The words MUST, MUST NOT, SHOULD and MAY follow [BCP 14](https://www.rfc-editor.org/rfc/rfc8174). An implementation change cannot redefine these bytes.
 
 ## 1. Scope
 

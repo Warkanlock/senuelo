@@ -1,6 +1,6 @@
 # 0003. One record per constellation
 
-Selected for experimental v1. See [the specification](../../SPEC.md).
+Selected for wire format v1 in the alpha specification. See [the specification](../../SPEC.md).
 
 A fixed record lets a reader fetch every slot in one query. Four slots of 296 bytes plus a four-byte header cost 1,188 bytes per field, plus the code word, token and database overhead. We chose three decoys as a concrete interoperability profile. We have no evidence that four slots are optimal. A larger group increases read, write and storage costs. Variable widths expose additional metadata.
 
