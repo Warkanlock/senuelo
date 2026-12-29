@@ -1,0 +1,65 @@
+import { useEffect, useState } from "react"
+import { DatabaseIcon, KeyIcon } from "@phosphor-icons/react/ssr"
+import { fields, short } from "./demo"
+import { decodeRecord } from "./fixture"
+import { generateKey, open, seal } from "./sdk"
+
+const phone = fields[0]
+const field = "contact/phone"
+
+type Preview = { recovered:string, reference:string, entries:string[] } | { error:string }
+
+function compare(value:string):Preview {
+  if (!value.trim()) return {error:"Enter a value to compare."}
+  if (value.length > 253 || new TextEncoder().encode(value).length > 253) {
+    return {error:"This value is too long. Try a shorter one."}
+  }
+  let key
+  try {
+    key = generateKey()
+    const saved = seal(key, field, value, phone.decoys)
+    const recovered = open(key, field, saved.reference, saved.record)
+    const {code, slots} = decodeRecord(saved,1)
+    return {recovered, reference:short(code), entries:slots.map(slot=>short(slot.ciphertext))}
+  } catch {
+    return {error:"Your browser couldn't run the demo. Reload the page to try again."}
+  } finally {
+    key?.fill(0)
+  }
+}
+
+export function HomeDemo() {
+  const [preview, setPreview] = useState<Preview | null>(null)
+  useEffect(()=>setPreview(compare(phone.value)), [])
+  const result = preview && "recovered" in preview ? preview : null
+  const error = preview && "error" in preview ? preview.error : ""
+  return <div className="home-demo">
+    <div className="demo-input">
+      <label htmlFor="demo-value">Try a value</label>
+      <input id="demo-value" type="text" defaultValue={phone.value} disabled={!preview}
+        autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={!!error}
+        aria-describedby="demo-status demo-privacy" onChange={e=>setPreview(compare(e.target.value))}/>
+      <p className="demo-privacy" id="demo-privacy">Runs in your browser. Nothing is sent.</p>
+      <p className="demo-status" id="demo-status" role="status">{error}</p>
+      <noscript>Enable JavaScript to try the demo.</noscript>
+    </div>
+    <div className="demo-panels">
+      <div className="app-view" role="region" aria-labelledby="demo-app">
+        <h3 id="demo-app"><KeyIcon size={22} aria-hidden="true"/>Your app</h3>
+        <p>Recovered with the key</p>
+        <output className="recovered" htmlFor="demo-value" dir="auto">{result?.recovered}</output>
+      </div>
+      <div className="copy-view" role="region" aria-labelledby="demo-copy">
+        <h3 id="demo-copy"><DatabaseIcon size={22} aria-hidden="true"/>A copied database</h3>
+        <dl>
+          <dt>Reference</dt>
+          <dd><code>{result?.reference}</code></dd>
+          <dt>Encrypted record</dt>
+          <dd className="encrypted">
+            <ol>{result?.entries.map((entry,i)=><li key={i}><code>{entry}</code></li>)}</ol>
+          </dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+}

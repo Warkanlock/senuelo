@@ -1,0 +1,12 @@
+flowchart TB
+    V("Phone number") --> E("Señuelo + key")
+    D("Decoys") --> E
+    subgraph DB["Database"]
+        E --> R("Customer table<br/>Random reference")
+        E --> C("Separate table<br/>Encrypted number<br/>and decoys")
+    end
+    R --> S("Service with the key")
+    C --> S
+    S --> T("Phone number")
+    classDef protected fill:#244adc,color:#fff,stroke:#244adc
+    class C protected

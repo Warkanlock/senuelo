@@ -65,11 +65,13 @@ def check_bundle(output):
         "guides.css",
         "senuelo.mjs",
         "example.mjs",
+        "phone.mjs",
         "lookup.mjs",
         "configurable.mjs",
         "rows.mjs",
         "404.html",
         "share.png",
+        "locations.svg",
         "licenses.txt",
         "read.svg",
         "open.svg",
@@ -168,8 +170,8 @@ def stage(output):
         output.mkdir()
         reference(output, build)
         for name in (
-            "index.html", "home.js", "explorer.html", "site.js", "style.css", "write.svg", "read.svg", "open.svg",
-            "guides.html", "guides.js", "senuelo.mjs", "example.mjs", "lookup.mjs", "configurable.mjs", "rows.mjs",
+            "index.html", "home.js", "explorer.html", "site.js", "style.css", "locations.svg", "write.svg", "read.svg", "open.svg",
+            "guides.html", "guides.js", "senuelo.mjs", "example.mjs", "phone.mjs", "lookup.mjs", "configurable.mjs", "rows.mjs",
         ):
             (output / name).write_bytes(public_bytes(build / name))
     for name in ("404.html", "share.png"):
