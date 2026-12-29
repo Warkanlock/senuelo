@@ -83,6 +83,51 @@ def markdown(results):
     return "\n".join(lines)
 
 
+def row_costs(path):
+    """Validate each matched run and keep observed ranges for the explorer."""
+    counts = [1, 3, 7, 31, 255]
+    samples = {(d, layout): [] for d in counts for layout in ("packed", "rows")}
+    with path.open(encoding="utf-8", newline="") as source:
+        reader = csv.reader(source, strict=True)
+        if next(reader, []) != "run,decoys,fields,layout,write_ns,read_ns,remove_ns,db_bytes".split(","):
+            raise SystemExit(f"Unexpected header in {path}")
+        for run in range(1, 6):
+            for d in counts:
+                for layout in (["packed", "rows"] if run % 2 else ["rows", "packed"]):
+                    row = next(reader, [])
+                    if (row[:4] != [str(run), str(d), str(min(512, 8192 // (d+1))), layout]
+                            or len(row) != 8 or not all(x.isdecimal() and 0 < int(x) < 2**64 for x in row[4:])
+                            or int(row[-1]) % 4096):
+                        raise SystemExit(f"Invalid measurement on {path} line {reader.line_num}")
+                    samples[d, layout].append(tuple(map(int, row[4:])))
+        if next(reader, None) is not None:
+            raise SystemExit(f"Extra measurements in {path}")
+
+    def cost(values):
+        return {name: f"{stat(values)/1000:.2f}" for name, stat in
+                (("median", median), ("low", min), ("high", max))}
+
+    results = []
+    for (count, layout), data in samples.items():
+        write, read, remove, sizes = zip(*data)
+        results.append(dict(decoys=count, fields=min(512, 8192 // (count+1)), layout=layout,
+                            write=cost(write), read=cost(read), remove=cost(remove),
+                            kib=median(sizes)//1024))
+    return results
+
+
+def row_table(results):
+    lines = [
+        "| Decoys | Fields | Layout | Write (µs) | Read (µs) | Delete (µs) | Database (KiB) |",
+        "| ---: | ---: | --- | ---: | ---: | ---: | ---: |",
+    ]
+    for row in results:
+        layout = "Packed" if row["layout"] == "packed" else "Separate"
+        times = " | ".join(row[key]["median"] for key in ("write", "read", "remove"))
+        lines.append(f"| {row['decoys']} | {row['fields']} | {layout} | {times} | {row['kib']:,} |")
+    return "\n".join(lines)
+
+
 def sync(path, heading, table, write):
     text = path.read_text(encoding="utf-8")
     section = text.partition("\n" + heading + "\n")[2].split("\n#", 1)[0]
@@ -106,7 +151,21 @@ def main():
     mode.add_argument("--json", action="store_true", help="Check the tables and emit site data")
     mode.add_argument("--check", action="store_true", help="Check the CSV and both tables")
     mode.add_argument("--write", action="store_true", help="Replace both tables from the CSV")
+    parser.add_argument("--rows", action="store_true", help="Compare SQLite storage layouts")
     options = parser.parse_args()
+    if options.rows or options.check or options.write:
+        records = row_costs(options.report or ROOT / "site/value-rows.csv")
+        table = row_table(records)
+        if options.report:
+            print(table)
+            return
+        sync(ROOT / "SPEC.md", "### 10.9 SQLite layout measurements", table, options.write)
+        sync(ROOT / "docs/benchmarks.md", "## Separate value rows in SQLite", table, options.write)
+        if options.json:
+            print(json.dumps(records))
+            return
+        if options.rows:
+            return
     results = measurements(options.report or SOURCE)
     table = markdown(results)
     if options.report:

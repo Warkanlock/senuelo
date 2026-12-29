@@ -26,7 +26,7 @@ export function DecoyCosts() {
   return <div id="decoy-costs" className="spread">
     <div>
       <h2>What does another decoy cost?</h2>
-      <p>Each extra decoy adds 296 bytes. A write encrypts one more slot, and a read checks it even if the real value comes first.</p>
+      <p>Each extra decoy adds 296 bytes to the packed record. A write encrypts one more slot, and a read checks it even if the real value comes first.</p>
       <fieldset>
         <legend>Decoys in v2</legend>
         {choices.map(row=>
@@ -60,4 +60,42 @@ export function DecoyCosts() {
       <p className="hint">Median and range of nine Rust runs on a busy Apple M6. Times cover a 19-byte email in memory, excluding key setup, decoy generation and SQL. <a href="./spec/#107-measured-costs">See all measurements</a></p>
     </div>
   </div>
+}
+
+type LayoutTiming = {decoys:number, fields:number, layout:"packed"|"rows", read:Timing, write:Timing, remove:Timing}
+declare const ROW_COSTS: LayoutTiming[]
+
+const packed = ROW_COSTS.filter(row=>row.layout==="packed")
+
+export function RowCosts({count}:{count:number}) {
+  const [choice,choose] = useState(packed.some(row=>row.decoys===count) ? count : 3)
+  const [single,separate] = ROW_COSTS.filter(row=>row.decoys===choice)
+  return <details id="row-costs">
+    <summary>Compare SQLite timings</summary>
+    <div className="spread">
+      <div>
+        <p>Each read fetches a reference and checks the entire field. Separate rows add one indexed entry per slot. The worker fetches all of them in one query.</p>
+        <fieldset>
+          <legend>Measured decoy counts</legend>
+          {packed.map(({decoys})=><label key={decoys}>
+            <input type="radio" name="measured-layout" value={decoys}
+              checked={choice===decoys} onChange={()=>choose(decoys)}/>
+            {decoys}
+          </label>)}
+        </fieldset>
+        <p className="hint">Changing this comparison leaves the sample intact.</p>
+      </div>
+      <div aria-live="polite" aria-atomic="true">
+        <table aria-label="SQLite time per field">
+          <thead><tr><th scope="col">Operation</th><th scope="col">Packed</th><th scope="col">Separate</th></tr></thead>
+          <tbody>
+            <CostRow name="Read" first={single.read} second={separate.read}/>
+            <CostRow name="Write" first={single.write} second={separate.write}/>
+            <CostRow name="Delete" first={single.remove} second={separate.remove}/>
+          </tbody>
+        </table>
+        <p className="hint">Median and range over five runs on an Apple M6, {single.fields} fields in memory. Each operation includes a transaction. Compare bars within each row. <a href="./spec/#109-sqlite-layout-measurements">Method and results</a></p>
+      </div>
+    </div>
+  </details>
 }

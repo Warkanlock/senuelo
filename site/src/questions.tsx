@@ -11,6 +11,7 @@ const topics:Topic[] = [
   {
     id:"decoys", title:"Decoys",
     questions:[
+      ["Does the table name give away the decoys?", <p>The standard table names tell a reader that you use Señuelo. Each record groups one field’s slots, with the role encrypted inside each slot. The optional <a href="#value-rows">shared value table</a> stores one slot per row without an explicit group ID. A query log can still show which rows your worker reads together.</p>],
       ["If I put decoys in my code, can anyone copy them?", <>
         <p>Yes. Anyone who can read the code can copy every number in it. The sample numbers are fictional. Knowing a decoy gives you neither the key nor permission to open the record.</p>
         <p>Take the number from the customer at checkout. <a href="./guides.html#javascript">Generate decoys at write time</a> and keep the master key outside your code and database. Keep the inputs and their positions out of logs.</p>
@@ -59,7 +60,7 @@ export function Questions() {
     <div>
       <h2 id="questions-title">Why choose Señuelo?</h2>
       <p>A hash can check a phone number. A worker sending a text needs the original number. If that’s all you need, encrypting one column is simpler.</p>
-      <p>Choose Señuelo when the order should carry only a reference to the number. The authorized worker fetches one record, checks every slot and selects the number locally. The database sees one lookup for the whole group.</p>
+      <p>Choose Señuelo when the order should carry only a reference to the number. The authorized worker fetches the whole group, checks every slot and selects the number locally.</p>
       <p className="hint">The <a href="./spec/#84-limits">alpha specification</a> awaits independent review.</p>
     </div>
     <Tabs defaultValue={topics[0].id}>

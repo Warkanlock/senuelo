@@ -99,7 +99,7 @@ python3 scripts/check-protocol.py --output target/senuelo-v1.zip
 
 Extract the ZIP and open `senuelo-v1/README.md`. The [guide](https://github.com/Warkanlock/senuelo/tree/main/protocol) covers the `email` case first. The kit includes the specification, [integration guide](https://blog.ignaciobrasca.com/senuelo/spec/#implementation-guide), [fixtures](https://blog.ignaciobrasca.com/senuelo/spec/#fixtures), threat model, prior art and license.
 
-For each fixture, verify all 32 token bytes, reproduce the 1,188-byte record and open the supplied record independently. Each case in `reject` must fail without releasing plaintext. Use the fixed keys and random draws only in the test harness. See [section 9 of the specification](https://blog.ignaciobrasca.com/senuelo/spec/#9-conformance).
+For each v1 fixture, verify all 32 token bytes, reproduce the 1,188-byte record and open the supplied record independently. Each case in `reject` must fail without releasing plaintext. Use the fixed keys and random draws only in the test harness. See [section 9 of the specification](https://blog.ignaciobrasca.com/senuelo/spec/#9-conformance).
 
 ## Check v2 on main
 
@@ -110,4 +110,14 @@ cargo test --locked -p senuelo --lib independent_
 cargo test --locked -p senuelo --test configurable
 ```
 
-V1 and v2 with three decoys have different headers, lookup tokens and record lengths. A strict v1 reader must reject v2. A multi-version reader selects one format by prefix and fails if authentication fails. The [offline kit](#build-the-offline-protocol-kit) keeps its original download URL and contains both fixture sets.
+V1 and v2 with three decoys have different headers, lookup tokens and record lengths. A strict v1 reader must reject v2. A multi-version reader selects one format by prefix and fails if authentication fails. The [offline kit](#build-the-offline-protocol-kit) keeps its original download URL and contains both wire formats.
+
+## Check separate rows
+
+Match the [row IDs](https://blog.ignaciobrasca.com/senuelo/spec/rows-v2.json) to the v2 cases by name. Each entry gives the full IDs in slot order. Reversing the database results must yield identical authenticated bytes. Omitting a row or changing its tag must prevent recovery.
+
+```sh
+cargo test --locked -p senuelo --lib reverse_scan
+cargo test --locked -p senuelo --test rows
+cargo test --locked -p senuelo-sqlite --test rows
+```

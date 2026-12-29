@@ -1,6 +1,6 @@
 # Implementing Señuelo wire formats v1 and v2
 
-[Alpha specification](../SPEC.md) · [V1 vectors](../vectors/v1.json) · [V2 vectors](../vectors/v2.json) · [Implementation guide](../docs/implementation-guide.md) · [Threat model](../docs/threat-model.md) · [Prior art](../docs/prior-art.md) · [MIT license](../LICENSE)
+[Alpha specification](../SPEC.md) · [V1 vectors](../vectors/v1.json) · [V2 vectors](../vectors/v2.json) · [Value row IDs](../vectors/rows-v2.json) · [Implementation guide](../docs/implementation-guide.md) · [Threat model](../docs/threat-model.md) · [Prior art](../docs/prior-art.md) · [MIT license](../LICENSE)
 
 **Use synthetic data only.** All keys in this kit are public. Use them only
 to reproduce the examples and tests. Never use them to protect application data.
@@ -21,6 +21,8 @@ for lookup and encryption. Even at three decoys its bytes differ from v1.
 The following walkthrough implements v1. For v2, apply the [write](../SPEC.md#103-write)
 and [read](../SPEC.md#104-read-and-migration) changes and reproduce the
 [v2 cases](../vectors/v2.json), including the retry on a rejected position byte.
+
+For the optional [separate value rows profile](../SPEC.md#108-separate-value-rows), match cases in the [ID vectors](../vectors/rows-v2.json) by name to their v2 inputs. Derive the IDs in index order, pair each with its 296-byte slot, reverse the results and reconstruct the exact v2 record. A failed reconstruction must release no plaintext.
 
 ## Implement one operation at a time
 
@@ -73,6 +75,6 @@ when choosing a storage profile.
 
 ## Use the kit offline
 
-Extract all seven files together. Open `README.md` in a Markdown viewer.
+Extract the entire archive. Open `README.md` in a Markdown viewer.
 The links above work offline. Use a hex decoder to read the byte strings
 in `vectors/v1.json` and compare them with your implementation's output.

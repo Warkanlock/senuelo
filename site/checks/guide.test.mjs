@@ -157,10 +157,13 @@ test("The live demo stores the right reference, slots and token, then reveals on
   assert.equal(document.querySelector("#result"),null)
 
   // Mock only the platform draws in this process. No public random-input hook.
-  let position=0
+  let position=0, write=0
   t.mock.method(crypto,"getRandomValues",target=>{
     for(let i=0;i<target.length;i++) target[i]=i
     if(target.length===1) target[0]=position
+    // Reproduce the expected primary write and give the second field a distinct reference.
+    if(target.length===32) write=0
+    if(target.length>32) target[0]=write++
     return target
   })
   const chooser=element(".chooser select")
@@ -192,6 +195,35 @@ test("The live demo stores the right reference, slots and token, then reveals on
     assert.deepEqual([...document.querySelectorAll(".slot-picks b")].map(el=>el.textContent),Array(4).fill("Encrypted"))
     checkHidden([text,...decoys])
     checkStack(Buffer.from(saved.record).toString("hex"))
+
+    // The worker fetches exactly this field's IDs from two mixed constellations.
+    const group=element("#value-rows")
+    const expectedIds=sdk.rowIdsV2(sdk.generateKey(),context,saved.reference,3).map(short)
+    const shown=()=>[...group.querySelectorAll(".rows-copy tbody tr")].map(tr=>tr.textContent)
+    assert.equal(shown().length,8)
+    const before=shown()
+    assert.equal(group.querySelectorAll("[data-fetched]").length,0)
+    element('#value-rows [data-read="complete"]').click()
+    await waitFor(()=>assert.equal(group.querySelectorAll("[data-fetched]").length,4))
+    for (const tr of group.querySelectorAll("[data-fetched]")) {
+      const [id,slot]=Array.from(tr.querySelectorAll("code"),el=>el.textContent)
+      const i=expectedIds.indexOf(id)
+      assert.ok(i>=0)
+      assert.equal(slot,short(saved.record.slice(5+i*296,5+(i+1)*296)))
+    }
+    element("#value-rows [data-reset]").click()
+    await waitFor(()=>assert.equal(group.querySelectorAll("[data-fetched]").length,0))
+    assert.deepEqual(shown(),before)
+    for(const layout of ["packed","rows"]) {
+      element('#value-rows [data-layout="'+layout+'"]').click()
+      await waitFor(()=>assert.equal(shown().length,layout==="packed"?1:8))
+      assert.equal(element(".rows-reference").textContent,short(saved.reference))
+      if(layout==="packed") assert.equal(shown()[0],short(saved.token)+short(saved.record))
+      element('#value-rows [data-read="omit"]').click()
+      await waitFor(()=>assert.ok(group.querySelector('[data-outcome="failed"]')))
+      assert.equal(group.querySelectorAll("[data-fetched]").length,0)
+      checkHidden([text,...decoys])
+    }
 
     submit()
     await waitFor(()=>assert.equal(element("#result").textContent,text))

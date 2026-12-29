@@ -1,7 +1,7 @@
 //! V2 records live in a dedicated table. Select the version from the
 //! authorized application row before resolving a reference.
 
-use super::change_one;
+use super::change_exactly;
 use postgres::{types::Type, GenericClient};
 use senuelo::{
     v2::{decoy_count, record_len, Sealed, MAX_RECORD_LEN},
@@ -27,8 +27,9 @@ pub fn init(db: &mut impl GenericClient) -> Result<(), Error> {
 /// Store one complete v2 record under an immediately unique token. Roll back on error.
 pub fn insert(db: &mut impl GenericClient, sealed: &Sealed) -> Result<(), Error> {
     decoy_count(&sealed.record)?;
-    change_one(
+    change_exactly(
         db,
+        1,
         insert_sql!("senuelo_records_v2"),
         &[
             (&sealed.token.as_slice(), Type::BYTEA),
@@ -63,8 +64,9 @@ pub fn resolve(
 
 /// Delete exactly one v2 record. Requires immediate uniqueness on the token.
 pub fn remove(db: &mut impl GenericClient, token: &[u8; TOKEN_LEN]) -> Result<(), Error> {
-    change_one(
+    change_exactly(
         db,
+        1,
         remove_sql!("senuelo_records_v2"),
         &[(&token.as_slice(), Type::BYTEA)],
     )

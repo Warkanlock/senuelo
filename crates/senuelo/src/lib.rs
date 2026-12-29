@@ -1,8 +1,9 @@
 //! Field protection for fixed-width slots. The original methods use v1.
 //! Use [v2] to set the number of decoys with each write.
 //!
-//! Use a fresh code word on every write and store the returned token and record
-//! together. Keep the master key outside the database.
+//! Use a fresh code word on every write. Store a token and record together by
+//! default, or use [v2::rows] for a shared table of encrypted slots. Keep the
+//! master key outside the database.
 //!
 #![doc = "```rust"]
 #![doc = include_str!("../examples/field.rs")]

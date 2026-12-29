@@ -2,7 +2,7 @@
 
 **Alpha specification · Wire formats v1 and v2**
 
-Señuelo protects one field that an application can locate by identity. A billing service, for example, finds a customer by ID. The customer row holds a random 32-byte reference. A second table contains the encrypted record under a 32-byte lookup token. In v1 each record holds one real value and three decoys in 1,188 bytes. In v2 the application supplies 1 through 255 decoys. With the key and the original field context, the service can retrieve the record and recover the billing email address.
+Señuelo protects one field that an application can locate by identity. A billing service, for example, finds a customer by ID. The customer row holds a random 32-byte reference. By default, a second table contains the encrypted record under a 32-byte lookup token. In v1 each record holds one real value and three decoys in 1,188 bytes. In v2 the application supplies 1 through 255 decoys. With the key and the original field context, the service can retrieve the record and recover the billing email address.
 
 This document defines the octets, operations and failure behavior shared by implementations. The [worked example](#92-worked-example) traces a complete field through the algorithms. Use synthetic data for interoperability testing pending independent review. The [wire version](#95-versioning), specification maturity and software release identify different things.
 
@@ -17,13 +17,13 @@ This document defines the octets, operations and failure behavior shared by impl
 7. [Storage and lifecycle](#7-storage-and-lifecycle) covers database transactions, key custody and rotation.
 8. [Security argument and limits](#8-security-argument-and-limits) states the observer, leakage and assumptions.
 9. [Conformance](#9-conformance) provides test vectors, an example, rejection cases and a checklist.
-10. [Wire format v2](#10-wire-format-v2) defines configurable counts, byte layouts, migration, test vectors and measured costs.
+10. [Wire format v2](#10-wire-format-v2) defines configurable counts, byte layouts, migration, test vectors, measured costs and [separate value rows](#108-separate-value-rows).
 
 Sections 1 through 9 specify v1. Section 10 specifies the changes for v2. A reader that supports both formats dispatches once by version.
 
 ## 1. Scope
 
-The unit of protection is one application field at one logical identity. The application authorizes each operation, chooses the key, constructs the field context and supplies the decoys. The core transforms byte strings. The storage layer indexes whole records. A deployment can implement these responsibilities in the same process.
+The unit of protection is one application field at one logical identity. The application authorizes each operation, chooses the key, constructs the field context and supplies the decoys. The core transforms byte strings. Storage retrieves whole records, either directly or by collecting every slot. A deployment can implement these responsibilities in the same process.
 
 **Decoy count.** The general model places one real value among synthetic values. The model leaves the group size open. Wire format v1 fixes it at four slots, one real value and exactly three decoys. This choice gives every implementation the same record size and placement rules. It establishes no optimal count or extra confidentiality. [V2](#10-wire-format-v2) makes this a public choice per record. Implementations that support only v1 continue to use the original fixed layout.
 
@@ -657,3 +657,48 @@ These timings are informative. The Rust implementation sealed and opened a 19-by
 | v2 | 255 | 75,781 | 75,845 | 347.56 (281.09 to 794.60) | 372.65 (281.67 to 843.54) |
 
 The host was busy. At three decoys the ranges overlap for both operations, so the measurements establish no speed advantage for either format. Use the [interactive comparison](https://blog.ignaciobrasca.com/senuelo/#decoy-costs) to inspect individual counts. Measure the complete storage path before choosing a count for a latency budget.
+
+### 10.8 Separate value rows
+
+This optional alpha storage profile changes how a v2 record is stored. It leaves the wire format, the default [v2 table](#104-read-and-migration) and all v1 operations unchanged. A reader MAY support the packed layout alone. Implementations of this profile MUST follow the rules below.
+
+**Policy.** Use a trusted field policy to select the separate layout, version 2, key epoch and public count `d` from 1 to 255 before lookup. Require exactly `d` decoys per write. A policy can cover many fields. If policies change, retain the old policy and bind the choice to the authorized field until migration and backup retirement finish. Never probe counts or layouts on failure.
+
+**Addresses.** Use the code word `W`, context `C`, prefix `P`, pseudorandom key `PRK` and token `T` from [section 10.2](#102-derivation-and-lookup). Derive a separate address key with [HKDF-SHA-256](https://www.rfc-editor.org/rfc/rfc5869.html#section-3.2). The label contains only the quoted ASCII bytes. For each zero-based slot index `i` from 0 through `d`, compute the full 32-byte HMAC-SHA-256 output.
+
+```text
+A     = HKDF-Expand(PRK, "senuelo/v2/rows/1", 32)
+ID(i) = HMAC-SHA-256(A, T || uint8(d) || uint8(i))
+row   = (ID(i), R[5 + 296*i : 5 + 296*(i + 1)])
+```
+
+The HMAC message is exactly 34 bytes. The slice excludes its upper endpoint. Reject duplicate IDs. Derive IDs in the trusted application. Never give a database the master key or address key.
+
+**Write.** Run [Seal v2](#103-write) with a fresh reference. Persist the unique 32-byte reference on the application row. In a shared relation store only a unique 32-byte binary ID and its complete 296-byte binary slot per row. Do not persist a token, slot index, role, shared group identifier, directory or packed copy alongside those rows. Use a unique constraint on the ID alone. Reject every conflict. Store all rows and the application reference in one transaction. On failure roll back the entire transaction. A retry MUST use fresh write randomness.
+
+**Read.** After authorization, read the reference and fetch all `d + 1` IDs in one consistent snapshot. Require exactly one correctly sized slot for each requested ID. Reject missing, unexpected, duplicate or malformed results. Bound the returned row count and byte lengths before allocating. In the application, restore the header `P || uint8(d)` and append the slots in derived index order regardless of database return order. Apply [Open v2](#104-read-and-migration) unchanged. Release only the original field after every slot passes. Use [Failure](#63-failure-behavior) for every rejection. Never return a partial result.
+
+**Lifecycle.** Follow [section 7.2](#72-transactions) with the entire ID set replacing the single token and record pair. Verify the existing field before retiring it. Guard changes with the previous reference and policy, require exactly one deletion per expected ID and roll back on any mismatch. For a policy or layout change, open and reseal with fresh randomness. Copying the same slots across layouts lets an observer match their bytes.
+
+**Observation and cost.** The schema, policy, number of rows and lengths are public. A logical copy contains no explicit group or role column. A table holding only one field gives away its group. Physical proximity, transaction history, query logs, repeated reads, prior copies and other metadata can also identify groups. Assume the observer knows membership as in [section 8.1](#81-observer). This profile makes no claim of hidden membership, access patterns, plausible business rows or extra plaintext confidentiality. Each protected field occupies `32 + 328*(d+1)` bytes before database and policy metadata, compared with `69 + 296*(d+1)` packed. Each read still authenticates every slot.
+
+**Conformance.** Use the existing [v2 cases](vectors/v2.json) with the [row ID vectors](vectors/rows-v2.json). Reversing the query results must recover the original record byte for byte. Missing or duplicate rows, invalid lengths, exchanged slot bytes, a wrong policy or changes to any tag must release no value.
+
+### 10.9 SQLite layout measurements
+
+These measurements are informative. Both layouts performed a complete transaction per field on one connection to an in-memory SQLite 3.54.1 database on an Apple M6. Each pair used the same key, fields, counts and synthetic inputs, with fresh write randomness. Each read fetched the application reference and verified the entire field. Writes include sealing and both inserts. Deletes include verification and a guarded reference deletion. No durable I/O, key provisioning or decoy generation was timed.
+
+| Decoys | Fields | Layout | Write (µs) | Read (µs) | Delete (µs) | Database (KiB) |
+| ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| 1 | 512 | Packed | 9.15 | 3.42 | 7.47 | 468 |
+| 1 | 512 | Separate | 9.61 | 6.23 | 8.79 | 456 |
+| 3 | 512 | Packed | 12.42 | 6.89 | 10.67 | 2,404 |
+| 3 | 512 | Separate | 15.12 | 9.84 | 14.34 | 856 |
+| 7 | 512 | Packed | 15.82 | 12.44 | 18.80 | 2,400 |
+| 7 | 512 | Separate | 24.50 | 16.15 | 24.98 | 1,636 |
+| 31 | 256 | Packed | 49.72 | 43.31 | 49.53 | 3,260 |
+| 31 | 256 | Separate | 88.00 | 63.81 | 109.81 | 3,192 |
+| 255 | 32 | Packed | 281.89 | 304.88 | 314.41 | 2,464 |
+| 255 | 32 | Separate | 731.89 | 530.21 | 716.88 | 3,172 |
+
+Each figure is the median of five runs with alternating layout order. Each run measured a mean per write and delete and the median of seven read pass means after one warm-up pass. The last column measures the full database after insertion, including the application table, indexes and unused space inside 4 KiB pages. Compare layouts within a count. The number of fields changes for the largest counts. Database allocation depends on page size and storage engine. These times do not predict networked or durable performance.

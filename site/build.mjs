@@ -53,9 +53,11 @@ const settings = {
     TAG: JSON.stringify(tag),
     EXAMPLE: JSON.stringify(text("example.mjs")),
     LOOKUP: JSON.stringify(text("lookup.mjs")),
+    ROW_EXAMPLE: JSON.stringify(text("rows.mjs")),
     CONFIGURABLE: JSON.stringify(text("configurable.mjs")),
     DIAGRAMS: JSON.stringify(diagrams),
     PROGRAMS: JSON.stringify(examples),
+    ROW_COSTS: execFileSync("python3", ["../scripts/decoy-costs.py", "--rows", "--json"], {encoding:"utf8"}).trim(),
     COUNTS: execFileSync("python3", ["../scripts/decoy-costs.py", "--json"], {encoding: "utf8"}).trim(),
     TIMES: execFileSync("python3", ["../scripts/benchmark-chart.py", "--json"], {encoding: "utf8"}).trim()
   }
@@ -67,9 +69,10 @@ buildSync({
   entryPoints:["src/sdk/index.ts"], outfile:sdk, bundle:true, format:"esm", target:"es2022",
   banner:{js:notices.map(path=>"/*\n"+text(path)+"\n*/").join("\n")}
 })
-for (const file of ["example.mjs","lookup.mjs","configurable.mjs"]) {
+for (const file of ["example.mjs","lookup.mjs","configurable.mjs","rows.mjs"]) {
   writeFileSync(join(output,file), text(file)+"\n")
-  if (execFileSync(process.execPath,[join(output,file)],{encoding:"utf8"}) !== examples.pickupExamples.output+"\n") {
+  const expected = file==="rows.mjs" ? "C01" : examples.pickupExamples.output
+  if (execFileSync(process.execPath,[join(output,file)],{encoding:"utf8"}) !== expected+"\n") {
     throw Error("The public JavaScript example did not recover the input: "+file)
   }
 }
@@ -93,4 +96,4 @@ const rendered = createRequire(import.meta.url)(guides)
 writeFileSync(join(output,"guides.html"),text("guides.html").replace("<!--guides-->",()=>rendered.html))
 buildSync({...settings, entryPoints:["src/guide-client.tsx"], outfile:join(output,"guides.js"),
   banner:{js:text("src/https.js")}})
-writeFileSync(join(output,"style.css"),["style.css","src/demo.css","src/costs.css","src/snippet.css"].map(text).join("\n"))
+writeFileSync(join(output,"style.css"),["style.css","src/demo.css","src/value-rows.css","src/costs.css","src/snippet.css"].map(text).join("\n"))

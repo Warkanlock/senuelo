@@ -32,7 +32,10 @@ def main():
             "README.md": Path(crate["manifest_path"]).parent / "README.md",
         }
         if name in ("senuelo", "senuelo-ffi"):
-            for fixture in ("v1.json", "v2.json"):
+            fixtures = ["v1.json", "v2.json"]
+            if name == "senuelo":
+                fixtures.append("rows-v2.json")
+            for fixture in fixtures:
                 files["tests/" + fixture] = ROOT / "vectors" / fixture
         for relative, source in files.items():
             target = package / relative
@@ -57,10 +60,14 @@ def main():
         )
         shutil.copyfile(ROOT / "Cargo.lock", demo / "Cargo.lock")
         (demo / "src").mkdir()
-        for source in (sqlite / "examples/quickstart.rs", core / "examples/in_place.rs"):
+        for source in (
+            sqlite / "examples/quickstart.rs",
+            sqlite / "examples/separate_rows.rs",
+            core / "examples/in_place.rs",
+        ):
             shutil.copyfile(source, demo / "src/main.rs")
             cargo("run", "--quiet", "--offline", "--manifest-path", manifest)
-    print("Verified crate contents, packaged core tests and both consumer examples")
+    print("Verified crate contents, packaged core tests and three consumer examples")
 
 
 if __name__ == "__main__":

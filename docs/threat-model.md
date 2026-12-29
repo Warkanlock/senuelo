@@ -29,6 +29,12 @@ Physical evidence can span multiple versions even in a single capture. SQLite do
 
 Neither profile permits protected plaintext, a real-slot marker, a value-dependent equality tag or a key in the clear. Physical layout and update order must be independent of the hidden role given the public history. A database that previously stored these fields in plaintext requires a separate migration and retention assessment.
 
+## Separate value rows
+
+The optional [v2 row layout](../SPEC.md#108-separate-value-rows) removes the direct grouping present inside a packed record. It exposes the shared schema, the policy count, the total number of value rows, fixed sizes and the IDs and encrypted slots themselves. Treat the mapping from rows to groups as known in the experiment. The goal remains to protect the value and its role even with that information.
+
+For example, the only four rows in a table may all belong to one field. A reader who sees two snapshots may group all rows that appeared together. A live query observer sees the requested set. Physical row order, journal entries, backups and timestamps may preserve relationships absent from a logical export. The profile offers no access-pattern hiding or guarantee that an observer will mistake a slot for a business record. Publishing a packed copy of the same slots would let a reader match identical bytes.
+
 ## Equal-leakage experiment
 
 Fix a security parameter, profile `P`, public configuration and leakage function `L_P` before choosing histories. A history describes writes, their public contexts, protected values, the decoy policy and retained versions. Specify public scheduling and storage conditions independently of the secrets. Compare histories with identical allowed leakage, including the same public graph up to consistent renaming of fresh labels. For randomized storage layouts, require identical distributions of allowed leakage. Never define leakage after observing the challenge.

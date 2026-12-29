@@ -257,6 +257,29 @@ Two decoys give this number three possible positions. The record takes 893 bytes
 
 The prebuilt CLI and tagged libraries support v1. Build from [source](#install) for v2. For SQL, keep the wire version with each reference so the worker can choose the lookup before fetching the record. [Migrate a v1 row in SQLite](crates/senuelo-sqlite/examples/migrate_v2.rs) in one transaction.
 
+## Choose how to store a field
+
+With three decoys, two orders still mean two orders. Each order carries a reference. You can store the encrypted values in either of two ways.
+
+| v2 layout | What a database copy shows | Bytes per field |
+| --- | --- | ---: |
+| Packed, the default | One token and one record containing four slots | 1,253 |
+| [Separate value rows](SPEC.md#108-separate-value-rows) | Four independent row IDs and four slots, mixed with other fields in a shared table | 1,344 |
+
+Both totals include the reference and exclude database overhead. Neither layout stores a readable role. The shared table has no group column. A query log, physical layout or a small dataset can still reveal the group. This optional alpha profile makes no claim of stronger encryption.
+
+[Compare the layouts](https://blog.ignaciobrasca.com/senuelo/explorer.html#value-rows). Choose **Read field** to highlight the rows the worker fetched, then **Try a missing row**. The worker needs every row, including the decoys.
+
+The application sets one public count per [field policy](GLOSSARY.md). Choose packed storage if one indexed row and simpler recovery matter most. Choose separate rows when you want to avoid storing an explicit group in the same exported row. [Compare SQLite measurements](docs/benchmarks.md#separate-value-rows-in-sqlite) before choosing.
+
+Run the [SQLite example](crates/senuelo-sqlite/examples/separate_rows.rs) from source.
+
+```sh
+cargo run --locked -p senuelo-sqlite --example separate_rows
+```
+
+See the [JavaScript example](site/src/sdk/README.md#store-each-v2-slot-in-a-separate-row), [PostgreSQL adapter](crates/senuelo-postgres/) and [transaction guide](docs/wiki/Storage.md#separate-value-rows). Existing v1 and packed v2 reads keep their original layouts.
+
 ## Store and retrieve
 
 The following example uses v1.
@@ -368,7 +391,7 @@ A [hash](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_S
 
 **When would I use one encrypted field?** If you only need to recover a value, a single padded,
 authenticated ciphertext is simpler. V1 makes [no claim of stronger confidentiality](SPEC.md#84-limits).
-Use Señuelo when you want a separate reference and four slots with encrypted roles.
+Use Señuelo when you want a separate reference and an encrypted role for each slot.
 
 **What if someone gets my key?** Assume they can read every record protected by it, including backups.
 Keep the [master key](SPEC.md#73-key-management) outside the database.

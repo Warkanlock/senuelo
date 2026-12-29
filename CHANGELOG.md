@@ -31,6 +31,8 @@ Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...
 
 ### Storage
 
+- The optional [v2 separate row layout](SPEC.md#108-separate-value-rows) stores a single encrypted slot per row under a derived ID. The Rust core, SQLite, PostgreSQL and JavaScript support it. Existing applications keep the packed layout. See the [SQLite measurements](docs/benchmarks.md#separate-value-rows-in-sqlite).
+
 - Both adapters reject inserts without a unique key on the token alone. An ambiguous removal leaves matching rows intact. PostgreSQL requires immediate uniqueness for removals and continues to abort a transaction on duplicate inserts.
 - Before upgrading, check existing indexes and [transaction boundaries](docs/wiki/Storage.md). Applications still own migrations. `init` leaves existing tables in place.
 - The examples read both rows in [one snapshot](docs/adr/0008-storage-consistency.md) during rotation. Keep the previous key available to active readers.

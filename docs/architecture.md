@@ -34,6 +34,27 @@ The [workspace](../Cargo.toml) builds each adapter independently. A Rust applica
 | [`senuelo-postgres`](../crates/senuelo-postgres/src/lib.rs) | Bind binary parameters through a synchronous PostgreSQL client or transaction. |
 | [`senuelo-ffi`](../crates/senuelo-ffi/include/senuelo.h) | Validate sizes and expose the core through a versioned C ABI with caller-owned buffers. |
 
+## One logical record, two storage layouts
+
+The [field policy](../GLOSSARY.md) determines the layout before lookup. The packed adapters return a complete record. In the optional [separate layout](adr/0011-separate-value-rows.md) the application collects every expected slot and reconstructs the same v2 bytes.
+
+```mermaid
+flowchart TB
+    App["Authorized reference, key and field context"] --> Layout{"Field policy"}
+    Layout -->|Packed| T["One lookup token"]
+    Layout -->|Separate| IDs["One derived ID per slot"]
+    T --> Pair[("senuelo_records_v2")]
+    IDs --> Rows[("field_values")]
+    Rows --> Collect["Check the exact ID set and restore slot order"]
+    Collect --> Open["Verify the complete v2 record"]
+    Pair --> Open
+    Open --> Result["One field or failure"]
+```
+
+The [Rust row module](../crates/senuelo/src/v2/rows.rs) owns addresses, count bounds and ordering. The [SQLite](../crates/senuelo-sqlite/src/rows.rs) and [PostgreSQL](../crates/senuelo-postgres/src/rows.rs) adapters own a bounded batch query, uniqueness checks and mutations inside the caller's transaction. Both use the same verifier. A custom store passes one fetch to `Policy::resolve_with` and returns the complete set in any order. Never deduplicate results before validation.
+
+The [JavaScript implementation](../site/src/sdk/rows.ts) and Rust use the same [address vectors](../vectors/rows-v2.json). The explorer alone holds two representations of one field to compare them. Storing both together would make their identical slot bytes linkable.
+
 ## One write
 
 The diagrams below show v1. In [v2](../SPEC.md#10-wire-format-v2), `seal_v2` accepts 1 to 255 decoys. The record occupies 597 to 75,781 bytes. Keep the version with the application reference. Choose the corresponding table and lookup procedure before fetching any bytes. The [storage guide](wiki/Storage.md#upgrade-a-field-to-v2) shows both paths.

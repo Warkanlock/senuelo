@@ -17,14 +17,21 @@ function parameters(version: Version) {
 }
 
 const formats = {1: parameters(1), 2: parameters(2)}
-const slotSize = 296
+const rowsLabel = encoder.encode("senuelo/v2/rows/1")
+export const slotSize = 296
 
-function check(valid: boolean) {
+export function check(valid: boolean): asserts valid {
   if (!valid) throw new Error("Field operation failed")
 }
 
+export function checkCountV2(count: number) {
+  check(Number.isInteger(count) && count >= 1 && count <= 255)
+}
+
 export function checkDecoys(version: Version, decoys: readonly unknown[]) {
-  check(Array.isArray(decoys) && (version === 1 ? decoys.length === 3 : decoys.length >= 1 && decoys.length <= 255))
+  check(Array.isArray(decoys))
+  if (version === 1) check(decoys.length === 3)
+  else checkCountV2(decoys.length)
 }
 
 export function random(length: number) {
@@ -39,28 +46,44 @@ function validate(key: Uint8Array, context: Uint8Array) {
 }
 
 function withKeys<T>(version: Version, key: Uint8Array, context: Uint8Array, reference: Uint8Array,
-                     use: (token: Uint8Array, slotsKey: Uint8Array) => T): T {
+                     use: (token: Uint8Array, derivedKey: Uint8Array) => T,
+                     label = formats[version].slotsLabel): T {
   check(reference instanceof Uint8Array && reference.length === 32)
-  const {prefix, lookupLabel, slotsLabel} = formats[version]
+  const {prefix, lookupLabel} = formats[version]
   const prk = extract(sha256, key, reference)
-  let lookupKey, slotsKey
+  let lookupKey, derivedKey
   try {
     lookupKey = expand(sha256, prk, lookupLabel, 32)
-    slotsKey = expand(sha256, prk, slotsLabel, 32)
+    derivedKey = expand(sha256, prk, label, 32)
     const length = Uint8Array.of(context.length >>> 8, context.length)
     const token = hmac.create(sha256, lookupKey)
       .update(prefix).update(reference).update(length).update(context).digest()
-    return use(token, slotsKey)
+    return use(token, derivedKey)
   } finally {
     prk.fill(0)
     lookupKey?.fill(0)
-    slotsKey?.fill(0)
+    derivedKey?.fill(0)
   }
 }
 
 export function lookupBytes(key: Uint8Array, context: Uint8Array, reference: Uint8Array, version: Version = 1) {
   validate(key, context)
   return withKeys(version, key, context, reference, token => token)
+}
+
+export function rowIdsBytesV2(key: Uint8Array, context: Uint8Array, reference: Uint8Array, count: number) {
+  validate(key, context)
+  checkCountV2(count)
+  return withKeys(2, key, context, reference, (token, addressKey) => {
+    const message = Uint8Array.of(...token, count, 0)
+    const ids: Uint8Array[] = []
+    for (let i = 0; i <= count; i++) {
+      message[message.length - 1] = i
+      ids.push(hmac(sha256, addressKey, message))
+    }
+    check(distinct(ids))
+    return ids
+  }, rowsLabel)
 }
 
 function aad(header: Uint8Array, token: Uint8Array, index: number) {
@@ -71,9 +94,9 @@ function aad(header: Uint8Array, token: Uint8Array, index: number) {
   return data
 }
 
-function distinct(nonces: Uint8Array[]) {
-  // Nonces are public. Compare exact byte sequences without a quadratic scan.
-  return new Set(nonces.map(nonce => nonce.join(","))).size === nonces.length
+function distinct(values: Uint8Array[]) {
+  // Nonces and row IDs are public. Compare exact byte sequences without a quadratic scan.
+  return new Set(values.map(value => value.join(","))).size === values.length
 }
 
 function drawPosition(slots: number) {
@@ -95,13 +118,16 @@ function frame(role: number, value: Uint8Array) {
   return bytes
 }
 
+export function headerV2(count: number) {
+  return Uint8Array.of(...formats[2].prefix, count)
+}
+
 export function sealBytes(key: Uint8Array, context: Uint8Array, value: Uint8Array, decoys: Uint8Array[], version: Version = 1) {
   validate(key, context)
   checkDecoys(version, decoys)
   const candidates = [value, ...decoys]
   for (const item of candidates) check(item instanceof Uint8Array && item.length <= 253)
-  const {prefix} = formats[version]
-  const header = version === 1 ? prefix : Uint8Array.of(...prefix, decoys.length)
+  const header = version === 1 ? formats[1].prefix : headerV2(decoys.length)
   // V1 packs the position byte before the nonces in its single draw.
   const start = version === 1 ? 33 : 32
   const draws = random(start + candidates.length * 24)
@@ -164,16 +190,23 @@ export function selectFrame(frames: Uint8Array[], authenticated: boolean) {
   }
 }
 
-export function openBytes(key: Uint8Array, context: Uint8Array, reference: Uint8Array, record: Uint8Array,
-                          expected: Version | "any" = 1) {
-  validate(key, context)
+export function parseRecord(record: Uint8Array, expected: Version | "any"): {
+  version: Version, header: Uint8Array, slots: number
+} {
   check(record instanceof Uint8Array && record.length >= 4)
   const version = expected === "any" ? record[3] : expected
-  if (version !== 1 && version !== 2) throw new Error("Field operation failed")
+  check(version === 1 || version === 2)
   check(equalBytes(formats[version].prefix, record.subarray(0, 4)))
   const header = record.subarray(0, version === 1 ? 4 : 5)
   const slots = version === 1 ? 4 : header[4] + 1
   check(slots >= 2 && record.length === header.length + slots * slotSize)
+  return {version, header, slots}
+}
+
+export function openBytes(key: Uint8Array, context: Uint8Array, reference: Uint8Array, record: Uint8Array,
+                          expected: Version | "any" = 1) {
+  validate(key, context)
+  const {version, header, slots} = parseRecord(record, expected)
   return withKeys(version, key, context, reference, (token, slotsKey) => {
     const frames: Uint8Array[] = []
     const nonces: Uint8Array[] = []

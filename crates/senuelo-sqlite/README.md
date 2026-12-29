@@ -33,3 +33,14 @@ cargo run --locked -p senuelo-sqlite --example migrate_v2
 The example adds a version column with a default of 1 and creates the v2 table. It opens an authorized v1 pickup number, seals it with two new decoys, inserts the v2 record, conditionally updates the reference and version, and removes the old record in one transaction. An error rolls back the transaction.
 
 Select the reader using the authorized row's version. Fail on unknown versions or any lookup error. Keep the v1 reader and old keys available for remaining v1 rows and backups. See [read and migration rules](../../SPEC.md#104-read-and-migration).
+
+## Store v2 slots in separate rows
+
+The [separate rows example](examples/separate_rows.rs) stores two customer references and eight encrypted slots. Each row in `field_values` holds only a unique 32-byte ID and a 296-byte slot. The table has no group column. Physical layout and queries can still reveal which rows belong together.
+
+```sh
+cargo run --locked -p senuelo-sqlite --example separate_rows
+cargo bench --locked -p senuelo-sqlite --bench rows
+```
+
+Choose `senuelo::v2::rows::Policy` from trusted application settings before lookup. Keep the policy with the corresponding key epoch available for older records and backups. Use one transaction for the reference and all slots. On failure, roll back without trying another count or layout. For replacement, guard the reference update with its previous value and policy. Call `rows::remove` in the same transaction to verify and retire the old slots. [Changing layouts](../../SPEC.md#108-separate-value-rows) requires a fresh seal.

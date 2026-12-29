@@ -7,18 +7,19 @@
 //! The application owns the unique code word constraint
 //! and supplies the authoritative context on every read.
 //! Top-level functions operate on v1. Use [`v2`] for configurable decoy counts.
+//! The optional [`rows`] layout stores each v2 slot in a shared value table.
 
 pub use postgres;
 
 use postgres::{types::Type, GenericClient};
 use senuelo::{Error, MasterKey, Sealed, CODE_LEN, RECORD_LEN, TOKEN_LEN};
 
-// Resolve the table through the same search path as the mutation. The token
+// Resolve the table through the same search path as the mutation. The ID or token
 // must be the only key column, though an index can include other data.
 // A parent index covers declarative partitions but skips ordinary children.
 // Leave collisions to PostgreSQL so a duplicate still aborts the transaction.
-macro_rules! with_unique_token {
-    ($table:literal, $statement:expr) => {
+macro_rules! with_unique_key {
+    ($table:literal, $column:literal, $statement:expr) => {
         concat!(
             $statement,
             " EXISTS (
@@ -32,7 +33,9 @@ macro_rules! with_unique_token {
                       SELECT attnum FROM pg_catalog.pg_attribute
                       WHERE attrelid = '",
             $table,
-            "'::regclass AND attname = 'token'
+            "'::regclass AND attname = '",
+            $column,
+            "'
                   )
              ) AND NOT EXISTS (
                 SELECT 1 FROM pg_catalog.pg_inherits
@@ -47,8 +50,9 @@ macro_rules! with_unique_token {
 
 macro_rules! insert_sql {
     ($table:literal) => {
-        with_unique_token!(
+        with_unique_key!(
             $table,
+            "token",
             concat!(
                 "INSERT INTO ",
                 $table,
@@ -60,24 +64,27 @@ macro_rules! insert_sql {
 
 macro_rules! remove_sql {
     ($table:literal) => {
-        with_unique_token!(
+        with_unique_key!(
             $table,
+            "token",
             concat!("DELETE FROM ", $table, " WHERE token = $1 AND")
         )
     };
 }
 
-fn change_one(
+fn change_exactly(
     db: &mut impl GenericClient,
+    expected: u64,
     sql: &str,
     values: &[(&(dyn postgres::types::ToSql + Sync), Type)],
 ) -> Result<(), Error> {
     match db.execute_typed(sql, values) {
-        Ok(1) => Ok(()),
+        Ok(changes) if changes == expected => Ok(()),
         _ => Err(Error),
     }
 }
 
+pub mod rows;
 pub mod v2;
 
 /// Create the protected relation if absent. This does not migrate existing tables.
@@ -94,8 +101,9 @@ pub fn init(db: &mut impl GenericClient) -> Result<(), Error> {
 /// Insert one protected record. Requires immediate uniqueness on the token.
 /// Roll back on any error, including duplicate tokens.
 pub fn insert(db: &mut impl GenericClient, sealed: &Sealed) -> Result<(), Error> {
-    change_one(
+    change_exactly(
         db,
+        1,
         insert_sql!("senuelo_records"),
         &[
             (&sealed.token.as_slice(), Type::BYTEA),
@@ -126,8 +134,9 @@ pub fn resolve(
 /// Remove exactly one protected record. Requires immediate uniqueness on the token.
 /// A missing token is an error.
 pub fn remove(db: &mut impl GenericClient, token: &[u8; TOKEN_LEN]) -> Result<(), Error> {
-    change_one(
+    change_exactly(
         db,
+        1,
         remove_sql!("senuelo_records"),
         &[(&token.as_slice(), Type::BYTEA)],
     )

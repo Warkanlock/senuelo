@@ -1,40 +1,46 @@
 #decoy-costs {
   padding-bottom:var(--section); margin-bottom:var(--section); border-bottom:1px solid var(--line);
 }
-#decoy-costs fieldset {
+:is(#decoy-costs,#row-costs) fieldset {
   display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.5rem;
   margin:1.5rem 0 1rem; padding:0; border:0; min-width:0;
 }
-#decoy-costs legend { font:var(--button-md); padding:0 0 .75rem; }
-#decoy-costs label {
+:is(#decoy-costs,#row-costs) legend { font:var(--button-md); padding:0 0 .75rem; }
+:is(#decoy-costs,#row-costs) label {
   display:grid; place-items:center; position:relative; min-height:2.75rem;
   border-radius:.5rem; border:1px solid var(--line); font:var(--code);
 }
-#decoy-costs input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
-#decoy-costs label:hover { background:var(--frost); }
-#decoy-costs label:has(:checked) { background:var(--accent); color:white; border-color:var(--accent); }
-#decoy-costs label:has(:focus-visible) { outline:3px solid var(--accent); outline-offset:3px; }
-#decoy-costs table { width:100%; border-collapse:collapse; table-layout:fixed; font:var(--code); text-align:right; }
-#decoy-costs tr { border-bottom:1px solid var(--line); }
-#decoy-costs th { font:var(--button-sm); padding-block:.5rem; }
-#decoy-costs th:first-child { width:20%; text-align:left; color:var(--copy); }
-#decoy-costs td { padding:.75rem 0 .75rem 1.5rem; }
-#decoy-costs tr > :last-child { color:var(--signal); }
-#decoy-costs small { display:block; font:var(--data); color:var(--muted); }
-#decoy-costs td > span { display:block; margin-top:.375rem; background:var(--frost); }
-#decoy-costs td > span span { display:block; height:.25rem; background:currentColor; }
-#decoy-costs [aria-live] + p { margin-top:1rem; }
+:is(#decoy-costs,#row-costs) input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
+:is(#decoy-costs,#row-costs) label:hover { background:var(--frost); }
+:is(#decoy-costs,#row-costs) label:has(:checked) { background:var(--accent); color:white; border-color:var(--accent); }
+:is(#decoy-costs,#row-costs) label:has(:focus-visible) { outline:3px solid var(--accent); outline-offset:3px; }
+:is(#decoy-costs,#row-costs) table { width:100%; border-collapse:collapse; table-layout:fixed; font:var(--code); text-align:right; }
+:is(#decoy-costs,#row-costs) tr { border-bottom:1px solid var(--line); }
+:is(#decoy-costs,#row-costs) th { font:var(--button-sm); padding-block:.5rem; }
+:is(#decoy-costs,#row-costs) th:first-child { width:20%; text-align:left; color:var(--copy); }
+:is(#decoy-costs,#row-costs) td { padding:.75rem 0 .75rem 1.5rem; }
+:is(#decoy-costs,#row-costs) tr > :last-child { color:var(--signal); }
+:is(#decoy-costs,#row-costs) small { display:block; font:var(--data); color:var(--muted); }
+:is(#decoy-costs,#row-costs) td > span { display:block; margin-top:.375rem; background:var(--frost); }
+:is(#decoy-costs,#row-costs) td > span span { display:block; height:.25rem; background:currentColor; }
+:is(#decoy-costs,#row-costs) [aria-live] + p { margin-top:1rem; }
 @media (prefers-reduced-motion:no-preference) {
-  #decoy-costs td > span span { transition:width .3s var(--ease); }
+  :is(#decoy-costs,#row-costs) td > span span { transition:width .3s var(--ease); }
 }
 @media (scripting:none) {
-  #decoy-costs fieldset { display:none; }
+  :is(#decoy-costs,#row-costs) fieldset { display:none; }
 }
 @media (max-width:30rem) {
-  #decoy-costs table { font:var(--data); }
-  #decoy-costs td { padding-left:.375rem; }
-  #decoy-costs small { font:var(--caption-1); font-size:.75rem; }
+  :is(#decoy-costs,#row-costs) table { font:var(--data); }
+  :is(#decoy-costs,#row-costs) td { padding-left:.375rem; }
+  :is(#decoy-costs,#row-costs) small { font:var(--caption-1); font-size:.75rem; }
 }
+
+#row-costs { margin-top:1.25rem; border-top:1px solid var(--line); }
+#row-costs summary { cursor:pointer; padding:1rem 0; color:var(--signal); font:var(--button-md); }
+#row-costs fieldset { grid-template-columns:repeat(5,minmax(0,1fr)); }
+#row-costs table + p { margin-top:1rem; }
+#row-costs th:first-child { width:25%; }
 
 /* A shared scale keeps the two operations directly comparable. */
 .cost-list { margin:1.5rem 0 1rem; }

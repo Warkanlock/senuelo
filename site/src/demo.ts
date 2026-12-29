@@ -1,4 +1,5 @@
-import { generateKey, lookupV2, openV2 } from "./sdk"
+import { generateKey, lookupV2, openV2, openRowsV2, rowIdsV2, sealV2 } from "./sdk"
+import { splitRowsV2 } from "./sdk/rows"
 import { sealDemo } from "./sdk/demo"
 import { decodeRecord, hex } from "./fixture"
 
@@ -58,18 +59,65 @@ export function describeValues(decoys:readonly string[], value:string, position:
   return candidates
 }
 
+// Compare the same sealed bytes in memory. A deployment chooses one layout.
+// A second field under the same policy gives the shared table more than one group.
+function comparison(key:Uint8Array, field:Field, decoys:readonly string[],
+                    first:ReturnType<typeof sealV2>, records:Map<string,Uint8Array>) {
+  const context = contextFor(field,field.id)
+  const other = contextFor(field,field.id+2)
+  const second = sealV2(key,other,field.extra(299),decoys)
+  const {reference,token,record} = first
+  if (hex(reference)===hex(second.reference) || records.has(hex(second.token))) throw Error()
+  records.set(hex(second.token),second.record)
+  const table = new Map([
+    ...splitRowsV2(key,context,reference,record),
+    ...splitRowsV2(key,other,second.reference,second.record)
+  ].map(row=>[hex(row.id),row]))
+  const count = decoys.length
+  if (table.size!==2*(count+1)) throw Error()
+  const rows = Array.from(table,([id,row])=>({id,slot:hex(row.slot)}))
+    .sort((a,b)=>a.id.localeCompare(b.id))
+  return {
+    reference:hex(reference), token:hex(token), record:hex(record), rows,
+    read(layout:"packed"|"rows", omit:boolean) {
+      try {
+        if (layout==="packed") {
+          const id = hex(lookupV2(key,context,reference))
+          const bytes = records.get(id)
+          if (!bytes) return null
+          openV2(key,context,reference,omit ? bytes.subarray(0,-1) : bytes)
+          return [id]
+        }
+        const ids = rowIdsV2(key,context,reference,count).map(hex)
+        // Query the same set of IDs and return matches in database order.
+        const requested = new Set(ids)
+        const found = rows.filter(row=>requested.has(row.id)).map(row=>table.get(row.id)!)
+        openRowsV2(key,context,reference,count,omit ? found.slice(1) : found)
+        return ids
+      } catch {
+        return null
+      }
+    },
+    clear() { table.clear() }
+  }
+}
+
+export type RowsExample = ReturnType<typeof comparison>
+
 // The two stored objects mirror the application row and the token index.
 // The demo keeps annotations separately so it can explain the write after a read.
 export function add(field:Field, input:string, decoys:readonly string[]) {
   const key = generateKey()
   try {
     const context = contextFor(field,field.id)
-    const {reference,token,record,position} = sealDemo(key,context,input,decoys)
+    const sealed = sealDemo(key,context,input,decoys)
+    const {reference,record,position} = sealed
     const row = {reference}
-    const sample = decodeRecord({record,reference,token})
+    const sample = decodeRecord(sealed)
     const records = new Map([[sample.token,record]])
+    const example = comparison(key,field,decoys,sealed,records)
     return {
-      sample,
+      sample, example,
       read(id=field.id) {
         const requested = contextFor(field,id)
         const token = hex(lookupV2(key,requested,row.reference))
@@ -78,7 +126,7 @@ export function add(field:Field, input:string, decoys:readonly string[]) {
         const value = openV2(key,requested,row.reference,found)
         return {token,context:requested,opened:{value,position,candidates:describeValues(decoys,value,position)}}
       },
-      clear() { key.fill(0); records.clear() }
+      clear() { key.fill(0); records.clear(); example.clear() }
     }
   } catch (error) {
     key.fill(0)

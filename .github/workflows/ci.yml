@@ -111,6 +111,9 @@ jobs:
           python3 scripts/benchmark-chart.py --report "$RUNNER_TEMP/measurements.csv" >> "$GITHUB_STEP_SUMMARY"
           cargo bench --locked -p senuelo --bench counts > "$RUNNER_TEMP/decoy-counts.csv"
           python3 scripts/decoy-costs.py --report "$RUNNER_TEMP/decoy-counts.csv" >> "$GITHUB_STEP_SUMMARY"
+          cargo bench --locked --quiet -p senuelo-sqlite --bench rows > "$RUNNER_TEMP/rows.csv"
+          echo '### SQLite storage layouts' >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/decoy-costs.py --rows --report "$RUNNER_TEMP/rows.csv" >> "$GITHUB_STEP_SUMMARY"
           {
             echo '### Field operations'
             echo '```text'

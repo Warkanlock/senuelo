@@ -43,13 +43,13 @@ They run the Python, Rust, shell and C pickup examples and compare their output 
 The built-in `senuelo demo` command has its own output check.
 They also exchange a binary field between Python and the CLI in both directions.
 
-The SQLite suite invokes `sqlite3 .dump`, restores the export and checks database and WAL bytes. The Rust and C checks use the same [v1 fixtures](vectors/v1.json). Their expected records came from a separate implementation using Python cryptography 46.0.5, HMAC-SHA-256 and PyNaCl 1.6.2. For v2, the independent [generator](vectors/generate_v2.py) pins cryptography and PyNaCl. Run `uv run vectors/generate_v2.py` and `git diff --exit-code -- vectors/v2.json`. Do not regenerate expected values with the code under test.
+The SQLite suite invokes `sqlite3 .dump`, restores the export and checks database and WAL bytes. The Rust and C checks use the same [v1 fixtures](vectors/v1.json). Their expected records came from a separate implementation using Python cryptography 46.0.5, HMAC-SHA-256 and PyNaCl 1.6.2. For v2, the independent [generator](vectors/generate_v2.py) pins cryptography and PyNaCl. Run `uv run vectors/generate_v2.py` and `git diff --exit-code -- vectors/v2.json vectors/rows-v2.json`. Do not regenerate expected values with the code under test.
 
 ### Test a distribution
 
 Run [the package check](scripts/check-packages.py) from a clean checkout after `cargo fetch --locked`. It builds all four archives offline, checks their licenses, READMEs and fixtures, then runs the packaged core tests and a separate consumer with SQLite and in-place writes. It publishes nothing.
 
-The source tree uses relative symbolic links to the shared [MIT notice](LICENSE) and the [v1](vectors/v1.json) and [v2](vectors/v2.json) fixtures. Use a Git checkout that preserves symlinks. Cargo puts regular files in the archives. The test keys and tokens in the fixture files are public examples. Never use them with application data.
+The source tree uses relative symbolic links to the shared [MIT notice](LICENSE) and the [v1](vectors/v1.json), [v2](vectors/v2.json) and [value row](vectors/rows-v2.json) fixtures. Use a Git checkout that preserves symlinks. Cargo puts regular files in the archives. The test keys and tokens in the fixture files are public examples. Never use them with application data.
 
 The [build check](scripts/verify-build.sh) fetches locked dependencies and runs two frozen release builds in empty target directories. It compares the C static and shared libraries byte for byte and prints SHA-256 digests. This tests repeatability in one checkout with the same compiler, linker and platform. Compiler versions, source paths, SDKs and signing can change the output on another host.
 

@@ -1,6 +1,6 @@
 // Read the static HTML without the reader script, just like a text browser.
 import assert from "node:assert/strict"
-import {createHash, hkdfSync} from "node:crypto"
+import {createHash, createHmac, hkdfSync} from "node:crypto"
 import {readFileSync} from "node:fs"
 import {join, resolve} from "node:path"
 import {after, test} from "node:test"
@@ -93,4 +93,18 @@ test("v2 cases show the accepted position draw and preserve all input bytes", ()
     const position = fixture.position_bytes.at(-1) % (fixture.decoys.length + 1)
     assert.ok(card.querySelector("summary span").textContent.endsWith("Real slot " + position))
   }
+})
+
+test("separate row IDs reproduce every v2 case from the published kit", () => {
+  const source = read(join(root, "rows-v2.json"))
+  assert.equal(source, read("../vectors/rows-v2.json"))
+  assert.ok(document.getElementById("108-separate-value-rows"))
+  const {cases} = JSON.parse(read(join(root, "v2.json")))
+  const expected = cases.map(({name,key,code,token,decoys}) => {
+    const addressKey = hkdfSync("sha256",Buffer.from(key,"hex"),Buffer.from(code,"hex"),"senuelo/v2/rows/1",32)
+    const ids = Array.from({length:decoys.length+1},(_,i)=>createHmac("sha256",addressKey)
+      .update(Buffer.from(token,"hex")).update(Uint8Array.of(decoys.length,i)).digest("hex"))
+    return {name,ids}
+  })
+  assert.deepEqual(JSON.parse(source),{version:2,profile:"rows/1",cases:expected})
 })

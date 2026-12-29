@@ -3,6 +3,8 @@
 
 #[path = "../support/local.rs"]
 mod local;
+#[path = "database/rows.rs"]
+mod rows;
 
 use senuelo::{Error, MasterKey, Sealed, CODE_LEN, RECORD_LEN, TOKEN_LEN};
 use senuelo_postgres::postgres::{

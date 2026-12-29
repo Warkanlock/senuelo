@@ -11,6 +11,7 @@ const bundle = resolve(process.env.GUIDE_PATH || "dist", "senuelo.mjs")
 const sdk = await import(pathToFileURL(bundle))
 const vectors = JSON.parse(readFileSync("../vectors/v1.json", "utf8"))
 const vectorsV2 = JSON.parse(readFileSync("../vectors/v2.json", "utf8"))
+const rowVectors = JSON.parse(readFileSync("../vectors/rows-v2.json", "utf8"))
 const bytes = hex => Uint8Array.from(Buffer.from(hex, "hex"))
 const hex = bytes => Buffer.from(bytes).toString("hex")
 const failure = {name: "Error", message: "Field operation failed"}
@@ -18,7 +19,7 @@ const failure = {name: "Error", message: "Field operation failed"}
 // Bundle the binary interface separately. Neither the test harness nor the
 // teaching view's slot position belongs in the downloadable module.
 const {outputFiles} = buildSync({
-  stdin:{contents:'export * from "./src/sdk/core"; export * from "./src/sdk/demo"', resolveDir:resolve(".")},
+  stdin:{contents:'export * from "./src/sdk/core"; export * from "./src/sdk/demo"; export * from "./src/sdk/rows"', resolveDir:resolve(".")},
   target:"es2022", format:"esm", bundle:true, write:false
 })
 const core = await import("data:text/javascript;base64,"+Buffer.from(outputFiles[0].contents).toString("base64"))
@@ -35,7 +36,8 @@ function flip(a, i) {
 
 test("The SDK matches all four v1 records, tokens, positions and plaintexts", t => {
   assert.deepEqual(Object.keys(sdk).sort(), [
-    "generateKey", "lookup", "lookupV2", "open", "openAny", "openV2", "seal", "sealV2"
+    "generateKey", "lookup", "lookupV2", "open", "openAny", "openRowsV2", "openV2",
+    "rowIdsV2", "seal", "sealRowsV2", "sealV2"
   ])
   assert.equal(vectors.cases.length, 4)
   for (const v of vectors.cases) {
@@ -93,11 +95,86 @@ test("V2 matches the shared binary fixtures, including every position draw", t =
       inputs.push(...draws)
       assert.deepEqual(core.sealDemo(key, field, text(v.value), v.decoys.map(text)), {...sealed, position})
       assert.equal(inputs.length, 0)
+      inputs.push(...draws)
+      const rows = core.splitRowsV2(key, field, reference, sealed.record)
+      assert.deepEqual(sdk.sealRowsV2(key, field, text(v.value), v.decoys.map(text)), {reference, rows})
+      assert.equal(inputs.length, 0)
     } else {
       assert.throws(()=>sdk.openAny(key, field, reference, bytes(v.record)), failure)
     }
     fixed.mock.restore()
   }
+})
+
+test("Separate rows match the shared IDs and restore every v2 record byte for byte", () => {
+  assert.equal(rowVectors.version, 2)
+  assert.equal(rowVectors.profile, "rows/1")
+  assert.deepEqual(rowVectors.cases.map(v => v.name), vectorsV2.cases.map(v => v.name))
+  for (const [i, v] of vectorsV2.cases.entries()) {
+    const key = bytes(v.key), field = Buffer.from(v.context, "hex").toString(), reference = bytes(v.code)
+    const count = v.decoys.length, record = Buffer.from(v.record, "hex")
+    const ids = rowVectors.cases[i].ids
+    assert.deepEqual(sdk.rowIdsV2(key, field, reference, count).map(hex), ids)
+    const rows = core.splitRowsV2(key, field, reference, record)
+    for (const [j, {id, slot}] of rows.entries()) {
+      assert.equal(hex(id), ids[j])
+      assert.equal(hex(slot), hex(record.subarray(5 + 296*j, 5 + 296*(j+1))))
+      assert.equal(slot.buffer.byteLength, 296)
+      assert.notEqual(slot.buffer, record.buffer)
+    }
+    rows.reverse()
+    assert.equal(hex(core.joinRowsV2(key, field, reference, count, rows)), v.record)
+    const read = () => sdk.openRowsV2(key, field, reference, count, rows)
+    if (v.name === "binary") assert.throws(read, failure)
+    else assert.equal(read(), Buffer.from(v.value, "hex").toString())
+  }
+})
+
+test("Separate writes return isolated storage bytes and accept unordered query results", () => {
+  const key = sdk.generateKey(), context = "warehouse/7/locker", value = "\uFEFFa\0🦀"
+  for (const count of [1, 3, 255]) {
+    const sealed = sdk.sealRowsV2(key, context, value, Array(count).fill(""))
+    assert.deepEqual(Object.keys(sealed).sort(), ["reference", "rows"])
+    const {reference, rows} = sealed
+    assert.equal(reference.buffer.byteLength, 32)
+    assert.equal(rows.length, count + 1)
+    assert.deepEqual(rows.map(row => row.id), sdk.rowIdsV2(key, context, reference, count))
+    for (const row of rows) {
+      assert.deepEqual(Object.keys(row).sort(), ["id", "slot"])
+      assert.equal(row.id.buffer.byteLength, 32)
+      assert.equal(row.slot.buffer.byteLength, 296)
+    }
+    const fetched = rows.map(({id, slot}) => ({id: Buffer.from(id), slot: Buffer.from(slot)}))
+    fetched.push(fetched.shift())
+    assert.equal(sdk.openRowsV2(key, context, reference, count, fetched), value)
+  }
+})
+
+test("Separate reads reject incomplete, malformed or changed sets with one error", () => {
+  const key = sdk.generateKey(), field = "warehouse/7/locker"
+  const {reference, rows} = sdk.sealRowsV2(key, field, "C01", ["B23", "D19"])
+  const [a,b,c] = rows
+  const reject = (results, count = 2) => assert.throws(() => sdk.openRowsV2(key, field, reference, count, results), failure)
+  for (const invalid of [null, {}, [a,b], [...rows,c], [a,b,a], new Array(3), [null,b,c],
+    [{...a, slot:b.slot}, {...b, slot:a.slot}, c]]) reject(invalid)
+  for (const id of [flip(a.id,0), a.id.slice(1), new Uint8Array(33), new Uint16Array(32), null]) {
+    reject([{id, slot:a.slot}, b, c])
+  }
+  for (const slot of [a.slot.slice(1), new Uint8Array(297), new Uint16Array(296), null]) {
+    reject([{id:a.id, slot}, b, c])
+  }
+  for (const [i, row] of rows.entries()) reject(rows.with(i, {...row, slot:flip(row.slot,295)}))
+  for (const count of [0, -1, 256, 1.5, NaN, Infinity, "2", null]) {
+    assert.throws(() => sdk.rowIdsV2(key, field, reference, count), failure)
+    reject(rows, count)
+  }
+  // Supply exactly the IDs and number of rows for a different policy.
+  reject(sdk.rowIdsV2(key, field, reference, 1).map((id,i) => ({id, slot:rows[i].slot})), 1)
+  assert.throws(() => sdk.openRowsV2(key, field+"x", reference, 2, rows), failure)
+  assert.throws(() => sdk.openRowsV2(key, field, flip(reference,0), 2, rows), failure)
+  assert.throws(() => sdk.openRowsV2(flip(key,0), field, reference, 2, rows), failure)
+  assert.throws(() => sdk.rowIdsV2(key, "", reference, 2), failure)
+  assert.throws(() => sdk.rowIdsV2(key, field, reference.slice(1), 2), failure)
 })
 
 test("V2 supports the full range and dispatches without fallback", () => {
@@ -130,6 +207,7 @@ test("V2 rejects invalid candidates before drawing and fails on position retries
   const random = t.mock.method(crypto, "getRandomValues", target => target.fill(0))
   for (const decoys of [[], Array(256).fill("a"), new Array(2), ["ñ".repeat(127)], "a"]) {
     assert.throws(()=>sdk.sealV2(key, "field", "", decoys), failure)
+    assert.throws(()=>sdk.sealRowsV2(key, "field", "", decoys), failure)
   }
   assert.equal(random.mock.callCount(), 0)
   assert.throws(()=>sdk.sealV2(key, "field", "", ["a"]), failure)
@@ -267,19 +345,23 @@ test("The standalone module seals, finds and opens a field in offline Chrome", a
     })
     await page.goto(origin)
     const value = await page.evaluate(async () => {
-      const {generateKey, seal, lookup, open, sealV2, lookupV2, openAny} = await import("./senuelo.mjs")
+      const {generateKey, seal, lookup, open, sealV2, lookupV2, openAny, sealRowsV2, rowIdsV2, openRowsV2} = await import("./senuelo.mjs")
       const key = generateKey()
       const context = "tenant/8/deploy/token"
       const {reference, token, record} = seal(key, context, "demo_123", ["demo_456","demo_789","demo_012"])
       const records = new Map([[String(token),record]])
       const second = sealV2(key, context, "sample", ["alt"])
       records.set(String(second.token), second.record)
+      const third = sealRowsV2(key, context, "separate", ["alt"])
+      const saved = new Map(third.rows.map(row => [String(row.id), row]))
+      const ids = rowIdsV2(key, context, third.reference, 1)
       return [
         open(key, context, reference, records.get(String(lookup(key, context, reference)))),
-        openAny(key, context, second.reference, records.get(String(lookupV2(key, context, second.reference))))
+        openAny(key, context, second.reference, records.get(String(lookupV2(key, context, second.reference)))),
+        openRowsV2(key, context, third.reference, 1, ids.reverse().map(id => saved.get(String(id))))
       ]
     })
-    assert.deepEqual(value, ["demo_123", "sample"])
+    assert.deepEqual(value, ["demo_123", "sample", "separate"])
   } finally {
     await browser.close()
   }

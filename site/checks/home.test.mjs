@@ -14,9 +14,9 @@ test("The landing page describes the boundary, links to the public example and s
   const page = read("index.html")
   assert.match(page, /by reference/)
   assert.match(page, /independent review/)
-  assert.equal(page.match(/<details>/g).length,5)
+  assert.equal(page.match(/<details>/g).length,6)
   assert.doesNotMatch(page, /orders\.pickup_phone_ref|tenant\/7|order 84|>Slot |lookup token|\bnonce\b/i)
-  for (const path of ["./example.mjs","./senuelo.mjs","./explorer.html#start","./spec/","/datathor/","https://github.com/Warkanlock"]) {
+  for (const path of ["./example.mjs","./senuelo.mjs","./explorer.html#start","./explorer.html#value-rows","./spec/","/datathor/","https://github.com/Warkanlock"]) {
     assert.ok(page.includes('href="'+path+'"'),"Missing link to "+path)
   }
   const image = readFileSync(join(root,"share.png"))

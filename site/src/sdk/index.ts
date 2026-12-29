@@ -1,6 +1,9 @@
 // UTF-8 application interface. Keep the key outside the data store.
 import { lookupBytes, openBytes, random, type Version } from "./core"
+import { joinRowsV2, splitRowsV2, type RowV2 } from "./rows"
 import { encode, operation, write } from "./text"
+
+export { rowIdsV2, type RowV2 } from "./rows"
 
 export function generateKey() {
   return operation(() => random(32))
@@ -12,6 +15,13 @@ export function seal(key: Uint8Array, context: string, value: string, decoys: re
 
 export function sealV2(key: Uint8Array, context: string, value: string, decoys: readonly string[]) {
   return operation(() => write(key, context, value, decoys, 2)[0])
+}
+
+export function sealRowsV2(key: Uint8Array, context: string, value: string, decoys: readonly string[]) {
+  return operation(() => {
+    const [{reference, record}] = write(key, context, value, decoys, 2)
+    return {reference, rows: splitRowsV2(key, context, reference, record)}
+  })
 }
 
 export function lookup(key: Uint8Array, context: string, reference: Uint8Array) {
@@ -28,6 +38,10 @@ export function open(key: Uint8Array, context: string, reference: Uint8Array, re
 
 export function openV2(key: Uint8Array, context: string, reference: Uint8Array, record: Uint8Array) {
   return read(2, key, context, reference, record)
+}
+
+export function openRowsV2(key: Uint8Array, context: string, reference: Uint8Array, count: number, rows: readonly RowV2[]) {
+  return operation(() => openV2(key, context, reference, joinRowsV2(key, context, reference, count, rows)))
 }
 
 export function openAny(key: Uint8Array, context: string, reference: Uint8Array, record: Uint8Array) {

@@ -63,8 +63,8 @@ export function Placement(props:Props) {
         <p>Señuelo marks each value as real or a decoy. It adds padding so all values take up the same space, then encrypts each value with its label.</p>
       </li>
       <li>
-        <h3>Store the slots together</h3>
-        <p>Your app puts a random reference in the original row. A second table holds all {count} slots in one row. Keep the key outside the database.</p>
+        <h3>Store one record by default</h3>
+        <p>Your app puts a random reference in the original row. A second table holds all {count} slots in one row. You can also <a href="#value-rows">store each slot separately</a>. Keep the key outside the database.</p>
       </li>
       <li>
         <h3>Read the whole record</h3>
@@ -72,7 +72,7 @@ export function Placement(props:Props) {
       </li>
     </ol>
     <div className="placement-demo" id="slots" data-stage={stage}>
-      <h3>{input?"Before encryption":opened?"Where each value landed":"What a database copy shows"}</h3>
+      <h3>{input?"Before encryption":opened?"Where each value landed":"Database copy of a packed record"}</h3>
       <SlotWindow {...props}/>
       {stage==="stored" && <dl className="snapshot-values">
         <div><dt>Reference</dt><dd><code>{short(sample.code)}</code></dd></div>

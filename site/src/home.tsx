@@ -172,6 +172,10 @@ function Limits() {
         <p>Señuelo encrypts the number alongside invented numbers. In a database copy without the key, no readable label identifies the real number. The worker reads the whole group and chooses locally. There’s no proven confidentiality gain over encrypting a single padded value with authenticated encryption.</p>
       </details>
       <details>
+        <summary>Can someone tell which rows go together?</summary>
+        <p>By default, one record groups all the encrypted values for a field. A shared table can store them in separate rows without a group ID. A query log can still show which rows the worker reads together. <a href="./explorer.html#value-rows">Compare the two layouts</a>.</p>
+      </details>
+      <details>
         <summary>Does a one-in-four guess reveal the number?</summary>
         <p>No. In this demo, one in four is the chance of guessing the real number’s position. Even a correct guess leaves the number encrypted.</p>
       </details>

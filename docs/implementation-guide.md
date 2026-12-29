@@ -203,3 +203,33 @@ Reconcile the source IDs with committed contacts. Open each destination record i
 6. Test recovery with a mix of old and new backups. Keep the corresponding readers and keys until those backups expire. Rolling back to a v1-only application after writing v2 would leave new records unreadable.
 
 For example, a v2 record with two decoys contains three slots and occupies 893 bytes. The [retry vector](../vectors/v2.json) uses this size. Its first position byte is 255, which the writer rejects. The next byte is 254, which selects index 2. The application never supplies these random bytes in production.
+
+## Share a table of encrypted values
+
+The [optional separate layout](../SPEC.md#108-separate-value-rows) fits a system where an export should contain a collection of encrypted values without an explicit group column. Imagine two customers, each with an email reference. Under a policy of three decoys per email, there are two customer rows and eight value rows. No extra customer can enter the billing queue.
+
+| Data | Packed v2 | Separate v2 |
+| --- | --- | --- |
+| Each customer | One random 32-byte reference | One random 32-byte reference |
+| Lookup | One 32-byte token | Four derived 32-byte IDs |
+| Each storage row | Token and 1,189-byte record | ID and 296-byte slot |
+| Count | In the record header | From trusted field policy |
+| Roles | Encrypted in the slots | Encrypted in the slots |
+
+Select the policy before accessing storage. Keep the layout and public count stable for the field class. In SQLite create a shared table once.
+
+```sql
+CREATE TABLE field_values (
+    id BLOB PRIMARY KEY NOT NULL CHECK (length(id) = 32),
+    slot BLOB NOT NULL CHECK (length(slot) = 296)
+) STRICT, WITHOUT ROWID;
+```
+
+In PostgreSQL use `BYTEA` for each column, `octet_length` for both bounds and an immediate primary key on `id` alone. The application specifies the trusted schema. SQLite's [WITHOUT ROWID](https://www.sqlite.org/withoutrowid.html) option uses the declared primary key. Neither engine promises to conceal insertion order.
+
+1. Authorize the field and seal with exactly the policy count. In one transaction insert the unique code word on the application row and insert every ID and slot pair. Roll back on a conflict. Never persist a second list of IDs with the reference.
+2. Read the reference in a consistent snapshot. The worker uses the key, context, reference and policy to derive all four IDs. Query for all four in one batch. Keep every match, including duplicates. Bound returned slot sizes and reject a fifth row.
+3. Require the exact expected set. Rebuild the v2 header from the policy and append the slots in derived order. Only a successful whole-record verification releases the original field. A missing row invalidates the read.
+4. For rotation or a change of layout, authenticate the old value, seal afresh, guard the reference change and retire the old data atomically. Roll back if any expected row is missing. Restore a backup with the corresponding policy and key.
+
+Use [the measured comparison](../SPEC.md#109-sqlite-layout-measurements) to size a trial. Choose packed rows when the explicit grouping is acceptable and you want a single indexed row. Separate rows change what an export states directly. Small datasets, file layout and observed queries can still give away membership.

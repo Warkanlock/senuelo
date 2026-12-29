@@ -45,21 +45,29 @@ def case(name, value, decoys, draws):
         frame = bytes([role]) + len(candidate).to_bytes(2, "big") + candidate.ljust(253, b"\0")
         aad = header + token + bytes([i])
         record += nonces[i] + encrypt(frame, aad, nonces[i], slots_key)
+    address_key = derive(b"rows/1")
+    ids = [hmac.digest(address_key, token + bytes([len(decoys), i]), "sha256").hex()
+           for i in range(count)]
     return dict(
         name=name, key=key.hex(), code=code.hex(), context=context.hex(),
         value=value.hex(), decoys=[d.hex() for d in decoys],
         nonces=[n.hex() for n in nonces], position_bytes=draws,
         token=token.hex(), record=record.hex(),
-    )
+    ), dict(name=name, ids=ids)
 
 
 if __name__ == "__main__":
-    cases = [
+    samples = [
         case("empty", b"", [b""], [0]),
         case("retry", b"503176", [b"941086", b"172506"], [255, 254]),
         case("binary", bytes(range(253)), [b"", b"\x00\xff", bytes(253)], [1]),
         case("many", b"12C", [b"10B", b"09F", b"13A", b"04C", b"15D", b"03F", b"18D"], [255]),
     ]
+    cases, rows = zip(*samples)
     Path(__file__).with_name("v2.json").write_text(
         json.dumps({"version": 2, "cases": cases}, indent=2) + "\n", encoding="utf-8"
+    )
+    Path(__file__).with_name("rows-v2.json").write_text(
+        json.dumps({"version": 2, "profile": "rows/1", "cases": rows}, indent=2) + "\n",
+        encoding="utf-8",
     )

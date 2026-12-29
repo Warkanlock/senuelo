@@ -2,6 +2,35 @@
 
 To store customer 42's billing email, write the reference and public [key epoch](Key-management.md) to `customers` and the token and encrypted record to `senuelo_records`. Use one transaction for both writes in [SQLite](#sqlite) or [PostgreSQL](#postgresql).
 
+## Separate value rows
+
+**Does the name `senuelo_records` give away the real value?** It tells the reader you use Señuelo. In the default layout it also puts all slots for one field in view together. The role of each slot stays encrypted. Changing the table name leaves that grouping visible.
+
+The optional [v2 storage profile](https://blog.ignaciobrasca.com/senuelo/spec/#108-separate-value-rows) puts a single encrypted value in each row of `field_values`. Two billing emails with three decoys each create eight value rows. The customer table still has two customers. Your invoice job can count and select customers as usual.
+
+```mermaid
+sequenceDiagram
+    participant W as Authorized worker
+    participant DB as Database
+    W->>DB: Begin consistent read and fetch application reference
+    DB-->>W: Reference
+    W->>W: Derive four IDs from the key, context, reference and policy
+    W->>DB: Fetch all four IDs in one query
+    DB-->>W: Four ID and slot pairs in any order
+    W->>W: Restore order and verify every slot
+    W->>DB: Finish transaction
+```
+
+1. Set the layout and count in trusted field policy. Keep old policies and key epochs available for backups. The count is public.
+2. Call `rows::init` on the chosen adapter. Check existing schemas. The shared table holds only a unique 32-byte `id` and a 296-byte `slot`. No customer ID, token, position or role belongs there.
+3. Create `senuelo::v2::rows::Policy::new(3)?`. Call `policy.seal` with three decoys. Commit the reference on the customer and all four slots with `rows::insert` in one transaction.
+4. Read the reference and call `rows::resolve` within a single snapshot. Use a SQLite transaction or PostgreSQL repeatable read. A missing or damaged row stops the read, even if it held a decoy.
+5. To change layouts, authorize and open the old value. Seal it afresh, guard the update with the prior reference and policy and retire the old storage in the same transaction. For separate rows use `rows::remove`. Roll back on any mismatch.
+
+[Run the example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-sqlite/examples/separate_rows.rs) or [compare copies](https://blog.ignaciobrasca.com/senuelo/explorer.html#value-rows). **Read field** marks only the rows the worker fetched. **Show database copy** clears those highlights. Logs, timing and physical placement can still group the rows. The [SQLite timings](https://blog.ignaciobrasca.com/senuelo/spec/#109-sqlite-layout-measurements) include that extra lookup work.
+
+The following examples use the default packed layout.
+
 ## Plan the two writes
 
 Create `customers` in your application migration. These examples add an `epoch` column beside the [quickstart](Getting-started.md) reference. The adapter's `init` creates `senuelo_records` if it's missing. Check the schema of any existing tables because neither adapter migrates them.

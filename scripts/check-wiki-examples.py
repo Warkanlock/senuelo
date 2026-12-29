@@ -101,7 +101,7 @@ def postgres_examples(src):
 def guide_sql(src, postgres):
     """Prepare the published statements against a fresh, isolated schema."""
     guide = (ROOT / "docs/implementation-guide.md").read_text(encoding="utf-8")
-    sqlite, pg, write, contact, record, rotate, delete = re.findall(
+    sqlite, pg, write, contact, record, rotate, delete, separate = re.findall(
         r"^```sql\n(.*?)^```$", guide, re.MULTILINE | re.DOTALL
     )
     queries = f"{write}\n{contact}\n{record}\n{rotate}\n{delete}"
@@ -120,7 +120,7 @@ def guide_sql(src, postgres):
         """
         count = "parameter_count()"
         queries = re.sub(r"\$(\d+)", r"?\1", queries)
-    (src / "schema.sql").write_text(pg if postgres else sqlite, encoding="utf-8")
+    (src / "schema.sql").write_text(pg if postgres else sqlite + "\n" + separate, encoding="utf-8")
     (src / "queries.sql").write_text(queries, encoding="utf-8")
     return ("mod local;\n" if postgres else "") + f"""
     fn main() -> Result<(), Box<dyn std::error::Error>> {{

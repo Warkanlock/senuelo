@@ -5,6 +5,7 @@
 //! Pass a borrowed [`rusqlite::Transaction`] anywhere a connection is accepted.
 //! The application owns its reference column and enforces code word uniqueness.
 //! Top-level functions operate on v1. Use [`v2`] for configurable decoy counts.
+//! The optional [`rows`] layout stores each v2 slot in a shared value table.
 //!
 //! # Example
 //!
@@ -52,6 +53,7 @@ fn change_one(db: &Connection, sql: &str, values: impl rusqlite::Params) -> Resu
     }
 }
 
+pub mod rows;
 pub mod v2;
 
 /// Create the v1 relation if absent. Requires SQLite 3.37 or later for STRICT tables.

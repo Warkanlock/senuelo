@@ -172,6 +172,7 @@ class OfflineKit(unittest.TestCase):
                         "SPEC.md",
                         "vectors/v1.json",
                         "vectors/v2.json",
+                        "vectors/rows-v2.json",
                         "docs/implementation-guide.md",
                         "docs/threat-model.md",
                         "docs/prior-art.md",
@@ -183,6 +184,7 @@ class OfflineKit(unittest.TestCase):
                 "SPEC.md",
                 "vectors/v1.json",
                 "vectors/v2.json",
+                "vectors/rows-v2.json",
                 "docs/implementation-guide.md",
                 "docs/prior-art.md",
                 "LICENSE",
@@ -192,6 +194,12 @@ class OfflineKit(unittest.TestCase):
 
 
 class V2Fixtures(unittest.TestCase):
+    def test_row_ids_are_pinned(self):
+        data = (protocol.ROOT / "vectors/rows-v2.json").read_bytes()
+        protocol.check_row_vectors(data)
+        with self.assertRaises(SystemExit):
+            protocol.check_row_vectors(data + b" ")
+
     def test_only_reviewed_cases_can_be_published(self):
         data = (protocol.ROOT / "vectors/v2.json").read_bytes()
         self.assertEqual(protocol.check_v2_vectors(data), 4)

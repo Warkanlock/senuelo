@@ -184,3 +184,29 @@ done
 For a paired rerun, use separate worktrees at `78aca94` and `b3c7807`. Copy both `benches/resolve.rs` files and `crates/senuelo-postgres/support/local.rs` from the newer tree to the same paths in the older tree. Build each benchmark with `--no-run` in both trees before collecting results. Run SQLite and PostgreSQL once for each tree per pair, starting with the older tree on odd pairs.
 
 Run `cargo bench --locked -p senuelo --bench operations` to isolate token derivation and repeated reads of a single record.
+
+## Separate value rows in SQLite
+
+Do you want one indexed row per field or one per encrypted slot? The [separate layout](../SPEC.md#108-separate-value-rows) removes an explicit grouping from the stored columns. The application does more work on every read. The [raw measurements](../site/value-rows.csv) cover one connection to SQLite 3.54.1 in memory on an Apple M6, macOS 27.2.1 arm64, Rust 1.93.1 in the bench profile.
+
+| Decoys | Fields | Layout | Write (µs) | Read (µs) | Delete (µs) | Database (KiB) |
+| ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| 1 | 512 | Packed | 9.15 | 3.42 | 7.47 | 468 |
+| 1 | 512 | Separate | 9.61 | 6.23 | 8.79 | 456 |
+| 3 | 512 | Packed | 12.42 | 6.89 | 10.67 | 2,404 |
+| 3 | 512 | Separate | 15.12 | 9.84 | 14.34 | 856 |
+| 7 | 512 | Packed | 15.82 | 12.44 | 18.80 | 2,400 |
+| 7 | 512 | Separate | 24.50 | 16.15 | 24.98 | 1,636 |
+| 31 | 256 | Packed | 49.72 | 43.31 | 49.53 | 3,260 |
+| 31 | 256 | Separate | 88.00 | 63.81 | 109.81 | 3,192 |
+| 255 | 32 | Packed | 281.89 | 304.88 | 314.41 | 2,464 |
+| 255 | 32 | Separate | 731.89 | 530.21 | 716.88 | 3,172 |
+
+At three decoys the binary data grows from 1,253 to 1,344 bytes per field. The allocated SQLite database was smaller with separate rows in this run. Page allocation, overflow and indexes can dominate the byte calculation. With 255 decoys the separate table used more pages. Benchmark your own data and page size before committing to a layout.
+
+The [benchmark](../crates/senuelo-sqlite/benches/rows.rs) alternates which layout runs first across five pairs. Each starts with a fresh database, 4 KiB pages and the default statement cache. Both use the same key, context, 19-byte value and decoy inputs per field with independent randomness. Each transaction includes the application row. A write seals and inserts, a read fetches and verifies, and a deletion verifies and removes the rows with a conditional reference change. Keys, decoy generation, setup and durable I/O are excluded. Reads include one warm-up and seven timed passes. Each value is checked after the clock stops. The table shows medians across runs, using one mean per operation for writes and deletes, and the median pass mean for reads. The last column uses SQLite page count × page size after insertion. The two largest cases cap the workload at 8,192 slots per pass.
+
+```sh
+cargo bench --locked --quiet -p senuelo-sqlite --bench rows > /tmp/senuelo-rows.csv
+python3 scripts/decoy-costs.py --rows --report /tmp/senuelo-rows.csv
+```

@@ -93,6 +93,39 @@ Save the wire version with the application reference. Use the authorized row's
 version to choose the lookup method. Existing rows without a version use v1.
 Changing the count requires a new seal and a fresh reference.
 
+## Store each v2 slot in a separate row
+
+The optional [separate rows profile](../../../SPEC.md#108-separate-value-rows) uses one shared table.
+The application chooses the layout, key version and decoy count from trusted field policy.
+`sealRowsV2` uses the length of the decoy array, so check that it matches policy before writing.
+The worker needs the same count before lookup. Never infer it from query results or retry with a different policy.
+
+```js
+import { generateKey, sealRowsV2, rowIdsV2, openRowsV2 } from "./senuelo.mjs"
+
+const key = generateKey()
+const field = "warehouse/7/locker"
+const count = 2
+const decoys = ["B23", "D19"]
+if (decoys.length !== count) throw new Error("Field operation failed")
+const { reference, rows } = sealRowsV2(key, field, "C01", decoys)
+const index = id => Buffer.from(id).toString("hex")
+const table = new Map(rows.map(row => [index(row.id), row]))
+
+// The authorized worker reads the reference and fetches all rows in one snapshot.
+const ids = rowIdsV2(key, field, reference, count)
+const found = ids.map(id => table.get(index(id))).reverse()
+console.log(openRowsV2(key, field, reference, count, found)) // C01
+```
+
+The map stands in for a database that can return rows in any order. Store the unique reference
+on the application row. Each value row holds only a unique 32-byte binary `id` and a 296-byte binary `slot`.
+Insert all rows and the reference in one transaction. Roll back on any conflict and seal afresh for a retry.
+Reject queries that return more than `count + 1` rows and preserve duplicates for the reader to reject.
+Keep the keys outside the database and discard the ID list after use.
+Query logs and storage order can still reveal which rows belong together.
+This layout makes no additional confidentiality claim.
+
 ## API
 
 All functions are synchronous. Keys, references, lookup tokens and records are `Uint8Array` values.
@@ -106,10 +139,13 @@ All functions are synchronous. Keys, references, lookup tokens and records are `
 | `sealV2(key, field, value, decoys)` | The same three properties with a v2 record of `5 + 296 * (decoys.length + 1)` bytes. |
 | `lookupV2(key, field, reference)` | The v2 lookup token. The count is unnecessary for lookup. |
 | `openV2(key, field, reference, record)` | The original string after every v2 slot authenticates and passes validation. |
+| `sealRowsV2(key, field, value, decoys)` | A fresh 32-byte `reference` and an array `rows` of `{ id, slot }` pairs. Both properties of each pair are `Uint8Array` values. |
+| `rowIdsV2(key, field, reference, count)` | An array of `count + 1` binary row IDs. Supply the policy's decoy count, from 1 through 255. |
+| `openRowsV2(key, field, reference, count, rows)` | The original string after verifying the exact set of IDs and authenticating and validating every slot. |
 | `openAny(key, field, reference, record)` | The original string from a v1 or v2 record already in hand. The prefix selects one reader. |
 
 - `field` is the context string. Use exactly the same UTF-8 bytes for every operation on a given field. Its length must be 1 through 65,535 bytes.
-- `value` is the secret string. `decoys` is an array of strings in the same format. Supply three for `seal` or 1 through 255 for `sealV2`. Each string may occupy 0 through 253 UTF-8 bytes.
+- `value` is the secret string. `decoys` is an array of strings in the same format. Supply three for `seal` or 1 through 255 for `sealV2` and `sealRowsV2`. Each string may occupy 0 through 253 UTF-8 bytes.
 - The client preserves embedded zero bytes and performs no normalization. It rejects unpaired surrogates and refuses to decode malformed UTF-8. Use the [Rust interface](../../../crates/senuelo/) for arbitrary binary fields.
 - A failed call throws `Error("Field operation failed")`. Roll back any associated write. An empty string is a valid result.
 

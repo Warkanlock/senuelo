@@ -4,7 +4,7 @@ import { Snippet, RustProgram, programs } from "./snippet"
 import { installCLI, runC } from "./commands"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 
-declare const TAG: string, LOOKUP: string, CONFIGURABLE: string
+declare const TAG: string, LOOKUP: string, CONFIGURABLE: string, ROW_EXAMPLE: string
 const repo = "https://github.com/Warkanlock/senuelo"
 
 function JavaScript() {
@@ -177,6 +177,16 @@ export function Guides() {
           <Snippet language="javascript" label="configurable.mjs" code={CONFIGURABLE}/>
           <p className="hint"><code>openAny</code> reads either format. For database lookups, store the version with the reference and use <code>lookup</code> for v1 or <code>lookupV2</code> for v2. <a href="./spec/#104-read-and-migration">Read the migration rules</a>.</p>
         </div>
+      </section>
+      <section className="spread" id="separate-rows">
+        <div>
+          <h2>Keep each value in its own row</h2>
+          <p>A warehouse needs the assigned locker for a pickup. The three encrypted values can share a table with other assignments. Each row contains a 32-byte ID and a 296-byte slot. The assignment holds a reference. It has no list of row IDs.</p>
+          <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./rows.mjs" download>rows.mjs</a> together. Run <code>node rows.mjs</code> with Node.js 22 or later. The example reverses the results to show that row order can change. The worker recovers <code>C01</code>.</p>
+          <p>The field policy fixes two decoys here. Keep it available with the key for future reads. In SQL, enforce unique IDs, commit all rows together and read in one snapshot. A query log may still group the rows.</p>
+          <p><a href="./explorer.html#value-rows">Try a missing row</a> or read the <a href="./spec/#108-separate-value-rows">storage rules</a>.</p>
+        </div>
+        <Snippet language="javascript" label="rows.mjs" code={ROW_EXAMPLE}/>
       </section>
       <Storage/>
       <Quickstart/>

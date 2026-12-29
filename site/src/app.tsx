@@ -24,11 +24,12 @@ export function App() {
   const stage = opened ? "lookup" : saved ? "stored" : "field"
 
   useEffect(()=>()=>saved?.clear(),[saved])
-  // A direct bookmark to the byte inspector needs a sealed sample before it can scroll.
+  // Direct links to either storage view need a sealed sample before scrolling.
   useEffect(()=>{
-    if (location.hash !== "#bytes") return
+    const target = location.hash.slice(1)
+    if (target!=="bytes" && target!=="value-rows") return
     run("save")
-    requestAnimationFrame(()=>document.getElementById("bytes")?.scrollIntoView())
+    requestAnimationFrame(()=>document.getElementById(target)?.scrollIntoView())
   },[])
   function reset(index:number) {
     save(null)
@@ -90,7 +91,7 @@ export function App() {
         advance={opened ? ()=>reset(field) : advance} stage={stage}/>
       <UseCases slotCount={selection.sample.slots.length} field={field} changeField={reset} sample={saved?.sample} result={result}
         error={error} attempt={run} viewStored={viewStored}/>
-      <Trace {...selection} opened={opened} stage={stage}
+      <Trace {...selection} example={saved?.example} opened={opened} stage={stage}
         error={error} advance={advance} viewStored={viewStored}/>
       <Questions/>
       <GetStarted/>

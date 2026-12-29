@@ -1,7 +1,8 @@
+import { headerV2, parseRecord, slotSize } from "./sdk/core"
+
 export const hex = (bytes:Uint8Array) => Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("")
 
-const headerSize=5, slotSize=296
-const recordBytes = (slots:number) => headerSize+slotSize*slots
+const recordBytes = (slots:number) => headerV2(slots-1).length+slotSize*slots
 
 // Input plates are illustrations. Reuse the four decorative patterns until
 // sealing replaces them with the actual bytes of the encrypted slots.
@@ -20,12 +21,11 @@ export function inputs(slotCount:number):Sample {
 // Only the demo writer supplies this view. The SDK authenticates the entire
 // record separately when the visitor opens it.
 export function decodeRecord({record,reference,token}:{record:Uint8Array,reference:Uint8Array,token:Uint8Array}) {
-  const count = record[4]
-  if (record[3]!==2 || !count || record.length!==recordBytes(count+1)) throw Error("Invalid demo record")
+  const {header,slots} = parseRecord(record,2)
   return {
     code:hex(reference), token:hex(token), recordBytes:record.length,
-    slots:Array.from({length:count+1}, (_,index) => {
-      const start = headerSize + slotSize * index
+    slots:Array.from({length:slots}, (_,index) => {
+      const start = header.length + slotSize * index
       const bytes = record.subarray(start+24,start+280)
       return {index, start, ciphertext:hex(bytes), shades:Array.from(bytes,byte=>byte>>6)}
     })

@@ -5,6 +5,8 @@
 #![doc = include_str!("../examples/configurable.rs")]
 #![doc = "```"]
 
+pub mod rows;
+
 use super::{
     frame, Error, MasterKey, RecordKeys, References, CODE_LEN, MAX_VALUE_LEN, PAYLOAD, SLOT_LEN,
     TOKEN_LEN,
@@ -23,7 +25,7 @@ pub const MAX_DECOYS: usize = u8::MAX as usize;
 /// Largest complete v2 record, excluding the reference and lookup token.
 pub const MAX_RECORD_LEN: usize = HEADER_LEN + SLOT_LEN * (MAX_DECOYS + 1);
 
-/// Output of [MasterKey::seal_v2]. Store the token and record together.
+/// Packed output of [MasterKey::seal_v2]. See [rows] for separate value rows.
 pub struct Sealed {
     /// Public reference for the application row.
     pub code: [u8; CODE_LEN],

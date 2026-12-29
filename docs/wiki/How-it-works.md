@@ -4,6 +4,8 @@ The [pickup worker](Use-cases.md#notify-a-customer-about-a-pickup) retrieves a p
 
 **If I can match a customer to an encrypted record, can I tell which slot holds the email?** The [snapshot model](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) gives the reader both rows and their relationship. The goal is to keep the real slot hidden even then. All four slots take the same space. Each label sits inside the encrypted data.
 
+**Does each decoy need a customer row?** No. A customer keeps one reference. You can store an entire constellation together, or use [separate value rows](Storage.md#separate-value-rows) in a shared table. The reader checks the same encrypted slots in both layouts.
+
 ## What a write stores
 
 For wire format v1, the billing service calls `seal` with the field context, the address and [exactly three decoys](Choosing-decoys.md). [V2](Choosing-decoys.md) accepts 1 to 255 decoys. Each value can occupy 0 to 253 bytes. The service writes three columns across two tables in [one transaction](Storage.md).

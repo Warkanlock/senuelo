@@ -22,6 +22,8 @@ The [alpha specification](https://blog.ignaciobrasca.com/senuelo/spec/), [implem
 
 The [CLI prerelease](https://github.com/Warkanlock/senuelo/releases/tag/cli-v1.0.0-alpha.1), Python binding on `main` and [library release v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) all use wire format v1.
 
+[Compare packed and separate rows](Storage.md#separate-value-rows) to see which relationships each layout exposes. The optional profile uses an application-wide table of encrypted slots. Your customer count stays the same.
+
 ## Follow one field
 
 The worker reads `orders.pickup_phone_ref` and calls `resolve` in [one snapshot](Storage.md#read-one-version-of-a-field). It builds the field context `tenant/7/order/84/pickup-phone` from the authorized request.

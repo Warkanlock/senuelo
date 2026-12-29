@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from "react"
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
 import { Placement, SlotWindow, visibleSlots } from "./placement"
-import type { Opened } from "./demo"
+import type { Opened, RowsExample } from "./demo"
+import { ValueRows } from "./value-rows"
 import type { StackProps } from "./stack"
 
 type Props = StackProps & {
-  opened:Opened | null, advance:()=>void, viewStored:()=>void, error:string
+  example?:RowsExample, opened:Opened | null, advance:()=>void, viewStored:()=>void, error:string
 }
 
 // A single selectable hexagon for each of the 256 ciphertext bytes.
@@ -104,6 +105,7 @@ export function Trace(props:Props) {
     <p><a href="#decoy-costs">How much does each extra decoy cost in v2?</a></p>
     <p><a href="#limits">Could I just hash the value or encrypt one column?</a></p>
     <Placement {...props}/>
+    <ValueRows key={stage} count={count-1} example={props.example} save={props.advance} error={props.error}/>
     {stage!=="field" &&
     <div id="bytes" className="hive spread">
       <Thread index={index} cell={cell}/>

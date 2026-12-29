@@ -33,6 +33,7 @@ on:
       - crates/senuelo-sqlite/examples/quickstart.rs
       - vectors/v1.json
       - vectors/v2.json
+      - vectors/rows-v2.json
       - scripts/decoy-costs.py
       - Cargo.toml
       - Cargo.lock

@@ -24,7 +24,7 @@ function link(file, href) {
   if (href.startsWith("https://")) return href
   const [path, anchor] = href.split("#")
   const name = path ? posix.join(posix.dirname(file), path) : file
-  if (name === "vectors/v1.json" || name === "vectors/v2.json") return "./" + posix.basename(name)
+  if (["vectors/v1.json", "vectors/v2.json", "vectors/rows-v2.json"].includes(name)) return "./" + posix.basename(name)
   if (!sources.has(name)) throw Error("Unpublished link: " + href)
   return "#" + ([sources.get(name), anchor].filter(Boolean).join("-") || "introduction")
 }
@@ -133,6 +133,7 @@ const html = `<!doctype html>
       <p><a href="./v1.json" download>V1 cases and rejection tests (JSON)</a></p>
       ${vectors(1)}
       <p><a href="./v2.json" download>V2 cases with 1, 2, 3 and 7 decoys (JSON)</a></p>
+      <p><a href="./rows-v2.json" download>Separate value row IDs for each v2 case (JSON)</a></p>
       ${vectors(2)}
     </article>
     <footer><a href="#introduction">Back to the specification</a><a href="../">Señuelo home</a></footer>
