@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Check both lockfiles against RustSec
+      - name: Check all three lockfiles against RustSec
         run: |
           tool=cargo-audit-x86_64-unknown-linux-gnu-v0.23.0
           archive="$RUNNER_TEMP/$tool.tgz"
@@ -25,8 +25,10 @@ jobs:
           tar -xzf "$archive" -C "$RUNNER_TEMP"
           export PATH="$RUNNER_TEMP/$tool:$PATH"
           cargo fetch --locked --manifest-path fuzz/Cargo.toml
+          cargo fetch --locked --manifest-path site/verify-email/Cargo.toml
           cargo audit --deny warnings
           cargo audit --deny warnings --no-fetch --file fuzz/Cargo.lock
+          cargo audit --deny warnings --no-fetch --file site/verify-email/Cargo.lock
 
   workspace:
     runs-on: ubuntu-24.04
@@ -53,12 +55,19 @@ jobs:
         run: |
           python3 scripts/wiki.py
           python3 scripts/benchmark-chart.py --check
-          python3 scripts/check-docs.py
+          python3 scripts/check-docs.py --output "$RUNNER_TEMP/public"
           node --check site/site.js
           cargo fmt --all -- --check
           cargo fmt --manifest-path fuzz/Cargo.toml -- --check
           shellcheck crates/senuelo-ffi/tests/smoke.sh scripts/verify-build.sh
           cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Run the standalone public example from its archive
+        run: |
+          unzip -q "$RUNNER_TEMP/public/verify-email.zip" -d "$RUNNER_TEMP"
+          manifest="$RUNNER_TEMP/verify-email/Cargo.toml"
+          cargo fmt --manifest-path "$manifest" -- --check
+          cargo clippy --manifest-path "$manifest" --locked -- -D warnings
+          cargo run --manifest-path "$manifest" --locked
       - name: Test Rust, binary fixtures, SQLite dump and documentation
         run: cargo test --workspace --locked
       - name: Test PostgreSQL transactions and dump
@@ -75,10 +84,14 @@ jobs:
           cargo run --locked -p senuelo --example field
           cargo run --locked -p senuelo --example seat
           cargo run --locked -p senuelo-sqlite --example quickstart
+          cargo run --locked -p senuelo-sqlite --example pickup
       - name: Compare independently built C libraries
         run: ./scripts/verify-build.sh
-      - name: Compile optimized targets
-        run: cargo bench --workspace --locked --no-run
+      - name: Compile optimized targets and measure all workloads
+        run: |
+          cargo bench --workspace --locked --no-run
+          cargo bench --locked -p senuelo --bench comparison > "$RUNNER_TEMP/measurements.csv"
+          python3 scripts/benchmark-chart.py --report "$RUNNER_TEMP/measurements.csv" >> "$GITHUB_STEP_SUMMARY"
 
   codecs:
     runs-on: ubuntu-24.04

@@ -22,12 +22,13 @@ The [threat model](docs/threat-model.md) lists what a database reader can observ
 
 ## Check a build
 
-The [CI workflow](.github/workflows/ci.yml) scans the workspace and fuzz lockfiles. To run the same checks from the repository root, use RustSec's `cargo-audit`.
+The [CI workflow](.github/workflows/ci.yml) scans the workspace, fuzz and public example lockfiles. To run the same checks from the repository root, use RustSec's `cargo-audit`.
 
 ```sh
 cargo install cargo-audit --locked --version 0.23.0
 cargo audit --deny warnings
 cargo audit --deny warnings --no-fetch --file fuzz/Cargo.lock
+cargo audit --deny warnings --no-fetch --file site/verify-email/Cargo.lock
 ```
 
 A clean result covers advisories in the database at the time of the scan. It says nothing about undisclosed problems or your own data pipeline.
@@ -37,7 +38,7 @@ A clean result covers advisories in the database at the time of the scan. It say
 | Protocol compatibility | [Rust](crates/senuelo/src/vectors.rs) and [C](crates/senuelo-ffi/tests/conformance.c) check four independent fixtures and the eight rejection cases. The C checks also require unchanged output on error. |
 | Storage | [SQLite](crates/senuelo-sqlite/tests/storage.rs) and [PostgreSQL](crates/senuelo-postgres/tests/database.rs) exercise transactions, rotation, and dumps. The tests cover their synthetic records and selected storage representations. |
 | Memory handling | The [core](crates/senuelo/src/lib.rs) clears its stored key and guards temporary buffers. The [C caller](crates/senuelo-ffi/include/senuelo.h) owns pointer validity, buffer lifetimes, and cleanup. |
-| Distribution | [Two release builds](scripts/verify-build.sh) compare static and shared libraries on one host. The [Pages job](.github/workflows/pages.yml) exports only the seven named site files. |
+| Distribution | [Two release builds](scripts/verify-build.sh) compare static and shared libraries on one host. The [Pages job](.github/workflows/pages.yml) exports [seven named files and the standalone example ZIP](scripts/check-docs.py). |
 
 ## Report a concern
 

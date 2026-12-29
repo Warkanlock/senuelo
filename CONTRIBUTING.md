@@ -11,6 +11,7 @@ python3 scripts/wiki.py
 python3 scripts/benchmark-chart.py --check
 python3 scripts/check-docs.py
 node --check site/site.js
+cargo run --locked --manifest-path site/verify-email/Cargo.toml
 cargo fmt --all -- --check
 cargo fmt --manifest-path fuzz/Cargo.toml -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
@@ -31,7 +32,7 @@ Edit the guides in `docs/wiki/`. Use relative Markdown links between pages. To s
 
 The owner can save a first `Home` page in the GitHub wiki to trigger initial publication. The [Wiki workflow](.github/workflows/wiki.yml) checks for a single initial commit and a single `Home.md`. For later updates, review any wiki edits and run the workflow manually from `main`. It replaces matching guide pages and leaves unrelated files in place.
 
-The [Pages workflow](.github/workflows/pages.yml) publishes seven files from `site/` on changes to the site on `main`. Anyone can read the site. Keep examples synthetic. Keep the workspace, wiki, and release archives private.
+The [Pages workflow](.github/workflows/pages.yml) publishes seven named site files and an archive of the standalone Rust example. Run `python3 scripts/check-docs.py --output /tmp/senuelo-site` with a fresh output path to inspect the exact bundle. The public fixture must match the synthetic email case in the v1 vectors. Anyone can read the site. Keep examples synthetic. Keep the workspace, wiki, and release archives private.
 
 ### PostgreSQL
 

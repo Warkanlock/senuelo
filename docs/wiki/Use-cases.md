@@ -16,13 +16,19 @@ The report can group invoices by customer ID without reading an address. The ref
 
 ## Notify a customer about a pickup
 
-A queue carries the order ID and a public status. A warehouse display can list ready orders without retrieving a phone number.
+A warehouse display can list ready orders without retrieving a phone number. The pickup queue carries only the order ID.
 
 1. Use the context `tenant/7/order/84/pickup-phone`. Apply the same country and number format rules to each candidate.
 2. Store a new code word in `orders.pickup_phone_ref` and commit the protected record in the same transaction.
 3. When order 84 becomes ready, authorize the notification worker, load the reference, and resolve it with the matching context. Keep the phone number out of the queue and logs.
 
 The worker still receives the phone number. This design does not hide it from a delivery provider or hide repeated reads from a live observer.
+
+Run the [pickup example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-sqlite/examples/pickup.rs) from a checkout of `main`. It uses synthetic numbers in an in-memory SQLite database and sends no messages. It verifies that order 84's reference resolves in its own context and fails in order 85's context.
+
+```sh
+cargo run --locked -p senuelo-sqlite --example pickup
+```
 
 ## Replay a simulated seat assignment
 
@@ -36,7 +42,7 @@ This lets you review one draw. A booking service that must prevent two sales of 
 
 ## Account for storage and access
 
-Both designs store a 32-byte reference in the application row. The separate `senuelo_records` row holds a 32-byte token and a 1,188-byte encrypted record. That totals 1,252 bytes per field before indexes and database overhead. A live database observer can see repeated token lookups.
+Each stored field adds a 32-byte reference to the application row. The separate `senuelo_records` row holds a 32-byte token and a 1,188-byte encrypted record. That totals 1,252 bytes per field before indexes and database overhead. A live database observer can see repeated token lookups.
 
 [Compare the measured interfaces](https://blog.ignaciobrasca.com/senuelo/#benchmarks) or [rerun the benchmarks](https://github.com/Warkanlock/senuelo/blob/main/docs/benchmarks.md).
 

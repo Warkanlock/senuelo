@@ -94,6 +94,7 @@ figcaption span { color: var(--mint); }
 .split > div:first-child { display: grid; justify-items: start; gap: 1rem; }
 h2 { font-size: clamp(1.85rem, 3.2vw, 2.6rem); }
 h3 { font-size: 1.27rem; }
+#verify { border-bottom: 1px solid var(--line); }
 .guide > * + * { margin-top: 1rem; }
 .guide > * + h3 { margin-top: 2.2rem; }
 .guide ul { padding-inline-start: 1.2rem; }

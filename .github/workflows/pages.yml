@@ -3,7 +3,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: [site/**, .github/workflows/pages.yml]
+    paths: [site/**, scripts/check-docs.py, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions: {}
@@ -24,19 +24,15 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             site
+            vectors
             scripts
             crates/senuelo-sqlite/examples
             crates/senuelo/examples
       - name: Stage only the public files
         run: |
           node --check site/site.js
-          python3 scripts/check-docs.py
+          python3 scripts/check-docs.py --output public
           python3 scripts/benchmark-chart.py --check
-          mkdir public
-          for file in index.html site.js style.css senuelo.svg comparison.svg capabilities.svg measurements.csv; do
-            test -f "site/$file" && test ! -L "site/$file" || exit 1
-            cp "site/$file" public/
-          done
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: public

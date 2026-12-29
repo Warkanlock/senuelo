@@ -1,0 +1,51 @@
+//! Simulate a pickup notification for one tenant. No messages are sent.
+use senuelo::{MasterKey, CODE_LEN};
+use senuelo_sqlite::{init, insert, resolve, rusqlite::Connection};
+use std::collections::VecDeque;
+
+fn pickup_context(order_id: i64) -> String {
+    format!("tenant/7/order/{order_id}/pickup-phone")
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut db = Connection::open_in_memory()?;
+    init(&db)?;
+    db.execute_batch(
+        "CREATE TABLE orders (
+             id INTEGER PRIMARY KEY,
+             pickup_phone_ref BLOB NOT NULL UNIQUE CHECK (length(pickup_phone_ref) = 32)
+         ) STRICT;",
+    )?;
+
+    let key = MasterKey::generate()?;
+    let order_id = 84;
+    let phone = b"+12025550142";
+    let sealed = key.seal(
+        pickup_context(order_id).as_bytes(),
+        phone,
+        [b"+12025550173", b"+12025550126", b"+12025550191"],
+    )?;
+
+    let tx = db.transaction()?;
+    insert(&tx, &sealed)?;
+    tx.execute(
+        "INSERT INTO orders (id, pickup_phone_ref) VALUES (?1, ?2)",
+        (order_id, sealed.code.as_slice()),
+    )?;
+    tx.commit()?;
+
+    // The ready queue carries only order IDs. The authorized worker resolves each one.
+    let mut ready = VecDeque::from([order_id]);
+    while let Some(id) = ready.pop_front() {
+        let code: [u8; CODE_LEN] = db.query_row(
+            "SELECT pickup_phone_ref FROM orders WHERE id = ?1",
+            [id],
+            |row| row.get(0),
+        )?;
+        let number = resolve(&db, &key, pickup_context(id).as_bytes(), &code)?;
+        assert!(number.as_slice() == phone);
+        assert!(resolve(&db, &key, pickup_context(85).as_bytes(), &code).is_err());
+    }
+    println!("Verified pickup lookup and rejected a different order context.");
+    Ok(())
+}

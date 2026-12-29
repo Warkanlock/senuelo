@@ -2,6 +2,17 @@
 
 Run these checks from the [v1.0.0 checkout](Getting-started.md). The library version identifies a software release. Protocol v1 identifies the bytes that compatible implementations exchange.
 
+## Check a record without the library
+
+[Download the public example](https://blog.ignaciobrasca.com/senuelo/#verify) and extract it. From the folder containing the extracted project, run these commands with Rust 1.93.1 or later.
+
+```sh
+cd verify-email
+cargo run --locked --quiet
+```
+
+The program prints `Verified the v1 email token and all four slots.` after it recomputes the token, authenticates the four slots, and compares the complete plaintext buffers. Its public test key and nonces are only for this fixture. The example calls RustCrypto directly and uses no database or private repository dependencies.
+
 ## Check the Rust implementation
 
 ```sh
