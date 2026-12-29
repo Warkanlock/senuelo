@@ -38,6 +38,8 @@ The owner can save a first `Home` page in the GitHub wiki to trigger initial pub
 
 The [Pages workflow](.github/workflows/pages.yml) builds the guide from TypeScript, the SQLite and in-place Rust examples and the benchmark output. Edit the write and read diagrams in `site/src/*.mmd`. The build renders Mermaid locally. The React controls use adapted [shadcn/ui tabs](https://ui.shadcn.com/docs/components/radix/tabs) and [accordions](https://ui.shadcn.com/docs/components/radix/accordion). The public bundle includes two self-hosted fonts, scripts, diagrams, styles, licenses and the standalone verifier.
 
+The Pages job checks the staged files in an offline Chrome context at widths from 320 to 1,440 pixels. It saves the screenshots in a separate `guide-layouts` artifact for three days. To reproduce with Chrome installed, run `SCREENSHOT_PATH="$(mktemp -d)" node checks/layout.mjs` in `site/` after building the guide.
+
 Regenerate the README animation with `uv run scripts/field-flow.py` after installing the fonts with npm. Keep the diagram consistent with the synthetic email fixture.
 
 Run `python3 scripts/check-docs.py --output /tmp/senuelo-site` with a fresh output path to inspect the exact bundle. The public fixture must match the synthetic email case in the v1 vectors. Anyone can read the site. Keep examples synthetic. Keep the workspace, wiki, and release archives private.

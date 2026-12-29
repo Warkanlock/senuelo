@@ -2,7 +2,6 @@
 import { readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
-import { setTimeout as pause } from "node:timers/promises"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { Window } from "happy-dom"
@@ -14,18 +13,21 @@ const win = new Window({url: "https://example.invalid/senuelo/", settings: {
   disableJavaScriptFileLoading: true, disableCSSFileLoading: true, disableIframePageLoading: true
 }})
 const {document} = win
-document.body.innerHTML = page.split('<body id="top">')[1].split("</body>")[0]
+document.write(page)
 const element = selector => {
   const el = document.querySelector(selector)
   assert.ok(el, "Missing " + selector)
   return el
 }
-const tab = async name => {
-  const item = [...document.querySelectorAll('[role="tab"]')].find(t => t.textContent === name)
+const findTab = (section, name) => {
+  const item = [...element(section).querySelectorAll('[role="tab"]')].find(t => t.textContent === name)
   assert.ok(item, "Missing tab " + name)
-  item.dispatchEvent(new win.MouseEvent("mousedown", {bubbles:true, button:0}))
-  await pause(15)
-  assert.equal(item.getAttribute("aria-selected"), "true", name)
+  return item
+}
+const press = key => {
+  for (const type of ["keydown", "keyup"]) {
+    document.activeElement.dispatchEvent(new win.KeyboardEvent(type, {key, bubbles:true, cancelable:true}))
+  }
 }
 
 test("First render includes a usable verifier without JavaScript", () => {
@@ -34,8 +36,21 @@ test("First render includes a usable verifier without JavaScript", () => {
   assert.equal(document.querySelectorAll('a[href$=".csv"]').length, 0)
 })
 
+test("The page has unique IDs and working fragment links", () => {
+  const ids = new Set()
+  for (const node of document.querySelectorAll("[id]")) {
+    assert.doesNotMatch(node.id, /\s/)
+    assert.ok(!ids.has(node.id), "Duplicate ID " + node.id)
+    ids.add(node.id)
+  }
+  for (const link of document.querySelectorAll('a[href^="#"]')) {
+    const target = link.getAttribute("href").slice(1)
+    assert.ok(ids.has(target), "Missing fragment target #" + target)
+  }
+})
+
 test("The published controls update record layout, use cases and measurements", async t => {
-  for (const name of ["window","document","location","Node","HTMLElement","HTMLInputElement","MutationObserver",
+  for (const name of ["window","document","location","navigator","Node","HTMLElement","HTMLInputElement","MutationObserver",
                       "CustomEvent","Event","NodeFilter","getComputedStyle","requestAnimationFrame","cancelAnimationFrame"]) {
     Object.defineProperty(globalThis, name, {value: win[name], configurable: true})
   }
@@ -43,14 +58,47 @@ test("The published controls update record layout, use cases and measurements", 
   win.addEventListener("error", event => errors.push(event.message))
   t.after(() => win.close())
   await import(pathToFileURL(join(root, "site.js")))
-  await pause(120)
+  const waitFor = check => t.waitFor(check, {interval:5, timeout:2000})
+  await waitFor(() => assert.equal(element('#uses [role="tablist"]').tabIndex, 0))
+  const selected = item => waitFor(() => {
+    assert.equal(item.getAttribute("aria-selected"), "true", item.textContent)
+    const panel = document.getElementById(item.getAttribute("aria-controls"))
+    assert.ok(panel, "Missing panel for " + item.textContent)
+    assert.equal(panel.getAttribute("aria-labelledby"), item.id)
+    assert.equal(panel.hidden, false)
+  })
+  const tab = async (section, name) => {
+    const item = findTab(section, name)
+    item.dispatchEvent(new win.MouseEvent("mousedown", {bubbles:true, button:0}))
+    await selected(item)
+  }
+
   const fixture = JSON.parse(source("verify-email/src/email.json"))
+  const trace = element(".walkthrough")
+  const graphic = () => [...trace.querySelectorAll("path[d^=M]")].filter(node => node.closest(".weave"))
+  const strokes = () => graphic().map(path => path.getAttribute("d")).join("")
+  const email = Buffer.from(fixture.value, "hex").toString("utf8")
+  assert.ok(trace.textContent.includes(email))
+  const before = strokes()
+  assert.equal(before.split("M").length-1, fixture.record.length/2-4)
+  await tab("#storage", "Storage")
+  assert.notEqual(strokes(),before)
+  for (const value of [fixture.code, fixture.token]) {
+    assert.ok(trace.textContent.includes(value.slice(0,8)+"…"+value.slice(-8)))
+  }
+  element(".advance").click()
+  await selected(findTab("#storage", "Lookup"))
+  assert.ok(trace.textContent.includes(email))
+  assert.ok(trace.textContent.includes(Buffer.from(fixture.context, "hex").toString("utf8")))
+  element(".advance").click()
+  await selected(findTab("#storage", "Input"))
+  assert.equal(strokes(),before)
+
   let cursor = 4
   for (let i=0;i<4;i++) {
     const button = element('[aria-label="Inspect slot '+i+'"]')
     button.click()
-    await pause(10)
-    assert.equal(button.getAttribute("aria-pressed"), "true")
+    await waitFor(() => assert.equal(button.getAttribute("aria-pressed"), "true"))
     const values = [...document.querySelectorAll(".record dd")].map(d => d.textContent)
     assert.equal(values.shift(), String(i))
     for (const count of [24,256,16]) {
@@ -59,27 +107,55 @@ test("The published controls update record layout, use cases and measurements", 
     }
   }
   assert.equal(cursor,fixture.record.length/2)
-  await tab("Pickup")
+
+  const billing = findTab("#uses", "Billing")
+  const pickup = findTab("#uses", "Pickup")
+  billing.focus()
+  press("ArrowRight")
+  await selected(pickup)
+  assert.ok(document.activeElement === pickup)
   assert.match(element(".case-text").textContent, /order 84/)
-  await tab("Write")
+  press("ArrowLeft")
+  await selected(billing)
+  assert.ok(document.activeElement === billing)
+  await tab("#uses", "Pickup")
+  assert.match(element(".case-text").textContent, /order 84/)
+  await tab("#uses", "Write")
   assert.equal(element(".flow img").getAttribute("src"), "./write.svg")
-  await tab("Seat draw")
+  await tab("#uses", "Seat draw")
   assert.match(element(".case-text").textContent, /64 labels/)
-  await tab("Read")
+  await tab("#uses", "Read")
   assert.equal(element(".flow img").getAttribute("src"), "./read.svg")
-  await tab("SQLite")
+
+  await tab("#verify", "SQLite")
   assert.ok(element("#start").textContent.includes(source("../crates/senuelo-sqlite/examples/quickstart.rs")))
-  await tab("In place")
+  await tab("#verify", "In place")
   assert.ok(element("#start").textContent.includes(source("../crates/senuelo/examples/in_place.rs")))
-  await tab("Verify a record")
+  await tab("#verify", "Verify a record")
+  const copy = element('#verify button[aria-label="Copy Verify email"]')
+  const feedback = message => waitFor(() => assert.equal(copy.querySelector('[role="status"]').textContent, message))
+  const commands = element("#verify pre").textContent
+  copy.click()
+  await feedback("Copied")
+  assert.equal(await win.navigator.clipboard.readText(), commands)
+  t.mock.method(win.navigator.clipboard, "writeText", async () => { throw Error("Clipboard unavailable") }, {times:1})
+  copy.click()
+  await feedback("Use the copy shortcut")
+  assert.equal(win.getSelection().toString(), commands)
+
   const timing = () => element(".bars output").textContent
   const seal = timing()
-  await tab("Open")
+  await tab("#benchmarks", "Open")
   assert.notEqual(timing(),seal)
-  await tab("Capabilities")
+  const sealTab = findTab("#benchmarks", "Seal")
+  sealTab.focus()
+  press("Enter")
+  await selected(sealTab)
+  assert.equal(timing(),seal)
+  await tab("#benchmarks", "Capabilities")
   assert.match(element("#benchmarks table").textContent, /1,188 B buffer/)
+
   element('#limits [data-state="closed"] button').click()
-  await pause(20)
-  assert.match(element("#limits").textContent,/HMAC-SHA-256/)
+  await waitFor(() => assert.match(element("#limits").textContent,/HMAC-SHA-256/))
   assert.deepEqual(errors, [])
 })

@@ -1,7 +1,8 @@
 import { useRef, useState } from "react"
-import { Check, Copy, LockKeyhole, Download } from "lucide-react"
+import { Check, Copy, LockKeyhole, Download, SquareTerminal } from "lucide-react"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./ui/accordion"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
+import { Walkthrough } from "./walkthrough"
 import { RecordViewer } from "./record"
 import { Examples } from "./examples"
 import { Benchmark } from "./benchmark"
@@ -37,8 +38,8 @@ function Snippet({label, code}: {label: string, code: string}) {
 function Quickstart() {
   return <section id="start" className="spread">
     <div>
-      <h2>Run an example</h2>
-      <p>Start with the public verifier. It calls RustCrypto directly to check a synthetic billing record. The library examples require access to the private repository.</p>
+      <h2>Rust quickstart</h2>
+      <p>Verify the billing example with RustCrypto. The verifier runs without a database or GitHub access. The SQLite and in-place examples require the private repository.</p>
       <p className="hint">Use <a href="https://rustup.rs/">Rust 1.93.1 or later</a>. The SQLite adapter also needs a C compiler.</p>
     </div>
     <div id="verify">
@@ -49,7 +50,7 @@ function Quickstart() {
           <TabsTrigger value="buffer">In place</TabsTrigger>
         </TabsList>
         <TabsContent value="fixture">
-          <a href="./verify-email.zip" className="download" download><Download size={17}/> Rust verification example (.zip)</a>
+          <a href="./verify-email.zip" className="download" download><Download size={17}/> Download the verifier (.zip)</a>
           <p>Extract the archive and run these commands.</p>
           <Snippet label="Verify email" code={"cd verify-email\ncargo run --locked --quiet"}/>
           <p className="hint">Expected output</p>
@@ -81,7 +82,8 @@ function Specification() {
   return <section className="spread" id="limits">
     <div>
       <h2>Specification</h2>
-      <p>Alpha draft for interoperability testing. The v1 header identifies the wire format. Use synthetic data while independent review is pending.</p>
+      <p>The alpha specification defines wire format v1 for interoperability testing. Use synthetic data pending independent review.</p>
+      <RecordViewer/>
     </div>
     <Accordion type="multiple" defaultValue={["layout"]}>
       <AccordionItem value="layout">
@@ -118,29 +120,35 @@ export function App() {
         <a href="#uses">Use cases</a><a href="#start">Quickstart</a>
         <a href="#limits">Specification</a><a href="#benchmarks">Performance</a>
       </nav>
-      <a className="repo" href={repo}><LockKeyhole size={15}/> Private GitHub</a>
+      <a className="repo" href={repo}><LockKeyhole size={15}/> GitHub <span>(private)</span></a>
     </header>
     <main id="main">
       <section id="storage" className="hero">
-        <div>
-          <h1>Field encryption<br/>for SQL</h1>
-          <p>Señuelo is a Rust library for SQLite and PostgreSQL. Replace a customer’s email with a random 32-byte reference. Encrypt the email and three decoys in a separate record.</p>
-          <div className="actions"><a href="#start" className="primary">Run the example</a><a href="#uses">Trace a lookup</a></div>
-          <a href="#limits" className="maturity">Alpha specification <span>Wire format v1</span></a>
+        <div className="intro">
+          <div>
+            <h1>Field encryption by reference</h1>
+            <p>Señuelo is a Rust library for SQLite and PostgreSQL. Replace a sensitive field with a random 32-byte reference and keep the encrypted record in a separate table.</p>
+          </div>
+          <a href="#start" className="primary"><SquareTerminal size={19}/>Run the Rust example</a>
         </div>
-        <RecordViewer/>
+        <Walkthrough/>
+        <div className="caption">
+          <p>Public test record. Each stroke represents one byte in an encrypted slot.</p>
+          <a href="#limits">Alpha specification</a>
+        </div>
       </section>
       <Examples/>
       <Quickstart/>
       <Specification/>
       <Benchmark/>
     </main>
-    <footer id="access"><span>Private repository</span>
+    <footer id="access"><span>Señuelo</span>
       <nav aria-label="GitHub resources">
         <a href={repo+"/wiki"}>Wiki</a><a href={repo+"/blob/main/SPEC.md"}>Full specification</a>
         <a href={repo+"/blob/main/docs/threat-model.md"}>Threat model</a>
         <a href={repo+"/blob/main/crates/senuelo-ffi/README.md"}>C interface</a>
         <a href={repo+"/releases/tag/"+TAG}>Release {TAG}</a>
+        <a href="./licenses.txt">Licenses</a>
       </nav>
     </footer>
   </>

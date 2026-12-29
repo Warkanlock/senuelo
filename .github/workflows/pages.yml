@@ -46,6 +46,18 @@ jobs:
           python3 scripts/check-docs.py --output public
           GUIDE_PATH="$PWD/public" npm test --prefix site
           python3 scripts/benchmark-chart.py --check
+      - name: Check the staged guide in offline Chrome
+        env:
+          GUIDE_PATH: ${{ github.workspace }}/public
+          SCREENSHOT_PATH: ${{ runner.temp }}/layouts
+        run: node site/checks/layout.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: guide-layouts
+          path: ${{ runner.temp }}/layouts
+          retention-days: 3
+          if-no-files-found: ignore
       - name: Verify the downloadable project before publishing
         run: |
           unzip -q public/verify-email.zip -d "$RUNNER_TEMP"
