@@ -118,6 +118,13 @@ Verified pickup lookup and rejected a different order context.
 
 </td></tr></table>
 
+### Verify a billing address in PostgreSQL
+
+On `main`, [start a disposable PostgreSQL instance](CONTRIBUTING.md#postgresql) and set `SENUELO_POSTGRES_URL`.<br>
+Run `cargo run --locked -p senuelo-postgres --example billing`.<br>
+The [billing example](crates/senuelo-postgres/examples/billing.rs) commits both rows, reads the reference back and checks the email.<br>
+PostgreSQL drops both temporary tables when the connection closes.
+
 [Compare use cases](https://github.com/Warkanlock/senuelo/wiki/Use-cases) · [Choose decoys](docs/decoys.md)
 
 ## Protect a field in Rust

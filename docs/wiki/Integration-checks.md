@@ -1,6 +1,6 @@
 # Verify a Rust or C integration
 
-Run these checks from the [v1.0.0 checkout](Getting-started.md). The library version identifies a software release. Protocol v1 identifies the bytes that compatible implementations exchange.
+Anyone can run the standalone record check. The Rust library and C binding checks use a [v1.0.0 checkout](Getting-started.md). Protocol v1 defines the bytes that compatible implementations exchange.
 
 ## Check a record without the library
 

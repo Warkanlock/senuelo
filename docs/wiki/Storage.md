@@ -68,7 +68,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 Run `cargo run`. The program exits without output if the email matches after commit. Keep this schema to try [key rotation](Key-management.md#rotate-one-field).
 
+For a new database dedicated to protected records, try `PRAGMA page_size = 8192` before creating the first table. In a [4,000-row test](https://github.com/Warkanlock/senuelo/blob/main/docs/benchmarks.md#sqlite-file-size), the median file used 6.45 MB with 8 KiB pages and 18.76 MB with 4 KiB pages. The setting affects every table. Measure your own workload before choosing it.
+
 ## PostgreSQL
+
+To run the [billing example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-postgres/examples/billing.rs), use the [local PostgreSQL setup](https://github.com/Warkanlock/senuelo/blob/main/CONTRIBUTING.md#postgresql) on `main`. It uses temporary tables on a loopback connection, commits the two writes and verifies the email with a separate read. Expect `Verified the billing email after commit.`
 
 Add `senuelo` and `senuelo-postgres` to your project. Use a synchronous `Client` with a trusted schema in its search path. Run this migration once.
 
@@ -119,5 +123,7 @@ Check that the returned bytes match your input. Here `RETURNING email_ref` reads
 4. Derive the old token with `old_key.lookup(context, &old_code)?`. Pass the token and transaction to `remove`. Commit only after removal succeeds.
 
 Roll back on any error. If a write conflicts, read the current state before retrying. Call `seal` again for each new attempt. Never overwrite a conflicting token.
+
+The [two-connection test](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-postgres/tests/database.rs) shows what happens when another writer commits first. The stale update matches zero rows. Rolling back discards that writer's new record and preserves the winner's value.
 
 The SQLite example exposes driver errors locally. In a service, return one failure to callers. Check timing separately. A missing row and a failed verification can take different amounts of time in the database, application, and network. Keep plaintext, keys, tokens, and candidate details out of logs. See [Troubleshooting](Troubleshooting.md) for checks you can run with synthetic data.

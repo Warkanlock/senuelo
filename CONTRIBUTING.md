@@ -43,9 +43,13 @@ docker run --name senuelo-test --rm -d -p 127.0.0.1:55432:5432 \
   -e POSTGRES_PASSWORD=local-test-only postgres:16-alpine
 export SENUELO_POSTGRES_URL=postgresql://postgres:local-test-only@127.0.0.1:55432/postgres
 until docker exec senuelo-test pg_isready -U postgres -h 127.0.0.1; do sleep 1; done
+cargo run --locked -p senuelo-postgres --example billing
 cargo test --locked -p senuelo-postgres --test database -- --ignored
 docker stop senuelo-test
+unset SENUELO_POSTGRES_URL
 ```
+
+The [billing example](crates/senuelo-postgres/examples/billing.rs) uses temporary tables. Expect `Verified the billing email after commit.` To [benchmark the adapter](docs/benchmarks.md#database-reads), run the measurements before stopping the container.
 
 ### Codec tests
 

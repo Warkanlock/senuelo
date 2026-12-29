@@ -12,7 +12,7 @@ An invoice identifies customer 42 in tenant 7. The billing service needs the ema
 2. Store the code word in `customers.email_ref`. [Commit both rows together](Storage.md).
 3. To send the invoice, fetch customer 42's reference. Pass the reference, context, and [master key](Key-management.md) to `resolve` to recover `billing@example.org`.
 
-The report can group invoices by customer ID without reading an address. The reference cannot enforce unique emails or answer a lookup by email. [Run the SQLite example](Getting-started.md).
+The report can group invoices by customer ID without reading an address. The reference cannot enforce unique emails or answer a lookup by email. Try the [SQLite quickstart](Getting-started.md) or [PostgreSQL billing example](Storage.md#postgresql).
 
 ## Notify a customer about a pickup
 

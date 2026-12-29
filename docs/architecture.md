@@ -21,6 +21,8 @@ The application loads its key and reproduces the context. Both adapters call [`M
 
 See [the v1 performance decision](adr/0005-v1-performance.md) for the key schedule, fixed-size padding scan and independent parser checks.
 
+The [engineering review](engineering-review.md) ranks the storage, concurrency and test findings. [ADR 0006](adr/0006-database-statements.md) describes how SQLite and PostgreSQL handle statements and where the connection owner controls resource use.
+
 ## Extending the implementation
 
 Keep database drivers, connection management and migrations out of the core. New adapters should exercise insertion, duplicate rejection, atomic replacement, rollback, deletion and a real dump with synthetic input. Bindings should validate all caller sizes before returning data and consume the same [byte fixtures](../vectors/v1.json). Protocol changes require new specification text and independent expected bytes before implementation.

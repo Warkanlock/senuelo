@@ -48,14 +48,35 @@ The matrix covers [Señuelo's Rust interface](rust-api.md), [RustCrypto's XChaCh
 
 ## Database reads
 
-The [SQLite](../crates/senuelo-sqlite/benches/resolve.rs) and [PostgreSQL](../crates/senuelo-postgres/benches/resolve.rs) measurements begin with a code word and end with the recovered email. They include token derivation, one query, and verification. They exclude loading the customer row, opening a connection, and inserting test data.
+The [SQLite](../crates/senuelo-sqlite/benches/resolve.rs) and [PostgreSQL](../crates/senuelo-postgres/benches/resolve.rs) tests start a read with a code word. They time token derivation, one whole-record query and verification. They exclude connection setup and fetching the application row. Writes time the adapter call with an already sealed record or a known token.
 
-| Adapter | Five run medians in µs | Median in µs |
-| --- | --- | ---: |
-| SQLite 3.54.1 in memory | 4.86, 4.92, 4.91, 4.92, 4.91 | 4.91 |
-| PostgreSQL 16.16 over loopback | 158.75, 162.19, 163.28, 162.31, 162.19 | 162.19 |
+| Engine and operation | Before, µs | After, µs | Less time |
+| --- | ---: | ---: | ---: |
+| PostgreSQL resolve | 166.64 | 85.80 | 48.5% |
+| PostgreSQL insert | 182.85 | 90.24 | 50.6% |
+| PostgreSQL remove | 167.94 | 86.32 | 48.6% |
+| SQLite resolve | 5.08 | 4.66 | 8.3% |
+| SQLite insert | 3.39 | 2.56 | 24.4% |
+| SQLite remove | 2.19 | 1.71 | 21.8% |
 
-One caller used one connection to read 1,000 preloaded rows in sequence, with a 28-byte context per row. PostgreSQL ran in a local container with a temporary table. SQLite ran in the same process. Network, concurrency, and storage choices can dominate these numbers. Measure your deployment separately.
+The [20 run summaries](adapter-measurements.csv) record nanoseconds per operation in execution order. Each column above uses the median of five runs. Percentages use unrounded medians. The [adapter changes](adr/0006-database-statements.md) compare [78aca94](https://github.com/Warkanlock/senuelo/commit/78aca94) with [b3c7807](https://github.com/Warkanlock/senuelo/commit/b3c7807) on the same M6 and release profile as the field test. Both versions used the updated benchmark workload. Run order alternated between pairs.
+
+Each process used one connection, autocommit and 1,000 distinct 19-byte emails with 28-byte contexts. It timed one insertion pass, warmed up once, timed 20 read passes, then timed one removal pass. Each write result is a batch mean. Each read result is the median of the 20 batch means. The harness compared every returned email with its input outside the timer, including all warm-ups.
+
+SQLite 3.54.1 ran in memory. PostgreSQL 16.16 ran over loopback in a local container with temporary storage and a temporary table. The harness ran `ANALYZE` after loading that table. These numbers exclude durable disk flushes and tell us little about queueing, network latency or concurrent writers.
+
+## SQLite file size
+
+The [footprint test](../crates/senuelo-sqlite/benches/footprint.rs) creates a fresh file per configuration and inserts exactly the same sealed rows into each pair in one transaction. It verifies the row count, requested page size and closed file length against the page count. The [five paired trials](sqlite-footprint.csv) gave these median file lengths in bytes.
+
+| Protected records | 4 KiB pages | 8 KiB pages | Reduction |
+| ---: | ---: | ---: | ---: |
+| 1,000 | 4,694,016 | 1,613,824 | 65.6% |
+| 4,000 | 18,763,776 | 6,447,104 | 65.6% |
+
+The table uses `WITHOUT ROWID`. A 32-byte token and 1,188-byte record already exceed the 1,002-byte local payload limit on an [SQLite index B-tree page](https://www.sqlite.org/fileformat.html#b_tree_pages) with 4,096 usable bytes. With 8,192 usable bytes the limit is 2,030 bytes, enough for both columns and their record header.
+
+For a **new, dedicated database**, try [`PRAGMA page_size = 8192`](https://www.sqlite.org/pragma.html#pragma_page_size) before the first table. This affects all tables and the amount of data moved per page. The measurements exclude customer rows, journals and other indexes. Check file size and latency with your own mix. The library leaves page size to the caller.
 
 ## How to reproduce
 
@@ -77,13 +98,16 @@ python3 scripts/benchmark-chart.py --check
 
 To update the graph, replace `site/measurements.csv` with the 4,000 new batch means and run `python3 scripts/benchmark-chart.py`. Review the host details, tables and site text. CI runs the harness and publishes runner-specific medians in its job summary.
 
-For the database comparison, start a [disposable local PostgreSQL instance](../CONTRIBUTING.md#postgresql) and set `SENUELO_POSTGRES_URL`. Each command performs one warm-up and 20 measured passes.
+For the database comparison, start a [disposable local PostgreSQL instance](../CONTRIBUTING.md#postgresql) and set `SENUELO_POSTGRES_URL`. Keep the instance running until the loop finishes. The footprint test uses its own temporary SQLite files.
 
 ```sh
+cargo bench --locked --quiet -p senuelo-sqlite --bench footprint
 for run in 1 2 3 4 5; do
   cargo bench --locked -p senuelo-sqlite --bench resolve
   cargo bench --locked -p senuelo-postgres --bench resolve
 done
 ```
+
+For a paired rerun, use separate worktrees at `78aca94` and `b3c7807`. Copy both `benches/resolve.rs` files and `crates/senuelo-postgres/support/local.rs` from the newer tree to the same paths in the older tree. Build each benchmark with `--no-run` in both trees before collecting results. Run SQLite and PostgreSQL once for each tree per pair, starting with the older tree on odd pairs.
 
 Run `cargo bench --locked -p senuelo --bench operations` to isolate token derivation and repeated reads of a single record.
