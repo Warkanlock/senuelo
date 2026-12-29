@@ -17,6 +17,8 @@ The reference is public. Possession of it grants no access to the field. The app
 
 ## Define the field
 
+**Can I choose the number of decoys?** You choose how to generate them. Wire format v1 fixes the count at exactly three per field. Every v1 reader expects four slots in 1,188 bytes. Changing the count requires a [new wire version](../SPEC.md#95-versioning). Changing the database column size alone cannot change the format.
+
 The [public test vectors](../vectors/v1.json) include fixed keys for tests only. Use the `email` case as a checkpoint. In this example an authorized request identifies tenant 8 and customer 42. Encode both as positive decimal integers without leading zeros. The fixed path includes the field name and has no trailing newline.
 
 | Input | Bytes or text |

@@ -33,7 +33,8 @@ the 32 bytes outside the database.
 1. Create `Senuelo(path)`. Choose a stable, unambiguous context from the
    authorized tenant, row and field. Use 1 to 65,535 bytes.
 2. Call `seal(key, context, value, decoys)` with one value and a list or tuple
-   of three synthetic values from the same domain. Each accepts 0 to 253 bytes.
+   of exactly three decoys from the same domain. V1 fixes this count.
+   Each value accepts 0 to 253 bytes.
    Every field is a Python `bytes` object. Embedded zero bytes are preserved.
 3. Store `sealed.code` in the application row and index `sealed.record` by
    `sealed.token` in one transaction. Enforce uniqueness for both the code

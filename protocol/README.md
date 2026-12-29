@@ -14,6 +14,10 @@ This guide is informative. The [specification](../SPEC.md) defines the bytes,
 validation rules and failure behavior. The wire version identifies the record
 layout. Software releases have their own versions.
 
+The general model leaves the group size open. Wire format v1 requires exactly
+three decoys and one real value. No setting changes that count. A different
+or configurable count requires a [new wire version](../SPEC.md#95-versioning).
+
 ## Implement one operation at a time
 
 Follow the [worked example](../SPEC.md#92-worked-example) with the `email`

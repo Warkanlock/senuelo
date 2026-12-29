@@ -19,7 +19,7 @@ The example prints a success message and discards its ephemeral key. For persist
 ## Integration
 
 1. Use `senuelo_v1_generate_key` for a fresh 32-byte key or load an existing key from the key manager. Never pass a password.
-2. Call `senuelo_v1_seal` with the application context, a value and three plausible decoys. Save the code word in the application row and the token and record together in the protected table. Commit both writes atomically. Roll back on any error.
+2. Call `senuelo_v1_seal` with the application context, a value and exactly three decoys as required by v1. Save the code word in the application row and the token and record together in the protected table. Commit both writes atomically. Roll back on any error.
 3. Reconstruct the context from the trusted application identity. Use `senuelo_v1_lookup` with the stored code word to obtain the token. Read the reference and retrieve the full record by token in one snapshot.
 4. Pass the record to `senuelo_v1_open` with room for 253 bytes. On success, consume exactly the returned length. Empty outputs and embedded zero bytes are valid.
 

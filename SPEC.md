@@ -20,7 +20,9 @@ This document defines the octets, operations and failure behavior shared by impl
 
 ## 1. Scope
 
-The unit of protection is one application field at one logical identity. The application authorizes each operation, chooses the key, constructs the field context and supplies three decoys. The core transforms byte strings. The storage layer indexes whole records. A deployment can implement these responsibilities in the same process.
+The unit of protection is one application field at one logical identity. The application authorizes each operation, chooses the key, constructs the field context and supplies the decoys. The core transforms byte strings. The storage layer indexes whole records. A deployment can implement these responsibilities in the same process.
+
+**Decoy count.** The general model places one real value among synthetic values. The model leaves the group size open. Wire format v1 fixes it at four slots, one real value and exactly three decoys. This choice gives every implementation the same record size and placement rules. It establishes no optimal count or extra confidentiality. A different or configurable count requires a [new wire version](#95-versioning).
 
 Kerckhoffs's principle applies. The [snapshot model](#81-observer) assumes the observer knows the protocol, implementation, schema, context, decoy policy and every stored byte. The observer may even know which two rows belong together.
 
@@ -40,7 +42,7 @@ Kerckhoffs's principle applies. The [snapshot model](#81-observer) assumes the o
 | **Token** | The deterministic, keyed binary index `T` for `K`, `C` and `W`. |
 | **Frame** | A 256-byte plaintext encoding of one role, length, candidate and padding. |
 | **Slot** | A nonce, encrypted frame and authentication tag at public index `i`. |
-| **Constellation** | The four slots for one field version. Exactly one frame has the real role. |
+| **Constellation** | The slots for one field version. In v1 there are four slots and exactly one frame has the real role. |
 | **Record** | The binary representation `R` of a constellation, including its version header. |
 
 **Example.** For a free-text field, the application supplies `real-value` as the value to recover and `fake-value-1`, `fake-value-2` and `fake-value-3` as decoys. If [placement](#52-placement) selects slot 2, the order before encryption is `fake-value-1`, `fake-value-2`, `real-value`, `fake-value-3`. A successful `Open` returns only `real-value`. The labels here illustrate the roles. The protocol never looks for a prefix or a similarity between strings.
@@ -142,7 +144,7 @@ Fixed random inputs belong only in a [test harness](#91-test-vectors). They MUST
 
 ### 3.1 Record layout
 
-The record is exactly one header followed by four slots. `H` is the sequence `53 4e 4c 01` in hexadecimal. The first three bytes are ASCII `SNL`. The fourth is the binary version byte `01`.
+The v1 record is exactly one header followed by four slots. The header contains no slot count. `H` is the sequence `53 4e 4c 01` in hexadecimal. The first three bytes are ASCII `SNL`. The fourth is the binary version byte `01`.
 
 ```text
 CodeWord = Bytes(32)
@@ -556,7 +558,7 @@ The following checks organize the evidence for the requirements above.
 
 | Area | Check |
 | --- | --- |
-| [Input validation](#22-input-validation) | Accept context lengths 1 and 65,535. Reject 0 and 65,536. Accept 0 and 253 bytes in each candidate position. Reject 254. Preserve embedded zero bytes. |
+| [Input validation](#22-input-validation) | Require exactly three decoys in v1. Check that two and four cannot be supplied or are rejected. Accept context lengths 1 and 65,535. Reject 0 and 65,536. Accept 0 and 253 bytes in each candidate position. Reject 254. Preserve embedded zero bytes. |
 | [Frame validation](#33-plaintext-frame) | Test the frame decoder separately with unsupported roles, lengths 254 and 65,535, nonzero padding, no real role and multiple real roles. Reject an invalid decoy even if the real frame is valid. |
 | [Write](#53-seal) | Check all four positions, caller order and distinct nonces. Simulate random-source failure and duplicate draws in the test harness. An in-place writer must agree byte for byte with the ordinary writer under identical draws. |
 | [Read](#61-open) | Authenticate all slots before releasing any field. Check failure on each tag. Verify that no operation selects a memory address by the recovered role. |
@@ -569,5 +571,7 @@ Passing these tests establishes agreement on the cases exercised. It cannot esta
 ### 9.5 Versioning
 
 The header identifies the wire format. A software release can change its interfaces while continuing to read and write v1. Readers MUST reject unknown versions. No fallback to a different cipher, slot width or interpretation of the bytes is defined.
+
+**Changing the decoy count.** V1 has no count parameter. The [record layout](#31-record-layout), [placement rule](#52-placement) and [whole-record check](#61-open) all depend on four slots. For example, appending a fifth slot to a v1 record produces an invalid length. A v1 reader MUST reject it. Supporting a different count, including a count chosen per record, requires a new wire version.
 
 A new wire version requires a distinct header, derivation labels and test vectors. During a migration, applications need a way to identify the appropriate lookup procedure before fetching the record, since the header is an input to the token. V1 does not specify cross-version negotiation.

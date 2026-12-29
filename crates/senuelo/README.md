@@ -1,6 +1,6 @@
 # Señuelo for Rust
 
-Use `senuelo` to protect a field that the caller can already locate by row ID. An application supplies the value, three decoys and the field context. The [alpha specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) defines wire format v1 for interoperability tests with synthetic data.
+Use `senuelo` to protect a field that the caller can already locate by row ID. For wire format v1, supply the value, exactly three decoys and the field context. The [alpha specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) defines wire format v1 for interoperability tests with synthetic data.
 
 ## Try a field in memory
 

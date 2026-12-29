@@ -61,6 +61,8 @@ The last command writes `B3` without a trailing newline. Inspect the raw [wire f
 
 ## Exchange a field
 
+[Wire format v1](../../SPEC.md#95-versioning) requires exactly three decoy files. A different count requires a new wire version.
+
 - `keygen KEYFILE` creates a new 32-byte key using the operating system random source. Keep it outside the field directory. The command rejects key files with group or other permissions.
 - `seal KEYFILE CONTEXT DIR DECOY1 DECOY2 DECOY3` reads the field from standard input. Each input may contain 0 to 253 bytes, including any newlines. Use the same public UTF-8 context on both commands. It must contain 1 to 65,535 bytes and fit in one shell argument. Use the library for contexts containing a zero byte.
 - `open KEYFILE CONTEXT DIR` checks the lookup token and authenticates all four slots before writing the field to standard output.

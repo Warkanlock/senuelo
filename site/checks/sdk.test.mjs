@@ -119,6 +119,22 @@ test("The UTF-8 interface refuses to replace bytes from binary writers", () => {
   assert.throws(()=>sdk.open(key,"tenant/8/binary",sealed.reference,sealed.record),failure)
 })
 
+test("Wire format v1 accepts exactly three decoys and rejects extra slots", () => {
+  const key=sdk.generateKey()
+  const context="tenant/7/order/84/pickup-phone"
+  const decoys=["+12025550173","+12025550126","+12025550191"]
+  const phone="+12025550142"
+  for (const other of [decoys.slice(0,2),[...decoys,"+12025550156"]]) {
+    assert.throws(()=>sdk.seal(key,context,phone,other),failure)
+  }
+  const {reference,record}=sdk.seal(key,context,phone,decoys)
+  assert.equal(sdk.open(key,context,reference,record),phone)
+  const extended=new Uint8Array(record.length+296)
+  extended.set(record)
+  extended.set(record.subarray(4,300),record.length)
+  assert.throws(()=>sdk.open(key,context,reference,extended),failure)
+})
+
 test("The text interface preserves Unicode, enforces byte limits and only returns storage objects", () => {
   const key = sdk.generateKey(), context = "tenant/7/service/key"
   const max = "ñ".repeat(126)+"x"
@@ -146,7 +162,7 @@ test("The text interface preserves Unicode, enforces byte limits and only return
     assert.throws(()=>sdk.seal(key,context,invalid,decoys),failure)
     for (let i=0; i<3; i++) assert.throws(()=>sdk.seal(key,context,"",decoys.with(i,invalid)),failure)
   }
-  for (const invalid of [[],new Array(3),[...decoys,""],"abc"]) {
+  for (const invalid of [[],decoys.slice(0,1),new Array(3),"abc"]) {
     assert.throws(()=>sdk.seal(key,context,"",invalid),failure)
   }
   for (const invalid of [new Uint8Array(31),new Uint8Array(33),new Uint16Array(32),null]) {

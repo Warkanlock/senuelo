@@ -4,6 +4,8 @@ The [alpha specification](../SPEC.md) defines wire format v1. The tagged release
 
 ## Core
 
+Wire format v1 fixes the decoy count at three. The Rust type expresses that count at compile time. A different count requires a [new wire version](../SPEC.md#95-versioning).
+
 ```rust
 pub const CODE_LEN: usize = 32;
 pub const TOKEN_LEN: usize = 32;
