@@ -24,6 +24,12 @@ export function App() {
   const stage = opened ? "lookup" : saved ? "stored" : "field"
 
   useEffect(()=>()=>saved?.clear(),[saved])
+  // A direct bookmark to the byte inspector needs a sealed sample before it can scroll.
+  useEffect(()=>{
+    if (location.hash !== "#bytes") return
+    run("save")
+    requestAnimationFrame(()=>document.getElementById("bytes")?.scrollIntoView())
+  },[])
   function reset(index:number) {
     save(null)
     show(null)

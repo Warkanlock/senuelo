@@ -26,7 +26,7 @@ try {
   })
   context.setDefaultTimeout(12000)
   const page = await context.newPage()
-  await page.goto("https://example.invalid/senuelo/index.html")
+  await page.goto("https://example.invalid/senuelo/explorer.html")
   await page.evaluate(() => document.fonts.ready)
   const canvas = page.locator('.stack[data-renderer="webgl"] > canvas')
   await canvas.waitFor()

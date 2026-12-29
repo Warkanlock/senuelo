@@ -57,6 +57,9 @@ def check_bundle(output):
         "manrope.woff2",
         "geist-mono.woff2",
         "index.html",
+        "home.js",
+        "home.css",
+        "explorer.html",
         "guides.html",
         "guides.js",
         "guides.css",
@@ -141,7 +144,7 @@ def check_pages(output):
         if len(ids) != len(set(ids)):
             raise SystemExit(f"Duplicate anchor in {path.name}")
         for link in re.findall(r'(?:href|src)="([^"]+)"', html):
-            if link.startswith("https://"):
+            if link.startswith("https://") or link == "/datathor/":
                 continue
             relative, _, anchor = link.partition("#")
             target = (path.parent / relative).resolve() if relative else path
@@ -162,12 +165,13 @@ def stage(output):
         output.mkdir()
         reference(output, build)
         for name in (
-            "index.html", "site.js", "style.css", "write.svg", "read.svg", "open.svg",
+            "index.html", "home.js", "explorer.html", "site.js", "style.css", "write.svg", "read.svg", "open.svg",
             "guides.html", "guides.js", "senuelo.mjs", "example.mjs", "lookup.mjs", "configurable.mjs",
         ):
             (output / name).write_bytes(public_bytes(build / name))
     for name in ("404.html", "share.png"):
         (output / name).write_bytes(public_bytes(site / name))
+    (output / "home.css").write_bytes(public_bytes(site / "src/home.css"))
     (output / "guides.css").write_bytes(public_bytes(site / "src/guides.css"))
     (output / "senuelo.svg").write_bytes(public_bytes(root / "docs/assets/senuelo.svg"))
     notices = [

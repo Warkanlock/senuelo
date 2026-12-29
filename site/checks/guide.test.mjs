@@ -8,7 +8,7 @@ import { Window } from "happy-dom"
 
 const root = resolve(process.env.GUIDE_PATH || "dist")
 const source = path => readFileSync(path, "utf8").trim()
-const page = source(join(root, "index.html"))
+const page = source(join(root, "explorer.html"))
 const fixture = JSON.parse(source("verify-email/src/email.json"))
 const samples = [...JSON.parse(source("samples.json")), fixture]
 const sdk = await import(pathToFileURL(join(root, "senuelo.mjs")))
@@ -58,7 +58,7 @@ test("JavaScript opens the reference implementation’s saved records", () => {
   }
 })
 
-test("the landing page and bundle omit all sample master keys", () => {
+test("the record explorer and bundle omit all sample master keys", () => {
   const bundle = source(join(root, "site.js"))
   for (const sample of samples) {
     assert.equal(page.includes(sample.key), false)
@@ -66,7 +66,7 @@ test("the landing page and bundle omit all sample master keys", () => {
   }
 })
 
-test("The homepage supplies the exact runnable example without an account", () => {
+test("The explorer supplies the exact runnable example without an account", () => {
   assert.equal(element("#start .sample-source pre code").textContent,source("example.mjs"))
   assert.ok(element("#start .language-javascript .hljs-keyword"))
   assert.equal(source(join(root,"example.mjs")),source("example.mjs"))
@@ -86,7 +86,7 @@ test("The decoy walkthrough explains placement and storage before scripts run", 
   assert.equal(element(".placement-demo").dataset.stage, "field")
 })
 
-test("The static landing page includes the answers on decoy count, copying and alternatives", () => {
+test("The static explorer includes the answers on decoy count, copying and alternatives", () => {
   const topics=document.querySelectorAll('#limits [role=tabpanel]')
   assert.equal(topics.length,3)
   for (const panel of topics) {

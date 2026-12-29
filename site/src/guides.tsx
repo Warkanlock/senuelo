@@ -11,7 +11,7 @@ function JavaScript() {
   return <section id="javascript" className="spread">
     <div>
       <h2>Find the pickup number by order ID</h2>
-      <p>The <a href="./#start">short example</a> already has the encrypted record. Here the notification worker starts with a queue message containing only the order ID.</p>
+      <p>The <a href="./explorer.html#start">short example</a> already has the encrypted record. Here the notification worker starts with a queue message containing only the order ID.</p>
       <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./lookup.mjs" download>lookup.mjs</a> in one folder. Run <code>node lookup.mjs</code> with Node.js 22 or later. It prints <code>{programs.pickupExamples.output}</code> and sends no texts.</p>
       <ol className="steps">
         <li><h3>Generate the decoys at checkout</h3><p>This example draws three distinct numbers from a <a href="https://www.nanpa.com/numbering/555-line-numbers">reserved fictional range</a>. Anyone can read the generator. Keep live inputs out of code and logs.</p></li>
@@ -62,7 +62,7 @@ function Quickstart() {
     <div>
       <h2>Install Señuelo</h2>
       <p>For terminal use, install the standalone CLI on macOS (Intel or Apple silicon) or Linux (x86_64 or arm64). You can skip Rust and the source checkout.</p>
-      <p>Clone the <a href={repo}>source repository</a> for the native libraries or <a href="./#start">try the JavaScript example</a> with Node.js.</p>
+      <p>Clone the <a href={repo}>source repository</a> for the native libraries or <a href="./explorer.html#start">try the JavaScript example</a> with Node.js.</p>
       <details>
         <summary>Set up the library examples</summary>
         <p>Install Git and <a href="https://rustup.rs/">Rust with Cargo</a>, then run the Python, Rust, C and database examples from the repository root.</p>
@@ -163,7 +163,7 @@ export function Guides() {
       <section className="guide-title">
         <h1>Integration guides</h1>
         <p>Keep a reference in the application row. Open the encrypted field only when an authorized request needs it.</p>
-        <a className="text-link" href="./#start">Choose an example <ArrowRightIcon size={18} aria-hidden="true"/></a>
+        <a className="text-link" href="./explorer.html#start">Choose an example <ArrowRightIcon size={18} aria-hidden="true"/></a>
       </section>
       <JavaScript/>
       <section className="spread" id="configurable">
@@ -171,7 +171,7 @@ export function Guides() {
           <h2>Choose a decoy count</h2>
           <p>Pass 1 to 255 invented values to <code>sealV2</code>. Here two decoys give the pickup number three possible positions. The reference stays 32 bytes. The record takes 893 bytes.</p>
           <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./configurable.mjs" download>configurable.mjs</a> together. Run <code>node configurable.mjs</code> with Node.js 22 or later. Add another fictional number to the list to encrypt a fourth slot.</p>
-          <p>Anyone with the record can see the count. Use one count for orders that should look alike. <a href="./#decoy-costs">Compare sizes and timings</a>.</p>
+          <p>Anyone with the record can see the count. Use one count for orders that should look alike. <a href="./explorer.html#decoy-costs">Compare sizes and timings</a>.</p>
         </div>
         <div>
           <Snippet language="javascript" label="configurable.mjs" code={CONFIGURABLE}/>

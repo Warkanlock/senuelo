@@ -36,7 +36,7 @@ test("The static guides link to the public example and identify the source check
   assert.ok(source("src/sdk/README.md").includes(source("lookup.mjs")))
   assert.match(element("#javascript").textContent, /order 84/)
   assert.match(element("#javascript").textContent, /\+12025550142/)
-  assert.ok(element('a[href="./#start"]').textContent.includes("example"))
+  assert.ok(element('a[href="./explorer.html#start"]').textContent.includes("example"))
   assert.match(element("#start").textContent, /source repository/)
   const configurable = source("configurable.mjs")
   assert.equal(element("#configurable pre code").textContent, configurable)

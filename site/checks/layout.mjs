@@ -66,7 +66,7 @@ try {
       return panel
     }
     await page.setViewportSize({width, height: width < 768 ? 844 : 960})
-    await page.goto("https://example.invalid/senuelo/index.html")
+    await page.goto("https://example.invalid/senuelo/explorer.html")
     await page.evaluate(() => document.fonts.ready)
     const trace = page.locator(".walkthrough")
     await page.locator('#benchmarks [role="tablist"][tabindex="0"]').waitFor()
@@ -82,7 +82,7 @@ try {
     await page.locator(".skip:focus").waitFor()
     await page.keyboard.press("Enter")
     await page.waitForURL(url => url.hash === "#main")
-    await follow("#top", "header .brand")
+    await follow("#top", "footer .brand")
     assert.equal(await menu.isVisible(), width <= 800)
     if (width <= 800) {
       await openNavigation()
@@ -429,7 +429,7 @@ try {
     await page.locator('footer a[href="./licenses.txt"]').click()
     await page.waitForURL("**/licenses.txt")
     assert.match(await page.locator("body").innerText(), /MIT License/)
-    await page.goto("https://example.invalid/senuelo/")
+    await page.goto("https://example.invalid/senuelo/explorer.html")
     await page.locator('#benchmarks [role="tablist"][tabindex="0"]').waitFor()
     await openNavigation()
     await page.locator("header .manual").click()

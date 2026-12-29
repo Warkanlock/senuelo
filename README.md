@@ -6,7 +6,7 @@
 
 **Store secrets by reference.**
 
-[Install the CLI](#install-the-cli) · [Try the demo](https://blog.ignaciobrasca.com/senuelo/) · [Examples by language](https://blog.ignaciobrasca.com/senuelo/#start) · [Guides](https://blog.ignaciobrasca.com/senuelo/guides.html#uses) · [Specification](https://blog.ignaciobrasca.com/senuelo/spec/) · [Wiki](https://github.com/Warkanlock/senuelo/wiki)
+[Install the CLI](#install-the-cli) · [Try the demo](https://blog.ignaciobrasca.com/senuelo/) · [Examples by language](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) · [Guides](https://blog.ignaciobrasca.com/senuelo/guides.html#uses) · [Specification](https://blog.ignaciobrasca.com/senuelo/spec/) · [Wiki](https://github.com/Warkanlock/senuelo/wiki)
 
 </div>
 
@@ -20,7 +20,7 @@ In wire format v1, your app supplies exactly three invented numbers as decoys.
 Señuelo picks a random slot for the customer's number.
 It encrypts each number and its role in an equal-sized slot.
 The worker reads the whole record. Señuelo checks all four slots and returns only the customer's number.
-[Try two order IDs](https://blog.ignaciobrasca.com/senuelo/#use-cases) or read the [snapshot model](SPEC.md#81-observer).
+[Try two order IDs](https://blog.ignaciobrasca.com/senuelo/explorer.html#use-cases) or read the [snapshot model](SPEC.md#81-observer).
 
 To choose the number of decoys, [use v2](#choose-a-decoy-count) on `main`. V1 records and the original APIs keep working.
 
@@ -50,10 +50,10 @@ Try `senuelo --help` or [encrypt a field from standard input](#command-line).
 
 ### Examples by language
 
-[Try v2 in your browser](https://blog.ignaciobrasca.com/senuelo/). Use the plus and minus buttons or enter 1 to 255 decoys.
+[Try v2 in your browser](https://blog.ignaciobrasca.com/senuelo/explorer.html). Use the plus and minus buttons or enter 1 to 255 decoys.
 Choose **Add secret** to see the reference, then **Open secret** to find the original value in the stack.
 
-[Switch languages online](https://blog.ignaciobrasca.com/senuelo/#start) or expand an example below.
+[Switch languages online](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) or expand an example below.
 Each program generates a temporary key, protects the pickup number for order 84
 and prints `+12025550142` after opening the record. No texts are sent.
 JavaScript and Shell run without a checkout.
@@ -246,7 +246,7 @@ const { reference, record } = sealV2(key, field, "+12025550142", decoys)
 console.log(openAny(key, field, reference, record))
 ```
 
-Two decoys give this number three possible positions. The record takes 893 bytes and each extra decoy adds 296 bytes. A larger group costs more to read and write. There is no established confidentiality gain. [Compare measured counts](https://blog.ignaciobrasca.com/senuelo/#decoy-costs).
+Two decoys give this number three possible positions. The record takes 893 bytes and each extra decoy adds 296 bytes. A larger group costs more to read and write. There is no established confidentiality gain. [Compare measured counts](https://blog.ignaciobrasca.com/senuelo/explorer.html#decoy-costs).
 
 | Interface on `main` | Write v2 | Read either format |
 | --- | --- | --- |
@@ -375,13 +375,13 @@ Keep the [master key](SPEC.md#73-key-management) outside the database.
 
 Search by value requires a separate index. [Live queries](SPEC.md#82-leakage) reveal repeated reads.
 An earlier value can pass verification after a snapshot restore.
-[More questions about decoys](https://blog.ignaciobrasca.com/senuelo/#limits) · [Threat model](docs/threat-model.md)
+[More questions about decoys](https://blog.ignaciobrasca.com/senuelo/explorer.html#limits) · [Threat model](docs/threat-model.md)
 
 ## Install
 
 | I want to | Start here |
 | --- | --- |
-| Use JavaScript | [Download the module](https://blog.ignaciobrasca.com/senuelo/#start) and [read the API guide](site/src/sdk/) |
+| Use JavaScript | [Download the module](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) and [read the API guide](site/src/sdk/) |
 | Pipe a field through a Unix command | [Install the CLI](#install-the-cli) and [run the shell example](#command-line) |
 | Embed the library in Rust | [Core crate](crates/senuelo/) and [Rust API](docs/rust-api.md) |
 | Store a field in SQL | [SQLite](crates/senuelo-sqlite/) or [PostgreSQL](crates/senuelo-postgres/) |
@@ -518,9 +518,9 @@ The [interactive guide](https://blog.ignaciobrasca.com/senuelo/guides.html#uses)
 
 ## Time and storage per field
 
-[Compare decoy counts](https://blog.ignaciobrasca.com/senuelo/#decoy-costs) for a 19-byte email. At three decoys, v2 adds one byte over v1. Moving from three to seven v2 decoys increases total bytes from 1,253 to 2,437 and measured median open time from 5.20 to 11.81 µs on the [benchmark machine](docs/benchmarks.md#decoy-counts).
+[Compare decoy counts](https://blog.ignaciobrasca.com/senuelo/explorer.html#decoy-costs) for a 19-byte email. At three decoys, v2 adds one byte over v1. Moving from three to seven v2 decoys increases total bytes from 1,253 to 2,437 and measured median open time from 5.20 to 11.81 µs on the [benchmark machine](docs/benchmarks.md#decoy-counts).
 
-[Compare Rust workloads](https://blog.ignaciobrasca.com/senuelo/#workloads) for the original v1 format.
+[Compare Rust workloads](https://blog.ignaciobrasca.com/senuelo/explorer.html#workloads) for the original v1 format.
 The timings exclude SQL, key setup and decoy generation. See [database benchmarks](docs/benchmarks.md#database-reads)
 for adapter costs.
 

@@ -39,7 +39,7 @@ const edge = "M-223 -5Q-233 0 -223 5L-10 111.5Q0 116.5 10 111.5L223 5Q233 0 223 
 const rim = "M-228 0Q-228 2.5 -223 5L-10 111.5Q0 116.5 10 111.5L223 5Q228 2.5 228 0"
 const pins = Array.from({length:26}, (_,i) => "M"+(i*4)+" 0v7").join("")
 
-const Surface = memo(function Surface({index,tones}: {index:number,tones:number[]}) {
+export const Surface = memo(function Surface({index,tones}: {index:number,tones:number[]}) {
   return <>
     <path d={edge} transform="translate(0 24)" fill="#203fa8" opacity=".16"/>
     <path d={edge} transform="translate(0 19)" fill="var(--edge)"/>

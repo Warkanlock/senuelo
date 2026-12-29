@@ -73,10 +73,17 @@ for (const file of ["example.mjs","lookup.mjs","configurable.mjs"]) {
     throw Error("The public JavaScript example did not recover the input: "+file)
   }
 }
+const home = join(output, "home.cjs")
+buildSync({...settings, entryPoints: ["src/home-render.tsx"], platform: "node", outfile: home})
+const landing = createRequire(import.meta.url)(home)
+writeFileSync(join(output, "index.html"), text("index.html").replace("<!--home-->", () => landing.html))
+buildSync({...settings, entryPoints: ["src/home-client.tsx"], outfile: join(output, "home.js"),
+  banner: { js: text("src/https.js") }})
+
 const renderer = join(output, "render.cjs")
 buildSync({...settings, entryPoints: ["src/render.tsx"], platform: "node", outfile: renderer})
 const { html } = createRequire(import.meta.url)(renderer)
-writeFileSync(join(output, "index.html"), text("index.html").replace("<!--guide-->", () => html))
+writeFileSync(join(output, "explorer.html"), text("explorer.html").replace("<!--guide-->", () => html))
 buildSync({...settings, entryPoints: ["src/client.tsx"], outfile: join(output, "site.js"),
   banner: { js: text("src/https.js") }})
 

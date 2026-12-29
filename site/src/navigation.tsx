@@ -39,7 +39,7 @@ export function Navigation() {
   return <header className="mast">
     <div className="mast-inner" role={open ? "dialog" : undefined}
       aria-modal={open || undefined} aria-label={open ? "Navigation" : undefined} onKeyDown={navigate}>
-      <a className="brand" ref={brand} href="#top" aria-current="page" onClick={close}>
+      <a className="brand" ref={brand} href="./" onClick={close}>
         <img alt="" width="32" height="32" src="./senuelo.svg"/>Señuelo
       </a>
       <button className="mast-toggle" ref={toggle} type="button" aria-controls="mast-links"
