@@ -6,10 +6,10 @@ You need read access to the private repository, Git, [Rust via rustup](https://r
 
 ## 1. Run the core example
 
-Clone the `v0.2.0` release and run the [field example](https://github.com/Warkanlock/senuelo/blob/v0.2.0/crates/senuelo/examples/field.rs). The checkout selects Rust 1.93.1.
+Clone the `v1.0.0` release and run the [field example](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/senuelo/examples/field.rs). The checkout selects Rust 1.93.1.
 
 ```sh
-git clone --branch v0.2.0 https://github.com/Warkanlock/senuelo.git
+git clone --branch v1.0.0 https://github.com/Warkanlock/senuelo.git
 cd senuelo
 cargo run --locked -p senuelo --example field
 ```
@@ -22,7 +22,7 @@ Verified one field in a 1188-byte record.
 
 ## 2. Write and read the customer row
 
-Run the [SQLite example](https://github.com/Warkanlock/senuelo/blob/v0.2.0/crates/senuelo-sqlite/examples/quickstart.rs) in the same checkout.
+Run the [SQLite example](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/senuelo-sqlite/examples/quickstart.rs) in the same checkout.
 
 ```sh
 cargo run --locked -p senuelo-sqlite --example quickstart
@@ -53,7 +53,7 @@ Start in the `senuelo` checkout. These POSIX shell commands create a new `billin
 cd .. &&
 cargo new --bin billing-demo &&
 cd billing-demo &&
-cargo add --git https://github.com/Warkanlock/senuelo.git --tag v0.2.0 senuelo senuelo-sqlite &&
+cargo add --git https://github.com/Warkanlock/senuelo.git --tag v1.0.0 senuelo senuelo-sqlite &&
 cp ../senuelo/crates/senuelo-sqlite/examples/quickstart.rs src/main.rs &&
 cargo run --locked
 ```
@@ -68,7 +68,7 @@ Read   invoices@example.org
 For an existing application, add the crates in its own directory. Commit the application's `Cargo.lock` to pin the revision.
 
 ```sh
-cargo add --git https://github.com/Warkanlock/senuelo.git --tag v0.2.0 senuelo senuelo-sqlite
+cargo add --git https://github.com/Warkanlock/senuelo.git --tag v1.0.0 senuelo senuelo-sqlite
 ```
 
 ## Keep data across restarts

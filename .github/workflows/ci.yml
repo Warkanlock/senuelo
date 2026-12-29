@@ -24,6 +24,7 @@ jobs:
           echo "b77993532b253fcbf550996d7716465ec3d734d4e74e7f87bfb65a19add0fb59  $archive" | sha256sum --check
           tar -xzf "$archive" -C "$RUNNER_TEMP"
           export PATH="$RUNNER_TEMP/$tool:$PATH"
+          cargo fetch --locked --manifest-path fuzz/Cargo.toml
           cargo audit --deny warnings
           cargo audit --deny warnings --no-fetch --file fuzz/Cargo.lock
 
@@ -51,6 +52,7 @@ jobs:
       - name: Format and lint
         run: |
           python3 scripts/wiki.py
+          python3 scripts/benchmark-chart.py --check
           python3 scripts/check-docs.py
           node --check site/site.js
           cargo fmt --all -- --check

@@ -4,13 +4,13 @@ exclude = ["fuzz"]
 resolver = "2"
 
 [workspace.package]
-version = "0.2.0"
+version = "1.0.0"
 edition = "2021"
 repository = "https://github.com/Warkanlock/senuelo"
 license = "MIT"
 
 [workspace.dependencies]
-senuelo = { path = "crates/senuelo", version = "0.2.0" }
+senuelo = { path = "crates/senuelo", version = "1.0.0" }
 getrandom = "0.3.4"
 zeroize = "1.8.2"
 

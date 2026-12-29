@@ -29,6 +29,8 @@ Customer 42's row contains an `email_ref`. The service that sends invoices needs
 
 | I want to… | Guide |
 | --- | --- |
+| Decide whether my application needs this format | [Use cases](Use-cases.md) |
+| Compare speed and flexibility | [Timing and interface charts](https://blog.ignaciobrasca.com/senuelo/#benchmarks) |
 | Install a tagged version in my Rust app | [Getting started](Getting-started.md) |
 | Use SQLite or PostgreSQL | [Store and retrieve a field](Storage.md) |
 | Pick synthetic alternatives that fit my data | [Choose decoys](Choosing-decoys.md) |
@@ -42,4 +44,4 @@ Use this experimental version with synthetic data. It supports exact reads by re
 
 The [threat model](https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md) covers a database snapshot without the master key. A live observer can see repeated reads. Restoring a complete older snapshot can bring an old value back. Decoy plausibility depends on the application's data.
 
-[Protocol v1](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) · [Rust API](https://github.com/Warkanlock/senuelo/blob/main/docs/rust-api.md) · [Benchmarks](https://github.com/Warkanlock/senuelo/blob/main/docs/benchmarks.md) · [Release files](https://github.com/Warkanlock/senuelo/releases/tag/v0.2.0)
+[Protocol v1](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) · [Rust API](https://github.com/Warkanlock/senuelo/blob/main/docs/rust-api.md) · [Benchmarks](https://github.com/Warkanlock/senuelo/blob/main/docs/benchmarks.md) · [Release files](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0)

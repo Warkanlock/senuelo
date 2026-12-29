@@ -119,7 +119,20 @@ th code { overflow-wrap: anywhere; }
 footer { padding-block: 1.8rem; }
 footer .brand { font-size: 1.12rem; }
 
+.comparisons { padding-block: clamp(2.5rem, 6vw, 5rem); }
+.comparisons > p, .comparisons details { max-width: 78ch; margin-block: 1.1rem; }
+.comparisons details p + p { margin-top: .8rem; }
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-block: 2rem; }
+.charts a { display: block; }
+.charts img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 14px; }
+.charts a:hover img { border-color: var(--teal); }
+.charts figcaption { margin-top: .7rem; font-size: .88rem; font-weight: 500; color: var(--muted); }
+@media (max-width: 980px) {
+  header nav { gap: .9rem; flex-wrap: wrap; }
+  header { gap: 1.6rem; }
+}
 @media (max-width: 880px) {
+  .charts { grid-template-columns: 1fr; }
   .intro, .split { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
   .wrap { max-width: 640px; }
   .heading > p:first-of-type { max-width: 55ch; }

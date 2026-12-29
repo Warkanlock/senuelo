@@ -2,12 +2,15 @@
 
 from html import unescape
 from pathlib import Path
+import os
 import re
 import tomllib
 
 root = Path(__file__).resolve().parents[1]
 manifest = tomllib.loads((root / "Cargo.toml").read_text(encoding="utf-8"))
 tag = "v" + manifest["workspace"]["package"]["version"]
+if os.environ.get("GITHUB_REF_TYPE") == "tag" and os.environ["GITHUB_REF_NAME"] != tag:
+    raise SystemExit(f"Expected the release tag {tag}")
 site = root / "site"
 page = (site / "index.html").read_text(encoding="utf-8")
 readme = (root / "README.md").read_text(encoding="utf-8")

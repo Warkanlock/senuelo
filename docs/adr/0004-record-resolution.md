@@ -1,6 +1,6 @@
 # 0004. Resolve a record through one lookup
 
-Selected for Rust 0.2. Protocol v1 stays unchanged.
+Accepted for the 1.0.0 release. Protocol v1 stays unchanged.
 
 Both SQL adapters used to call `lookup` to fetch a record, then `open` to authenticate it. The latter computed the same token again. Passing a caller-supplied token into the verifier would make every adapter responsible for keeping the context, reference, and token together.
 

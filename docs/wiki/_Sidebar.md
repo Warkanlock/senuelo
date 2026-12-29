@@ -1,6 +1,8 @@
 **[Señuelo](Home.md)**
 
 - [Getting started](Getting-started.md)
+- [Use cases](Use-cases.md)
+- [Benchmarks](https://blog.ignaciobrasca.com/senuelo/#benchmarks)
 - [How it works](How-it-works.md)
 - [Choosing decoys](Choosing-decoys.md)
 

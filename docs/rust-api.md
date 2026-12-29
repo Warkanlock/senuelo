@@ -1,6 +1,6 @@
 # Reference interfaces
 
-[Version 1](../SPEC.md) defines byte behavior. These interfaces describe the 0.2.0 workspace. Replace package hyphens with underscores in Rust imports.
+[Version 1](../SPEC.md) defines byte behavior. These interfaces describe the 1.0.0 workspace. Replace package hyphens with underscores in Rust imports.
 
 ## Core
 

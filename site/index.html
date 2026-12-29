@@ -19,6 +19,8 @@
     <nav aria-label="Documentation">
       <a href="#storage">How it works</a>
       <a href="#start">Quickstart</a>
+      <a href="#uses">Use cases</a>
+      <a href="#benchmarks">Benchmarks</a>
       <a href="#limits">Limits</a>
       <a href="#access">Access</a>
     </nav>
@@ -30,9 +32,9 @@
         <p>Señuelo replaces a field with a random reference. This Rust library encrypts the value and three decoys in a separate table. Your application keeps the key.</p>
         <div class="actions">
           <a class="primary" href="#storage">Follow a billing email</a>
-          <a href="#start">Try SQLite</a>
+          <a href="#benchmarks">Compare libraries</a>
         </div>
-        <p class="note">Experimental v0.2.0 · Protocol v1 · SQLite and PostgreSQL</p>
+        <p class="note">Version 1.0.0 · SQLite and PostgreSQL</p>
       </div>
       <figure class="map" aria-labelledby="map-title">
         <figcaption id="map-title">Constellation <span>1,188 bytes</span></figcaption>
@@ -83,7 +85,7 @@
       <div class="guide">
         <div class="codebox">
           <div class="code-title">Terminal</div>
-          <pre><code>git clone --branch v0.2.0 https://github.com/Warkanlock/senuelo.git
+          <pre><code>git clone --branch v1.0.0 https://github.com/Warkanlock/senuelo.git
 cd senuelo
 cargo run --locked -p senuelo-sqlite --example quickstart</code></pre>
         </div>
@@ -144,12 +146,54 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
         <div class="codebox">
           <div class="code-title">Cargo.toml</div>
           <pre><code>[dependencies]
-senuelo = { git = "https://github.com/Warkanlock/senuelo.git", tag = "v0.2.0" }
-senuelo-sqlite = { git = "https://github.com/Warkanlock/senuelo.git", tag = "v0.2.0" }</code></pre>
+senuelo = { git = "https://github.com/Warkanlock/senuelo.git", tag = "v1.0.0" }
+senuelo-sqlite = { git = "https://github.com/Warkanlock/senuelo.git", tag = "v1.0.0" }</code></pre>
         </div>
         <p>For PostgreSQL, replace <code>senuelo-sqlite</code> with <code>senuelo-postgres</code>. Commit your application's lockfile to pin the revision.</p>
       </div>
     </section>
+    <section class="wrap split" id="uses">
+      <div>
+        <h2>When to use a reference</h2>
+        <p>Choose this pattern when the application already knows the row ID and only some tasks need the field. You supply three decoys for each write.</p>
+      </div>
+      <div class="guide">
+        <h3>Send an invoice</h3>
+        <p>The billing worker resolves the email for customer 42 when it sends an invoice. A report can group invoices by customer ID without reading the addresses.</p>
+        <h3>Notify a customer about a pickup</h3>
+        <p>Send the order ID through the queue. The notification worker resolves the phone number when the order is ready. Keep the number out of warehouse displays and job logs.</p>
+        <h3>Review a simulated seat assignment</h3>
+        <p>Store a reference for each draw. Recover the chosen seat by draw ID. In a simulation where every seat is equally likely, draw the alternatives from the same set. A real booking system still needs an inventory constraint.</p>
+        <p><strong>Need to search by email?</strong> The code word changes with every write. Searching by value or enforcing uniqueness requires a separate index with its own privacy costs.</p>
+      </div>
+    </section>
+    <div class="band">
+      <section class="wrap comparisons" id="benchmarks">
+        <h2>Speed and flexibility</h2>
+        <p>Both direct encryption calls took less time for a 19-byte email. Señuelo also creates a reference and token, pads four slots and verifies every slot on read. The charts compare work and interfaces. They do not rank security.</p>
+        <div class="charts">
+          <figure>
+            <a href="./comparison.svg" aria-label="Open the full-size timing chart">
+              <img src="./comparison.svg" width="560" height="452" alt="Seal and open times in microseconds. Señuelo 13.13 and 12.89, RustCrypto 1.44 and 0.54, ring 0.93 and 0.07.">
+            </a>
+            <figcaption>Time in memory, excluding SQL and decoy generation. Lower is faster.</figcaption>
+          </figure>
+          <figure>
+            <a href="./capabilities.svg" aria-label="Open the full-size interface comparison">
+              <img src="./capabilities.svg" width="560" height="452" alt="All three bind context. Direct calls allow in-place encryption and longer fields. Señuelo includes references, slots and SQL adapters.">
+            </a>
+            <figcaption>Direct calls offer more control over buffers and field sizes. Señuelo includes the reference lookup and database adapters.</figcaption>
+          </figure>
+        </div>
+        <details>
+          <summary>Measurement method and database results</summary>
+          <p>We ran five trials on an Apple M6 with Rust 1.93.1 in release mode. Each trial rotated the order of the three interfaces. Each interface sealed and opened 20 batches of 1,000 emails after a warm-up. Every recovered email matched the input.</p>
+          <p>Each bar shows the median of five run medians. Each run measures mean time per operation in each batch. The work used one thread, fresh keys per trial and the same 26-byte context. The direct calls used <a href="https://docs.rs/chacha20poly1305/0.10.1/chacha20poly1305/type.XChaCha20Poly1305.html">RustCrypto 0.10.1</a> and <a href="https://docs.rs/ring/0.17.14/ring/aead/struct.LessSafeKey.html">ring 0.17.14</a>.</p>
+          <p>Starting from a code word, a separate five-run test measured 13.90 µs for SQLite in memory and 318.32 µs for PostgreSQL in a local container. Those calls include one SQL query and verification. Production latency depends on the deployment.</p>
+        </details>
+        <a href="./measurements.csv" download>Download the 600 timing samples (CSV)</a>
+      </section>
+    </div>
     <section class="wrap split" id="limits">
       <div>
         <h2>Security limits</h2>
@@ -169,8 +213,9 @@ senuelo-sqlite = { git = "https://github.com/Warkanlock/senuelo.git", tag = "v0.
       <div class="guide">
         <p>Sign in to GitHub with an account that can read <code>Warkanlock/senuelo</code>. GitHub shows a 404 page to visitors without access.</p>
         <ul>
-          <li><a href="https://github.com/Warkanlock/senuelo/releases/tag/v0.2.0">Download v0.2.0</a> and the protocol fixtures.</li>
+          <li><a href="https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0">Download v1.0.0</a> and the protocol fixtures.</li>
           <li><a href="https://github.com/Warkanlock/senuelo/blob/main/docs/wiki/Home.md">Read the guides</a> for SQLite, PostgreSQL and key rotation.</li>
+          <li><a href="https://github.com/Warkanlock/senuelo/blob/main/docs/benchmarks.md">Reproduce the benchmarks</a> with the same Rust harness.</li>
           <li>Check the <a href="https://github.com/Warkanlock/senuelo/blob/main/SPEC.md">specification</a> and <a href="https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md">threat model</a>.</li>
         </ul>
       </div>

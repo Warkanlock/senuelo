@@ -7,16 +7,16 @@ Use [the synthetic SQLite example](Getting-started.md) to reproduce a problem. K
 Check whether your current Git credentials can read the tag.
 
 ```sh
-git ls-remote --exit-code https://github.com/Warkanlock/senuelo.git refs/tags/v0.2.0
+git ls-remote --exit-code https://github.com/Warkanlock/senuelo.git refs/tags/v1.0.0
 ```
 
-A successful check prints an object ID and `refs/tags/v0.2.0`. If Git reports that the repository is missing, check which account your Git credential manager uses. That account needs read access.
+A successful check prints an object ID and `refs/tags/v1.0.0`. If Git reports that the repository is missing, check which account your Git credential manager uses. That account needs read access.
 
 If Git finds the tag but Cargo fails to fetch it, let Cargo use the Git command line. Run this in your application directory in a POSIX shell.
 
 ```sh
 export CARGO_NET_GIT_FETCH_WITH_CLI=true
-cargo add --git https://github.com/Warkanlock/senuelo.git --tag v0.2.0 senuelo senuelo-sqlite
+cargo add --git https://github.com/Warkanlock/senuelo.git --tag v1.0.0 senuelo senuelo-sqlite
 ```
 
 ## The example fails to build
