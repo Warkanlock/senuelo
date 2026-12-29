@@ -1,0 +1,109 @@
+use senuelo::{Error, MasterKey, MAX_VALUE_LEN, TOKEN_LEN};
+use std::{
+    env,
+    ffi::OsStr,
+    fs::{DirBuilder, File, OpenOptions},
+    io::{self, Read, Write},
+    os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt},
+    path::Path,
+};
+use subtle::ConstantTimeEq;
+use zeroize::Zeroizing;
+
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+const USAGE: &str = "Usage:
+  senuelo keygen KEYFILE
+  senuelo seal KEYFILE CONTEXT DIR DECOY1 DECOY2 DECOY3 < VALUE
+  senuelo open KEYFILE CONTEXT DIR
+
+Use synthetic fields only. DIR links the code word to the encrypted record.";
+
+pub fn run() -> Result<()> {
+    let args: Vec<_> = env::args_os().skip(1).collect();
+    match args.as_slice() {
+        [cmd] if cmd == "--help" || cmd == "-h" => println!("{USAGE}"),
+        [cmd, key] if cmd == "keygen" => {
+            let mut bytes = Zeroizing::new([0; 32]);
+            getrandom::fill(bytes.as_mut()).map_err(|_| Error)?;
+            create(key, bytes.as_ref())?;
+        }
+        [cmd, key, context, dir, a, b, c] if cmd == "seal" => {
+            let key = load_key(key)?;
+            let context = context.to_str().ok_or(Error)?;
+            let (a, b, c) = (
+                candidate(File::open(a)?)?,
+                candidate(File::open(b)?)?,
+                candidate(File::open(c)?)?,
+            );
+            let value = candidate(io::stdin().lock())?;
+            let field = key.seal(context.as_bytes(), &value, [&a, &b, &c])?;
+            let dir = Path::new(dir);
+            DirBuilder::new().mode(0o700).create(dir)?;
+            create(dir.join("code"), &field.code)?;
+            create(dir.join("token"), &field.token)?;
+            create(dir.join("record"), &field.record)?;
+        }
+        [cmd, key, context, dir] if cmd == "open" => {
+            let key = load_key(key)?;
+            let dir = Path::new(dir);
+            let code = fixed(File::open(dir.join("code"))?)?;
+            let token = fixed::<TOKEN_LEN>(File::open(dir.join("token"))?)?;
+            let record = fixed(File::open(dir.join("record"))?)?;
+            let context = context.to_str().ok_or(Error)?;
+            let value =
+                Zeroizing::new(key.resolve_with(context.as_bytes(), &code, |expected| {
+                    bool::from(expected.ct_eq(token.as_ref()))
+                        .then_some(*record)
+                        .ok_or(Error)
+                })?);
+            let mut out = io::stdout().lock();
+            out.write_all(&value)?;
+            out.flush()?;
+        }
+        _ => {
+            eprintln!("{USAGE}");
+            return Err(Error.into());
+        }
+    }
+    Ok(())
+}
+
+fn create(path: impl AsRef<Path>, data: &[u8]) -> io::Result<()> {
+    let mut file = OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .mode(0o600)
+        .open(path)?;
+    file.write_all(data)?;
+    file.sync_all()
+}
+
+fn load_key(path: &OsStr) -> Result<MasterKey> {
+    let file = File::open(path)?;
+    let meta = file.metadata()?;
+    if !meta.is_file() || meta.permissions().mode() & 0o077 != 0 {
+        return Err(Error.into());
+    }
+    Ok(MasterKey::new(*fixed(file)?))
+}
+
+fn fixed<const N: usize>(mut file: File) -> Result<Zeroizing<[u8; N]>> {
+    let mut bytes = Zeroizing::new([0; N]);
+    file.read_exact(bytes.as_mut())?;
+    if file.read(&mut [0])? != 0 {
+        return Err(Error.into());
+    }
+    Ok(bytes)
+}
+
+fn candidate(input: impl Read) -> Result<Zeroizing<Vec<u8>>> {
+    let mut bytes = Zeroizing::new(Vec::with_capacity(MAX_VALUE_LEN + 1));
+    input
+        .take((MAX_VALUE_LEN + 1) as u64)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() > MAX_VALUE_LEN {
+        return Err(Error.into());
+    }
+    Ok(bytes)
+}

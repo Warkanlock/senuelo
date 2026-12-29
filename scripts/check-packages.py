@@ -17,11 +17,13 @@ def main():
     metadata = json.loads(subprocess.check_output(
         ["cargo", "metadata", "--locked", "--no-deps", "--format-version=1"], cwd=ROOT
     ))
-    cargo("package", "--workspace", "--locked", "--offline")
+    cargo("package", "--workspace", "--exclude", "senuelo-cli", "--locked", "--offline")
     # Cargo verifies each archive by extracting and building it here.
     output = Path(metadata["target_directory"]) / "package"
     packages = {}
     for crate in metadata["packages"]:
+        if crate["publish"] == []:
+            continue
         name = crate["name"]
         package = output / f"{name}-{crate['version']}"
         packages[name] = package

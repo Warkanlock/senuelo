@@ -1,0 +1,24 @@
+[package]
+name = "senuelo-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Unix command for exchanging synthetic Señuelo fields"
+publish = false
+
+[[bin]]
+name = "senuelo"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+getrandom.workspace = true
+senuelo.workspace = true
+subtle = "2.6.1"
+zeroize.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

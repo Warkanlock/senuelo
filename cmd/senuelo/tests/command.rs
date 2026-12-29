@@ -1,0 +1,129 @@
+#![cfg(unix)]
+
+use senuelo::{MasterKey, MAX_VALUE_LEN, RECORD_LEN};
+use std::{
+    fs,
+    io::Write,
+    os::unix::fs::{symlink, PermissionsExt},
+    process::{Command, Output, Stdio},
+};
+use tempfile::{tempdir, TempDir};
+
+const KEYGEN: &[&str] = &["keygen", "key"];
+const SEAL: &[&str] = &[
+    "seal",
+    "key",
+    "booking/42/seat",
+    "field",
+    "one",
+    "two",
+    "three",
+];
+const OPEN: &[&str] = &["open", "key", "booking/42/seat", "field"];
+
+fn run(dir: &TempDir, args: &[&str], input: &[u8]) -> Output {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_senuelo"))
+        .args(args)
+        .current_dir(dir)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child.stdin.take().unwrap().write_all(input).unwrap();
+    child.wait_with_output().unwrap()
+}
+
+fn accepted(output: Output) -> Vec<u8> {
+    assert!(output.status.success(), "{output:?}");
+    assert!(output.stderr.is_empty());
+    output.stdout
+}
+
+fn rejected(output: Output) {
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+    assert_eq!(output.stderr, b"senuelo: field operation failed\n");
+}
+
+fn setup() -> TempDir {
+    let dir = tempdir().unwrap();
+    for (name, decoy) in [("one", "C4"), ("two", "A2"), ("three", "D5")] {
+        fs::write(dir.path().join(name), decoy).unwrap();
+    }
+    assert!(accepted(run(&dir, KEYGEN, b"")).is_empty());
+    dir
+}
+
+#[test]
+fn raw_files_interoperate_with_the_rust_api() {
+    let dir = setup();
+    let read = |path: &str| fs::read(dir.path().join(path)).unwrap();
+    let value = [0, 255, b'\n'];
+    assert!(accepted(run(&dir, SEAL, &value)).is_empty());
+    for path in ["key", "field", "field/code", "field/token", "field/record"] {
+        let permissions = fs::metadata(dir.path().join(path)).unwrap().permissions();
+        assert_eq!(permissions.mode() & 0o077, 0);
+    }
+    let key = MasterKey::new(read("key").try_into().unwrap());
+    let code = read("field/code").try_into().unwrap();
+    let context = OPEN[2].as_bytes();
+    assert_eq!(
+        key.lookup(context, &code).unwrap().as_slice(),
+        read("field/token")
+    );
+    let record = read("field/record");
+    assert_eq!(record.len(), RECORD_LEN);
+    assert_eq!(key.open(context, &code, &record).unwrap(), value);
+    assert_eq!(accepted(run(&dir, OPEN, b"")), value);
+}
+
+#[test]
+fn existing_paths_and_links_are_never_replaced() {
+    let dir = setup();
+    accepted(run(&dir, SEAL, b"B3"));
+    rejected(run(&dir, KEYGEN, b""));
+    rejected(run(&dir, SEAL, b"A4"));
+    symlink("key", dir.path().join("other")).unwrap();
+    rejected(run(&dir, &["keygen", "other"], b""));
+    assert_eq!(accepted(run(&dir, OPEN, b"")), b"B3");
+}
+
+#[test]
+fn field_boundaries_are_inclusive() {
+    for value in [vec![], vec![0x80; MAX_VALUE_LEN]] {
+        let dir = setup();
+        accepted(run(&dir, SEAL, &value));
+        assert_eq!(accepted(run(&dir, OPEN, b"")), value);
+    }
+    let dir = setup();
+    let too_long = [0; MAX_VALUE_LEN + 1];
+    rejected(run(&dir, SEAL, &too_long));
+    fs::write(dir.path().join("three"), too_long).unwrap();
+    rejected(run(&dir, SEAL, b"B3"));
+    assert!(!dir.path().join("field").exists());
+}
+
+#[test]
+fn invalid_inputs_release_nothing() {
+    let dir = setup();
+    accepted(run(&dir, SEAL, b"B3"));
+    rejected(run(&dir, &["open", "key", "booking/7/seat", "field"], b""));
+    for name in ["field/record", "field/token", "field/code", "key"] {
+        let path = dir.path().join(name);
+        let original = fs::read(&path).unwrap();
+        let mut changed = original.clone();
+        *changed.last_mut().unwrap() ^= 1;
+        for invalid in [
+            &changed[..],
+            &original[1..],
+            &[&original[..], b"x"].concat(),
+        ] {
+            fs::write(&path, invalid).unwrap();
+            rejected(run(&dir, OPEN, b""));
+        }
+        fs::write(&path, original).unwrap();
+    }
+    fs::set_permissions(dir.path().join("key"), fs::Permissions::from_mode(0o644)).unwrap();
+    rejected(run(&dir, OPEN, b""));
+}
