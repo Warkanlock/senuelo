@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "Please cite the original paper when referring to the work behind Señuelo."
+title: "Señuelo"
+type: software
+authors:
+  - family-names: Brasca
+    given-names: Ignacio
+repository-code: "https://github.com/Warkanlock/senuelo"
+preferred-citation:
+  type: conference-paper
+  title: "Cifrado de información mediante generación de claves señuelos temporales"
+  authors:
+    - family-names: Brasca
+      given-names: Ignacio
+  conference:
+    name: "CoNaIISI 2018"
+    city: "Mar del Plata"
+    country: AR
+  year: 2019
+  start: 1778
+  end: 1784
+  publisher:
+    name: edUTecNe
+  isbn: "978-987-4998-15-6"
+  url: "https://hdl.handle.net/20.500.12272/3774"

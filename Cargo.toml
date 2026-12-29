@@ -1,0 +1,13 @@
+[workspace]
+members = ["tools/verification"]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+repository = "https://github.com/Warkanlock/senuelo"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
