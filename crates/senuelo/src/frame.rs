@@ -8,29 +8,34 @@ use zeroize::Zeroizing;
 
 pub(crate) type Slots = [[u8; 256]; 4];
 
+// The writer placed the bounded input at offset 3 of the first payload.
 pub(crate) fn pack(
-    value: &[u8],
+    mut slots: [&mut [u8]; 4],
+    value_len: usize,
     decoys: [&[u8]; 3],
     position: u8,
-) -> Result<Zeroizing<Slots>, Error> {
-    let mut slots = Zeroizing::new([[0_u8; 256]; 4]);
-    for (slot, input) in slots.iter_mut().zip(std::iter::once(value).chain(decoys)) {
+) -> Result<(), Error> {
+    slots[0][0] = 1;
+    slots[0][1..3].copy_from_slice(&(value_len as u16).to_be_bytes());
+    slots[0][3 + value_len..].fill(0);
+    for (slot, input) in slots[1..].iter_mut().zip(decoys) {
         if input.len() > MAX_VALUE_LEN {
             return Err(Error);
         }
+        slot[0] = 0;
         slot[1..3].copy_from_slice(&(input.len() as u16).to_be_bytes());
         slot[3..3 + input.len()].copy_from_slice(input);
+        slot[3 + input.len()..].fill(0);
     }
-    slots[0][0] = 1;
     // Move the first slot into place without indexing by the secret position.
     for i in 0..3 {
         let swap = (i as u8).ct_lt(&(position & 3));
         let (left, right) = slots.split_at_mut(i + 1);
-        for (a, b) in left[i].iter_mut().zip(&mut right[0]) {
+        for (a, b) in left[i].iter_mut().zip(right[0].iter_mut()) {
             u8::conditional_swap(a, b, swap);
         }
     }
-    Ok(slots)
+    Ok(())
 }
 
 // Valid padding has no nonzero byte at or after the declared end.
@@ -80,6 +85,19 @@ pub(crate) fn unpack(slots: &Slots, mut valid: Choice) -> Result<Vec<u8>, Error>
 mod tests {
     use super::*;
 
+    fn packed(value: &[u8], decoys: [&[u8]; 3], position: u8) -> Slots {
+        let mut slots = [[0xa5; 256]; 4];
+        slots[0][3..3 + value.len()].copy_from_slice(value);
+        pack(
+            slots.each_mut().map(|s| s.as_mut_slice()),
+            value.len(),
+            decoys,
+            position,
+        )
+        .unwrap();
+        slots
+    }
+
     #[test]
     fn padding_matches_the_layout_at_every_length_and_offset() {
         let mut slot = [0; 256];
@@ -102,14 +120,14 @@ mod tests {
         for len in 0..=MAX_VALUE_LEN {
             let value = &data[..len];
             for position in 0..4 {
-                let slots = pack(value, [value; 3], position).unwrap();
+                let slots = packed(value, [value; 3], position);
                 assert_eq!(unpack(&slots, Choice::from(1)).unwrap(), value);
                 if len == MAX_VALUE_LEN {
                     continue;
                 }
                 for offset in [3 + len, 255] {
                     for index in [position, (position + 1) % 4] {
-                        let mut changed = *slots;
+                        let mut changed = slots;
                         changed[usize::from(index)][offset] = 1;
                         assert_eq!(unpack(&changed, Choice::from(1)), Err(Error));
                     }
@@ -120,7 +138,7 @@ mod tests {
 
     #[test]
     fn oversized_lengths_are_rejected_without_overflow() {
-        let mut slots = pack(b"", [b""; 3], 3).unwrap();
+        let mut slots = packed(b"", [b""; 3], 3);
         for length in [254_u16, 255, 256, u16::MAX] {
             slots[1][1..3].copy_from_slice(&length.to_be_bytes());
             assert_eq!(unpack(&slots, Choice::from(1)), Err(Error));
@@ -129,7 +147,7 @@ mod tests {
 
     #[test]
     fn reject_invalid_role_length_padding_and_count() {
-        let input = pack(b"real", [b"other"; 3], 0).unwrap();
+        let input = packed(b"real", [b"other"; 3], 0);
         for (index, offset, byte) in [
             (0, 0, 0),
             (1, 0, 1),
@@ -138,7 +156,7 @@ mod tests {
             (3, 2, 254),
             (1, 255, 1),
         ] {
-            let mut changed = *input;
+            let mut changed = input;
             changed[index][offset] = byte;
             assert_eq!(unpack(&changed, Choice::from(1)), Err(Error));
         }

@@ -1,4 +1,4 @@
-use senuelo::MasterKey;
+use senuelo::{MasterKey, RECORD_LEN};
 use std::hint::black_box;
 use std::time::Instant;
 
@@ -29,6 +29,15 @@ fn main() {
     ];
     let field = key.seal(context, value, candidates).unwrap();
     measure("seal", || key.seal(context, value, candidates).unwrap());
+    let mut record = [0; RECORD_LEN];
+    measure("seal_in_place", || {
+        record[..value.len()].copy_from_slice(value);
+        let refs = key
+            .seal_in_place(context, &mut record, value.len(), candidates)
+            .unwrap();
+        black_box(&record);
+        refs
+    });
     measure("lookup", || key.lookup(context, &field.code).unwrap());
     measure("open", || {
         key.open(context, &field.code, &field.record).unwrap()

@@ -17,22 +17,26 @@ fn independent_v1_fixtures() {
         let decoys: [Vec<u8>; 3] = std::array::from_fn(|i| bytes(&case["decoys"][i]));
         let position = u8::try_from(case["position_byte"].as_u64().unwrap()).unwrap();
         positions[usize::from(position & 3)] = true;
-        let coins = Coins {
+        let coins = || Coins {
             code: bytes(&case["code"]).try_into().unwrap(),
             position,
             nonces: std::array::from_fn(|i| bytes(&case["nonces"][i]).try_into().unwrap()),
         };
+        let candidates = decoys.each_ref().map(Vec::as_slice);
         let sealed = key
-            .seal_with(
-                &context,
-                &value,
-                decoys.each_ref().map(Vec::as_slice),
-                coins,
-            )
+            .seal_with(&context, &value, candidates, coins())
             .unwrap();
         assert_eq!(sealed.token.as_slice(), bytes(&case["token"]));
         let expected = bytes(&case["record"]);
         assert_eq!(sealed.record.as_slice(), expected, "{}", case["name"]);
+        let mut dirty = [0xa5; RECORD_LEN];
+        dirty[..value.len()].copy_from_slice(&value);
+        let refs = key
+            .seal_in_place_with(&context, &mut dirty, value.len(), candidates, Ok(coins()))
+            .unwrap();
+        assert_eq!(refs.code.as_slice(), bytes(&case["code"]));
+        assert_eq!(refs.token.as_slice(), bytes(&case["token"]));
+        assert_eq!(dirty.as_slice(), expected, "{}", case["name"]);
         assert_eq!(key.open(&context, &sealed.code, &expected).unwrap(), value);
         let rejected = |r: &[u8]| assert_eq!(key.open(&context, &sealed.code, r), Err(Error));
         for at in [3, 299, 595, 891, 1187] {
@@ -60,14 +64,21 @@ fn independent_v1_fixtures() {
 }
 
 #[test]
-fn nonce_reuse_aborts_the_write() {
-    let coins = Coins {
+fn failed_random_draw_and_repeated_nonce_clear_the_record() {
+    let coins = || Coins {
         code: [0; 32],
         position: 2,
         nonces: [[1; 24]; 4],
     };
     let key = MasterKey::new([0; 32]);
     assert!(key
-        .seal_with(b"ctx", b"value", [b"other"; 3], coins)
+        .seal_with(b"ctx", b"value", [b"other"; 3], coins())
         .is_err());
+    for draw in [Err(Error), Ok(coins())] {
+        let mut record = [0xa5; RECORD_LEN];
+        assert!(key
+            .seal_in_place_with(b"ctx", &mut record, 5, [b"other"; 3], draw)
+            .is_err());
+        assert_eq!(record, [0; RECORD_LEN]);
+    }
 }

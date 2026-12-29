@@ -15,7 +15,7 @@ use hkdf::Hkdf;
 use hmac::{Hmac, Mac};
 use sha2::Sha256;
 use subtle::Choice;
-use zeroize::Zeroizing;
+use zeroize::{Zeroize, Zeroizing};
 
 mod frame;
 #[cfg(test)]
@@ -32,6 +32,7 @@ pub const MAX_VALUE_LEN: usize = 253;
 
 const HEADER: &[u8; 4] = b"SNL\x01";
 const SLOT_LEN: usize = 296;
+const PAYLOAD: std::ops::Range<usize> = 24..280;
 
 /// One public error for all rejected operations.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -56,6 +57,14 @@ pub struct Sealed {
     pub token: [u8; TOKEN_LEN],
     /// Binary v1 constellation.
     pub record: [u8; RECORD_LEN],
+}
+
+/// The two references accompanying a record written by [`MasterKey::seal_in_place`].
+pub struct References {
+    /// Public reference for the application row.
+    pub code: [u8; CODE_LEN],
+    /// Store this index with the encrypted record in the same transaction.
+    pub token: [u8; TOKEN_LEN],
 }
 
 struct Coins {
@@ -134,37 +143,94 @@ impl MasterKey {
         decoys: [&[u8]; 3],
         coins: Coins,
     ) -> Result<Sealed, Error> {
-        let Coins {
-            code,
-            position,
-            nonces,
-        } = coins;
-        if !distinct(&nonces) {
+        if value.len() > MAX_VALUE_LEN {
             return Err(Error);
         }
-        let keys = self.record_keys(&code);
-        let token = keys.token(context)?;
-        let cipher = keys.cipher()?;
-        let mut slots = frame::pack(value, decoys, position)?;
         let mut record = [0; RECORD_LEN];
-        record[..4].copy_from_slice(HEADER);
-        for (i, part) in record[4..].chunks_exact_mut(SLOT_LEN).enumerate() {
-            let tag = cipher
-                .encrypt_inout_detached(
-                    (&nonces[i]).into(),
-                    &aad(&token, i),
-                    slots[i].as_mut_slice().into(),
-                )
-                .map_err(|_| Error)?;
-            part[..24].copy_from_slice(&nonces[i]);
-            part[24..280].copy_from_slice(&slots[i]);
-            part[280..].copy_from_slice(&tag);
-        }
+        record[..value.len()].copy_from_slice(value);
+        let References { code, token } =
+            self.seal_in_place_with(context, &mut record, value.len(), decoys, Ok(coins))?;
         Ok(Sealed {
             code,
             token,
             record,
         })
+    }
+
+    /// Seal the first `value_len` bytes of `record`, replacing the entire buffer.
+    ///
+    /// Only the input prefix is read. It and each decoy may contain 0 to
+    /// [`MAX_VALUE_LEN`] bytes. Context must contain 1 to 65,535 bytes.
+    /// On any error the entire buffer is cleared, including the input prefix.
+    /// Keep a separate copy if you need to retry.
+    ///
+    #[doc = "```rust"]
+    #[doc = include_str!("../examples/in_place.rs")]
+    #[doc = "```"]
+    pub fn seal_in_place(
+        &self,
+        context: &[u8],
+        record: &mut [u8; RECORD_LEN],
+        value_len: usize,
+        decoys: [&[u8]; 3],
+    ) -> Result<References, Error> {
+        self.seal_in_place_with(context, record, value_len, decoys, Coins::generate())
+    }
+
+    fn seal_in_place_with(
+        &self,
+        context: &[u8],
+        record: &mut [u8; RECORD_LEN],
+        value_len: usize,
+        decoys: [&[u8]; 3],
+        coins: Result<Coins, Error>,
+    ) -> Result<References, Error> {
+        // Keep even a failed entropy draw inside the same cleanup path.
+        let result = coins.and_then(|coins| {
+            let Coins {
+                code,
+                position,
+                nonces,
+            } = coins;
+            if value_len > MAX_VALUE_LEN || !distinct(&nonces) {
+                return Err(Error);
+            }
+            let keys = self.record_keys(&code);
+            let token = keys.token(context)?;
+            let cipher = keys.cipher()?;
+
+            // Move the overlapping prefix into the first frame before writing
+            // the header. Placement always touches all four payloads in order.
+            record.copy_within(0..value_len, HEADER.len() + PAYLOAD.start + 3);
+            record[..HEADER.len()].copy_from_slice(HEADER);
+            let parts: &mut [[u8; SLOT_LEN]; 4] = record[HEADER.len()..]
+                .as_chunks_mut::<SLOT_LEN>()
+                .0
+                .try_into()
+                .map_err(|_| Error)?;
+            frame::pack(
+                parts.each_mut().map(|part| &mut part[PAYLOAD]),
+                value_len,
+                decoys,
+                position,
+            )?;
+            for (i, part) in parts.iter_mut().enumerate() {
+                let tag = cipher
+                    .encrypt_inout_detached(
+                        (&nonces[i]).into(),
+                        &aad(&token, i),
+                        (&mut part[PAYLOAD]).into(),
+                    )
+                    .map_err(|_| Error)?;
+                part[..PAYLOAD.start].copy_from_slice(&nonces[i]);
+                part[PAYLOAD.end..].copy_from_slice(&tag);
+            }
+            Ok(References { code, token })
+        });
+        if result.is_err() {
+            record.zeroize();
+        }
+        result
     }
 
     /// Fetch one full record from a synchronous store and verify it locally.
@@ -254,13 +320,13 @@ impl RecordKeys<'_> {
         let mut nonces = [[0_u8; 24]; 4];
         let mut valid = Choice::from(1);
         for (i, part) in record[4..].chunks_exact(SLOT_LEN).enumerate() {
-            nonces[i].copy_from_slice(&part[..24]);
-            slots[i].copy_from_slice(&part[24..280]);
+            nonces[i].copy_from_slice(&part[..PAYLOAD.start]);
+            slots[i].copy_from_slice(&part[PAYLOAD]);
             let status = cipher.decrypt_inout_detached(
                 (&nonces[i]).into(),
                 &aad(token, i),
                 slots[i].as_mut_slice().into(),
-                part[280..].try_into().map_err(|_| Error)?,
+                part[PAYLOAD.end..].try_into().map_err(|_| Error)?,
             );
             valid &= Choice::from(u8::from(status.is_ok()));
         }

@@ -36,7 +36,14 @@ fuzz_target!(|bytes: &[u8]| {
 
     let value = &bytes[..bytes.len().min(MAX_VALUE_LEN)];
     let position = bytes.last().copied().unwrap_or_default();
-    let packed = frame::pack(value, [b"a", b"", b"b"], position).unwrap();
-    assert_eq!(reference(&packed), Some(value));
-    assert_eq!(frame::unpack(&packed, Choice::from(1)).unwrap(), value);
+    slots[0][3..3 + value.len()].copy_from_slice(value);
+    frame::pack(
+        slots.each_mut().map(|s| s.as_mut_slice()),
+        value.len(),
+        [b"a", b"", b"b"],
+        position,
+    )
+    .unwrap();
+    assert_eq!(reference(&slots), Some(value));
+    assert_eq!(frame::unpack(&slots, Choice::from(1)).unwrap(), value);
 });
