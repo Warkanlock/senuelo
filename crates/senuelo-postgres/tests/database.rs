@@ -1,0 +1,249 @@
+//! These tests create and drop one disposable PostgreSQL database per test.
+//! Use a dedicated loopback server, a role with CREATEDB and a compatible pg_dump.
+
+use senuelo::{Error, MasterKey, Sealed, CODE_LEN, RECORD_LEN, TOKEN_LEN};
+use senuelo_postgres::postgres::{config::Host, error::SqlState, Client, Config, NoTls};
+use senuelo_postgres::{init, insert, remove, resolve};
+use std::{env, net::IpAddr, process::Command};
+
+const CONTEXT: &[u8] = b"tenant-1/customer-42/email";
+const VALUE: &[u8] = b"billing-42@example.test";
+const DECOYS: [&[u8]; 3] = [
+    b"accounts-34@example.test",
+    b"purchasing-18@example.test",
+    b"orders-58@example.test",
+];
+
+struct Fixture {
+    admin: Client,
+    name: String,
+}
+
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        if let Err(error) = self
+            .admin
+            .batch_execute(&format!("DROP DATABASE {} WITH (FORCE)", self.name))
+        {
+            eprintln!("Could not drop test database {} ({error})", self.name);
+            assert!(std::thread::panicking());
+        }
+    }
+}
+
+fn with_database(test: impl FnOnce(&mut Client, &Config)) {
+    let mut config: Config = env::var("SENUELO_POSTGRES_URL")
+        .expect("set SENUELO_POSTGRES_URL to a disposable local PostgreSQL instance")
+        .parse()
+        .unwrap();
+    let [Host::Tcp(host)] = config.get_hosts() else {
+        panic!("specify one loopback IP address");
+    };
+    assert!(host.parse::<IpAddr>().unwrap().is_loopback());
+    assert!(config.get_hostaddrs().is_empty());
+
+    let mut admin = config.connect(NoTls).unwrap();
+    let pid: i32 = admin
+        .query_one("SELECT pg_backend_pid()", &[])
+        .unwrap()
+        .get(0);
+    let name = format!("senuelo_fixture_{pid}");
+    admin
+        .batch_execute(&format!("CREATE DATABASE {name} TEMPLATE template0"))
+        .unwrap();
+    let fixture = Fixture { admin, name };
+    config.dbname(&fixture.name);
+    let mut db = config.connect(NoTls).unwrap();
+    init(&mut db).unwrap();
+    db.batch_execute(
+        "CREATE TABLE customers (
+             id INTEGER PRIMARY KEY,
+             code BYTEA NOT NULL UNIQUE CHECK (octet_length(code) = 32),
+             epoch INTEGER NOT NULL
+         )",
+    )
+    .unwrap();
+    test(&mut db, &config);
+}
+
+fn save(db: &mut Client, id: i32, sealed: &Sealed) {
+    let mut tx = db.transaction().unwrap();
+    insert(&mut tx, sealed).unwrap();
+    tx.execute(
+        "INSERT INTO customers (id, code, epoch) VALUES ($1, $2, 1)",
+        &[&id, &sealed.code.as_slice()],
+    )
+    .unwrap();
+    tx.commit().unwrap();
+}
+
+#[test]
+#[ignore = "requires a disposable PostgreSQL instance"]
+fn rollback_and_conflict_leave_no_partial_write() {
+    with_database(|db, _| {
+        let key = MasterKey::generate().unwrap();
+        let sealed = key.seal(CONTEXT, VALUE, DECOYS).unwrap();
+        let mut tx = db.transaction().unwrap();
+        init(&mut tx).unwrap();
+        insert(&mut tx, &sealed).unwrap();
+        tx.execute(
+            "INSERT INTO customers VALUES (42, $1, 1)",
+            &[&sealed.code.as_slice()],
+        )
+        .unwrap();
+        assert_eq!(
+            resolve(&mut tx, &key, CONTEXT, &sealed.code).unwrap(),
+            VALUE
+        );
+        tx.rollback().unwrap();
+        assert!(db.query("SELECT * FROM customers", &[]).unwrap().is_empty());
+        assert_eq!(resolve(db, &key, CONTEXT, &sealed.code), Err(Error));
+
+        save(db, 42, &sealed);
+        let mut tx = db.transaction().unwrap();
+        assert_eq!(insert(&mut tx, &sealed), Err(Error));
+        let error = tx.query_one("SELECT 1", &[]).unwrap_err();
+        assert_eq!(error.code(), Some(&SqlState::IN_FAILED_SQL_TRANSACTION));
+        tx.rollback().unwrap();
+        assert_eq!(resolve(db, &key, CONTEXT, &sealed.code).unwrap(), VALUE);
+        assert_eq!(resolve(db, &key, b"other", &sealed.code), Err(Error));
+        assert_eq!(resolve(db, &key, b"", &sealed.code), Err(Error));
+    });
+}
+
+#[test]
+#[ignore = "requires a disposable PostgreSQL instance"]
+fn rotate_reference_and_record_in_one_transaction() {
+    with_database(|db, _| {
+        let original = MasterKey::generate().unwrap();
+        let current = MasterKey::generate().unwrap();
+        let old = original.seal(CONTEXT, VALUE, DECOYS).unwrap();
+        save(db, 42, &old);
+        let mut tx = db.transaction().unwrap();
+        let value = resolve(&mut tx, &original, CONTEXT, &old.code).unwrap();
+        let new = current
+            .seal(
+                CONTEXT,
+                &value,
+                [
+                    b"office-87@example.test",
+                    b"staff-32@example.test",
+                    b"desk-21@example.test",
+                ],
+            )
+            .unwrap();
+        insert(&mut tx, &new).unwrap();
+        assert_eq!(
+            tx.execute(
+                "UPDATE customers SET code = $1, epoch = 2
+                 WHERE id = 42 AND code = $2 AND epoch = 1",
+                &[&new.code.as_slice(), &old.code.as_slice()],
+            )
+            .unwrap(),
+            1
+        );
+        remove(&mut tx, &old.token).unwrap();
+        tx.commit().unwrap();
+
+        let row = db
+            .query_one("SELECT code, epoch FROM customers", &[])
+            .unwrap();
+        let code: &[u8] = row.get(0);
+        let code: &[u8; CODE_LEN] = code.try_into().unwrap();
+        assert_eq!(row.get::<_, i32>(1), 2);
+        assert_eq!(resolve(db, &current, CONTEXT, code).unwrap(), VALUE);
+        assert_eq!(resolve(db, &original, CONTEXT, code), Err(Error));
+        assert_eq!(resolve(db, &original, CONTEXT, &old.code), Err(Error));
+        assert_eq!(remove(db, &old.token), Err(Error));
+    });
+}
+
+#[test]
+#[ignore = "requires a disposable PostgreSQL instance"]
+fn reject_invalid_binary_lengths_and_nulls() {
+    with_database(|db, _| {
+        for (token, record) in [
+            (TOKEN_LEN - 1, RECORD_LEN),
+            (TOKEN_LEN + 1, RECORD_LEN),
+            (TOKEN_LEN, RECORD_LEN - 1),
+            (TOKEN_LEN, RECORD_LEN + 1),
+        ] {
+            let error = db
+                .execute(
+                    "INSERT INTO senuelo_records VALUES ($1, $2)",
+                    &[&vec![0u8; token], &vec![0u8; record]],
+                )
+                .unwrap_err();
+            assert_eq!(error.code(), Some(&SqlState::CHECK_VIOLATION));
+        }
+        for (token, record) in [
+            (None, Some(vec![0u8; RECORD_LEN])),
+            (Some(vec![0u8; TOKEN_LEN]), None),
+        ] {
+            let error = db
+                .execute(
+                    "INSERT INTO senuelo_records VALUES ($1, $2)",
+                    &[&token, &record],
+                )
+                .unwrap_err();
+            assert_eq!(error.code(), Some(&SqlState::NOT_NULL_VIOLATION));
+        }
+    });
+}
+
+fn full_dump(config: &Config) -> String {
+    let Host::Tcp(host) = &config.get_hosts()[0] else {
+        unreachable!()
+    };
+    let mut dump = Command::new("pg_dump");
+    dump.env_remove("PGHOSTADDR")
+        .env_remove("PGSERVICE")
+        .env("PGOPTIONS", "-c bytea_output=hex")
+        .arg("--no-password")
+        .arg("--format=plain")
+        .arg("--host")
+        .arg(host)
+        .arg("--port")
+        .arg(config.get_ports().first().unwrap_or(&5432).to_string())
+        .arg("--username")
+        .arg(config.get_user().unwrap())
+        .arg("--dbname")
+        .arg(config.get_dbname().unwrap());
+    if let Some(password) = config.get_password() {
+        dump.env("PGPASSWORD", std::str::from_utf8(password).unwrap());
+    }
+    let result = dump.output().expect("install pg_dump for the dump test");
+    assert!(
+        result.status.success(),
+        "pg_dump failed with {}",
+        result.status
+    );
+    String::from_utf8(result.stdout).unwrap()
+}
+
+#[test]
+#[ignore = "requires a disposable PostgreSQL instance and pg_dump"]
+fn full_dump_contains_only_references_and_fixed_size_protected_records() {
+    with_database(|db, config| {
+        let key = MasterKey::generate().unwrap();
+        let first = key.seal(CONTEXT, VALUE, DECOYS).unwrap();
+        let second = key
+            .seal(b"tenant-1/customer-87/email", VALUE, DECOYS)
+            .unwrap();
+        save(db, 42, &first);
+        save(db, 87, &second);
+        let dump = full_dump(config);
+        for sealed in [first, second] {
+            for bytes in [sealed.code.as_slice(), &sealed.token, &sealed.record] {
+                assert!(dump.contains(&hex::encode(bytes)));
+                for marker in [VALUE, DECOYS[0], DECOYS[1], DECOYS[2]] {
+                    assert!(!bytes.windows(marker.len()).any(|p| p == marker));
+                }
+            }
+        }
+        for marker in [VALUE, DECOYS[0], DECOYS[1], DECOYS[2]] {
+            assert!(!dump.contains(std::str::from_utf8(marker).unwrap()));
+            assert!(!dump.contains(&hex::encode(marker)));
+        }
+    });
+}

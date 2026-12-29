@@ -1,12 +1,12 @@
 # 0002. Rust package boundaries
 
-Proposed, pending author approval.
+Accepted by the author.
 
 ## Single crate with optional features
 
 A single `senuelo` crate could expose SQLite, PostgreSQL and foreign language bindings through optional feature flags. Consumers would track one version, but a change to any integration would require a release of the whole crate. CI would need to test supported feature combinations.
 
-## Recommendation
+## Decision
 
 Keep the public Rust API in `senuelo`. Put the database drivers in `senuelo-sqlite` and `senuelo-postgres`, and the foreign function interface in `senuelo-ffi`. Each integration would depend on `senuelo`. Applications could select only the packages they use.
 

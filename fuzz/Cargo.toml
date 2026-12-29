@@ -1,0 +1,30 @@
+[package]
+name = "senuelo-fuzz"
+publish = false
+version = "0.0.0"
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+senuelo = { path = "../crates/senuelo" }
+subtle = "2.6"
+zeroize = "1.8"
+
+[[bin]]
+name = "record"
+path = "fuzz_targets/record.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "slots"
+path = "fuzz_targets/slots.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

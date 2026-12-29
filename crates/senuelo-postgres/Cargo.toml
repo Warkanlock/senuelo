@@ -1,0 +1,21 @@
+[package]
+name = "senuelo-postgres"
+description = "Synchronous PostgreSQL storage for Señuelo records"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[dependencies]
+postgres = "0.19"
+senuelo = { version = "0.1.0", path = "../senuelo" }
+
+[dev-dependencies]
+hex = "0.4.3"
+
+[lints]
+workspace = true
+
+[[bench]]
+name = "resolve"
+harness = false

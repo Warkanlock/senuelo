@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Señuelo is an experimental Rust library for decoy-based field protection in SQLite and PostgreSQL. Explore the record layout and run a local example.">
+  <meta name="theme-color" content="#102939">
+  <title>Señuelo · Field protection for Rust</title>
+  <link rel="icon" href="./senuelo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./site.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="wrap">
+    <a href="#top" class="brand"><img src="./senuelo.svg" width="42" height="42" alt="">Señuelo</a>
+    <nav aria-label="Documentation">
+      <a href="#start">Quickstart</a>
+      <a href="#storage">Storage</a>
+      <a href="#limits">Limits</a>
+      <a href="https://github.com/Warkanlock/senuelo">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="wrap intro">
+      <div class="heading">
+        <h1>Protect database fields with decoys.</h1>
+        <p>Señuelo replaces a sensitive field with an opaque code word. The Rust library stores the encrypted value alongside three decoys in a separate table.</p>
+        <div class="actions">
+          <a class="primary" href="#start">Try it with SQLite</a>
+          <a href="https://github.com/Warkanlock/senuelo/blob/main/SPEC.md">Read the specification</a>
+        </div>
+        <p class="note">Experimental v1 protocol for SQLite and PostgreSQL.</p>
+      </div>
+      <figure class="map" aria-labelledby="map-title">
+        <figcaption id="map-title">Constellation <span>1,188 bytes</span></figcaption>
+        <div class="head-row"><span>Header</span><code>53 4e 4c 01</code><span>4 bytes</span></div>
+        <div id="slots" role="group" aria-label="Select a slot to inspect its byte offsets"></div>
+        <noscript>Four slots of 296 bytes start at offsets 4, 300, 596 and 892.</noscript>
+        <p class="hint" hidden>One dot per byte. Select a slot to see its offsets.</p>
+        <div class="legend" aria-live="polite" aria-atomic="true">
+          <span id="selection" class="sr-only">Slot 0</span>
+          <span><i></i>Nonce <small>24 bytes</small><b>4–27</b></span>
+          <span><i></i>Ciphertext <small>256 bytes</small><b>28–283</b></span>
+          <span><i></i>Tag <small>16 bytes</small><b>284–299</b></span>
+        </div>
+      </figure>
+    </section>
+    <div class="band">
+      <section class="wrap split" id="start">
+        <div>
+          <h2>Run a round trip</h2>
+          <p>Store a synthetic billing email in an in-memory SQLite database and read it back with the same key.</p>
+          <p class="note">Requires Git, Rust with Cargo, a C compiler and access to the private repository. Sign in to GitHub through your Git credential manager first.</p>
+        </div>
+        <div class="guide">
+          <div class="codebox">
+            <div class="code-title">Terminal</div>
+            <pre><code>git clone https://github.com/Warkanlock/senuelo.git
+cd senuelo
+cargo run --locked -p senuelo-sqlite --example quickstart</code></pre>
+          </div>
+          <p>Expected output</p>
+          <pre class="output"><code>Input  billing@example.org
+Read   billing@example.org</code></pre>
+          <details>
+            <summary>View the Rust example</summary>
+            <div class="codebox">
+              <div class="code-title">quickstart.rs</div>
+              <pre><code>use senuelo::{MasterKey, CODE_LEN};
+use senuelo_sqlite::{init, insert, resolve, rusqlite::Connection};
+
+fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+    let mut db = Connection::open_in_memory()?;
+    init(&amp;db)?;
+    db.execute_batch(
+        "CREATE TABLE customers (
+             id INTEGER PRIMARY KEY,
+             email_ref BLOB NOT NULL UNIQUE CHECK (length(email_ref) = 32)
+         ) STRICT;",
+    )?;
+
+    // Real applications provision this key outside SQLite and retain it across runs.
+    let key = MasterKey::generate()?;
+    let context = b"tenant/7/customer/42/billing-email";
+    let input = "billing@example.org";
+    let decoys: [&amp;[u8]; 3] = [
+        b"orders@example.org",
+        b"support@example.org",
+        b"accounts@example.org",
+    ];
+    let sealed = key.seal(context, input.as_bytes(), decoys)?;
+
+    let tx = db.transaction()?;
+    insert(&amp;tx, &amp;sealed)?;
+    tx.execute(
+        "INSERT INTO customers (id, email_ref) VALUES (42, ?1)",
+        [sealed.code.as_slice()],
+    )?;
+    tx.commit()?;
+
+    let code: [u8; CODE_LEN] =
+        db.query_row("SELECT email_ref FROM customers WHERE id = 42", [], |row| {
+            row.get(0)
+        })?;
+    let result = String::from_utf8(resolve(&amp;db, &amp;key, context, &amp;code)?)?;
+    assert_eq!(result, input);
+    // Display only the synthetic example. Keep production values out of logs.
+    println!("Input  {input}");
+    println!("Read   {result}");
+    Ok(())
+}</code></pre>
+            </div>
+          </details>
+          <h3>Use it in your project</h3>
+          <p>In an existing Rust project, add both crates to the dependencies in <code>Cargo.toml</code>. Commit your application’s lockfile to keep both crates at the same revision.</p>
+          <div class="codebox">
+            <div class="code-title">Cargo.toml</div>
+            <pre><code>[dependencies]
+senuelo = { git = "https://github.com/Warkanlock/senuelo.git" }
+senuelo-sqlite = { git = "https://github.com/Warkanlock/senuelo.git" }</code></pre>
+          </div>
+          <p>For PostgreSQL, use <code>senuelo-postgres</code> in place of the SQLite adapter. See the <a href="https://github.com/Warkanlock/senuelo/blob/main/docs/rust-api.md">Rust interfaces</a> for driver-specific calls.</p>
+        </div>
+      </section>
+    </div>
+    <section class="wrap split" id="storage">
+      <div>
+        <h2>What gets stored</h2>
+        <p>Every write gets a fresh 32-byte code word. The application keeps the master key outside the database.</p>
+        <a href="https://github.com/Warkanlock/senuelo/blob/main/vectors/v1.json">View the v1 test vectors</a>
+      </div>
+      <div class="guide">
+        <h3>Prepare four values</h3>
+        <p>Supply the real field and three synthetic values that follow the same domain rules. Each may contain up to 253 bytes. Use a stable, unambiguous context for the tenant, record and field.</p>
+        <h3>Write both rows together</h3>
+        <p>Call <code>seal</code> and write the code word to your application row. In the same transaction, insert the lookup token and the full record into <code>senuelo_records</code>.</p>
+        <table>
+          <caption>SQLite example</caption>
+          <thead><tr><th scope="col">Column</th><th scope="col">Bytes</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>customers.email_ref</code></th><td>32</td></tr>
+            <tr><th scope="row"><code>senuelo_records.token</code></th><td>32</td></tr>
+            <tr><th scope="row"><code>senuelo_records.record</code></th><td>1,188</td></tr>
+          </tbody>
+        </table>
+        <h3>Resolve the code word</h3>
+        <p>Use the same key and context. The adapter derives a lookup token, reads the whole constellation and verifies all four slots before releasing the real value.</p>
+      </div>
+    </section>
+    <section class="wrap split" id="limits">
+      <div>
+        <h2>Security limits</h2>
+        <a href="https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md">Review the threat model</a>
+      </div>
+      <div class="guide">
+        <p>The design targets a single database snapshot without the master key. A live observer can see repeated lookups, timing and access patterns. Restoring an older valid snapshot can replay an earlier state.</p>
+        <p>Equal slot sizes alone cannot establish that synthetic values are plausible or that decoys improve confidentiality over padded authenticated encryption.</p>
+        <p>The example generates a temporary key. For persistent data, provision a 32-byte key through a key manager and back it up separately. Anyone with the key and the required context can resolve the records.</p>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="#top"><img src="./senuelo.svg" width="30" height="30" alt="">Señuelo</a>
+    <nav aria-label="Repository resources">
+      <a href="https://github.com/Warkanlock/senuelo/blob/main/README.md">README</a>
+      <a href="https://github.com/Warkanlock/senuelo/blob/main/docs/architecture.md">Architecture</a>
+      <a href="https://github.com/Warkanlock/senuelo/blob/main/docs/rust-api.md">Rust and C</a>
+      <a href="https://github.com/Warkanlock/senuelo/blob/main/CITATION.cff">Citation</a>
+    </nav>
+  </footer>
+</body>
+</html>

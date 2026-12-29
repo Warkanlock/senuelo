@@ -1,36 +1,26 @@
-# Software architecture
+# Architecture
 
-## Workspace today
+[Protocol v1](../SPEC.md) defines the record layout, lookup and failure behavior. A [Cargo workspace](../Cargo.toml) keeps its Rust implementation independent of SQL drivers and the C ABI.
 
-The root [Cargo manifest](../Cargo.toml) defines a virtual workspace. Its only member, [`senuelo-verification`](../tools/verification/Cargo.toml), is a development tool with publishing disabled.
-
-| Path | Responsibility |
-| --- | --- |
-| [`tools/verification/src/`](../tools/verification/src/) | Shared fixture helpers and offline unit tests |
-| [`tools/verification/tests/`](../tools/verification/tests/) | Rust regression tests for the recorded examples |
-| [`tools/verification/check.sh`](../tools/verification/check.sh) | Fetch pinned artifacts, verify their identity and run the external checks |
-| [`tools/verification/replay.sh`](../tools/verification/replay.sh) | Run the historical program in an isolated container |
-
-The [contributor guide](../CONTRIBUTING.md#local-checks) lists the same checks that run in CI. The ordinary Cargo suite runs without fetching external fixtures. A separate job step retrieves the pinned inputs.
-
-## Proposed library boundaries
-
-**Pending approval.** [Decision 0002](adr/0002-package-boundaries.md) proposes the following crates. The approved specification and its test vectors must precede the library implementation.
-
-| Crate | Owns | Depends on |
+| Package | Responsibility | Entry point |
 | --- | --- | --- |
-| `senuelo` | Public Rust interface and protocol implementation | No database driver or binding |
-| `senuelo-sqlite` | SQLite storage, transactions and migrations | `senuelo` and the SQLite driver |
-| `senuelo-postgres` | PostgreSQL storage, transactions and migrations | `senuelo` and the PostgreSQL driver |
-| `senuelo-ffi` | Foreign calling conventions, memory ownership and error translation | `senuelo` |
+| `senuelo` | Key handling, lookup, sealing and authenticated reads | [Library](../crates/senuelo/src/lib.rs) |
+| `senuelo-sqlite` | SQLite schema and statements on a borrowed connection or transaction | [Adapter](../crates/senuelo-sqlite/src/lib.rs) |
+| `senuelo-postgres` | PostgreSQL schema and synchronous calls through a client or transaction | [Adapter](../crates/senuelo-postgres/src/lib.rs) |
+| `senuelo-ffi` | Caller-owned buffers, bounds checks and the versioned C ABI | [Header](../crates/senuelo-ffi/include/senuelo.h) |
 
-Keep shared behavior in `senuelo`. Each adapter owns the database-specific work. A Rust application using SQLite can then build without PostgreSQL or foreign bindings. Adding another database requires a new adapter and the same storage tests.
+All three integration crates depend directly on `senuelo`. An application using SQLite does not build the PostgreSQL driver. See [the package decision](adr/0002-package-boundaries.md).
 
-Separate crates add version coordination and release checks. A single crate with feature flags would simplify releases but require testing more combinations of enabled drivers and bindings. Start with the library, then add each adapter when its first working integration is ready.
+## One write
 
-## How to verify the boundaries
+The application supplies an authoritative context, one field and three same-domain candidates. The core returns a code word, lookup token and complete record. The adapter inserts the pair of binary columns. The application owns the reference, uniqueness constraint and transaction. If either write fails it must roll back both writes. [Storage examples](wiki/Storage.md) show the transaction boundary.
 
-- **Examples.** Use the same runnable source for the quickstart and the Rust documentation. Compile it as an external consumer in CI so it can only use public items.
-- **Interoperability.** Keep versioned fixtures on disk with the specification. Rust tests and independent language bindings should read the same inputs and expected bytes. Tests must never regenerate expected results from the implementation they check.
-- **Storage.** Run one suite against both adapters. Keep engine-specific migration and transaction cases alongside their adapter.
-- **Performance.** Measure library operations, database round trips and binding overhead separately in release builds. Report input sizes, row counts, concurrency, environment and latency percentiles. Keep fixture setup outside the timed operation.
+## One read
+
+The application loads its key and reproduces the context. The adapter computes the token inside the application, issues one whole-record query and calls the core to authenticate the complete record. The database receives no candidate-specific read. Timing, row counts, retries and token reuse remain observable. See [the leakage model](threat-model.md).
+
+## Extending the implementation
+
+Keep database drivers, connection management and migrations out of the core. New adapters should exercise insertion, duplicate rejection, atomic replacement, rollback, deletion and a real dump with synthetic input. Bindings should validate all caller sizes before returning data and consume the same [byte fixtures](../vectors/v1.json). Protocol changes require new specification text and independent expected bytes before implementation.
+
+The core and SQLite examples compile as documentation tests. CI also builds the C example against the actual shared library. See [local checks](../CONTRIBUTING.md#local-checks) and [measurement methodology](benchmarks.md).

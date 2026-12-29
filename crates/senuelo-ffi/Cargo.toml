@@ -1,0 +1,22 @@
+[package]
+name = "senuelo-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Versioned C bindings for Señuelo field protection"
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+dbg_macro = "deny"
+undocumented_unsafe_blocks = "deny"
+
+[dependencies]
+senuelo = { path = "../senuelo", version = "0.1.0" }
+getrandom = "0.3.4"
+zeroize = "1.8.2"

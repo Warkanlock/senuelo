@@ -1,0 +1,72 @@
+# Threat model
+
+Señuelo aims to protect a field when someone obtains every table, including the table holding the protected values. For a conservative analysis, give the reader the association between each reference and its group of encrypted entries. The intended secrets are which entry the application uses, which value belongs to which reference, and the contents of the field.
+
+[Protocol v1](../SPEC.md#8-security-argument-and-limits) gives the conditional argument for these goals. The [SQLite tests](../crates/senuelo-sqlite/tests/storage.rs) and [PostgreSQL tests](../crates/senuelo-postgres/tests/database.rs) examine specific stored representations. Storage engine behavior beyond those tests remains an assumption.
+
+## Trust boundary
+
+The application holds one high-entropy master key outside the database. It handles plaintext, generates decoys and resolves references. Its execution, randomness and key storage are trusted. The database receives only public metadata and protected representations of sensitive fields. The protocol, schema, decoy generator, implementation and every format are public. This is the Kerckhoffs assumption.
+
+Each successful field write receives a fresh opaque random **code word**. The application row holds that code word. The database indexes its **constellation** by a separate keyed token. This model allows a reader to know the correspondence, including through physical locality. Version 1 fixes the public width at $w = 4$. Exactly one slot holds the real value. The other slots hold synthetic values from the same application domain. All slots use the same encrypted format, fixed stored length and independently sampled nonces.
+
+A hidden selector and keyed lookup let the application resolve the real slot. The code word alone grants no authority. A correct authorized read following an honest committed write must return the last value written to that field, including its exact contents when a synthetic value happens to match it.
+
+The observer knows the schema and can have auxiliary information, including likely values, public records and known examples. They receive one copy made after honest operation and may perform computationally bounded offline analysis. They have no master key, application memory, decryption service, interactive queries, write access or live telemetry. Access to public information before the copy is unrestricted.
+
+## What a copy reveals
+
+The **view** is everything the observer receives. **Leakage** is the information the design expressly allows that view to reveal. These differ even when a file contains every stored byte. Exposure of encrypted bytes does not license exposure of their plaintext.
+
+| Profile | View | Allowed leakage |
+| --- | --- | --- |
+| Logical snapshot | All exported tables, relationships, schema, indexes and exported metadata at one committed state | Schema and versions, public fields and identifiers, protected field presence, counts, row order if exported, lengths, constellation width, membership, slot labels, public epochs and timestamps, and equality of repeated public references. |
+| Physical snapshot | One consistent capture of database files, pages, indexes, free space, old row versions, and any accompanying journals and write-ahead logs (WAL) | Logical leakage plus file sizes, page layout, allocation and reuse, transaction boundaries and ordering, retained version links, and the locations, sizes and timing of changes recorded in those files. |
+
+Random public labels and nonces are visible in both views. Model fresh labels by their occurrence and equality pattern when comparing histories. Their actual bytes are sampled in the experiment. Public reference equality differs from equality of underlying values. Two writes of the same value should reveal no equality signal beyond the declared leakage. A row identifier or another public column can still imply that equality.
+
+Physical evidence can span multiple versions even in a single capture. SQLite documents [rollback journals and WAL page frames](https://sqlite.org/fileformat2.html). PostgreSQL documents [old row versions](https://www.postgresql.org/docs/current/routine-vacuuming.html) and [full page images in WAL](https://www.postgresql.org/docs/current/runtime-config-wal.html). The physical goal covers all retained protected versions. An adapter must account for its actual files and retention settings. A successful logical export check alone leaves that goal open.
+
+Neither profile permits protected plaintext, a real-slot marker, a value-dependent equality tag or a key in the clear. Physical layout and update order must be independent of the hidden role given the public history. A database that previously stored these fields in plaintext requires a separate migration and retention assessment.
+
+## Equal-leakage experiment
+
+Fix a security parameter, profile $P$, public configuration and leakage function $L_P$ before choosing histories. A history describes writes, their public contexts, protected values, the decoy policy and retained versions. Specify public scheduling and storage conditions independently of the secrets. Compare histories with identical allowed leakage, including the same public graph up to consistent renaming of fresh labels. For randomized storage layouts, require identical distributions of allowed leakage. Never define leakage after observing the challenge.
+
+1. The observer supplies two valid histories $H_0,H_1$ and retains the same auxiliary information in both worlds. Require $L_P(H_0)=L_P(H_1)$.
+2. The challenger chooses a fair hidden bit $b$, samples a fresh master key and produces the complete profile view for $H_b$ with fresh randomness. The position experiment below conditions this sampling on the selected placement.
+3. The observer returns a bit $\hat b$. Its advantage is $\left|\Pr[\hat b=b]-1/2\right|$, over all random choices. The goal is negligible advantage for every probabilistic polynomial-time observer. A concrete specification must bound advantage for stated workloads and resources.
+
+Apply the experiment to each question independently.
+
+| Goal | Allowed difference between worlds |
+| --- | --- |
+| Real-slot position | Fix one target write, the real value and the decoy values. Compare two possible positions for the real value, exchanging it with one decoy. Use the honest joint distribution conditioned on that placement, including all selector-dependent state. |
+| Mapping confidentiality | Hold the public reference graph and set of real values fixed. Exchange which of two compatible protected fields receives which real value. Keep public context fixed. The hidden association runs from a public reference to a protected value. |
+| Payload confidentiality | Change the real value within the supported domain. Include histories where two fields have equal values in one world and different values in the other. Generate dependent decoys under the same public policy in each world. |
+
+The honest placement distribution must be uniform given the allowed leakage. Under this requirement the direct position-guessing target is success at most $1/w$ plus a negligible term. Apply the target to retained versions as well as current ones. A lookup token, selector record or index belongs in the view whenever it is stored.
+
+This formulation adapts [Bellare and Rogaway’s left-or-right experiment](https://www.cs.ucdavis.edu/~rogaway/classes/227/fall03/book/se.pdf#page=11) and [Curtmola et al.’s separation of search and access patterns](https://www.csd.uoc.gr/~hy590-82/juan-se.pdf). Those works supply definitions. They do not establish a result for Señuelo.
+
+## Plausibility is a separate claim
+
+A plaintext candidate set needs a declared population, public context, sampling policy and treatment of duplicates, missing values and correlations. Each candidate must satisfy the same application constraints. Matching a field’s syntax alone says nothing about conditional frequencies or relationships to public fields.
+
+For a stronger plaintext claim, give an evaluator all candidates in random order and the declared auxiliary information. Require the joint distribution to be invariant under exchanging the real and synthetic roles given that context, or state and justify a bound on the evaluator’s success above $1/w$. This follows the [flatness criterion of Juels and Rivest](https://people.csail.mit.edu/rivest/pubs/JR13.pdf#page=5). An evaluator who already knows the real value can have a different baseline. Without a justified model, plaintext plausibility remains unclaimed. The snapshot experiments expose encrypted slots only.
+
+## Beyond a single copy
+
+| Observation or event | What remains exposed or outside the guarantee |
+| --- | --- |
+| Live reads | Query timing, repeated lookups, touched rows and pages, sizes, result counts, retries and errors can be visible. A slot-specific fetch can disclose the selected slot. Any claim of hiding that choice during reads requires an identical observable access pattern across choices. |
+| Live writes and multiple snapshots | Changes can link old and new code words through the same row. Operation type, frequency, order, affected constellations, deletes and transaction grouping can be visible. No history-hiding guarantee is assumed. |
+| Backups, replicas and log archives | Apply the appropriate profile to one capture. Multiple retained copies expose changes over time. Deletion from the current database does not remove prior copies. |
+| Modification, omission and rollback | The passive experiment gives no integrity or availability result. Authenticating a stored version cannot establish that it is the newest. Detecting restoration of an entire earlier valid state needs trusted freshness information outside that state. |
+| Key or application compromise | Access to the application or master key is outside the model. Assume exposure of every value and mapping recoverable under that key, including retained copies. Rotation alone gives no retrospective protection. |
+
+## Evidence required
+
+Document the public leakage and justify each experiment for the specified construction. For each adapter, inspect logical and physical captures across inserts, replacements, deletions, recovery and backups. Record engine versions, settings, fixture sizes and observed differences. Evaluate plaintext candidates separately on held-out application data under the declared context.
+
+Tests can falsify a claim with a counterexample. Passing a finite suite cannot bound every observer’s advantage or certify an application’s plaintext model.
