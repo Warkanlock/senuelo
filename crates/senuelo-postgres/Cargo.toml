@@ -8,7 +8,7 @@ license.workspace = true
 
 [dependencies]
 postgres = "0.19"
-senuelo = { version = "0.1.0", path = "../senuelo" }
+senuelo.workspace = true
 
 [dev-dependencies]
 hex = "0.4.3"

@@ -39,15 +39,16 @@ pub fn resolve(
     context: &[u8],
     code: &[u8; CODE_LEN],
 ) -> Result<Vec<u8>, Error> {
-    let token = key.lookup(context, code)?;
-    let row = db
-        .query_one(
-            "SELECT record FROM senuelo_records WHERE token = $1",
-            &[&token.as_slice()],
-        )
-        .map_err(|_| Error)?;
-    let record: &[u8] = row.try_get(0).map_err(|_| Error)?;
-    key.open(context, code, record)
+    key.resolve_with(context, code, |token| {
+        let row = db
+            .query_one(
+                "SELECT record FROM senuelo_records WHERE token = $1",
+                &[&token.as_slice()],
+            )
+            .map_err(|_| Error)?;
+        let record: &[u8] = row.try_get(0).map_err(|_| Error)?;
+        record.try_into().map_err(|_| Error)
+    })
 }
 
 /// Remove exactly one protected record. A missing token is an error.

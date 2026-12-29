@@ -1,6 +1,6 @@
 # Reference interfaces
 
-[Version 1](../SPEC.md) defines byte behavior. All crates are version 0.1.0. Rust callers use these interfaces. The crate name in code replaces each package hyphen with an underscore.
+[Version 1](../SPEC.md) defines byte behavior. These interfaces describe the 0.2.0 workspace. Replace package hyphens with underscores in Rust imports.
 
 ## Core
 
@@ -21,11 +21,19 @@ impl MasterKey {
     pub fn new(bytes: [u8; 32]) -> Self;
     pub fn seal(&self, context: &[u8], value: &[u8], decoys: [&[u8]; 3]) -> Result<Sealed, Error>;
     pub fn lookup(&self, context: &[u8], code: &[u8; 32]) -> Result<[u8; 32], Error>;
+    pub fn resolve_with(
+        &self,
+        context: &[u8],
+        code: &[u8; CODE_LEN],
+        fetch: impl FnOnce(&[u8; TOKEN_LEN]) -> Result<[u8; RECORD_LEN], Error>,
+    ) -> Result<Vec<u8>, Error>;
     pub fn open(&self, context: &[u8], code: &[u8; 32], record: &[u8]) -> Result<Vec<u8>, Error>;
 }
 ```
 
-The application owns its input and returned plaintext buffers. MasterKey consumes a copy of the bytes and clears its copy at drop. Generate makes an ephemeral key. For persistent storage supply bytes provisioned by the application key manager.
+Use `open` when you have the record. For a synchronous store, `resolve_with` derives a lookup token once and calls `fetch` once. An invalid context fails before any read. Return a complete record or `Err(Error)` from the callback. The core verifies the record against the derived token before releasing the value. See [the storage decision](adr/0004-record-resolution.md).
+
+The application owns its input and returned plaintext buffers. `MasterKey::new` copies the input and clears its copy on drop. `MasterKey::generate` creates a fresh key on each call. For persistent storage, provision a key once and load it from a key manager.
 
 ## Database adapters
 

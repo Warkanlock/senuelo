@@ -25,24 +25,60 @@ static void check_fixture(fixture f) {
     assert(len == f.value.len && memcmp(value, f.value.data, len) == 0);
 }
 
-static void check_rejection(fixture f) {
+static void expect_rejection(senuelo_v1_input key, senuelo_v1_input context,
+                             senuelo_v1_input code, senuelo_v1_input record) {
     uint8_t value[SENUELO_V1_MAX_VALUE_LEN], original[sizeof(value)];
     memset(original, 0xa5, sizeof(original));
     memcpy(value, original, sizeof(original));
     size_t len = SIZE_MAX;
+    assert(senuelo_v1_open(key, context, code, record, OUTPUT(value), &len) ==
+           SENUELO_V1_ERROR);
+    assert(len == SIZE_MAX && memcmp(value, original, sizeof(value)) == 0);
+}
 
+static void check_rejection(fixture f) {
+    enum { HEADER_LEN = 4, SLOT_LEN = 296 };
     uint8_t changed[SENUELO_V1_RECORD_LEN];
     assert(f.record.len == sizeof(changed));
-    memcpy(changed, f.record.data, sizeof(changed));
-    changed[sizeof(changed) - 1] ^= 1;
-    assert(senuelo_v1_open(f.key, f.context, f.code, INPUT(changed), OUTPUT(value), &len) ==
-           SENUELO_V1_ERROR);
+
+    /* Flip the final byte of the header and each slot, one at a time. */
+    for (size_t at = HEADER_LEN - 1; at < sizeof(changed); at += SLOT_LEN) {
+        memcpy(changed, f.record.data, sizeof(changed));
+        changed[at] ^= 1;
+        expect_rejection(f.key, f.context, f.code, INPUT(changed));
+    }
+
     const senuelo_v1_input short_record = {f.record.data, f.record.len - 1};
+    expect_rejection(f.key, f.context, f.code, short_record);
+    uint8_t extended[SENUELO_V1_RECORD_LEN + 1] = {0};
+    memcpy(extended, f.record.data, f.record.len);
+    expect_rejection(f.key, f.context, f.code, INPUT(extended));
+
+    memcpy(changed, f.record.data, sizeof(changed));
+    memcpy(changed + HEADER_LEN, f.record.data + HEADER_LEN + SLOT_LEN, SLOT_LEN);
+    memcpy(changed + HEADER_LEN + SLOT_LEN, f.record.data + HEADER_LEN, SLOT_LEN);
+    expect_rejection(f.key, f.context, f.code, INPUT(changed));
+
+    const senuelo_v1_input other_context = {(const uint8_t *)"other", 5};
+    expect_rejection(f.key, other_context, f.code, f.record);
+    uint8_t other_key[SENUELO_V1_KEY_LEN], other_code[SENUELO_V1_CODE_LEN];
+    memset(other_key, 99, sizeof(other_key));
+    expect_rejection(INPUT(other_key), f.context, f.code, f.record);
+    assert(f.code.len == sizeof(other_code));
+    memcpy(other_code, f.code.data, sizeof(other_code));
+    other_code[0] ^= 1;
+    expect_rejection(f.key, f.context, INPUT(other_code), f.record);
+}
+
+static void check_open_buffers(fixture f) {
+    uint8_t value[SENUELO_V1_MAX_VALUE_LEN], original[sizeof(value)];
+    memset(original, 0xa5, sizeof(original));
+    memcpy(value, original, sizeof(original));
+    size_t len = SIZE_MAX;
     const senuelo_v1_output small = {value, sizeof(value) - 1};
-    assert(senuelo_v1_open(f.key, f.context, f.code, short_record, OUTPUT(value), &len) ==
-           SENUELO_V1_ERROR);
     assert(senuelo_v1_open(f.key, f.context, f.code, f.record, small, &len) ==
            SENUELO_V1_ERROR);
+    assert(len == SIZE_MAX && memcmp(value, original, sizeof(value)) == 0);
     assert(senuelo_v1_open(f.key, f.context, f.code, f.record, OUTPUT(value), NULL) ==
            SENUELO_V1_ERROR);
     assert(len == SIZE_MAX && memcmp(value, original, sizeof(value)) == 0);
@@ -78,6 +114,7 @@ int main(void) {
     for (size_t i = 0; i < count; ++i) {
         check_fixture(cases[i]);
         check_rejection(cases[i]);
+        check_open_buffers(cases[i]);
     }
     check_buffers(cases[0]);
     printf("Señuelo C checks passed for %zu fixtures\n", count);

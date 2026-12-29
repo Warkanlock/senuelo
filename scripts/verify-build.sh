@@ -9,7 +9,6 @@ esac
 
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
-export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CARGO_PROFILE_RELEASE_STRIP=symbols
 rustc -Vv
 cargo fetch --locked
 for dir in first second; do

@@ -17,7 +17,7 @@ The application supplies an authoritative context, one field and three same-doma
 
 ## One read
 
-The application loads its key and reproduces the context. The adapter computes the token inside the application, issues one whole-record query and calls the core to authenticate the complete record. The database receives no candidate-specific read. Timing, row counts, retries and token reuse remain observable. See [the leakage model](threat-model.md).
+The application loads its key and reproduces the context. Both adapters call [`MasterKey::resolve_with`](adr/0004-record-resolution.md). The core derives the token once. A driver callback runs one query inside the caller’s connection or transaction and returns the entire record. The core verifies the record against the same token. A custom store can provide this callback without importing either SQL driver. The database receives no candidate-specific read. Timing, row counts, retries and token reuse remain observable. See [the leakage model](threat-model.md).
 
 ## Extending the implementation
 

@@ -4,10 +4,19 @@ exclude = ["fuzz"]
 resolver = "2"
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 repository = "https://github.com/Warkanlock/senuelo"
 license = "MIT"
+
+[workspace.dependencies]
+senuelo = { path = "crates/senuelo", version = "0.2.0" }
+getrandom = "0.3.4"
+zeroize = "1.8.2"
+
+[profile.release]
+codegen-units = 1
+strip = "symbols"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

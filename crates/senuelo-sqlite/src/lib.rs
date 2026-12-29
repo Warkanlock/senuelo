@@ -16,12 +16,12 @@ use senuelo::{Error, MasterKey, Sealed, CODE_LEN, RECORD_LEN, TOKEN_LEN};
 
 /// Create the v1 relation if absent. Requires SQLite 3.37 or later for STRICT tables.
 pub fn init(db: &Connection) -> Result<(), Error> {
-    db.execute_batch(
+    db.execute_batch(&format!(
         "CREATE TABLE IF NOT EXISTS senuelo_records (
-             token  BLOB PRIMARY KEY NOT NULL CHECK (length(token) = 32),
-             record BLOB NOT NULL CHECK (length(record) = 1188)
-         ) STRICT, WITHOUT ROWID;",
-    )
+             token  BLOB PRIMARY KEY NOT NULL CHECK (length(token) = {TOKEN_LEN}),
+             record BLOB NOT NULL CHECK (length(record) = {RECORD_LEN})
+         ) STRICT, WITHOUT ROWID;"
+    ))
     .map_err(|_| Error)
 }
 
@@ -43,15 +43,14 @@ pub fn resolve(
     context: &[u8],
     code: &[u8; CODE_LEN],
 ) -> Result<Vec<u8>, Error> {
-    let token = key.lookup(context, code)?;
-    let record: [u8; RECORD_LEN] = db
-        .query_row(
+    key.resolve_with(context, code, |token| {
+        db.query_row(
             "SELECT record FROM senuelo_records WHERE token = ?1",
             [token.as_slice()],
             |row| row.get(0),
         )
-        .map_err(|_| Error)?;
-    key.open(context, code, &record)
+        .map_err(|_| Error)
+    })
 }
 
 /// Delete exactly one protected record. Missing tokens return the common error.

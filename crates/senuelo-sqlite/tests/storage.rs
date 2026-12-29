@@ -43,7 +43,7 @@ fn reference(db: &Connection, id: i64) -> ([u8; CODE_LEN], i64) {
     .unwrap()
 }
 
-fn record_count(db: &Connection) -> u64 {
+fn record_count(db: &Connection) -> i64 {
     db.query_row("SELECT count(*) FROM senuelo_records", [], |row| row.get(0))
         .unwrap()
 }

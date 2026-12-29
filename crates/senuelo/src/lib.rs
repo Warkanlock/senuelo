@@ -175,13 +175,54 @@ impl MasterKey {
         })
     }
 
+    /// Fetch one full record from a synchronous store and verify it locally.
+    ///
+    /// The store gets only the derived token. An invalid context fails before
+    /// the read. Map a missing or malformed record to [`Error`].
+    ///
+    /// ```
+    /// use senuelo::{Error, MasterKey};
+    /// use std::collections::HashMap;
+    ///
+    /// # fn main() -> Result<(), Error> {
+    /// let key = MasterKey::generate()?;
+    /// let field = key.seal(b"booking/42/seat", b"B3", [b"C4", b"A2", b"D5"])?;
+    /// let store = HashMap::from([(field.token, field.record)]);
+    /// let value = key.resolve_with(b"booking/42/seat", &field.code, |token| {
+    ///     store.get(token).copied().ok_or(Error)
+    /// })?;
+    /// assert_eq!(value, b"B3");
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn resolve_with(
+        &self,
+        context: &[u8],
+        code: &[u8; CODE_LEN],
+        fetch: impl FnOnce(&[u8; TOKEN_LEN]) -> Result<[u8; RECORD_LEN], Error>,
+    ) -> Result<Vec<u8>, Error> {
+        let token = self.lookup(context, code)?;
+        let record = fetch(&token)?;
+        self.open_record(code, &token, &record)
+    }
+
     /// Verify every slot before returning the real field. Clear the returned
     /// buffer after use if your application requires that memory discipline.
     pub fn open(&self, context: &[u8], code: &[u8; 32], record: &[u8]) -> Result<Vec<u8>, Error> {
-        if record.len() != RECORD_LEN || !record.starts_with(HEADER) {
+        let record = record.try_into().map_err(|_| Error)?;
+        let token = self.lookup(context, code)?;
+        self.open_record(code, &token, record)
+    }
+
+    fn open_record(
+        &self,
+        code: &[u8; CODE_LEN],
+        token: &[u8; TOKEN_LEN],
+        record: &[u8; RECORD_LEN],
+    ) -> Result<Vec<u8>, Error> {
+        if !record.starts_with(HEADER) {
             return Err(Error);
         }
-        let token = self.lookup(context, code)?;
         let cipher = self.cipher(code)?;
         let mut slots = Zeroizing::new([[0_u8; 256]; 4]);
         let mut nonces = [[0_u8; 24]; 4];
@@ -191,7 +232,7 @@ impl MasterKey {
             slots[i].copy_from_slice(&part[24..280]);
             let status = cipher.decrypt_in_place_detached(
                 XNonce::from_slice(&nonces[i]),
-                &aad(&token, i),
+                &aad(token, i),
                 &mut slots[i],
                 Tag::from_slice(&part[280..]),
             );
