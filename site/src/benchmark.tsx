@@ -3,13 +3,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 declare const TIMES: Record<string, Record<"seal"|"open", number>>
 const profiles = [
   ["senuelo", "Señuelo", "4 slots, reference and token",
-    "1,252 bytes. Four encrypted slots, a 4-byte header, a 32-byte reference and a 32-byte lookup token."],
+    "1,252 bytes. Four slots use 1,184 bytes, the header uses 4, and the reference and token use 32 each."],
   ["rustcrypto4", "RustCrypto", "4 buffers, XChaCha20-Poly1305",
-    "1,184 bytes. Each buffer has 256 bytes of ciphertext, a 24-byte nonce and a 16-byte tag."],
+    "1,184 bytes. Each buffer holds 256 bytes of ciphertext, 24 for the nonce and 16 for the tag."],
   ["rustcrypto", "RustCrypto", "1 field, XChaCha20-Poly1305",
-    "59 bytes. The 19-byte email, a 24-byte nonce and a 16-byte tag."],
+    "59 bytes. The ciphertext uses 19 bytes, the nonce uses 24 and the tag uses 16."],
   ["ring", "ring", "1 field, AES-256-GCM",
-    "47 bytes. The 19-byte email, a 12-byte nonce and a 16-byte tag."]
+    "47 bytes. The ciphertext uses 19 bytes, the nonce uses 12 and the tag uses 16."]
 ]
 const max = Math.max(...Object.values(TIMES).flatMap(t => [t.seal, t.open]))
 
@@ -17,8 +17,8 @@ export function Benchmark() {
   return <section id="benchmarks" className="spread">
     <div>
       <h2>Time per field</h2>
-      <p>Compare Señuelo with four direct RustCrypto calls using the same cipher and buffer sizes. The single-field tests encrypt one 19-byte email. Expand a bar to see the stored bytes.</p>
-      <p className="hint">Medians from 25 runs on an Apple M6 using Señuelo’s <code>main</code> branch. Timings exclude SQL and decoy generation.</p>
+      <p>Four RustCrypto calls use the same cipher and buffer sizes as Señuelo. The other two tests process one email of 19 bytes. Expand a bar to see storage costs.</p>
+      <p className="hint">Median of 25 runs on an Apple M6 using Señuelo’s <code>main</code> branch. Timings exclude SQL and decoy generation.</p>
     </div>
     <Tabs defaultValue="seal">
       <TabsList aria-label="Compare field operations">

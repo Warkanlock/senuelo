@@ -15,9 +15,8 @@ from zipfile import ZipFile, ZipInfo
 root = Path(__file__).resolve().parents[1]
 site = root / "site"
 fonts = {
-    "newsreader": "@fontsource-variable/newsreader/files/newsreader-latin-standard-normal.woff2",
-    "instrument-sans": "@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2",
-    "ibm-plex-mono": "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2",
+    "manrope": "@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2",
+    "geist-mono": "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2",
 }
 example = site / "verify-email"
 
@@ -51,15 +50,16 @@ def public_bytes(path):
 def check_bundle(output):
     # Keep the publication boundary independent of the build and copy steps.
     expected = {
-        "ibm-plex-mono.woff2",
-        "newsreader.woff2",
+        "manrope.woff2",
+        "geist-mono.woff2",
         "index.html",
+        "404.html",
+        "share.png",
         "licenses.txt",
         "read.svg",
         "open.svg",
         "senuelo.svg",
         "site.js",
-        "instrument-sans.woff2",
         "style.css",
         "verify-email.zip",
         "write.svg",
@@ -150,11 +150,12 @@ def stage(output):
         reference(output, build)
         for name in ("index.html", "site.js", "write.svg", "read.svg", "open.svg"):
             (output / name).write_bytes(public_bytes(build / name))
-    (output / "style.css").write_bytes(public_bytes(site / "style.css"))
+    for name in ("style.css", "404.html", "share.png"):
+        (output / name).write_bytes(public_bytes(site / name))
     (output / "senuelo.svg").write_bytes(public_bytes(root / "docs/assets/senuelo.svg"))
     notices = [public_bytes(site / "shadcn-LICENSE")]
     for package in (
-        "react", "react-dom", "scheduler", "lucide-react",
+        "react", "react-dom", "scheduler", "@phosphor-icons/react",
         "@radix-ui/react-tabs", "@radix-ui/react-accordion", "@radix-ui/react-slot",
     ):
         license_text = public_bytes(site / "node_modules" / package / "LICENSE")

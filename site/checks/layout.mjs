@@ -1,6 +1,6 @@
 // Render only the staged files in a fresh, offline browser context.
 import assert from "node:assert/strict"
-import { mkdir, readdir } from "node:fs/promises"
+import { mkdir, readdir, readFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { chromium } from "playwright-core"
 
@@ -9,6 +9,10 @@ const shots = resolve(process.env.SCREENSHOT_PATH || "screenshots")
 const files = new Map((await readdir(root, {recursive:true})).map(name => ["/senuelo/" + name, join(root, name)]))
 files.set("/senuelo/", join(root,"index.html"))
 files.set("/senuelo/spec/", join(root,"spec/index.html"))
+// A 404 can appear at any nesting depth. Its recovery link must be absolute.
+const missingPage = await readFile(join(root, "404.html"), "utf8")
+assert.match(missingPage, /<a\b[^>]*href="https:\/\/blog\.ignaciobrasca\.com\/senuelo\/"/)
+const [token, member] = JSON.parse(await readFile(new URL("../samples.json",import.meta.url), "utf8"))
 const browser = await chromium.launch({ channel: "chrome" })
 try {
   const context = await browser.newContext({offline: true, reducedMotion: "reduce", hasTouch: true})
@@ -34,9 +38,21 @@ try {
       const actual = await page.evaluate(() => document.documentElement.scrollWidth)
       assert.ok(actual <= width, `At ${width}px the page needs ${actual}px`)
     }
-    const follow = async (target, link = `header nav a[href="${target}"]`) => {
+    const menu = page.locator(".mast-toggle")
+    const openNavigation = async () => {
+      if (!await menu.isVisible()) return
+      await menu.click()
+      await page.locator('.mast [role="dialog"] nav').waitFor()
+      assert.equal(await menu.getAttribute("aria-expanded"), "true")
+    }
+    const follow = async (target, link) => {
+      if (!link) {
+        await openNavigation()
+        link = `header nav a[href="${target}"]`
+      }
       await page.locator(link).click()
       await page.waitForURL(url => url.hash === target)
+      if (await menu.isVisible()) assert.equal(await menu.getAttribute("aria-expanded"), "false")
       assert.ok(await page.locator(target).evaluate(el => {
         const rect = el.getBoundingClientRect()
         return rect.top < innerHeight && rect.bottom > 0
@@ -56,21 +72,78 @@ try {
     await page.locator('#uses [role="tablist"][tabindex="0"]').first().waitFor()
     await page.screenshot({path: join(shots, `guide-${width}.png`), fullPage: true})
     await assertFits()
+    if (width === 390) {
+      const action = await trace.locator(".advance").boundingBox()
+      assert.ok(action && action.x >= 0 && action.y >= 0 &&
+        action.x + action.width <= width && action.y + action.height <= page.viewportSize().height,
+        "The primary action must fit on the first phone screen")
+    }
     await page.keyboard.press("Tab")
     await page.locator(".skip:focus").waitFor()
     await page.keyboard.press("Enter")
     await page.waitForURL(url => url.hash === "#main")
-    await follow("#top", ".brand")
-    await follow("#limits", '.caption a[href="#limits"]')
-    const advanceTop = () => trace.locator(".advance").evaluate(el => el.offsetTop)
-    const firstTop = await advanceTop()
-    const tab = await trace.getByRole("tab", {name:"Lookup"}).boundingBox()
-    const next = await trace.locator(".advance").boundingBox()
-    assert.ok(tab.x + tab.width <= next.x, `Lookup overlaps the next button at ${width}px`)
+    await follow("#top", "header .brand")
+    assert.equal(await menu.isVisible(), width <= 800)
+    if (width <= 800) {
+      await openNavigation()
+      await page.keyboard.press("Escape")
+      await page.locator(".mast-toggle:focus").waitFor()
+      assert.equal(await menu.getAttribute("aria-expanded"), "false")
+    }
+    const picker = trace.getByRole("combobox", {name:"Sample field"})
+    for (const [label, fixture] of [["Member ID",member],["API token",token]]) {
+      await picker.selectOption({label})
+      const value = await trace.getByRole("tabpanel").locator("code").textContent()
+      assert.equal(value, Buffer.from(fixture.value,"hex").toString())
+      const tabs = await trace.getByRole("tablist").boundingBox()
+      assert.ok(tabs.x+tabs.width <= (await picker.boundingBox()).x, "Sample field overlaps tabs")
+    }
+
+    // The first ciphertext cell in slot zero is one column in from
+    // the top registration point. Its record offset is 4 + 24.
+    const drawing = trace.locator(".stack > svg")
+    await drawing.scrollIntoViewIfNeeded()
+    const surface = await drawing.boundingBox()
+    const firstCell = [surface.x + surface.width*289/640, surface.y + surface.height*54/544]
+    const matchByte = async offset => {
+      const byte = "0x"+token.record.slice(2*offset,2*offset+2)
+      await trace.locator(".cell-marker").getByText(byte).waitFor()
+      assert.ok((await trace.locator("figcaption").textContent()).includes("Byte "+offset))
+      assert.equal(await page.locator(".weave svg[role=slider]").getAttribute("aria-valuenow"),String(offset))
+    }
+    if (width === 1440) {
+      await page.mouse.move(...firstCell)
+      await trace.locator(".cell-marker").waitFor()
+      await page.mouse.click(...firstCell)
+      await page.mouse.move(0,0)
+    } else {
+      await page.touchscreen.tap(...firstCell)
+    }
+    await matchByte(28)
+    await trace.locator('[data-layer="0"]').press("ArrowRight")
+    await matchByte(29)
+    const inspector = page.getByRole("slider", {name:"Inspect record bytes"})
+    await inspector.press("ArrowRight")
+    await matchByte(30)
+    await inspector.press("Home")
+    assert.equal(await trace.locator(".cell-marker").count(), 0)
+    await assertFits()
+
+    const layer = page.locator('.stack [aria-label="Explore slot 2"]')
+    await layer.press("Enter")
+    assert.equal(await layer.getAttribute("aria-pressed"), "true")
+    assert.equal(await page.locator(".record dd").first().textContent(), "2")
+    await follow("#limits", '.stack a[href="#limits"]')
     for (const name of ["Storage", "Lookup"]) {
       await select(name)
       assert.equal(await trace.getByRole("tabpanel").count(), 1)
-      assert.equal(await advanceTop(), firstTop, `Next action moved at ${width}px on ${name}`)
+      const targets = await trace.locator(".callout rect").evaluateAll(rects =>
+        rects.map(rect=>rect.getBoundingClientRect()).sort((a,b)=>a.y-b.y))
+      assert.equal(targets.length, 4)
+      for (const [i,target] of targets.entries()) {
+        assert.ok(target.width >= 24 && target.height >= 24)
+        if (i) assert.ok(target.top >= targets[i-1].bottom, "Slot targets overlap")
+      }
       if (width === 390 || width === 1440) {
         await trace.screenshot({path: join(shots, name+"-"+width+".png")})
       }
@@ -91,20 +164,20 @@ try {
     assert.match(await wave.getAttribute("aria-valuetext"), /^Slot 2, Nonce, byte 59[67],/)
     await wave.press("End")
     assert.match(await wave.getAttribute("aria-valuetext"), /^Slot 2, Tag, byte 891,/)
-    await trace.getByRole("button", {name:"Play byte scan"}).click()
+    await page.getByRole("button", {name:"Play byte scan"}).click()
     await page.waitForFunction(() => {
       const now = Number(document.querySelector(".weave svg").getAttribute("aria-valuenow"))
       return now > 596 && now < 891
     })
-    await trace.getByRole("button", {name:"Pause byte scan"}).click()
+    await page.getByRole("button", {name:"Pause byte scan"}).click()
     const paused = await wave.getAttribute("aria-valuenow")
-    await trace.getByRole("button", {name:"Play byte scan"}).waitFor()
+    await page.getByRole("button", {name:"Play byte scan"}).waitFor()
     assert.equal(await wave.getAttribute("aria-valuenow"), paused)
 
     if (width === 1440) {
       await page.mouse.move(...point(36, 70))
       await page.locator('.weave svg[aria-valuenow="4"]').waitFor()
-      assert.equal(await trace.locator(".weave a").textContent(), "Inspect slot 0")
+      assert.equal(await page.locator(".weave a").textContent(), "Inspect slot 0")
       await page.mouse.down()
       await page.mouse.move(...point(664, 280), {steps:8})
       await page.mouse.up()
@@ -126,8 +199,11 @@ try {
     await slot.focus()
     await page.keyboard.press("Enter")
     await page.locator('.weave [aria-label="Select slot 2"][aria-pressed="true"]').waitFor()
-    await follow("#limits", ".weave a")
+    await follow("#bytes", ".weave a")
     assert.equal(await page.locator(".record dd").first().textContent(), "2")
+    await page.locator(".parameters summary").click()
+    assert.ok((await page.locator(".parameters code").textContent()).includes(token.token))
+    await assertFits()
     await page.locator(".hex summary").click()
     await assertFits()
     for (let i = 0; i < 4; i++) {
@@ -138,7 +214,7 @@ try {
       ])
     }
 
-    await follow("#start", ".primary")
+    await follow("#start")
     await page.locator("#verify a[download]").waitFor()
     await follow("#uses")
     for (const name of ["Billing email", "Pickup phone", "Seat draw"]) {
@@ -178,7 +254,7 @@ try {
 
     await follow("#limits")
     const items = page.locator('[data-slot="accordion-item"]')
-    assert.equal(await items.count(), 3)
+    assert.equal(await items.count(), 6)
     for (const item of await items.all()) {
       const trigger = item.getByRole("button")
       if (await trigger.getAttribute("aria-expanded") === "false") await trigger.click()
@@ -201,10 +277,12 @@ try {
         }
       }
     }
-    await page.locator('footer a[href="./licenses.txt"]').click()
+    await page.locator('#access a[href="./licenses.txt"]').click()
     await page.waitForURL("**/licenses.txt")
     assert.match(await page.locator("body").innerText(), /MIT License/)
     await page.goto("https://example.invalid/senuelo/")
+    await page.locator('#uses [role="tablist"][tabindex="0"]').first().waitFor()
+    await openNavigation()
     await page.locator("header .manual").click()
     await page.waitForURL("**/spec/")
     await page.evaluate(() => document.fonts.ready)
@@ -236,7 +314,7 @@ try {
     assert.equal(await page.locator("#implementation-guide").isVisible(), true)
     await assertFits()
     await page.close()
-    console.log(`Verified guide, reference search, vector explorer and print layout at ${width}px`)
+    console.log(`Verified navigation, stack, guide, reference search, vectors and print layout at ${width}px`)
   }
   assert.deepEqual(errors, [])
 } finally {

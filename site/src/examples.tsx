@@ -9,24 +9,24 @@ const examples = [
   {
     id: "billing", title: "Billing email", field: "billing@example.org", ref: "customers.email_ref",
     heading: "Send an invoice by customer ID",
-    write: "Save a reference on customer 42’s row. Commit it with the encrypted record. Reports can still group invoices by customer ID.",
-    read: "A report can count invoices without loading email addresses. When it’s time to send an invoice, the billing service resolves customer 42’s reference.",
+    write: "Store a reference on the customer row. Commit it and the encrypted email in one transaction.",
+    read: "Reports can count invoices without reading any addresses. The billing service opens the address only when it sends an invoice.",
     context: "tenant/7/customer/42/billing-email",
     program: "quickstart"
   },
   {
     id: "pickup", title: "Pickup phone", field: "+12025550142", ref: "orders.pickup_phone_ref",
-    heading: "Keep phone numbers out of a queue",
-    write: "Store a reference to the pickup number on order 84. Commit the reference and encrypted record together. Queue only the order ID.",
-    read: "The worker loads order 84 and resolves its pickup number. The same reference fails with order 85’s context. This example sends no messages.",
+    heading: "Keep phone numbers out of the queue",
+    write: "Save the reference on order 84 and commit it with the encrypted phone number. Put only the order ID in the queue.",
+    read: "The worker retrieves the number for order 84. The same reference fails with the context for order 85. This example sends no messages.",
     context: "tenant/7/order/84/pickup-phone",
     program: "pickup"
   },
   {
     id: "seat", title: "Seat draw", field: "A2", ref: "sealed.code",
-    heading: "Verify a simulated seat assignment",
-    write: "Draw a seat and three decoys independently from 64 labels. The simulator keeps the reference and record in memory. Seats can repeat.",
-    read: "The simulator opens the record in memory and checks that the result matches its draw from 64 labels. A booking system would still need to check availability.",
+    heading: "Check a simulated seat draw",
+    write: "Draw a seat and three decoys independently from 64 labels. Keep the reference and record in memory. Seats can repeat.",
+    read: "The simulator opens the record in memory and compares the result with its draw from 64 labels. A booking service would still need to check availability.",
     context: "simulation/7/draw/42/seat",
     program: "seat"
   }
@@ -36,14 +36,14 @@ function Diagram({mode, example}: {mode: Mode, example: typeof examples[number]}
   const [active, choose] = useState("")
   const memory = example.id === "seat"
   const details: Record<string, string> = {
-    A: "The application keeps a random 32-byte reference in " + example.ref + ".",
+    A: "The reference in " + example.ref + " holds 32 random bytes from the write.",
     K: "Supply the master key and the original context, " + example.context + ".",
-    L: "Use the key, reference and context to derive a 32-byte lookup token with HMAC-SHA-256.",
-    R: "Fetch the whole 1,188-byte record by token in the same snapshot as the application row.",
+    L: "Derive the lookup token from the key, reference and context. Keep all 32 bytes of the HMAC-SHA-256 result.",
+    R: "Fetch all 1,188 bytes by token in the same snapshot as the application row.",
     V: mode === "write"
-      ? "Supply " + example.field + " and three decoys of the same kind, each up to 253 bytes."
-      : "Authenticate all four slots and check their contents before returning the original value.",
-    S: "Pad each candidate to 256 bytes and encrypt it with XChaCha20-Poly1305.",
+      ? "Supply " + example.field + " and three decoys of the same kind. Each can hold up to 253 bytes."
+      : "Authenticate all four slots and validate every frame before returning the field.",
+    S: "Encode each candidate in a padded frame of 256 bytes. Encrypt each frame with XChaCha20-Poly1305.",
     B: memory
       ? "The simulator keeps the record in memory. MasterKey::open needs no SQL query."
       : "Insert the token and encrypted record in senuelo_records in the same transaction as the reference."
@@ -56,7 +56,7 @@ function Diagram({mode, example}: {mode: Mode, example: typeof examples[number]}
           style={style} onClick={() => choose(id === active ? "" : id)}/>
       )}
     </div>
-    <p role="status" className="hint">{active ? details[active] : "Select a step to see what the application does."}</p>
+    <p role="status" className="hint">{active ? details[active] : "Select a step to see how it works."}</p>
   </>
 }
 

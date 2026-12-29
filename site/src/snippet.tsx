@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import { Check, Copy } from "lucide-react"
+import { CheckIcon, CopyIcon } from "@phosphor-icons/react/ssr"
 import { Button } from "./ui/button"
 
 type RustExample = "field" | "in_place" | "seat" | "quickstart" | "pickup"
@@ -24,7 +24,7 @@ export function Snippet({label, code}: {label: string, code: string}) {
     <div><span>{label}</span>
       <Button variant="ghost" type="button" onClick={copy} aria-label={"Copy code (" + label + ")"}>
         <span role="status">{status || "Copy"}</span>
-        {status === "Copied" ? <Check size={15}/> : <Copy size={15}/>}
+        {status === "Copied" ? <CheckIcon size={15}/> : <CopyIcon size={15}/>}
       </Button>
     </div>
     <pre tabIndex={0}><code ref={ref}>{code}</code></pre>

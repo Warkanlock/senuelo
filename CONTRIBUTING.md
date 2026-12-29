@@ -62,7 +62,9 @@ The [Pages workflow](.github/workflows/pages.yml) builds the guide from TypeScri
 
 Edit the write, database read and in-memory open diagrams in `site/src/*.mmd`. The build renders Mermaid locally and uses each node’s position to place its button. Keep the node explanations in [examples.tsx](site/src/examples.tsx) in sync. Run `node site/checks/mermaid.mjs` to render the diagrams in the README, architecture guide and wiki.
 
-The React controls use adapted [shadcn/ui](https://ui.shadcn.com/) tabs, buttons and accordions. The public bundle includes self-hosted Newsreader, Instrument Sans and IBM Plex Mono fonts, scripts, diagrams, styles, licenses and the standalone verifier. Each band shows one 296-byte slot from the public email fixture. Stroke brightness encodes the top two bits of the corresponding byte. The [site checks](site/checks/guide.test.mjs) verify all 1,184 strokes and the hex viewer against that fixture.
+The React controls use adapted [shadcn/ui](https://ui.shadcn.com/) tabs, buttons and accordions. The public bundle includes self-hosted Manrope and Geist Mono, Phosphor icons, scripts, diagrams, styles, licenses and the standalone email verifier.
+
+The landing page replays three synthetic writes. The build [verifies the API token and member ID](site/verify-email/tests/samples.rs) with RustCrypto and checks the email against the v1 fixture. The browser receives the sample inputs and outputs without their test keys. Each layer of the [stack](site/src/stack.tsx) has 256 ciphertext cells. Each band of the byte inspector adds the nonce and tag for a total of 296 bytes. The shade encodes the top two bits of a byte. The [site checks](site/checks/guide.test.mjs) compare the images and hex display with the samples.
 
 Edit [SPEC.md](SPEC.md) for protocol requirements. Put application choices and SQL examples in the [implementation guide](docs/implementation-guide.md). The [reference renderer](site/spec/render.mjs) reads those files and both companion documents from the same archive that visitors download. Keep the numbered section headings stable for links. The [reference tests](site/checks/reference.test.mjs) compare headings, code blocks and vector contents with their sources. The [database checks](scripts/check-wiki-examples.py) create each guide schema, prepare the nine SQL statements and check their parameter counts on SQLite and PostgreSQL.
 
@@ -72,7 +74,9 @@ The Pages job checks the staged files in an offline Chrome context at widths fro
 
 Regenerate the README animation with `uv run scripts/field-flow.py` after installing the fonts with npm. Keep the diagram consistent with the synthetic email fixture.
 
-Run `python3 scripts/check-docs.py --output /tmp/senuelo-site` with a fresh output path to inspect the exact bundle. The public fixture must match the synthetic email case in the v1 vectors. Anyone can read the site. Keep examples synthetic. Keep the workspace, wiki, and release archives private.
+Run `python3 scripts/check-docs.py --output /tmp/senuelo-site` with a fresh output path to inspect the exact bundle. If `npm run build` finds retired assets such as old fonts in `site/dist`, move that preview directory aside and rebuild. The build refuses to overwrite files outside the current manifest.
+
+The verifier must match the synthetic email case in the v1 vectors. Anyone can read the site. Keep examples synthetic. Keep the workspace, wiki, and release archives private.
 
 ### PostgreSQL
 

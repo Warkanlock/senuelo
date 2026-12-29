@@ -1,6 +1,6 @@
-import { slots, type Selection } from "./fixture"
+import type { Selection } from "./fixture"
 
-export function RecordViewer({selected, select}: Selection) {
+export function RecordViewer({sample:{slots,context,code,token}, selected, select}: Selection) {
   const {start, nonce, ciphertext, tag} = slots[selected]
   return <figure className="record" aria-label="Wire format v1">
     <figcaption>Record layout <span>1,188 bytes</span></figcaption>
@@ -21,8 +21,12 @@ export function RecordViewer({selected, select}: Selection) {
     </dl>
     <details className="hex">
       <summary>View slot {selected} in hex</summary>
-      <p>Bytes from the public email record</p>
+      <p>Bytes from the selected sample</p>
       <pre tabIndex={0}><code>{`Nonce\n${nonce}\n\nCiphertext\n${ciphertext.match(/.{32}/g)?.join("\n")}\n\nTag\n${tag}`}</code></pre>
+    </details>
+    <details className="parameters">
+      <summary>View reference and lookup token</summary>
+      <pre tabIndex={0}><code>{`Field context\n${context}\n\nReference\n${code}\n\nLookup token\n${token}`}</code></pre>
     </details>
   </figure>
 }

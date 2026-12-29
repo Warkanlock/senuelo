@@ -9,6 +9,9 @@ import { Window } from "happy-dom"
 const root = resolve(process.env.GUIDE_PATH || "dist")
 const source = path => readFileSync(path, "utf8").trim()
 const page = source(join(root, "index.html"))
+const fixture = JSON.parse(source("verify-email/src/email.json"))
+const samples = [...JSON.parse(source("samples.json")), fixture]
+const utf8 = hex => Buffer.from(hex, "hex").toString("utf8")
 const win = new Window({url: "https://example.invalid/senuelo/", settings: {
   disableJavaScriptFileLoading: true, disableCSSFileLoading: true, disableIframePageLoading: true
 }})
@@ -53,6 +56,38 @@ function checkStoredWave(record) {
     assert.equal(seen.size, 296)
   }
 }
+
+// Reassemble cells in reading order, independent of how the SVG groups them by shade.
+function checkStack(record) {
+  const bytes = Buffer.from(record, "hex")
+  for (let slot = 0; slot < 4; slot++) {
+    const cells = new Map()
+    for (let tone = 0; tone < 4; tone++) {
+      const path = element(`.stack [data-layer="${slot}"] path[data-tone="${tone}"]`)
+      for (const [,x,y] of path.getAttribute("d").matchAll(/M(-?\d+) (-?\d+)h9v9h-9Z/g)) {
+        const column = (Number(x)+98)/11, row = (Number(y)+98)/11
+        for (const n of [column,row]) assert.ok(Number.isInteger(n) && n >= 0 && n < 18)
+        assert.ok(![column,row].every(n => n === 0 || n === 17), "Cell overlaps a registration point")
+        assert.ok(![column,row].every(n => n >= 5 && n <= 12), "Cell overlaps the central recess")
+        const position = row*18 + column
+        assert.ok(!cells.has(position), "Overlapping cells in slot " + slot)
+        cells.set(position, tone)
+      }
+    }
+    assert.equal(cells.size, 256)
+    const start = 4 + slot*296 + 24
+    const tones = [...cells.keys()].sort((a,b) => a-b).map(position => cells.get(position))
+    assert.deepEqual(tones, Array.from(bytes.subarray(start,start+256), byte => byte >> 6))
+  }
+}
+
+test("the landing page and bundle omit all sample master keys", () => {
+  const bundle = source(join(root, "site.js"))
+  for (const sample of samples) {
+    assert.equal(page.includes(sample.key), false)
+    assert.equal(bundle.includes(sample.key), false)
+  }
+})
 
 test("First render includes a usable verifier without JavaScript", () => {
   const title = "Señuelo | " + element("h1").textContent
@@ -100,10 +135,40 @@ test("The published controls update record layout, use cases and measurements", 
     await selected(item)
   }
 
-  const fixture = JSON.parse(source("verify-email/src/email.json"))
+  const chooser = element(".chooser select")
+  const activeText = () => element('.trace [role="tabpanel"][data-state="active"]').textContent
+  assert.deepEqual([...chooser.options].map(option => option.textContent), ["API token","Member ID","Email"])
+  assert.equal(chooser.value, "0")
+  for (const [index, sample] of samples.entries()) {
+    chooser.value = String(index)
+    chooser.dispatchEvent(new win.Event("change", {bubbles:true}))
+    await selected(findTab("#storage", "Input"))
+    assert.equal(element('.trace [data-state="active"] .field-value code').textContent, utf8(sample.value))
+    assert.equal(element(".record dd").textContent, "0")
+    checkStack(sample.record)
+    await tab("#storage", "Storage")
+    const parameters = element(".record .parameters").textContent
+    assert.ok(parameters.includes(utf8(sample.context)))
+    for (const value of [sample.code, sample.token]) {
+      assert.ok(activeText().includes(value.slice(0,8)+"…"+value.slice(-8)))
+      assert.ok(parameters.includes(value))
+    }
+    checkStoredWave(sample.record)
+    for (let i = 0; i < 4; i++) {
+      const layer = element(`.stack [data-layer="${i}"]`)
+      layer.dispatchEvent(new win.MouseEvent("click", {bubbles:true}))
+      await waitFor(() => assert.equal(element(".record dd").textContent, String(i)))
+      const start = 4 + 296*i
+      const displayed = element(".hex code").textContent.replace(/Nonce|Ciphertext|Tag|\s/g,"")
+      assert.equal(displayed, sample.record.slice(2*start, 2*(start+296)))
+    }
+    await tab("#storage", "Lookup")
+    assert.ok(activeText().includes(utf8(sample.value)))
+  }
+  await tab("#storage", "Input")
   element('button[aria-label="Select slot 3"]').click()
   await waitFor(() => assert.equal(element(".record dd").textContent,"3"))
-  assert.match(element('.weave a[href="#limits"]').textContent, /slot 3/)
+  assert.match(element('.weave a[href="#bytes"]').textContent, /slot 3/)
   const slider = element('.weave svg[role="slider"]')
   slider.focus()
   const move = async (key, offset) => {
@@ -120,7 +185,6 @@ test("The published controls update record layout, use cases and measurements", 
   await move("ArrowLeft", 1186)
 
   const email = Buffer.from(fixture.value, "hex").toString("utf8")
-  const activeText = () => element('.trace [role="tabpanel"][data-state="active"]').textContent
   assert.ok(activeText().includes(email))
   const wave = () => [...document.querySelectorAll(".weave g[data-slot-index] path")].map(path => path.getAttribute("d"))
   const input = wave()
@@ -136,7 +200,7 @@ test("The published controls update record layout, use cases and measurements", 
   assert.notDeepEqual(wave(), storage)
   assert.notDeepEqual(wave(), input)
   assert.ok(activeText().includes(email))
-  assert.ok(activeText().includes(Buffer.from(fixture.context, "hex").toString("utf8")))
+  assert.ok(element(".record .parameters").textContent.includes(utf8(fixture.context)))
   element(".advance").click()
   await selected(findTab("#storage", "Input"))
   assert.deepEqual(wave(), input)

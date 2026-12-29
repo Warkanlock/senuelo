@@ -1,4 +1,4 @@
-import { slots } from "./fixture"
+import type { Sample } from "./fixture"
 
 export type Stage = "field" | "stored" | "lookup"
 type Stroke = [number, number, number, number, number, number]
@@ -36,7 +36,7 @@ export function path([x, y, cx, cy, endX, endY]: Stroke) {
   return `M${round(x)} ${round(y)}Q${round(cx)} ${round(cy)} ${round(endX)} ${round(endY)}`
 }
 
-function bands(view: Stage) {
+export function bandsFor(view: Stage, slots:Sample["slots"]) {
   return slots.map(({index, nonce, ciphertext, tag}) => {
     const bytes = nonce + ciphertext + tag
     const shades = ["", "", "", ""]
@@ -50,14 +50,13 @@ function bands(view: Stage) {
   })
 }
 
-export const layouts = {field: bands("field"), stored: bands("stored"), lookup: bands("lookup")}
 
 // The strokes lean and overlap. Match the pointer to the nearest curve,
 // rather than interpreting its horizontal position as a byte offset.
-export function nearest(view: Stage, x: number, y: number) {
+export function nearest(bands: ReturnType<typeof bandsFor>, x: number, y: number) {
   let best = Infinity
   let hit = {slot: 0, byte: 0}
-  layouts[view].forEach(({strokes}, slot) => {
+  bands.forEach(({strokes}, slot) => {
     strokes.forEach(([ax, ay, bx, by, cx, cy], byte) => {
       // A quadratic stays inside the bounds of its three control points.
       const outside = Math.max(0, Math.min(ax, bx, cx) - x, x - Math.max(ax, bx, cx))

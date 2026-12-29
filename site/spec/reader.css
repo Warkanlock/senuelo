@@ -69,8 +69,8 @@ article details pre { max-height:32rem; }
 @media print {
   @page {
     margin:17mm 16mm 20mm;
-    @bottom-left { content:"Señuelo   /   Wire format v1"; font:9pt "Instrument Sans",sans-serif; }
-    @bottom-right { content:counter(page) "   /   " counter(pages); font:9pt "Instrument Sans",sans-serif; }
+    @bottom-left { content:"Señuelo   /   Wire format v1"; font:9pt Manrope,sans-serif; }
+    @bottom-right { content:counter(page) "   /   " counter(pages); font:9pt Manrope,sans-serif; }
   }
   :root { background:white; }
   .manual-page { width:100%; --reading:10.5pt; }

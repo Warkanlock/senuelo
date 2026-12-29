@@ -11,15 +11,17 @@ import { execFileSync } from "node:child_process"
 const [, , output, tag] = process.argv
 const text = path => readFileSync(path, "utf8").trim()
 // Select only the public fields used by the walkthrough. Keep the key and
-// position out of the illustration, even for this public fixture.
-const sample = JSON.parse(text("verify-email/src/email.json"))
+// position out of the illustration, even for synthetic fixtures.
+execFileSync("cargo", ["test", "--quiet", "--locked", "--manifest-path",
+  "verify-email/Cargo.toml", "--test", "samples"], {stdio:"inherit"})
+const samples = [...JSON.parse(text("samples.json")), JSON.parse(text("verify-email/src/email.json"))]
 const utf8 = hex => Buffer.from(hex, "hex").toString("utf8")
 // Use the renderer's own node bounds for the HTML buttons. The diagrams
 // stay usable as standalone SVGs and Mermaid never ships to the browser.
 function diagram(name) {
   const svg = renderMermaidSVG(text("src/"+name+".mmd"), {
-    font: "Arial", bg: "#ffffff", fg: "#102f34", line: "#577c76", accent: "#07544f",
-    border: "#98cabc", surface: "#e5f5ed", transparent: true, padding: 6, layerSpacing: 22
+    font: "Manrope, system-ui, sans-serif", bg: "#ffffff", fg: "#13203c", line: "#637298", accent: "#294ce0",
+    border: "#93a8f8", surface: "#eff3ff", transparent: true, padding: 6, layerSpacing: 22
   }).replace(/@import url\(.*?\);/g, "")
   if (/https?:\/\/(?!www.w3.org)/.test(svg)) throw Error("Unexpected external diagram resource")
   writeFileSync(join(output, name+".svg"), svg)
@@ -55,10 +57,10 @@ const settings = {
     "process.env.NODE_ENV": '"production"',
     TAG: JSON.stringify(tag),
     DIAGRAMS: JSON.stringify(diagrams),
-    SAMPLE: JSON.stringify({
+    SAMPLES: JSON.stringify(samples.map(sample=>({
       code: sample.code, token: sample.token, record: sample.record,
       value: utf8(sample.value), context: utf8(sample.context)
-    }),
+    }))),
     PROGRAMS: JSON.stringify(programs()),
     TIMES: execFileSync("python3", ["../scripts/benchmark-chart.py", "--json"], {encoding: "utf8"}).trim()
   }
