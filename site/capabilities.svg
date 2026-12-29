@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="560" height="452" viewBox="0 0 560 452" role="img" aria-labelledby="title" aria-describedby="desc" font-family="Arial, sans-serif" fill="#102939" font-size="17">
   <title id="title">What each interface provides</title>
-  <desc id="desc">All three bind context. Only the direct RustCrypto and ring calls offer in-place encryption and accept values over 253 bytes. Only Señuelo supplies a reference and token, four padded slots, and SQLite and PostgreSQL adapters. App means application code would supply the feature. No means the interface does not offer it.</desc>
+  <desc id="desc">All three bind context. All three support in-place encryption. Señuelo on main requires a 1,188-byte record buffer and accepts fields up to 253 bytes. Only Señuelo supplies a reference and token, four padded slots, and SQLite and PostgreSQL adapters. App means application code would supply the feature. No means the interface does not offer it.</desc>
   <rect width="560" height="452" rx="14" fill="#f0f6f5"/>
   <text x="22" y="42" font-size="29" font-weight="700">What each interface provides</text>
   <text x="22" y="73" font-size="18" fill="#48616b">Scope of the three Rust interfaces compared here</text>
@@ -33,7 +33,7 @@
   </defs>
   <g xmlns:xlink="http://www.w3.org/1999/xlink">
     <use x="284" y="160" xlink:href="#included"/><use x="394" y="160" xlink:href="#included"/><use x="498" y="160" xlink:href="#included"/>
-    <use x="284" y="201" xlink:href="#absent"/><use x="394" y="201" xlink:href="#included"/><use x="498" y="201" xlink:href="#included"/>
+    <use x="284" y="201" xlink:href="#included"/><use x="394" y="201" xlink:href="#included"/><use x="498" y="201" xlink:href="#included"/>
     <use x="284" y="242" xlink:href="#absent"/><use x="394" y="242" xlink:href="#included"/><use x="498" y="242" xlink:href="#included"/>
     <use x="284" y="283" xlink:href="#included"/><use x="394" y="283" xlink:href="#caller"/><use x="498" y="283" xlink:href="#caller"/>
     <use x="284" y="324" xlink:href="#included"/><use x="394" y="324" xlink:href="#caller"/><use x="498" y="324" xlink:href="#caller"/>

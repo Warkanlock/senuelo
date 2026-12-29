@@ -1,6 +1,6 @@
 # Field protection benchmarks
 
-On one Apple M6, sealing a 19-byte email took **4.05 µs** on `main` and **10.52 µs** with v1.0.0. Opening it took **3.49 µs** and **9.75 µs** respectively. Those are reductions of 61.5% and 64.2% in median elapsed time. Both builds used the same four-slot format.
+Sealing a 19-byte email on an Apple M6 took **3.67 µs** on `main`. Opening the record took **3.37 µs**. The [interactive comparison](https://blog.ignaciobrasca.com/senuelo/#benchmarks) uses the same measurements.
 
 ![Time per operation across four workloads](../site/comparison.svg)
 
@@ -10,21 +10,21 @@ Each cell gives the median in microseconds across 25 runs and the range of run m
 
 | Workload | Seal | Open | Stored bytes |
 | --- | ---: | ---: | ---: |
-| Señuelo on `main` | 4.05 (4.03 to 4.70) | 3.49 (3.46 to 3.98) | 1,252 |
-| RustCrypto, four 256-byte buffers | 3.40 (3.39 to 3.67) | 2.65 (2.63 to 3.36) | 1,184 |
-| RustCrypto, one 19-byte field | 1.13 (1.12 to 1.27) | 0.36 (0.36 to 0.39) | 59 |
-| ring, one 19-byte field | 0.81 (0.81 to 0.91) | 0.05 (0.05 to 0.07) | 47 |
+| Señuelo on `main` | 3.67 (3.64 to 4.12) | 3.37 (3.35 to 3.60) | 1,252 |
+| RustCrypto, four 256-byte buffers | 3.31 (3.27 to 3.66) | 2.57 (2.56 to 2.80) | 1,184 |
+| RustCrypto, one 19-byte field | 1.08 (1.08 to 1.20) | 0.35 (0.34 to 0.39) | 59 |
+| ring, one 19-byte field | 0.78 (0.77 to 0.87) | 0.04 (0.04 to 0.05) | 47 |
 | Señuelo v1.0.0, rerun | 10.52 (10.47 to 12.77) | 9.75 (9.71 to 12.78) | 1,252 |
 
 The four-buffer workload uses the same RustCrypto XChaCha20-Poly1305 implementation as Señuelo. It generates four 24-byte nonces in one OS request and processes 37 bytes of prepared associated data per slot with a preloaded key. Each slot adds a 16-byte authentication tag. The check compares every one of the 1,024 recovered bytes with its expected value.
 
-Señuelo also generates a reference, derives keys and the lookup token, positions the real value and validates the frames. The difference between the two medians was **0.65 µs per write** and **0.85 µs per read** before rounding. The harness returns all four buffers for the direct test and one allocated field for Señuelo. The difference includes copying and allocation.
+Señuelo also generates a reference, derives keys and the lookup token, positions the real value and validates the frames. The difference between the two medians was **0.36 µs per write** and **0.80 µs per read** before rounding. The harness returns all four buffers for the direct test and one allocated field for Señuelo. The difference includes copying and allocation.
 
 Señuelo adds a 4-byte header, a 32-byte code word and a 32-byte token to the four slots. The single-field calls store a 19-byte ciphertext, a 16-byte tag and a nonce of 24 bytes for XChaCha20-Poly1305 or 12 bytes for AES-256-GCM. All sizes exclude context, indexes and database overhead.
 
 ## What changed
 
-The [implementation decision](adr/0005-v1-performance.md) describes the v1 invariants and validation strategy. These development trials measured one change at a time using groups of five runs. Host load varied. Use the table above for the final paired comparison.
+The [implementation decision](adr/0005-v1-performance.md) describes the v1 invariants and validation strategy. These development trials measured one change at a time using groups of five runs. Host load varied. The table above reports a separate run of the current implementation.
 
 | Trial | Observation in µs | Decision |
 | --- | --- | --- |
@@ -36,6 +36,18 @@ The [implementation decision](adr/0005-v1-performance.md) describes the v1 invar
 | Alternative optimization barrier and separate input and output buffers | Open varied from 3.84 to 3.90, close to the existing implementation | Keep the default barrier and in-place operations |
 | Thin link-time optimization | Open fell from 3.93 to 3.42. Full LTO gave similar results in the final scan | Use ThinLTO |
 
+## In-place writes
+
+The [operations benchmark](../crates/senuelo/benches/operations.rs) ran five pairs of release executables, alternating the order of the earlier writer (`206c765`) and the shared writer. Each operation used one warm-up and 20 batches of 1,000 calls. The table gives each run median in nanoseconds per call.
+
+| Writer | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Median |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Previous `seal` | 4252.8 | 4112.0 | 4090.0 | 4093.6 | 4080.4 | 4093.6 |
+| Current `seal` | 3877.8 | 3814.6 | 3785.7 | 3779.8 | 3803.2 | 3803.2 |
+| Current `seal_in_place` | 3888.4 | 3804.5 | 3771.5 | 3797.2 | 3745.6 | 3797.2 |
+
+The shared writer encrypts each payload directly in its final slot. Both current entry points use it. The in-place test includes copying the email into a reused buffer. Its median is within 0.2% of the ordinary write. Choose it for buffer reuse. The [decision](adr/0007-in-place-writes.md) details the failure contract.
+
 ## Which interface fits?
 
 ![Capability matrix for the three measured interfaces](../site/capabilities.svg)
@@ -43,7 +55,7 @@ The [implementation decision](adr/0005-v1-performance.md) describes the v1 invar
 The matrix covers [Señuelo's Rust interface](rust-api.md), [RustCrypto's XChaCha20-Poly1305](https://docs.rs/chacha20poly1305/0.11.0/chacha20poly1305/type.XChaCha20Poly1305.html), and [ring's AES-256-GCM interface](https://docs.rs/ring/0.17.14/ring/aead/struct.LessSafeKey.html). “App” means that the application would supply the feature itself.
 
 - For a [known record](wiki/Use-cases.md) that needs a separate reference and four padded candidates, Señuelo supplies the format, lookup, and SQL adapters. The application supplies the decoys and the key.
-- For in-place encryption or fields larger than 253 bytes, the direct interfaces allow a different buffer and storage design. The application owns nonce management, framing, and any indexes.
+- For [in-place writes](rust-api.md#in-place-encryption-on-main), Señuelo on `main` uses a 1,188-byte buffer. For fields larger than 253 bytes, the direct interfaces allow a different buffer and storage design. The application owns nonce management, framing, and any indexes.
 - None of these calls implements a search by plaintext. A search index has its own leakage profile. None of these times measures confidentiality.
 
 ## Database reads
@@ -80,7 +92,7 @@ For a **new, dedicated database**, try [`PRAGMA page_size = 8192`](https://www.s
 
 ## How to reproduce
 
-The [comparison harness](../crates/senuelo/benches/comparison.rs) ran on an Apple M6 with 12 logical CPUs, macOS 27.2.1 arm64 and Rust 1.93.1. The one-minute load average was 3.93. A five-run rehearsal took 1.72 seconds of wall time and 1.68 CPU seconds. Measurements used one thread. The main build used `chacha20poly1305` 0.11.0, ring 0.17.14 and the workspace release profile with ThinLTO. An application linking Señuelo sets its own release profile.
+The [comparison harness](../crates/senuelo/benches/comparison.rs) ran on an Apple M6 with 12 logical CPUs, macOS 27.2.1 arm64 and Rust 1.93.1. Measurements used one thread. The main build used `chacha20poly1305` 0.11.0, ring 0.17.14 and the workspace release profile with ThinLTO. An application linking Señuelo sets its own release profile.
 
 1. Use fresh keys per run. For the field workloads, use the same 19-byte email and 26-byte context. The single-field calls authenticate those context bytes directly. Señuelo binds them through the token. The four-buffer workload uses four distinct prepared blocks.
 2. Rotate the four workloads between batches. Run one warm-up batch per workload and 20 timed batches of 1,000 operations each.
@@ -88,7 +100,7 @@ The [comparison harness](../crates/senuelo/benches/comparison.rs) ran on an Appl
 4. Open each record once and verify every recovered value outside the timer. The `main` data cover 2,000,000 measured round trips plus 100,000 warm-ups.
 5. Divide each batch duration by 1,000. Take the median of those 20 means and then the median across the 25 runs. These batch statistics do not measure tail latency.
 
-For the paired run, we built the v1.0.0 core and lockfile with the same four workloads, adapting the harness to the earlier RustCrypto API. We alternated the two executables in five groups of five runs each, reversing the order between groups. Run IDs in the CSVs follow collection order within each build. The v1.0.0 CSV retains only the Señuelo workload. The current command collects all 25 runs in one invocation.
+The v1.0.0 column comes from a separate, earlier run on the same host with the tagged core and lockfile. That harness used the earlier RustCrypto API. Compare the two releases as historical measurements. Only the four current workloads ran together.
 
 ```sh
 cargo bench --locked -p senuelo --bench comparison > /tmp/senuelo-comparison.csv
@@ -96,7 +108,7 @@ python3 scripts/benchmark-chart.py --report /tmp/senuelo-comparison.csv
 python3 scripts/benchmark-chart.py --check
 ```
 
-To update the graph, replace `site/measurements.csv` with the 4,000 new batch means and run `python3 scripts/benchmark-chart.py`. Review the host details, tables and site text. CI runs the harness and publishes runner-specific medians in its job summary.
+To update the graph, replace `site/measurements.csv` with the comparison output and run `python3 scripts/benchmark-chart.py`. Review the host details, tables and site text. CI runs the harness and publishes runner-specific medians in its job summary.
 
 For the database comparison, start a [disposable local PostgreSQL instance](../CONTRIBUTING.md#postgresql) and set `SENUELO_POSTGRES_URL`. Keep the instance running until the loop finishes. The footprint test uses its own temporary SQLite files.
 

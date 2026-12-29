@@ -2,7 +2,7 @@
      role="img" aria-labelledby="title" aria-describedby="description" fill="#102939"
      font-family="Arial, sans-serif" font-size="20">
   <title id="title">Time per operation in microseconds</title>
-  <desc id="description">Median of 25 runs in microseconds · Lower is faster. Señuelo (4 × 256 B · Full protocol) seal took 4.05 microseconds. Señuelo (4 × 256 B · Full protocol) open took 3.49 microseconds. RustCrypto (4 × 256 B · AEAD only) seal took 3.40 microseconds. RustCrypto (4 × 256 B · AEAD only) open took 2.65 microseconds. RustCrypto (19 B · XChaCha20-Poly1305) seal took 1.13 microseconds. RustCrypto (19 B · XChaCha20-Poly1305) open took 0.36 microseconds. ring (19 B · AES-256-GCM) seal took 0.81 microseconds. ring (19 B · AES-256-GCM) open took 0.05 microseconds.</desc>
+  <desc id="description">Median of 25 runs in microseconds · Lower is faster. Señuelo (4 × 256 B · Full protocol) seal took 3.67 microseconds. Señuelo (4 × 256 B · Full protocol) open took 3.37 microseconds. RustCrypto (4 × 256 B · AEAD only) seal took 3.31 microseconds. RustCrypto (4 × 256 B · AEAD only) open took 2.57 microseconds. RustCrypto (19 B · XChaCha20-Poly1305) seal took 1.08 microseconds. RustCrypto (19 B · XChaCha20-Poly1305) open took 0.35 microseconds. ring (19 B · AES-256-GCM) seal took 0.78 microseconds. ring (19 B · AES-256-GCM) open took 0.04 microseconds.</desc>
   <rect width="560" height="452" rx="14" fill="#faf9f4"/>
   <text x="24" y="43" font-size="30" font-weight="700">Time per operation</text>
   <text x="24" y="74" fill="#48616b">Median of 25 runs in microseconds · Lower is faster</text>
@@ -12,38 +12,38 @@
   <path d="M90 131v46" stroke="#94aba8"/>
   <text x="24" y="149">Seal</text>
   <rect x="90" y="134" width="324.000" height="16" fill="#086d59"/>
-  <text x="426.000" y="149" font-weight="700">4.05 µs</text>
+  <text x="426.000" y="149" font-weight="700">3.67 µs</text>
   <text x="24" y="173">Open</text>
-  <rect x="90" y="158" width="279.370" height="16" fill="#ac501e"/>
-  <text x="381.370" y="173" font-weight="700">3.49 µs</text>
+  <rect x="90" y="158" width="297.195" height="16" fill="#ac501e"/>
+  <text x="399.195" y="173" font-weight="700">3.37 µs</text>
   <path d="M24 180H536" stroke="#cbd7d4"/>
   <text x="24" y="205" font-size="22" font-weight="700">RustCrypto</text>
   <text x="536" y="205" text-anchor="end" fill="#48616b">4 × 256 B · AEAD only</text>
   <path d="M90 218v46" stroke="#94aba8"/>
   <text x="24" y="236">Seal</text>
-  <rect x="90" y="221" width="272.073" height="16" fill="#086d59"/>
-  <text x="374.073" y="236" font-weight="700">3.40 µs</text>
+  <rect x="90" y="221" width="292.087" height="16" fill="#086d59"/>
+  <text x="394.087" y="236" font-weight="700">3.31 µs</text>
   <text x="24" y="260">Open</text>
-  <rect x="90" y="245" width="211.711" height="16" fill="#ac501e"/>
-  <text x="313.711" y="260" font-weight="700">2.65 µs</text>
+  <rect x="90" y="245" width="226.894" height="16" fill="#ac501e"/>
+  <text x="328.894" y="260" font-weight="700">2.57 µs</text>
   <path d="M24 267H536" stroke="#cbd7d4"/>
   <text x="24" y="292" font-size="22" font-weight="700">RustCrypto</text>
   <text x="536" y="292" text-anchor="end" fill="#48616b">19 B · XChaCha20-Poly1305</text>
   <path d="M90 305v46" stroke="#94aba8"/>
   <text x="24" y="323">Seal</text>
-  <rect x="90" y="308" width="90.218" height="16" fill="#086d59"/>
-  <text x="192.218" y="323" font-weight="700">1.13 µs</text>
+  <rect x="90" y="308" width="95.619" height="16" fill="#086d59"/>
+  <text x="197.619" y="323" font-weight="700">1.08 µs</text>
   <text x="24" y="347">Open</text>
-  <rect x="90" y="332" width="28.858" height="16" fill="#ac501e"/>
-  <text x="130.858" y="347" font-weight="700">0.36 µs</text>
+  <rect x="90" y="332" width="30.450" height="16" fill="#ac501e"/>
+  <text x="132.450" y="347" font-weight="700">0.35 µs</text>
   <path d="M24 354H536" stroke="#cbd7d4"/>
   <text x="24" y="379" font-size="22" font-weight="700">ring</text>
   <text x="536" y="379" text-anchor="end" fill="#48616b">19 B · AES-256-GCM</text>
   <path d="M90 392v46" stroke="#94aba8"/>
   <text x="24" y="410">Seal</text>
-  <rect x="90" y="395" width="64.645" height="16" fill="#086d59"/>
-  <text x="166.645" y="410" font-weight="700">0.81 µs</text>
+  <rect x="90" y="395" width="68.513" height="16" fill="#086d59"/>
+  <text x="170.513" y="410" font-weight="700">0.78 µs</text>
   <text x="24" y="434">Open</text>
-  <rect x="90" y="419" width="3.701" height="16" fill="#ac501e"/>
-  <text x="105.701" y="434" font-weight="700">0.05 µs</text>
+  <rect x="90" y="419" width="3.928" height="16" fill="#ac501e"/>
+  <text x="105.928" y="434" font-weight="700">0.04 µs</text>
 </svg>

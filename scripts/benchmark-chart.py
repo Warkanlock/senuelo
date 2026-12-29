@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import json
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from statistics import median
@@ -101,6 +102,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--report", type=Path, help="Summarize a fresh CSV for the CI job")
+    mode.add_argument("--json", action="store_true", help="Emit timings for the interactive guide")
     mode.add_argument("--check", action="store_true", help="Fail if the chart is missing or stale")
     options = parser.parse_args()
     try:
@@ -114,7 +116,12 @@ def main():
                 opened = times[profile, "open"]
                 print(f"| {name} {detail} | {seal:.2f} | {opened:.2f} |")
             return
-        chart = render(measurements()).encode("utf-8")
+        times = measurements()
+        if options.json:
+            print(json.dumps({name: {op: float(f"{times[name, op]:.2f}") for op in OPERATIONS}
+                              for name in PROFILES}))
+            return
+        chart = render(times).encode("utf-8")
         if options.check:
             if not CHART.is_file() or CHART.read_bytes() != chart:
                 raise SystemExit("Run python3 scripts/benchmark-chart.py to refresh site/comparison.svg")
