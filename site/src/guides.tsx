@@ -1,5 +1,7 @@
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
+import { Benchmark } from "./benchmark"
 import { Examples } from "./examples"
+import { QuestionTabs } from "./questions"
 import { Snippet, RustProgram, programs } from "./snippet"
 import { installCLI, runC } from "./commands"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
@@ -146,6 +148,29 @@ function Quickstart() {
   </section>
 }
 
+function Alternatives() {
+  return <section className="spread questions">
+    <div id="alternatives">
+      <h2>Compare alternatives</h2>
+      <p>Start with who needs the original value and where it can live.</p>
+      <table>
+        <thead><tr><th scope="col">Approach</th><th scope="col">When to use it</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Hashing</th><td>You only need to check a proposed value. A hash cannot recover the original.</td></tr>
+          <tr><th scope="row">Column encryption</th><td>The encrypted value can stay on the application row. One authenticated ciphertext is simpler.</td></tr>
+          <tr><th scope="row">Secrets manager</th><td>Services need a shared credential or a place to keep the master key.</td></tr>
+          <tr><th scope="row">Token vault</th><td>A separate service should hold the value and authorize each request to recover it.</td></tr>
+          <tr><th scope="row">Señuelo</th><td>Your app keeps a reference. A worker with the key can recover the value from a separate encrypted record in the same database.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div id="faq">
+      <h2>Frequently asked questions</h2>
+      <QuestionTabs/>
+    </div>
+  </section>
+}
+
 export function Guides() {
   return <div className="guides">
     <a href="#main" className="skip">Skip to guides</a>
@@ -160,18 +185,32 @@ export function Guides() {
       </nav>
     </header>
     <main id="main">
-      <section className="guide-title">
-        <h1>Integration guides</h1>
-        <p>Keep a reference in the application row. Open the encrypted field only when an authorized request needs it.</p>
-        <a className="text-link" href="./explorer.html#start">Choose an example <ArrowRightIcon size={18} aria-hidden="true"/></a>
+      <section className="spread guide-title">
+        <div>
+          <h1>Integration guides</h1>
+          <p>Store a reference in your table and recover the original value when a service needs it.</p>
+          <a className="text-link" href="./explorer.html#start">Browse examples by language <ArrowRightIcon size={18} aria-hidden="true"/></a>
+        </div>
+        <nav aria-label="Guide topics" className="guide-topics">
+          <a href="#configurable">Decoy count</a>
+          <a href="#separate-rows">Separate rows</a>
+          <a href="#cost">Cost per field</a>
+          <a href="#benchmarks">Benchmarks</a>
+          <a href="#alternatives">Alternatives</a>
+          <a href="#faq">FAQ</a>
+        </nav>
       </section>
+      <Quickstart/>
       <JavaScript/>
       <section className="spread" id="configurable">
         <div>
           <h2>Choose a decoy count</h2>
           <p>Pass 1 to 255 invented values to <code>sealV2</code>. Here two decoys give the pickup number three possible positions. The reference stays 32 bytes. The record takes 893 bytes.</p>
           <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./configurable.mjs" download>configurable.mjs</a> together. Run <code>node configurable.mjs</code> with Node.js 22 or later. Add another fictional number to the list to encrypt a fourth slot.</p>
-          <p>Anyone with the record can see the count. Use one count for orders that should look alike. <a href="./explorer.html#decoy-costs">Compare sizes and timings</a>.</p>
+          <p>Anyone with the record can see the count. Use one count for orders that should look alike.</p>
+          <h3 id="cost">Cost per field</h3>
+          <p>With three decoys, the packed record, reference and lookup token take 1,252 bytes in v1 and 1,253 bytes in v2. Both totals exclude database overhead.</p>
+          <p>Each extra decoy in v2 adds 296 bytes and one more check per read. <a href="#benchmarks">Compare sizes and timings</a> or <a href="#workloads">compare direct encryption</a>.</p>
         </div>
         <div>
           <Snippet language="javascript" label="configurable.mjs" code={CONFIGURABLE}/>
@@ -184,13 +223,14 @@ export function Guides() {
           <p>A warehouse needs the assigned locker for a pickup. The three encrypted values can share a table with other assignments. Each row contains a 32-byte ID and a 296-byte slot. The assignment holds a reference. It has no list of row IDs.</p>
           <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./rows.mjs" download>rows.mjs</a> together. Run <code>node rows.mjs</code> with Node.js 22 or later. The example reverses the results to show that row order can change. The worker recovers <code>C01</code>.</p>
           <p>The field policy fixes two decoys here. Keep it available with the key for future reads. In SQL, enforce unique IDs, commit all rows together and read in one snapshot. A query log may still group the rows.</p>
-          <p><a href="./explorer.html#value-rows">Try a missing row</a> or read the <a href="./spec/#108-separate-value-rows">storage rules</a>.</p>
+          <p><a href="./explorer.html#value-rows">Try a missing row</a>, <a href="./spec/#109-sqlite-layout-measurements">compare SQLite timings</a> or read the <a href="./spec/#108-separate-value-rows">storage rules</a>.</p>
         </div>
         <Snippet language="javascript" label="rows.mjs" code={ROW_EXAMPLE}/>
       </section>
       <Storage/>
-      <Quickstart/>
       <Examples/>
+      <Alternatives/>
+      <Benchmark/>
     </main>
     <footer>
       <a href="#top">Back to top</a>

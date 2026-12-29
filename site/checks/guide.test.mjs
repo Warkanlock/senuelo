@@ -100,6 +100,16 @@ test("The static explorer includes the answers on decoy count, copying and alter
   assert.ok(element('#limits a[href="./guides.html#javascript"]'))
 })
 
+test("The guides lead readers to the interactive comparison and the editable demo", () => {
+  const guide = new win.DOMParser().parseFromString(source(join(root,"guides.html")), "text/html")
+  assert.ok(guide.querySelector('#benchmarks table[aria-label="Per-field cost by wire format"]'))
+  const demo = guide.querySelector('#faq a[href$="#storage"]')
+  assert.ok(demo, "Missing decoy count demo")
+  const url = new URL(demo.getAttribute("href"), "https://example.invalid/senuelo/guides.html")
+  assert.equal(url.pathname, "/senuelo/explorer.html")
+  assert.ok(element(url.hash).querySelector("form.try"))
+})
+
 test("The page has unique IDs and working fragment links", () => {
   const ids = new Set()
   for (const node of document.querySelectorAll("[id]")) {
