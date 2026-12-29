@@ -15,6 +15,7 @@ On Linux or macOS, install Git, rustup, a C11 compiler, Bash, Python 3.11 or new
 ```sh
 python3 -B scripts/test_wiki.py
 python3 scripts/wiki.py
+python3 -B scripts/test_protocol.py
 python3 scripts/check-protocol.py
 python3 scripts/benchmark-chart.py --check
 npm ci --prefix site --ignore-scripts
@@ -61,7 +62,11 @@ The [Pages workflow](.github/workflows/pages.yml) builds the guide from TypeScri
 
 Edit the write, database read and in-memory open diagrams in `site/src/*.mmd`. The build renders Mermaid locally and uses each node’s position to place its button. Keep the node explanations in [examples.tsx](site/src/examples.tsx) in sync. Run `node site/checks/mermaid.mjs` to render the diagrams in the README, architecture guide and wiki.
 
-The React controls use adapted [shadcn/ui](https://ui.shadcn.com/) tabs, buttons and accordions. The public bundle includes self-hosted Instrument Sans and IBM Plex Mono fonts, scripts, diagrams, styles, licenses and the standalone verifier. Each band shows one 296-byte slot from the public email fixture. Stroke brightness encodes the top two bits of the corresponding byte. The [site checks](site/checks/guide.test.mjs) verify all 1,184 strokes and the hex viewer against that fixture.
+The React controls use adapted [shadcn/ui](https://ui.shadcn.com/) tabs, buttons and accordions. The public bundle includes self-hosted Newsreader, Instrument Sans and IBM Plex Mono fonts, scripts, diagrams, styles, licenses and the standalone verifier. Each band shows one 296-byte slot from the public email fixture. Stroke brightness encodes the top two bits of the corresponding byte. The [site checks](site/checks/guide.test.mjs) verify all 1,184 strokes and the hex viewer against that fixture.
+
+Edit [SPEC.md](SPEC.md) for protocol requirements. Put application choices and SQL examples in the [implementation guide](docs/implementation-guide.md). The [reference renderer](site/spec/render.mjs) reads those files and both companion documents from the same archive that visitors download. Keep the numbered section headings stable for links. The [reference tests](site/checks/reference.test.mjs) compare headings, code blocks and vector contents with their sources. The [database checks](scripts/check-wiki-examples.py) create each guide schema, prepare the nine SQL statements and check their parameter counts on SQLite and PostgreSQL.
+
+The [public reference](https://blog.ignaciobrasca.com/senuelo/spec/) includes only the documents and test inputs listed in [the kit](protocol/README.md). The Pages build checks the archive allowlist, site files and local links before publication. Review any new text or file in that list as public content.
 
 The Pages job checks the staged files in an offline Chrome context at widths from 320 to 1,440 pixels. It saves the screenshots in a separate `guide-layouts` artifact for three days. To reproduce with Chrome installed, run `SCREENSHOT_PATH="$(mktemp -d)" node checks/layout.mjs` in `site/` after building the guide.
 

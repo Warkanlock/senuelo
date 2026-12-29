@@ -10,7 +10,8 @@ Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...
 
 - The [Unix command](cmd/senuelo/) generates a key and seals or opens a synthetic field in raw files.
 - The [Python binding](bindings/python/) calls the existing C ABI with `ctypes`. A test exchanges binary fields with the command in both directions.
-- The [offline kit](protocol/) packages the specification and test vectors for independent implementations. It needs no Rust toolchain.
+- The [public specification](https://blog.ignaciobrasca.com/senuelo/spec/) includes a [worked example](https://blog.ignaciobrasca.com/senuelo/spec/#92-worked-example), storage rules, failure behavior and a conformance checklist. Press `/` to search the text.
+- The [offline kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip) packages the same reference documents, SQLite and PostgreSQL integration examples and v1 fixtures. It needs no Rust toolchain.
 - The [guide](https://blog.ignaciobrasca.com/senuelo/#start) builds and runs the Rust examples before publishing their source and output.
 
 ### Rust

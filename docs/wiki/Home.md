@@ -9,7 +9,9 @@ Señuelo encrypts one field at a time. A billing service can replace a customer�
 | [Python binding](Integration-checks.md#use-the-python-binding) · [C interface](Integration-checks.md#call-the-c-interface) | Call the Rust implementation from your application. |
 | [Protocol](Integration-checks.md#build-the-offline-protocol-kit) | Test an independent implementation with the specification and four fixtures. |
 
-The CLI, Python binding and offline kit are available on `main` in the private repository. Both `main` and [release v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) use wire format v1 from the [alpha specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md). You can [verify a sample record](Integration-checks.md#check-a-record-without-the-library) without repository access.
+The [alpha specification](https://blog.ignaciobrasca.com/senuelo/spec/), [implementation guide](https://blog.ignaciobrasca.com/senuelo/spec/#implementation-guide) and [offline kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip) are public. You can [verify a sample record](Integration-checks.md#check-a-record-without-the-library) without repository access.
+
+The CLI and Python binding are on `main` in the private repository. Both `main` and [release v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) use wire format v1.
 
 ## Follow one field
 

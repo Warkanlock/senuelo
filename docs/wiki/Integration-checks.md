@@ -1,6 +1,6 @@
 # Check an integration against wire format v1
 
-Use the public verifier for one sample record. With access to the private repository, run the [Rust](#check-the-rust-implementation) and [C](#call-the-c-interface) tests from [v1.0.0](Getting-started.md) or `main`. Use [a checkout of `main`](Command-line.md#install-from-main) for [Python](#use-the-python-binding) and the [offline protocol kit](#build-the-offline-protocol-kit).
+Use the public verifier for one sample record. With access to the private repository, run the [Rust](#check-the-rust-implementation) and [C](#call-the-c-interface) tests from [v1.0.0](Getting-started.md) or `main`. Use [a checkout of `main`](Command-line.md#install-from-main) for [Python](#use-the-python-binding). For an independent implementation, start with the [worked example](https://blog.ignaciobrasca.com/senuelo/spec/#92-worked-example).
 
 ```mermaid
 flowchart TB
@@ -88,12 +88,12 @@ For your application, put [`senuelo.py`](https://github.com/Warkanlock/senuelo/b
 
 ## Build the offline protocol kit
 
-Use Python 3 from the root of a `main` checkout. Building the kit requires no Rust toolchain.
+[Download the public kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip) or build it from the root of a `main` checkout with Python 3.11 or later. Building the kit requires no Rust toolchain.
 
 ```sh
 python3 scripts/check-protocol.py --output target/senuelo-v1.zip
 ```
 
-Extract the ZIP and open `senuelo-v1/README.md`. The [guide](https://github.com/Warkanlock/senuelo/tree/main/protocol) covers the `email` case first. The kit includes the specification, fixtures, threat model, prior art and license.
+Extract the ZIP and open `senuelo-v1/README.md`. The [guide](https://github.com/Warkanlock/senuelo/tree/main/protocol) covers the `email` case first. The kit includes the specification, [integration guide](https://blog.ignaciobrasca.com/senuelo/spec/#implementation-guide), [fixtures](https://blog.ignaciobrasca.com/senuelo/spec/#fixtures), threat model, prior art and license.
 
-For each fixture, verify all 32 token bytes, reproduce the 1,188-byte record and open the supplied record independently. Each case in `reject` must fail without releasing plaintext. Use the fixed keys and random draws only in the test harness. See [section 9 of the specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md#9-conformance).
+For each fixture, verify all 32 token bytes, reproduce the 1,188-byte record and open the supplied record independently. Each case in `reject` must fail without releasing plaintext. Use the fixed keys and random draws only in the test harness. See [section 9 of the specification](https://blog.ignaciobrasca.com/senuelo/spec/#9-conformance).

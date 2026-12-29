@@ -23,5 +23,8 @@
 
 - [Integration checks](Integration-checks.md)
 - [Troubleshooting](Troubleshooting.md)
-- [Wire format v1](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md)
-- [Threat model](https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md)
+- [Wire format v1](https://blog.ignaciobrasca.com/senuelo/spec/)
+- [Integration guide](https://blog.ignaciobrasca.com/senuelo/spec/#implementation-guide)
+- [Worked example](https://blog.ignaciobrasca.com/senuelo/spec/#92-worked-example)
+- [Test vectors](https://blog.ignaciobrasca.com/senuelo/spec/#fixtures)
+- [Threat model](https://blog.ignaciobrasca.com/senuelo/spec/#threat-model)

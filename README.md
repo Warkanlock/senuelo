@@ -6,7 +6,7 @@
 
 **Encrypt a database field and keep a 32-byte reference in its place.**
 
-[Command](cmd/senuelo/) · [Rust](crates/senuelo/) · [Python](bindings/python/) · [C](crates/senuelo-ffi/) · [Protocol](protocol/) · [Wiki](https://github.com/Warkanlock/senuelo/wiki)
+[Command](cmd/senuelo/) · [Rust](crates/senuelo/) · [Python](bindings/python/) · [C](crates/senuelo-ffi/) · [Specification](https://blog.ignaciobrasca.com/senuelo/spec/) · [Protocol kit](protocol/) · [Wiki](https://github.com/Warkanlock/senuelo/wiki)
 
 </div>
 
@@ -14,8 +14,9 @@ A billing service knows the customer ID. It needs the email address only when se
 Señuelo stores the email and three decoys in one encrypted record. The customer row keeps a random
 reference. The service uses the reference, its key and the field context to recover the email.
 
-The [alpha specification](SPEC.md) defines wire format v1. **Use synthetic data for interoperability tests**
-pending [independent review](SECURITY.md).
+The [alpha specification](SPEC.md) defines wire format v1. [Trace a complete write and read](https://blog.ignaciobrasca.com/senuelo/spec/#92-worked-example)
+or [integrate the two tables](https://blog.ignaciobrasca.com/senuelo/spec/#implementation-guide) in SQLite or PostgreSQL.
+**Use synthetic data for interoperability tests** pending [independent review](SECURITY.md).
 
 ## Getting started
 
@@ -71,7 +72,7 @@ to keep the reference separate from the record.
 | Store a field in SQL | [SQLite](crates/senuelo-sqlite/) or [PostgreSQL](crates/senuelo-postgres/) |
 | Use Python 3.11 or later | [Python binding](bindings/python/) and [example](bindings/python/example.py) |
 | Link from C or another runtime | [C ABI](crates/senuelo-ffi/) and [header](crates/senuelo-ffi/include/senuelo.h) |
-| Implement the protocol independently | [Offline kit](protocol/), [specification](SPEC.md) and [v1 vectors](vectors/v1.json) |
+| Implement the protocol independently | [Offline kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip), [conformance checklist](https://blog.ignaciobrasca.com/senuelo/spec/#94-conformance-checklist) and [v1 vectors](vectors/v1.json) |
 
 For Rust, run this in your application. Omit the adapter for in-memory use or replace
 `senuelo-sqlite` with `senuelo-postgres`.
