@@ -47,38 +47,35 @@ export function StoreKeys() {
     }
   },[])
   return <section id="store-keys" tabIndex={-1} aria-labelledby="keys-title">
-    <h2 id="keys-title">One report across two databases</h2>
-    <p>North bills $120 and South bills $80. Finance can add up the invoices without either branch’s key. When a customer asks for another copy of the North invoice, only North’s billing worker needs the email address.</p>
-    <div className="branch-example">
-      <div>
-        <div className="key-demo">
-          <div role="group" aria-label="Choose a branch key">
-            <button type="button" aria-pressed={selected===null} onClick={()=>choose(null)}>No key</button>
-            {branches.map(({name},index)=><button key={name} type="button" aria-pressed={selected===index}
-              disabled={!results} onClick={()=>choose(index)}>{name} key</button>)}
-          </div>
-          <div role="status" aria-atomic="true">
-            <span className="sr-only">{selected===null ? "No key" : branches[selected].name+" key"}</span>
-            {branches.map(({name,dollars},i)=><div className="store-result" key={name}>
-              <span><DatabaseIcon aria-hidden="true" size={16}/>{name}</span>
-              <span>${dollars}</span>
-              <code>{selected===null ? "Locked" : results?.[i][selected] ?? "Locked"}</code>
-            </div>)}
-            <div className="store-total"><strong>Invoice total</strong><strong>${total}</strong></div>
-          </div>
-          {results===null ? <p role="alert">The browser could not run the example. Download both files to try it locally.</p> :
-            <p>Choose <strong>North key</strong> to recover the address for the resend. Switch to <strong>South key</strong> and see which address stays locked. The total never changes.</p>}
-        </div>
-        <p>Each branch keeps its key outside its database. Give Finance only the totals. After authorizing the resend, North’s worker uses the reference and its own key to find four encrypted rows in North’s database.</p>
-        <p>Three rows hold fictional addresses. Nothing in the rows marks the real one. The worker checks all four and selects the address locally. The separate keys keep North from reading South’s address.</p>
-        <p>If North loses its key, <a href="#recovery">restore it with two custodians</a> and check the address before resuming billing.</p>
-        <a href="#independent-stores">Plan access for each branch <ArrowRightIcon aria-hidden="true" size={16}/></a>
+    <h2 id="keys-title">Which address can this key read?</h2>
+    <p className="guide-intro">Two branches keep separate databases. Each can resend its own invoices. Switch keys to see which billing address becomes visible.</p>
+    <div className="key-demo">
+      <div role="group" aria-label="Choose a branch key">
+        <button type="button" aria-pressed={selected===null} onClick={()=>choose(null)}>No key</button>
+        {branches.map(({name},index)=><button key={name} type="button" aria-pressed={selected===index}
+          disabled={!results} onClick={()=>choose(index)}>{name} key</button>)}
       </div>
-      <div>
-        <Snippet label="branches.mjs" language="javascript" code={BRANCH_EXAMPLE} preview={preview}/>
-        <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./branches.mjs" download>branches.mjs</a> together. Run <code>node branches.mjs</code> with Node.js 22.13 or later for built-in SQLite support.</p>
-        <p>The browser simulates both branches. The download runs both workers in one process with two temporary SQLite databases. It prints the total and both fictional addresses, checks that swapping keys fails and sends no email.</p>
+      <div role="status" aria-atomic="true">
+        <span className="sr-only">{selected===null ? "No key" : branches[selected].name+" key"}</span>
+        {branches.map(({name,dollars},i)=><div className="store-result" key={name}>
+          <span><DatabaseIcon aria-hidden="true" size={16}/>{name}</span>
+          <span>${dollars}</span>
+          <code>{selected===null ? "Locked" : results?.[i][selected] ?? "Locked"}</code>
+        </div>)}
+        <div className="store-total"><strong>Invoice total</strong><strong>${total}</strong></div>
       </div>
+      {results===null && <p role="alert">The browser could not run the example. Download both files to try it locally.</p>}
     </div>
+    <h3>What the key changes</h3>
+    <p>Finance can add the amounts without either key. North’s key lets its billing service read North’s email address. The same key fails at South.</p>
+    <p>Each branch stores its key outside its database. Inside the database, three decoys hide which of four encrypted rows holds the billing address. The service checks all four.</p>
+    <p>If North loses its key, South’s key cannot replace it. Two custodians can <a href="#recovery">restore North’s key from a backup</a>.</p>
+    <details className="implementation">
+      <summary>Run the example with SQLite</summary>
+      <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./branches.mjs" download>branches.mjs</a> together. Run <code>node branches.mjs</code> with Node.js 22.13 or later for built-in SQLite support.</p>
+      <p>The browser simulates both branches. The script creates two temporary databases, checks that swapping keys fails and prints the total and both fictional addresses. It sends no email.</p>
+      <Snippet label="branches.mjs" language="javascript" code={BRANCH_EXAMPLE} preview={preview}/>
+    </details>
+    <a className="plan-access" href="#independent-stores">Plan access for each branch <ArrowRightIcon aria-hidden="true" size={16}/></a>
   </section>
 }

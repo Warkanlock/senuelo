@@ -9,7 +9,7 @@ import { Window } from "happy-dom"
 const root = resolve(process.env.GUIDE_PATH || "dist")
 const source = path => readFileSync(path, "utf8").trim()
 const page = source(join(root, "guides.html"))
-const win = new Window({url: "https://example.invalid/senuelo/guides.html", settings: {
+const win = new Window({url: "https://example.invalid/senuelo/guides.html#uses", settings: {
   disableJavaScriptFileLoading: true, disableCSSFileLoading: true, disableIframePageLoading: true
 }})
 const {document} = win
@@ -36,6 +36,15 @@ test("Cloudflare leaves the example addresses intact before React loads", () => 
   for (const html of [page,source(join(root,"index.html"))]) {
     const exposed = html.replace(/<!--email_off-->[\s\S]*?<!--\/email_off-->/g, "")
     assert.doesNotMatch(exposed, example)
+  }
+})
+
+test("The guide index links to every task before hydration", () => {
+  const index = element("nav.guide-topics")
+  for (const id of ["storage","start","javascript","configurable","permissions","separate-rows","store-keys",
+                    "independent-stores","recovery","uses","when","alternatives","faq","benchmarks"]) {
+    assert.equal(index.querySelectorAll(`a[href="#${id}"]`).length,1,"Guide link for "+id)
+    assert.ok(document.getElementById(id),"Missing guide "+id)
   }
 })
 
@@ -102,6 +111,11 @@ test("Guide tabs show the checked-in examples, explain each diagram and copy com
   t.after(() => win.close())
   await import(pathToFileURL(join(root, "guides.js")))
   const waitFor = check => t.waitFor(check, {interval:5, timeout:2000})
+  const currentGuide = hash => waitFor(() => {
+    const active = document.querySelectorAll('.guide-topics a[aria-current="page"]')
+    assert.deepEqual([...active].map(link=>link.hash),[hash])
+  })
+  await currentGuide("#uses")
   await waitFor(() => assert.equal(element('#uses [role="tablist"]').tabIndex, 0))
   const selected = item => waitFor(() => {
     assert.equal(item.getAttribute("aria-selected"), "true", item.textContent)
@@ -150,6 +164,8 @@ test("Guide tabs show the checked-in examples, explain each diagram and copy com
   assert.equal(element(".flow img").getAttribute("src"), "./open.svg")
   assert.equal(document.querySelector('.diagram [aria-label="Fetch record"]'), null)
 
+  win.location.hash = "#start"
+  await currentGuide("#start")
   assert.equal(element("#examples details .snippet:last-of-type pre code").textContent, readFileSync("../cmd/senuelo/examples/seat.sh", "utf8"))
   await tab("#examples", "Rust")
   checkRust("#examples", "senuelo", "field")

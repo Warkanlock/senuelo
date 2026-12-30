@@ -52,8 +52,8 @@ const scenarios: Scenario[] = [
     terms:"benefits gym insurance identity card member id"
   },
   {
-    group:"Reporting", title:"Combine branch sales", field:"Billing email", example:"sources",
-    story:"Finance adds $120 from North and $80 from South. To resend an invoice, North’s billing service recovers the address from its own database with its own key.",
+    group:"Reporting", title:"Limit access by branch", field:"Billing email", example:"sources",
+    story:"North’s billing worker can recover its own customer’s email. The same key fails at South. Finance can still combine sales from both branches without either key.",
     terms:"multi tenant sqlite postgres postgresql multiple distributed databases data sources independent keys key management key distribution analytics export invoices"
   },
   {

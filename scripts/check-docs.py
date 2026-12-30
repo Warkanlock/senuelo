@@ -165,6 +165,7 @@ def check_pages(output):
             if link.startswith("https://") or link == "/datathor/":
                 continue
             relative, _, anchor = link.partition("#")
+            relative = re.sub(r"\?v=[0-9a-f]{16}$", "", relative)
             target = (path.parent / relative).resolve() if relative else path
             if target.is_dir():
                 target = target / "index.html"
@@ -212,6 +213,15 @@ def stage_assets(output):
         (output / (name + ".woff2")).write_bytes(public_bytes(source))
         notices.append(public_bytes(source.parents[1] / "LICENSE"))
     (output / "licenses.txt").write_bytes(b"\n\n".join(notices))
+
+    # Keep the rendered HTML and its browser code in sync across CDN updates.
+    for page, script in (("index.html", "home"), ("guides.html", "guides")):
+        path = output / page
+        html = path.read_text(encoding="utf-8")
+        for name in ("style.css", f"{script}.css", f"{script}.js"):
+            digest = hashlib.sha256(public_bytes(output / name)).hexdigest()[:16]
+            html = html.replace(f'"./{name}"', f'"./{name}?v={digest}"')
+        path.write_text(html, encoding="utf-8")
 
 
 def stage(output):

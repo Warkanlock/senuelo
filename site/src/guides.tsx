@@ -1,4 +1,5 @@
-import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
+import { GuideIndex } from "./guide-index"
+import { GuideFlock } from "./guide-flock"
 import { Benchmark } from "./benchmark"
 import { CaseFinder } from "./case-finder"
 import { Examples } from "./examples"
@@ -32,40 +33,27 @@ function JavaScript() {
 }
 
 function Storage() {
-  return <section id="storage" className="spread">
-    <div>
-      <h2>Store a field by reference</h2>
-      <p>Support can ask for another pickup text by sending just order 84 to a queue. The order holds a random reference in place of the phone number. The original design calls this a <a href="https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation">code word</a>. It contains no part of the number and grants no permission to read it.</p>
-      <p>Your app supplies one phone number. Señuelo can <a href="#automatic-decoys">generate three decoys</a> or use fictional numbers you supply. A second table holds all four encrypted entries in one packed record or in <a href="#separate-rows">separate rows</a>.</p>
-      <dl className="locations">
-        <div><dt>Order row</dt><dd>32-byte reference</dd></div>
-        <div><dt>Packed with three decoys</dt><dd>32-byte lookup token<br/>1,189-byte record</dd></div>
-        <div><dt>Outside the database</dt><dd>Master key</dd></div>
-      </dl>
-      <h3 id="why-decoys">Why decoys?</h3>
-      <p>Suppose someone knows which four entries belong to order 84. The entries all have the same size and their labels are encrypted. A random guess has a <a href="./spec/#105-scope-and-limits">1 in 4 chance</a> of picking the original. Even a correct guess leaves the number encrypted.</p>
-      <h3 id="security">How safe is Señuelo?</h3>
-      <p>The <a href="./spec/#threat-model">security goal</a> covers one database copy without the key. IDs, counts and sizes remain visible. Live queries can reveal which orders the service reads. If someone steals the key or takes over the service, treat every number they can recover as exposed.</p>
-      <p>Señuelo is in alpha and awaits independent review. <a href="./#demo">Try it with fictional data</a> or <a href="#alternatives">compare alternatives</a>.</p>
-    </div>
-    <ol className="steps" role="list">
-      <li>
-        <h3>Identify the field</h3>
-        <p>Authorize the request. Build a stable name from trusted tenant, order and field details, such as <code>tenant/7/order/84/pickup-phone</code>. This is the field context. Use it again on every read.</p>
-      </li>
-      <li>
-        <h3>Write both rows together</h3>
-        <p>Choose <a href="#configurable">1 to 255 decoys</a>. Señuelo picks a random position for the real number. It encrypts each number with its “real” or “decoy” label in an equal-size entry called a slot.</p>
-        <p>For a packed record, save the reference on the order and index the record by its lookup token in one transaction. Require unique references and tokens. Roll back on any error.</p>
-      </li>
-      <li>
-        <h3>Look up the whole record</h3>
-        <p>After authorization, read the reference by order ID. The second table has no matching reference column. The messaging service uses its key, the context and the reference to calculate the token. Fetch the record in the same database snapshot. The service checks every slot before returning the real number.</p>
-        <p><strong>Why does this protect the number?</strong> Señuelo uses <a href="./spec/#41-primitives">authenticated encryption</a> to keep each number private and detect changes. It ties each slot to the order and field.</p>
-        <p>Try <a href="./explorer.html#use-cases">using order 84’s reference for order 85</a>. The service finds no matching record. A <a href="./explorer.html#value-rows">missing row</a> also stops the read, even if it held a decoy.</p>
-        <p>See the table definitions for <a href="./spec/#implementation-guide-sqlite">SQLite</a> and <a href="./spec/#implementation-guide-postgresql">PostgreSQL</a>.</p>
-      </li>
-    </ol>
+  return <section id="storage">
+    <h2>Protect a phone number</h2>
+    <p className="guide-intro">Support can resend a pickup text with just an order ID. The order stores a random reference. Only the messaging service needs the number.</p>
+    <GuideFlock/>
+    <h3 id="why-decoys">Why add decoys?</h3>
+    <p>Each duck represents an encrypted row in a separate table. Señuelo places the phone number at random among decoys, fictional numbers you supply or let Señuelo generate. It encrypts each number together with its label.</p>
+    <p>The messaging service checks every row for this order. Even if someone guesses the right row, they still need the key to read it. <a href="#configurable">Choose your decoys</a> or <a href="./#demo">try a value in the demo</a>.</p>
+    <h3 id="security">What stays private?</h3>
+    <p>The <a href="./spec/#81-observer">security goal</a> covers a single database copy without the key. Customer IDs, row counts and sizes remain visible. Watching live queries can reveal which rows belong together. A stolen key and the corresponding records expose the values.</p>
+    <p>Señuelo is in alpha and awaits independent review. Decoys have <a href="./spec/#84-limits">no proven advantage for confidentiality</a> over encrypting one padded value. <a href="#alternatives">Compare alternatives</a>.</p>
+    <details className="implementation">
+      <summary>How the service finds the number</summary>
+      <p>The original proposal called the random reference a <a href="https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation">code word</a>. It grants no permission to read the number.</p>
+      <ol className="steps">
+        <li><h3>Identify the field</h3><p>Build a stable field name from trusted tenant, order and field details. Use the same name, such as <code>tenant/7/order/84/pickup-phone</code>, on every read.</p></li>
+        <li><h3>Commit the write together</h3><p>Store the 32-byte reference on the order. In the same transaction, save all <a href="#separate-rows">encrypted rows</a> or one <a href="#javascript">packed record</a>. Enforce unique references and lookup IDs. Roll back on any error.</p></li>
+        <li><h3>Check every entry</h3><p>Authorize the request. Use the key, field name, reference and count to find the rows in one consistent database snapshot. With packed records, calculate one lookup token instead. <a href="./spec/#41-primitives">Authenticated encryption</a> binds the entries to this field. A <a href="./explorer.html#value-rows">missing row</a> or <a href="./explorer.html#use-cases">wrong order</a> stops the read.</p></li>
+      </ol>
+      <p>See the table definitions for <a href="./spec/#implementation-guide-sqlite">SQLite</a> and <a href="./spec/#implementation-guide-postgresql">PostgreSQL</a>.</p>
+    </details>
+    <div className="guide-actions"><a href="#start">Install Señuelo</a><a href="#faq">Read the FAQ</a></div>
   </section>
 }
 
@@ -185,8 +173,7 @@ function Quickstart() {
 }
 
 function Alternatives() {
-  return <section className="spread questions">
-    <div id="alternatives">
+  return <section id="alternatives">
       <h2>Compare alternatives</h2>
       <p>For privacy alone, you can pad one number to a fixed size and use authenticated encryption. Decoys hide which encrypted entry the service uses. Each one adds <a href="#cost">storage and an extra check per read</a> without a <a href="./spec/#84-limits">proven gain in confidentiality</a>.</p>
       <table>
@@ -199,53 +186,27 @@ function Alternatives() {
           <tr><th scope="row">Señuelo</th><td>Support can export orders with just a reference. The messaging service can read all four encrypted entries in the same database and select the real number locally.</td></tr>
         </tbody>
       </table>
-    </div>
-    <div id="faq">
-      <h2>Frequently asked questions</h2>
-      <QuestionTabs/>
-    </div>
+
   </section>
 }
 
 export function Guides() {
   return <div className="guides">
-    <a href="#main" className="skip">Skip to guides</a>
+    <a href="#main" className="skip" onClick={event=>{
+      event.preventDefault()
+      document.getElementById("main")?.focus()
+    }}>Skip to guide</a>
     <header>
       <a className="brand" href="./"><img alt="" width="32" height="32" src="./senuelo.svg"/>Señuelo</a>
-      <nav aria-label="Guide sections">
-        <a href="#storage">Storage</a>
-        <a href="#start">Install</a>
-        <a href="#javascript">JavaScript</a>
-        <a href="#when">Use cases</a>
+      <h1>Guides</h1>
+      <nav aria-label="Resources">
+        <a href="./#demo">Try the demo</a>
         <a href="./spec/">Specification</a>
       </nav>
     </header>
-    <main id="main" tabIndex={-1}>
-      <section className="spread guide-title">
-        <div>
-          <h1>Integration guides</h1>
-          <p>Recover a phone number by order ID, or let Finance total invoices across two databases without reading a billing email.</p>
-          <a className="text-link" href="#javascript">Try a lookup in JavaScript <ArrowRightIcon size={18} aria-hidden="true"/></a>
-        </div>
-        <nav aria-label="Guide topics" className="guide-topics">
-          <a href="#storage">How it works</a>
-          <a href="#permissions">Separate permissions</a>
-          <a href="#why-decoys">Why decoys?</a>
-          <a href="./spec/#prior-art-from-three-tables-to-a-computed-lookup">Original design</a>
-          <a href="#security">How safe is it?</a>
-          <a href="#alternatives">Alternatives</a>
-          <a href="#configurable">Decoy count</a>
-          <a href="#separate-rows">Separate rows</a>
-          <a href="#store-keys">Try branch keys</a>
-          <a href="#independent-stores">Independent databases</a>
-          <a href="#uses">Workflow diagrams</a>
-          <a href="#recovery">Key recovery</a>
-          <a href="#cost">Cost per field</a>
-          <a href="#benchmarks">Benchmarks</a>
-          <a href="./explorer.html">Compare storage layouts</a>
-          <a href="#faq">FAQ</a>
-        </nav>
-      </section>
+    <div className="guide-book">
+      <GuideIndex/>
+      <main className="guide-reader" id="main" tabIndex={-1}>
       <Storage/>
       <Permissions/>
       <JavaScript/>
@@ -271,7 +232,7 @@ export function Guides() {
       <section className="spread" id="separate-rows">
         <div>
           <h2>Keep each value in its own row</h2>
-          <p>The <a href="./#start">JavaScript quickstart</a> uses <code>encrypt</code> and <code>recover</code> for separate rows. The example here uses their full names, <code>sealRowsV2</code> and <code>openRowsV2</code>.</p>
+          <p>The <a href="./#start">JavaScript quickstart</a> uses <code>encryptAuto</code> to generate decoys and <code>recover</code> to read the field. Here <code>sealRowsV2</code> takes explicit decoys and <code>openRowsV2</code> reads the same layout.</p>
           <p>A warehouse stores one assigned locker and two fictional codes in a shared table. Each row contains a 32-byte ID and a 296-byte slot. No group ID connects the rows.</p>
           <p>Keep the key with the worker, outside the database. After authorization, the worker uses the key, field details, reference and decoy count to calculate all three IDs. It checks the complete set before returning the assigned locker. A missing decoy fails the read.</p>
           <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./rows.mjs" download>rows.mjs</a> together. Run <code>node rows.mjs</code> with Node.js 22 or later. The example reverses the results to show that row order can change. The worker recovers <code>C01</code>.</p>
@@ -284,7 +245,7 @@ export function Guides() {
       <section className="spread" id="independent-stores">
         <div>
           <h2>Give each database its own key</h2>
-          <p>Give each branch a separate key in an external key manager. Authorize the request before choosing the database and key. Include the branch, customer and field in the context. North and South can both have customer 42 without sharing an identity.</p>
+          <p>Give each branch a separate key in an external key manager. Authorize the request before choosing the database and key. Include the branch, customer and field in the context. A customer ID can appear in both databases and refer to different people.</p>
           <p>Keep each reference and all its encrypted rows in one database. Write them in one transaction and read them in one snapshot. The SQLite and PostgreSQL adapters cannot commit across databases.</p>
           <p>Each worker needs its complete key for normal reads. A <a href="#recovery">split backup</a> lets custodians recover a lost key.</p>
           <p><a href="./spec/#implementation-guide-independent-data-sources">Plan access, rotation and recovery</a> or <a href="#store-keys">try the two keys in your browser</a>.</p>
@@ -298,9 +259,9 @@ export function Guides() {
       <section className="spread" id="recovery">
         <div>
           <h2>Recover a key when one store is offline</h2>
-          <p>North needs to resend its $120 invoice. Its database still holds the encrypted address, but the billing worker has lost its key. South’s key cannot open it.</p>
-          <p>Before the loss, North kept <a href="https://arxiv.org/abs/2409.07490">recovery points in separate stores</a>. Each of three custodians holds one Shamir share encrypted among three decoys. Only the genuine share contributes to recovery.</p>
-          <p>The drill removes a row from the first store. That custodian can no longer verify its package. Two copies of the second custodian’s release fail. With releases from custodians 2 and 3, North restores the key and verifies the original email.</p>
+          <p>A billing service has lost its key. Its database still holds the encrypted addresses. A backup prepared in advance lets two of three custodians restore access.</p>
+          <p>The service stores <a href="https://arxiv.org/abs/2409.07490">recovery points in separate stores</a>. Each of three custodians holds one Shamir share encrypted among three decoys. Only the genuine share contributes to recovery.</p>
+          <p>The drill removes a row from the first store. That custodian can no longer verify its package. Two copies of the second custodian’s release fail. With releases from custodians 2 and 3, the service restores the key and verifies the original email.</p>
           <p>In deployment, keep each custodian’s key outside its database and pin the current manifest separately. The worker uses the full key for ordinary reads.</p>
 
           <p><a href="./spec/#recovery">Read the alpha recovery profile</a> or <a href={repo + "/tree/main/cmd/senuelo#recover-a-key-with-two-custodians"}>run the CLI drill</a>.</p>
@@ -314,11 +275,16 @@ export function Guides() {
       <Quickstart/>
       <CaseFinder/>
       <Examples/>
+      <section id="faq" className="questions">
+        <h2>Frequently asked questions</h2>
+        <QuestionTabs/>
+      </section>
       <Alternatives/>
       <Benchmark/>
-    </main>
+      </main>
+    </div>
     <footer>
-      <a href="#top">Back to top</a>
+      <a href="./">Señuelo</a>
       <a href="./spec/#implementation-guide">Database integration guide</a>
       <a href="./licenses.txt">Site licenses</a>
     </footer>

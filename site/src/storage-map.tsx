@@ -133,6 +133,8 @@ export function StorageFigure({example}:{example:Example}) {
     function followLookup() {
       if (location.hash!=="#key-lookup") return
       const graph = document.getElementById("key-lookup")!
+      const detail = graph.closest("details")
+      if (detail) detail.open = true
       show("lookup")
       graph.scrollIntoView()
     }

@@ -93,8 +93,8 @@
 .how > p { max-width:70ch; }
 .field-steps {
   display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3rem;
-  padding:1.5rem 0 1.5rem 1.4rem; margin:1.5rem 0 2rem;
-  border-block:1px solid var(--line); color:var(--copy); text-wrap:pretty;
+  padding:1.5rem 0 0 1.4rem; margin:1.5rem 0 0;
+  border-top:1px solid var(--line); color:var(--copy); text-wrap:pretty;
 }
 .field-steps li::marker { color:var(--accent); font:var(--button-md); }
 .field-steps h3 { color:var(--ink); font:var(--heading-6); letter-spacing:-.03em; margin-bottom:.5rem; }
@@ -526,13 +526,17 @@
   margin:0; padding:0; list-style:none;
 }
 .case-cards li {
-  padding:clamp(1rem,2.5vw,1.75rem); border:1px solid var(--line); border-radius:1rem; background:white;
+  padding:1.25rem 1.25rem 0 0; border-top:1px solid var(--line);
 }
 .case-cards svg { color:var(--accent); }
 .case-cards h3 { font:var(--heading-6); margin-top:.875rem; }
 .case-cards h3 + p { font:var(--body-3); margin-top:.5rem; }
-.graph-detail { margin-top:2rem; }
-.graph-detail h3 { font:var(--heading-5); }
+.graph-detail { border-block:1px solid #bfceee; }
+.graph-detail summary { font:var(--button-md); color:var(--signal); padding:1rem 0; }
+.graph-detail[open] { padding-bottom:1.5rem; }
+.graph-detail .storage-graph { margin-top:1rem; }
+#limits .text-link { width:fit-content; margin-top:1rem; }
+#how + #demo { margin-top:2.5rem; }
 #graph-intro { margin-top:.875rem; max-width:78ch; }
 .demo-links { display:flex; gap:1rem 1.5rem; flex-wrap:wrap; align-items:center; margin-top:1.5rem; }
 .demo-links .text-link { margin:0; }

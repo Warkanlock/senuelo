@@ -13,17 +13,25 @@ const spec = await readFile(join(root,"spec/index.html"),"utf8")
 // A 404 can appear at any nesting depth. Its recovery link must be absolute.
 const missingPage = await readFile(join(root, "404.html"), "utf8")
 assert.match(missingPage, /<a\b[^>]*href="https:\/\/blog\.ignaciobrasca\.com\/senuelo\/"/)
+const guidesURL = "https://example.invalid/senuelo/guides.html"
+async function assertOnlyGuide(page, hash) {
+  await page.locator(hash).waitFor()
+  const visible = await page.locator(".guide-reader > section:visible").evaluateAll(sections =>
+    sections.map(section => "#"+section.id))
+  assert.deepEqual(visible,[hash])
+}
 const browser = await chromium.launch({ channel: "chrome" })
 try {
   const context = await browser.newContext({offline: true, reducedMotion: "reduce", hasTouch: true})
   const errors = []
-  await context.route("**/*", route => {
+  const serve = route => {
     const url = new URL(route.request().url())
     const path = files.get(url.pathname)
     if (url.origin === "https://example.invalid" && path) return route.fulfill({path})
     errors.push("Unexpected resource " + url.pathname)
     return route.abort()
-  })
+  }
+  await context.route("**/*", serve)
   context.on("weberror", event => errors.push(event.error().message))
   context.on("console", message => {
     if (message.type() === "error") errors.push(message.text())
@@ -380,10 +388,56 @@ try {
     await page.locator('header nav a[href="./guides.html"]').click()
     await page.waitForURL("**/guides.html")
     await page.evaluate(() => document.fonts.ready)
-    await page.locator('#examples [role="tablist"][tabindex="0"]').waitFor()
+    await page.locator('#examples [role="tablist"][tabindex="0"]').waitFor({state:"attached"})
+    const topics = page.locator(".guide-topics")
+    const toggle = page.getByRole("button",{name:"All guides",exact:true})
+    const compact = width < 880
+    const checkGuide = async hash => {
+      await topics.locator(`a[href="${hash}"][aria-current="page"]`).waitFor({state:"attached"})
+      await assertOnlyGuide(page,hash)
+      assert.equal(await topics.isVisible(), !compact)
+      assert.equal(await toggle.isVisible(), compact)
+      if (compact) assert.equal(await toggle.getAttribute("aria-expanded"),"false")
+      await assertFits()
+    }
+    const openGuide = async hash => {
+      if (compact) {
+        await toggle.click()
+        await topics.waitFor()
+        await assertFits()
+      }
+      await follow(hash,`.guide-topics a[href="${hash}"]`)
+      await checkGuide(hash)
+    }
+    await checkGuide("#storage")
     await page.screenshot({path:join(shots, `guides-${width}.png`),fullPage:true})
-    await assertFits()
-    await follow("#faq", '.guide-topics a[href="#faq"]')
+    const flock = page.locator("#storage figure")
+    const decoys = flock.getByRole("group",{name:"Number of decoys"})
+    assert.equal(await decoys.getByRole("button",{pressed:true}).innerText(),"3")
+    for (const count of [1,7,3]) {
+      await decoys.getByRole("button",{name:String(count),exact:true}).press("Enter")
+      await flock.getByText(`${count+1} encrypted rows`,{exact:true}).waitFor()
+      assert.equal(await flock.locator('use[href="#duck"]').count(),count+1)
+      await assertFits()
+    }
+    if (compact) {
+      await toggle.press("Enter")
+      await topics.waitFor()
+      await topics.locator('a[href="#start"]').press("Escape")
+      await topics.waitFor({state:"hidden"})
+      await page.locator('button[aria-controls="guide-topics"]:focus').waitFor()
+    }
+    await page.locator('#storage a[href="#start"]').press("Enter")
+    await page.waitForURL(guidesURL+"#start")
+    await checkGuide("#start")
+    await page.locator("#start:focus").waitFor()
+    await page.goBack()
+    await page.waitForURL(guidesURL)
+    await checkGuide("#storage")
+    await page.goForward()
+    await page.waitForURL(guidesURL+"#start")
+    await checkGuide("#start")
+    await openGuide("#faq")
     for (const name of ["Decoys","Other tools","Access and cost"]) {
       const panel=await select(name)
       const items=panel.locator('[data-slot="accordion-item"]')
@@ -401,7 +455,7 @@ try {
         await answer.waitFor({state:"hidden"})
       }
     }
-    await follow("#benchmarks", '.guide-topics a[href="#benchmarks"]')
+    await openGuide("#benchmarks")
     const costs = page.locator("#decoy-costs")
     assert.ok(spec.includes('id="107-measured-costs"'))
     assert.equal(await costs.locator("input:checked").inputValue(), "7")
@@ -435,15 +489,12 @@ try {
       }
     }
 
-    await follow("#javascript")
+    await openGuide("#javascript")
     await page.locator('#javascript a[download][href="./lookup.mjs"]').waitFor()
-    await assertFits()
-    await follow("#storage")
-    await follow("#when")
-    await assertFits()
-    await follow("#store-keys", '.guide-topics a[href="#store-keys"]')
-    await assertFits()
-    await follow("#uses", '.guide-topics a[href="#uses"]')
+    for (const hash of ["#storage","#permissions","#configurable","#separate-rows","#alternatives",
+                        "#when","#store-keys","#independent-stores","#recovery","#uses"]) {
+      await openGuide(hash)
+    }
     for (const name of ["Billing email", "Pickup phone", "Seat draw"]) {
       const example = await select(name)
       for (const mode of ["Write", "Read"]) {
@@ -463,7 +514,7 @@ try {
       await assertFits()
     }
 
-    await follow("#start")
+    await openGuide("#start")
     for (const name of ["CLI", "Rust", "C", "SQLite", "PostgreSQL", "In place", "Python"]) {
       const panel = await select(name)
       await panel.locator("pre").first().waitFor()
@@ -484,6 +535,14 @@ try {
     await page.locator('footer a[href="./licenses.txt"]').click()
     await page.waitForURL("**/licenses.txt")
     assert.match(await page.locator("body").innerText(), /MIT License/)
+    for (const [fragment,guide] of [["#cost","#configurable"],["#security","#storage"],
+      ["#examples","#start"],["#decoy-costs","#benchmarks"],["#workloads","#benchmarks"]]) {
+      await page.goto(guidesURL+fragment)
+      await checkGuide(guide)
+      await page.locator(fragment+":focus").waitFor()
+    }
+    await page.goto(guidesURL+"#unknown-guide")
+    await checkGuide("#storage")
     await page.goto("https://example.invalid/senuelo/explorer.html")
     await page.locator('#use-cases [role="tablist"][tabindex="0"]').waitFor()
     await openNavigation()
@@ -520,6 +579,14 @@ try {
     await page.close()
     console.log(`Verified secret round trip, four workflows, stack, costs, guides, reference search, vectors and print layout at ${width}px`)
   }
+  const reader = await browser.newPage({offline:true,javaScriptEnabled:false,viewport:{width:320,height:640}})
+  await reader.route("**/*",serve)
+  await reader.goto(guidesURL+"#why-decoys")
+  await assertOnlyGuide(reader,"#storage")
+  await reader.locator('.guide-topics a[href="#separate-rows"]').click()
+  await assertOnlyGuide(reader,"#separate-rows")
+  await reader.locator('#separate-rows a[download][href="./rows.mjs"]').waitFor()
+  await reader.close()
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

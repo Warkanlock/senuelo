@@ -4,9 +4,8 @@ import { Marsh } from "./marsh"
 
 const ducks = [[247,51],[109,156],[340,213],[171,317]]
 
-function Pond() {
-  return <svg viewBox="0 0 640 490" aria-hidden="true">
-    <defs>
+export function DuckArt() {
+  return <defs>
       <pattern id="etch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(33)"><path d="M0 0V3" strokeWidth="2.5"/></pattern>
       <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M1 1h.1M3 3h.1" strokeWidth="1.35"/></pattern>
       <g id="duck" strokeWidth="2.4">
@@ -35,6 +34,11 @@ function Pond() {
         <path d="M-10 93Q4 85 28 84M12 81l17-3M183 88q55 7 46 23M178 140q48-9 61-23M-7 121q10 15 48 23M36 148l18 3M47 145q71 10 124-6M68 151q26 2 45 1"/>
       </g>
     </defs>
+}
+
+function Pond() {
+  return <svg viewBox="0 0 640 490" aria-hidden="true">
+    <DuckArt/>
     <Marsh/>
     <g className="water">
       {ducks.map(([x,y])=><use key={x} href="#wake" x={x} y={y}/>)}

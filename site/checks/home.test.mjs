@@ -24,6 +24,15 @@ test("The public page links to the project and omits sample keys", () => {
   }
 })
 
+test("The landing page and guides request the current styles and scripts", () => {
+  for (const [page,script] of [["index.html","home"],["guides.html","guides"]]) {
+    for (const asset of ["style.css",script+".css",script+".js"]) {
+      const digest = createHash("sha256").update(read(asset)).digest("hex").slice(0,16)
+      assert.ok(read(page).includes('"./'+asset+'?v='+digest+'"'),asset)
+    }
+  }
+})
+
 test("Open Graph and Twitter use the current image digest and keep the original download", () => {
   const page = read("index.html")
   const image = readFileSync("share.png")
@@ -62,6 +71,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
   const service = demo.getByRole("region",{name:"Messaging service"})
   const copy = demo.getByRole("region",{name:"A copied database"})
   const graph = page.locator(".storage-graph")
+  const trace = demo.locator(".graph-detail summary")
   const canvas = graph.locator(".dag")
   const control = name => graph.getByRole("button",{name,exact:true})
   const node = id => canvas.locator('.dag-node[data-id="'+id+'"]')
@@ -112,6 +122,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
       assert.match(metadata,/Latest v[0-9]/)
       if (process.env.SENUELO_STARS) assert.ok(metadata.includes(process.env.SENUELO_STARS+" star"))
       assert.equal(await page.locator("#how + #demo").count(),1)
+      assert.ok(!await graph.isVisible())
+      await trace.click()
       assert.ok(await graph.isVisible())
       assert.ok(await control("App flow").isVisible())
     }
@@ -178,12 +190,13 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.match(await steps.innerText(),/decoys/i)
     assert.match(await steps.innerText(),/key/i)
     assert.equal(await text.getByRole("link",{name:/separate permissions in PostgreSQL/}).getAttribute("href"),"./guides.html#permissions")
+    await text.locator(".graph-detail summary").click()
     await text.getByRole("img",{name:/customer table holds a reference/i}).waitFor()
     await text.getByRole("link",{name:"Read the walkthrough"}).waitFor()
     assert.equal(await text.locator("#key-lookup button:visible,#demo input:visible").count(),0)
     assert.equal(await text.locator("#when input:visible,#when button:visible").count(),0)
-    assert.equal(await text.locator("#when li").count(),6)
-    assert.equal(await text.locator('#when a[href="./guides.html#store-keys"]').count(),1)
+    assert.equal(await text.locator("#when li").count(),3)
+    assert.equal(await text.locator('#when a[href="./guides.html#store-keys"]').count(),0)
     assert.equal(await text.locator("#start [role=tab]:visible").count(),0)
     await text.getByRole("link",{name:/View all seven examples/}).waitFor()
     assert.equal(await text.locator("#start code.language-javascript").textContent(),read("phone.mjs").trim())
@@ -266,7 +279,9 @@ test("Visitors can try a value locally, compare the database copy and run the in
       await finder.goto(base)
       await finder.getByRole("link",{name:"Browse all 21 use cases"}).click()
       await finder.waitForURL(base+"guides.html#when")
-      await reads.first().waitFor()
+      await finder.locator('.guide-topics a[href="#when"][aria-current="page"]').waitFor({state:"attached"})
+      await search.waitFor()
+      assert.equal(await stores.isVisible(),false)
       assert.equal(await results.count(),21)
       await filter.selectOption("Messages")
       assert.equal(await results.count(),4)
@@ -285,6 +300,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
       await results.first().press("Enter")
       await finder.getByRole("link",{name:"Try separate keys"}).press("Enter")
       await finder.waitForURL(base+"guides.html#store-keys")
+      await reads.first().waitFor()
+      assert.equal(await search.isVisible(),false)
       assert.deepEqual(await reads.allTextContents(),["Locked","Locked"])
       await stores.getByText("$200",{exact:true}).waitFor()
       await stores.getByRole("button",{name:"North key"}).press("Enter")
@@ -294,6 +311,9 @@ test("Visitors can try a value locally, compare the database copy and run the in
       await stores.getByRole("button",{name:"No key"}).press("Enter")
       assert.deepEqual(await reads.allTextContents(),["Locked","Locked"])
       await stores.getByText("$200",{exact:true}).waitFor()
+      assert.equal(await stores.locator("pre").isVisible(),false)
+      await stores.locator("summary").press("Enter")
+      await stores.locator("pre").waitFor()
       const preview = await stores.locator("pre code").textContent()
       assert.match(preview,/total\(north\) \+ total\(south\)/)
       assert.match(preview,/readEmail\(north, northKey\)/)
@@ -308,6 +328,11 @@ test("Visitors can try a value locally, compare the database copy and run the in
         assert.equal(output,"Total (USD) 200\nbilling@example.org\naccounts@example.org\n")
       }
       assert.ok(await finder.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+      await finder.goBack()
+      await finder.waitForURL(base+"guides.html#when")
+      await search.waitFor()
+      assert.equal(await search.inputValue(),"multiple data sources")
+      assert.equal(await stores.isVisible(),false)
       await search.fill("polynomial interpolation")
       await results.getByText("Restore a lost branch key").waitFor()
       await search.fill("Shamir recovery")
@@ -336,6 +361,9 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await input.fill("Fictional contact")
     const ref = await compare("Fictional contact")
     await page.keyboard.press("Tab")
+    assert.ok(await trace.evaluate(el=>el===document.activeElement))
+    await page.keyboard.press("Enter")
+    await page.keyboard.press("Tab")
     assert.ok(await control("App flow").evaluate(el=>el===document.activeElement))
     await page.keyboard.press("Tab")
     assert.ok(await control("Key lookup").evaluate(el=>el===document.activeElement))
@@ -360,6 +388,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     large.setDefaultTimeout(6000)
     await large.route("**/*",serve)
     await large.goto(base)
+    await large.locator(".graph-detail summary").click()
     await large.addStyleTag({content:":root { font-size:200% }"})
     assert.equal(await large.evaluate(()=>getComputedStyle(document.documentElement).fontSize),"32px")
     const field = large.getByRole("region",{name:"Field storage graph"})
@@ -473,6 +502,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
 
   await t.test("The key finds four rows in a shared table. A database copy omits the matches and roles", async ()=>{
     await page.goto(base)
+    await trace.click()
     await checkLayout(ids)
     const inspector = graph.locator(".flow-inspector")
     const labels = ["Input value","Decoys","Señuelo","Customer table","Shared table","Service"]
@@ -597,6 +627,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
 
   await t.test("Drag, pan and zoom keep the graph connected and preserve the record", async ()=>{
     await page.goto(base)
+    await trace.click()
     await checkLayout(ids)
     const reference = await compare(phone)
     const original = await node("input").boundingBox()
@@ -660,6 +691,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
       await page.screenshot({path:join(shots,"hero-"+width+".png")})
       await page.screenshot({path:join(shots,"home-"+width+".png"), fullPage:true})
     }
+    await trace.click()
     await checkLayout(ids)
     const clipped = await canvas.locator(".flow-step code,.flow-step strong").evaluateAll(nodes=>
       nodes.filter(el=>el.clientHeight<el.scrollHeight || el.clientWidth<el.scrollWidth).map(el=>el.textContent))
@@ -705,7 +737,9 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await demo.getByRole("link",{name:/install/i}).click()
     await page.waitForURL(base+"#start")
     const questions = page.locator("#limits details")
-    assert.equal(await questions.count(),4)
+    assert.equal(await questions.count(),8)
+    assert.equal(await page.locator("#limits details[open]").count(),0)
+    assert.equal(await page.locator('#limits a[href="./guides.html#faq"]').count(),1)
     for (const question of await questions.all()) {
       if (await question.getAttribute("open")===null) await question.locator("summary").click()
     }
