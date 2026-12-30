@@ -3,11 +3,10 @@ import { Benchmark } from "./benchmark"
 import { Examples } from "./examples"
 import { QuestionTabs } from "./questions"
 import { Snippet, RustProgram, programs } from "./snippet"
-import { installCLI, runC } from "./commands"
+import { addCrate, cloneSource, installCLI, repo, runC } from "./commands"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 
 declare const TAG: string, LOOKUP: string, CONFIGURABLE: string, ROW_EXAMPLE: string
-const repo = "https://github.com/Warkanlock/senuelo"
 
 function JavaScript() {
   return <section id="javascript" className="spread">
@@ -71,7 +70,7 @@ function Quickstart() {
       <details>
         <summary>Set up the library examples</summary>
         <p>Install Git and <a href="https://rustup.rs/">Rust with Cargo</a>, then run the Python, Rust, C and database examples from the repository root.</p>
-        <Snippet language="bash" label="Clone the source" code={`git clone --branch main ${repo}.git\ncd senuelo`}/>
+        <Snippet language="bash" label="Clone the source" code={cloneSource}/>
       </details>
       <p className="hint">The <a href="./spec/">alpha specification</a> defines both formats. The prebuilt CLI writes v1. Build from <code>main</code> for <code>seal-v2</code>.</p>
     </div>
@@ -120,7 +119,7 @@ function Quickstart() {
           <p>Encrypt a billing email and three decoys. Open the resulting record with the original key, context and reference.</p>
           <RustProgram name="field"/>
           <details><summary>Add the library to a Rust project</summary>
-            <Snippet language="bash" label={"In your project · "+TAG} code={`cargo add --git ${repo}.git --tag ${TAG} senuelo`}/>
+            <Snippet language="bash" label={"In your project · "+TAG} code={addCrate.rust}/>
           </details>
         </TabsContent>
         <TabsContent value="sqlite">
@@ -128,7 +127,7 @@ function Quickstart() {
           <p>Install a C compiler to build SQLite. This example creates an in-memory database, commits both rows and reads them back in one snapshot.</p>
           <RustProgram name="quickstart"/>
           <details><summary>Add SQLite to a Rust project</summary>
-            <Snippet language="bash" label={"In your project · "+TAG} code={`cargo add --git ${repo}.git --tag ${TAG} senuelo senuelo-sqlite`}/>
+            <Snippet language="bash" label={"In your project · "+TAG} code={addCrate.sqlite}/>
           </details>
         </TabsContent>
         <TabsContent value="postgres">
@@ -137,7 +136,7 @@ function Quickstart() {
           <Snippet language="bash" label="Run from the repository root" code="cargo run --locked -p senuelo-postgres --example billing"/>
           <samp>Verified the billing email after commit.</samp>
           <details><summary>Add PostgreSQL to a Rust project</summary>
-            <Snippet language="bash" label={"In your project · "+TAG} code={`cargo add --git ${repo}.git --tag ${TAG} senuelo senuelo-postgres`}/>
+            <Snippet language="bash" label={"In your project · "+TAG} code={addCrate.postgresql}/>
           </details>
           <p className="hint">The <a href={repo+"/blob/main/crates/senuelo-postgres/examples/billing.rs"}>billing example</a> uses temporary tables and a read-only <code>REPEATABLE READ</code> transaction.</p>
         </TabsContent>

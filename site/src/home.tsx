@@ -8,10 +8,7 @@ import { StoreKeys } from "./store-keys"
 import { Ducks } from "./ducks"
 import { StorageFigure, type Mode } from "./storage-map"
 import { HomeDemo, useExample } from "./home-demo"
-import { Snippet } from "./snippet"
-
-const install = "curl -fsSLO https://blog.ignaciobrasca.com/senuelo/senuelo.mjs"
-declare const PHONE_EXAMPLE: string
+import { Install } from "./install"
 
 function Intro() {
   return <section className="hero first-look" id="storage">
@@ -54,7 +51,7 @@ function FieldExample() {
       <p>Enter a fictional value. Each edit creates a fresh key and reference. Compare the two views. References and encrypted values are shortened here.</p>
       <HomeDemo {...example}/>
       <div className="hero-action">
-        <a className="primary-link" href="#start">Install the module <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
+        <a className="primary-link" href="#start">Install Señuelo <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
         {example.result && <a href="#key-lookup" onClick={()=>setMode("lookup")}>Trace your value in the graph</a>}
       </div>
     </section>
@@ -91,22 +88,6 @@ function Limits() {
         <summary>How much does one field cost?</summary>
         <p>Each decoy adds one encrypted entry to store and check. Even a missing decoy stops the read. The demo uses three decoys per number. <a href="./guides.html#cost">Compare costs for other counts</a>.</p>
       </details>
-    </div>
-  </section>
-}
-
-function Start() {
-  return <section id="start" className="spread start-here">
-    <div>
-      <h2>Install the JavaScript module</h2>
-      <p>Download the module in an empty folder.</p>
-      <Snippet language="bash" label="Terminal" code={install}/>
-      <p>Save <a href="./phone.mjs" download><code>phone.mjs</code></a> in the same folder. Run <code>node phone.mjs</code> with Node.js 22 or later. It prints <code>+12025550142</code>.</p>
-      <a href="./guides.html">Read the integration guides</a>
-    </div>
-    <div>
-      <Snippet language="javascript" label="phone.mjs" code={PHONE_EXAMPLE}/>
-      <p>This example keeps one customer’s rows in memory with a temporary key. <a href="./guides.html#separate-rows">Find the rows in a shared table</a> or <a href="./explorer.html#value-rows">try removing one</a>.</p>
     </div>
   </section>
 }
@@ -163,7 +144,7 @@ export function Home() {
           <StoreKeys/>
           <CaseFinder/>
           <Limits/>
-          <Start/>
+          <Install/>
         </div>
       </div>
     </main>

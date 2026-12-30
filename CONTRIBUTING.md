@@ -69,7 +69,7 @@ The owner can save a first `Home` page in the GitHub wiki to trigger initial pub
 
 The [Pages workflow](.github/workflows/pages.yml) builds the guide from TypeScript, runnable examples and benchmark output. The [example list](site/programs.mjs) names each public source file. The build runs each Rust example with Cargo and rejects unexpected output. The browser tests compare displayed code with the files in the checkout. When adding a sample, update the workflow path filters, source list and guide tests together.
 
-When changing a [record explorer example](site/src/start.tsx), edit the runnable file first. Copy its source and run command into the [README](README.md) and [wiki](docs/wiki/Examples.md). The [browser test](site/checks/showcase.test.mjs) checks both Markdown copies, syntax highlighting and clipboard text for every tab.
+The [install selector](site/src/install.tsx) and [record explorer](site/src/start.tsx) share the [example list](site/src/interfaces.ts) and [setup commands](site/src/commands.ts). JavaScript uses [separate rows](site/phone.mjs) on the landing page and [one record](site/example.mjs) in the explorer. When changing an explorer example, edit the runnable file first. Copy its source and run command into the [README](README.md) and [wiki](docs/wiki/Examples.md). The [browser test](site/checks/showcase.test.mjs) checks both Markdown copies, syntax highlighting and clipboard text for every tab.
 
 Edit the [storage graph](site/src/storage-map.tsx) and [row lookup](site/src/row-trace.tsx) together. The site draws the connections with SVG. Keep the app flow in sync with the [static graph](site/src/storage-static.tsx), which the build renders as `locations.svg` for visitors without JavaScript.
 

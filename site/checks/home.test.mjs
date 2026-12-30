@@ -135,8 +135,62 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.equal(await text.locator("#case-results summary:visible").count(),21)
     await text.locator("#case-results summary").last().click()
     await text.locator("#case-results details[open] a").waitFor()
+    assert.equal(await text.locator("#start [role=tab]:visible").count(),0)
+    await text.getByRole("link",{name:/View all seven examples/}).waitFor()
     assert.equal(await text.locator("#start code.language-javascript").textContent(),read("phone.mjs").trim())
     assert.equal(await text.locator('#store-keys a[download][href="./branches.mjs"]').count(),1)
+  })
+
+  await t.test("Install tabs pair each command with the right example and output", async t=>{
+    const reader = await browser.newPage({offline:true,reducedMotion:"reduce",hasTouch:true})
+    t.after(()=>reader.close())
+    await reader.route("**/*",serve)
+    await reader.addInitScript(()=>{
+      Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{window.copied=text}}})
+    })
+    await reader.goto(base+"#start")
+    const install = reader.getByRole("region",{name:"Install Señuelo"})
+    const tab = name=>install.getByRole("tab",{name,exact:true})
+    const panel = name=>install.getByRole("tabpanel",{name,exact:true})
+    await tab("JavaScript").press("ArrowRight")
+    await panel("Python").waitFor()
+    await tab("Python").press("Home")
+    await panel("JavaScript").waitFor()
+    const cases = [
+      ["JavaScript","javascript","curl -fsSLO","sealRowsV2",phone],
+      ["Python","python","python3 -B bindings/python/pickup.py","from senuelo import Senuelo",phone],
+      ["Rust","rust","cargo add --git","MasterKey::generate",phone],
+      ["CLI","bash","gh release download","senuelo open",phone],
+      ["C","c","cc -std=c11","senuelo.h",phone],
+      ["SQLite","rust","senuelo-sqlite --example quickstart","db.transaction","Input  billing@example.org\nRead   billing@example.org"],
+      ["PostgreSQL","rust","senuelo-postgres --example billing","build_transaction()","Verified the billing email after commit."]
+    ]
+    for (const width of [1440,390,320]) {
+      await reader.setViewportSize({width,height:850})
+      for (const [name,language,command,source,output] of cases) {
+        await tab(name).tap()
+        const active = panel(name)
+        await active.waitFor()
+        assert.equal(await install.getByRole("tabpanel").count(),1)
+        const commands = await active.locator(".run-example code.language-bash").allTextContents()
+        assert.ok(commands.some(text=>text.includes(command)),name)
+        if (name==="SQLite" || name==="PostgreSQL") {
+          assert.match(commands[0],/cargo add --git .* --tag v[\d.]+ senuelo senuelo-/)
+          await active.getByRole("link",{name:"full example"}).waitFor()
+        }
+        const code = active.locator(".sample-source code.language-"+language)
+        assert.ok((await code.textContent()).includes(source),name)
+        assert.ok(await code.locator("span").count()>0,name)
+        assert.equal(await active.locator("samp b").textContent(),output)
+        assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+" at "+width)
+        if (width===1440) {
+          for (const snippet of await active.locator(".snippet").all()) {
+            await snippet.getByRole("button",{name:/Copy code/}).click()
+            assert.equal(await reader.evaluate(()=>window.copied),await snippet.locator("code").textContent())
+          }
+        }
+      }
+    }
   })
 
   await t.test("Search public use cases, compare the two keys and open the selected workflow", async t=>{

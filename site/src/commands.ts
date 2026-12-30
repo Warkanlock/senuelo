@@ -1,3 +1,14 @@
+declare const TAG: string
+
+export const repo = "https://github.com/Warkanlock/senuelo"
+export const cloneSource = `git clone --branch main ${repo}.git\ncd senuelo`
+const core = `cargo add --git ${repo}.git --tag ${TAG} senuelo`
+export const addCrate = {
+  rust: core,
+  sqlite: core + " senuelo-sqlite",
+  postgresql: core + " senuelo-postgres"
+}
+
 export const installCLI = `gh release download cli-v1.0.0-alpha.1 -R Warkanlock/senuelo -p install-senuelo.sh &&
   sh install-senuelo.sh &&
   "$HOME/.local/bin/senuelo" demo`

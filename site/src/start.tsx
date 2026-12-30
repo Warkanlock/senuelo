@@ -3,59 +3,8 @@ import { ArrowUpRightIcon, CaretLeftIcon, CaretRightIcon, DatabaseIcon, Download
   PauseIcon, PlayIcon } from "@phosphor-icons/react/ssr"
 import { Button } from "./ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
-import { Snippet, programs, type SnippetLanguage } from "./snippet"
-import { installCLI, runC, runPython } from "./commands"
-
-declare const EXAMPLE: string
-
-type Example = {
-  id:string, name:string, language:SnippetLanguage, label:string, source:string,
-  title:string, summary:string, command?:string, output?:string
-}
-
-const examples:Example[] = [
-  {
-    id:"javascript", name:"JavaScript", language:"javascript", label:"example.mjs", source:EXAMPLE,
-    title:"Recover the phone number for order 84",
-    summary:"Save both files in one folder. Run the example with Node.js 22 or later. It encrypts four fictional numbers and returns the one assigned to the order."
-  },
-  {
-    id:"python", name:"Python", language:"python", label:"pickup.py", source:programs.pickupExamples.python,
-    title:"Use the Python binding",
-    summary:"Use Python 3.11 or later on Linux or macOS. Pass the native library path to the script to recover the pickup number through ctypes.",
-    command:runPython
-  },
-  {
-    id:"rust", name:"Rust", language:"rust", label:"pickup_phone.rs", source:programs.pickupExamples.rust,
-    title:"Encrypt the pickup number in Rust",
-    summary:"Seal the phone number with three decoys, then open the record for order 84. The core crate runs in memory.",
-    command:"cargo run --locked --quiet -p senuelo --example pickup_phone"
-  },
-  {
-    id:"shell", name:"Shell", language:"bash", label:"pickup.sh", source:programs.pickupExamples.cli,
-    title:"Install the standalone CLI",
-    summary:"Use macOS (Intel or Apple silicon) or Linux (x86_64 or arm64). The installer puts senuelo in ~/.local/bin without Rust, a repository clone or sudo.",
-    command:installCLI
-  },
-  {
-    id:"c", name:"C", language:"c", label:"pickup.c", source:programs.pickupExamples.c,
-    title:"Link the C library",
-    summary:"Compile with a C11 compiler on Linux or macOS. The caller provides the buffers. Check each return code before reading the output.",
-    command:runC
-  },
-  {
-    id:"sqlite", name:"SQLite", language:"rust", label:"quickstart.rs · Read transaction", source:programs.sqlite,
-    title:"Read from SQLite",
-    summary:"The Rust adapter stores a billing email in an in-memory database. This excerpt reads the reference and the encrypted record in one transaction.",
-    command:"cargo run --locked -p senuelo-sqlite --example quickstart", output:programs.quickstart.output
-  },
-  {
-    id:"postgresql", name:"PostgreSQL", language:"rust", label:"billing.rs · Read transaction", source:programs.billing,
-    title:"Read from PostgreSQL",
-    summary:"Set SENUELO_POSTGRES_URL to a disposable local database. This Rust excerpt uses a repeatable read transaction so both queries see the same snapshot.",
-    command:"cargo run --locked -p senuelo-postgres --example billing", output:"Verified the billing email after commit."
-  }
-]
+import { Snippet } from "./snippet"
+import { examples, phoneOutput, type Example } from "./interfaces"
 
 function Instructions({example}:{example:Example}) {
   return <div className="run-example">
@@ -145,7 +94,7 @@ export function GetStarted() {
         <Instructions example={e}/>
         <div className="sample-source" data-example={e.id}>
           <Snippet language={e.language} label={e.label} code={e.source}/>
-          <samp><span>Output</span><b>{e.output ?? programs.pickupExamples.output}</b></samp>
+          <samp><span>Output</span><b>{e.output ?? phoneOutput}</b></samp>
           <p className="hint">{e.id==="shell" ?
             <>Add <code>~/.local/bin</code> to <code>PATH</code>, save this script as <code>pickup.sh</code> and run <code>sh pickup.sh</code>. It removes its temporary files on exit.</> :
             e.output ? "This example uses a temporary key." :

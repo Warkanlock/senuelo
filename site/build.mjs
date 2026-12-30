@@ -61,6 +61,11 @@ const settings = {
     CONFIGURABLE: JSON.stringify(text("configurable.mjs")),
     DIAGRAMS: JSON.stringify(diagrams),
     PROGRAMS: JSON.stringify(examples),
+    // The two selectors only need the pickup scripts and the SQL read excerpts.
+    INTERFACE_EXAMPLES: JSON.stringify({
+      pickupExamples: examples.pickupExamples, sqlite: examples.sqlite,
+      billing: examples.billing, sqliteOutput: examples.quickstart.output
+    }),
     ROW_COSTS: execFileSync("python3", ["../scripts/decoy-costs.py", "--rows", "--json"], {encoding:"utf8"}).trim(),
     COUNTS: execFileSync("python3", ["../scripts/decoy-costs.py", "--json"], {encoding: "utf8"}).trim(),
     TIMES: execFileSync("python3", ["../scripts/benchmark-chart.py", "--json"], {encoding: "utf8"}).trim()
