@@ -1,10 +1,14 @@
 # How Señuelo reads a billing email
 
-The [pickup worker](Use-cases.md#notify-a-customer-about-a-pickup) retrieves a phone number to retry a text. A billing service follows the same steps to send an invoice. The [SQLite example](Getting-started.md) retrieves `billing@example.org` using customer 42's reference, a [master key](Key-management.md) and the field context `tenant/7/customer/42/billing-email`.
+A report can count invoices by customer ID. Only the billing service needs the email address. In the [SQLite example](Getting-started.md), the customer row holds a random reference. The billing service uses the reference to recover `billing@example.org`.
 
-**If I can match a customer to an encrypted record, can I tell which slot holds the email?** The [snapshot model](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) gives the reader both rows and their relationship. The goal is to keep the real slot hidden even then. All four slots take the same space. Each label sits inside the encrypted data.
+## How the service finds the original
 
-**Does each decoy need a customer row?** No. The customer row holds one public reference for this field. The service stores the encrypted email and decoys together in one record. V2 also supports [separate value rows](Storage.md#separate-value-rows) in a shared table. Both layouts require the reader to verify every slot.
+1. **Find the group.** The service combines the reference with its [master key](Key-management.md) and the field context `tenant/7/customer/42/billing-email`. The context identifies the tenant, customer and field. Together these inputs let the service calculate where to read.
+2. **Check every entry.** Each encrypted entry, or slot, holds one candidate address and its role. Decoys give the original several possible positions. No visible column marks the original, and there is no shortcut to just that slot.
+3. **Return one address.** The service verifies the complete group and requires exactly one original. A wrong key or a damaged decoy prevents recovery. The application never gets a decoy as a fallback.
+
+The [browser demo](Home.md#follow-one-field) uses v2 with [separate value rows](Storage.md#separate-value-rows). The billing example below packs all four slots into one v1 record. Both layouts keep one customer row per customer.
 
 ## What a write stores
 
@@ -31,7 +35,7 @@ flowchart TB
     Query --> Record["1,188-byte record"]
 ```
 
-The two tables have no shared lookup column. The service computes the token locally from the reference with `key.lookup(context, &code)`. A direct join on `email_ref = token` skips that calculation.
+The two tables have no shared lookup column. The service computes the token locally from the reference with `key.lookup(context, &code)`. Joining on `email_ref = token` cannot reproduce that calculation. The database never needs the master key.
 
 Build the context from authorized tenant and customer IDs and a fixed field name. Every byte must match on read. Using `042` in place of `42` changes the context.
 
@@ -50,11 +54,9 @@ Writing the same address twice generates independent references. The token calcu
 
 If any check fails, even for a decoy, return [the same error](Troubleshooting.md) to the caller without releasing plaintext.
 
-**Will I get a decoy with the wrong key?** No. A failed read returns no address. The service must never send a message to a decoy.
-
 ## What remains visible
 
-The [snapshot model](https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md) assumes an observer can associate customer 42 with the encrypted record. The observer sees public IDs, record counts and fixed sizes. A live observer also sees when the same token appears again.
+The [snapshot model](https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md) assumes an observer can associate customer 42 with the encrypted record. [The goal](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) is to hide the original slot even then. Public IDs, record counts and fixed sizes remain visible. A live observer also sees when the same token appears again.
 
 If someone restores both tables from an older snapshot, the previous address can still pass verification. Neither wire format can identify the newest valid version.
 

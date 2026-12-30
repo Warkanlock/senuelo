@@ -2,9 +2,11 @@
 
 **Alpha specification · Wire formats v1 and v2**
 
-Señuelo protects a field that an application can locate by identity. For example, a billing service finds a customer by ID. The customer row holds a random 32-byte reference in place of the email address. The application supplies synthetic addresses as decoys. Señuelo chooses a random position for the real address and encrypts each address together with its role.
+Señuelo protects a field an application can locate by identity. For example, support can request a receipt by customer ID. Only the billing service needs the email address. The customer row holds a random 32-byte reference in its place. The reference is public and conveys no authority to read the address.
 
-By default, a second table stores the encrypted record under a 32-byte lookup token. With the master key, the reference and the original field context, the service retrieves the record and verifies every entry before returning the billing address. The [snapshot model](#81-observer) allows an observer without the key to know which record belongs to the customer.
+**Why decoys?** Encryption protects each address. Decoys give the original several possible positions within the record. The application supplies synthetic addresses. Señuelo chooses a random position for the original and encrypts each address together with its role in an equal-size entry. The [snapshot model](#81-observer) permits the observer to know which record belongs to the customer and which synthetic addresses the application used. The [position-hiding goal](#83-security-argument) concerns which entry carries the real role. It implies no [additional confidentiality](#84-limits) over one padded, authenticated ciphertext.
+
+**How does a service read the field?** After authorization the service uses its master key, the reference and the original field context to locate the record. By default, a second table stores it under a 32-byte lookup token. The optional [v2 row layout](#108-separate-value-rows) stores each entry separately. Both layouts require the entire record. The service verifies every entry before returning the billing address. A failed check on any entry, including a decoy, rejects the read.
 
 This document defines the octets, operations and failure behavior shared by implementations. The [worked example](#92-worked-example) traces a complete field through the algorithms. Use synthetic data for interoperability testing pending independent review. The [wire version](#95-versioning), specification maturity and software release identify different things.
 

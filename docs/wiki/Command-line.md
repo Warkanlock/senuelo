@@ -26,7 +26,7 @@ senuelo --help
 
 ## Write and read one field
 
-The file commands keep the code word and encrypted record together. That reveals their association, so use test data only. For application storage, follow the [database guide](Storage.md).
+Use fictional values for this exercise. The file commands keep the random reference (the code word), lookup token and encrypted record in one directory. This makes the group visible. The original seat and all three [decoys](Choosing-decoys.md#what-a-decoy-does) have encrypted roles inside the record. For application storage, follow the [database guide](Storage.md).
 
 The seat is `B3`. The three other seats are decoys. Both operations use the same public UTF-8 context, `booking/42/seat`.
 
@@ -56,7 +56,7 @@ flowchart TB
 
 `keygen` creates a private 32-byte key file. `seal` creates three binary files in `$work/field`. The code word and token each occupy 32 bytes. The record occupies 1,188 bytes. `open` checks the token and authenticates all four slots before writing the seat.
 
-Keep the key file accessible only to its owner. The command refuses to overwrite an existing key or field directory. Use a fresh directory to repeat the example.
+The temporary directory also contains your key and the three input files in plaintext. Keep it private and remove it after the exercise. For persistent data, [store the key separately](Key-management.md). The command refuses to overwrite an existing key or field directory. Use a fresh directory to repeat the example.
 
 ## Install from main
 

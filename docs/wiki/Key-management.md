@@ -1,10 +1,12 @@
 # Manage the master key
 
-To read a field after a restart, reload the same master key you used to write it. Keep the key in an external key manager and store its public version number, the **epoch**, beside the [code word](Storage.md).
+Give the master key only to services that need to write or recover protected values. A support queue that passes order IDs needs no key. Anyone who obtains both the key and a database copy can recover the associated values with the field details. [Decoys offer no protection against key compromise](https://blog.ignaciobrasca.com/senuelo/spec/#84-limits).
+
+To read a field after a restart, reload the same key you used to write it. Keep the key in an external key manager. Store its public version number, the **epoch**, beside the [reference](Storage.md). For [separate rows](Storage.md#separate-value-rows), retain each field's layout and decoy count with its trusted policy.
 
 ## Provision the first key
 
-Each call to `MasterKey::generate()?` creates a new key. Reserve it for disposable examples.
+Each call to `MasterKey::generate()?` creates a new key. Calling it on every startup makes previously stored records unreadable unless you retained the old key.
 
 1. Generate 32 uniformly random bytes once with the operating system's cryptographic random source. Both wire formats require a key. Neither accepts a password.
 2. Store the bytes under epoch 1 in an external key manager. Restrict access to authorized application instances. Back up the key separately from the database.

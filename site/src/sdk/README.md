@@ -1,27 +1,29 @@
 # Señuelo for JavaScript
 
-Use this ES module to seal one UTF-8 field, look up its record and recover the field.
+Use this ES module to keep a UTF-8 field out of routine application queries. A pickup queue can carry an order ID. The order keeps a random reference. The notification worker uses its key to look up and recover the phone number.
+
+Your app supplies fictional numbers as [decoys](../../../docs/decoys.md). Señuelo chooses a random position for the real number and encrypts each number with its role. A copy of the record has no visible marker for the real entry. The worker verifies every entry before returning one number. If a decoy is missing or damaged, the read fails.
+
 The [alpha specification](../../../SPEC.md) defines two wire formats. V1 fixes the count at three decoys. [V2](../../../SPEC.md#10-wire-format-v2) accepts 1 through 255.
 
 ## Run the example
 
 Save [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) and
-[`example.mjs`](https://blog.ignaciobrasca.com/senuelo/example.mjs) in the same directory.
+[`phone.mjs`](https://blog.ignaciobrasca.com/senuelo/phone.mjs) in the same directory.
 The module includes its dependencies. In that directory, run the example with Node.js 22 or later.
 
 ```sh
-node example.mjs
+node phone.mjs
 ```
 
-The example prints the fictional pickup number for order 84, `+12025550142`.
-Each run generates a temporary key and a fresh encrypted record. No text messages are sent.
-The [explorer examples](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) show the same pickup workflow in other languages.
+The [homepage example](../../phone.mjs) prints `+12025550142`. It creates a temporary key and four encrypted v2 rows in memory for one contact. No text messages are sent. See [how to retrieve those rows](#store-each-v2-slot-in-a-separate-row) from a shared table.
+
+For the packed v1 equivalent, save [`example.mjs`](https://blog.ignaciobrasca.com/senuelo/example.mjs) alongside the module and run `node example.mjs`. It recovers the same fictional number for order 84 from a single record. The [explorer examples](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) show this pickup workflow in other languages.
 
 ## Find the pickup number by order ID
 
 The [short example](../../example.mjs) already has the record in memory.
-In a pickup workflow, the notification queue carries only the order ID.
-The worker reads the reference on the order and uses `lookup` to derive the token for the encrypted record.
+In this version the worker reads the reference on the order and uses `lookup` to derive the token for the encrypted record.
 
 Save [`lookup.mjs`](https://blog.ignaciobrasca.com/senuelo/lookup.mjs) next to `senuelo.mjs` and run `node lookup.mjs`.
 The example generates three distinct decoys at write time from the [reserved fictional range](https://www.nanpa.com/numbering/555-line-numbers).
@@ -69,7 +71,9 @@ Read both rows from a consistent snapshot. See the [SQL integration guide](https
 
 ## Choose the decoy count in v2
 
-Pass one string per decoy. In this example, a locker assignment and two fictional alternatives occupy three encrypted slots. The 893-byte record includes a public count and one 296-byte slot per value.
+Pass one string per decoy. Run [`configurable.mjs`](https://blog.ignaciobrasca.com/senuelo/configurable.mjs) with Node.js to recover the same pickup number from a packed v2 record with two decoys.
+
+To compare the two v2 layouts, try the same locker assignment in both. Only `C01` is assigned. The two fictional lockers are decoys. The packed record below takes 893 bytes, including the public count and three 296-byte slots.
 
 ```js
 import { generateKey, sealV2, lookupV2, openV2 } from "./senuelo.mjs"
@@ -96,6 +100,7 @@ Changing the count requires a new seal and a fresh reference.
 ## Store each v2 slot in a separate row
 
 The optional [separate rows profile](../../../SPEC.md#108-separate-value-rows) uses one shared table.
+Run [`rows.mjs`](https://blog.ignaciobrasca.com/senuelo/rows.mjs) to recover the same locker from three rows.
 The application chooses the layout, key version and decoy count from trusted field policy.
 `sealRowsV2` uses the length of the decoy array, so check that it matches policy before writing.
 The worker needs the same count before lookup. Never infer it from query results or retry with a different policy.

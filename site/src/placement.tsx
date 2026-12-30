@@ -56,11 +56,11 @@ export function Placement(props:Props) {
     <ol className="steps" role="list" aria-label="How Señuelo saves and reads a secret">
       <li>
         <h3>Pick a random slot for the secret</h3>
-        <p>Each slot has a 1 in {count} chance of holding your secret. The {count===2?"decoy fills the other slot":"decoys fill the remaining slots in order"}.</p>
+        <p>Each slot has a 1 in {count} chance of holding your secret. The {count===2?"decoy fills the other slot":"decoys fill the remaining slots in order"}. Guessing the position still leaves the value encrypted.</p>
       </li>
       <li>
         <h3>Encrypt each value and its label</h3>
-        <p>Señuelo marks each value as real or a decoy. It adds padding so all values take up the same space, then encrypts each value with its label.</p>
+        <p>Señuelo marks each value as real or a decoy. It adds padding so all values take up the same space, then encrypts each value with its label. No label stays visible in storage.</p>
       </li>
       <li>
         <h3>Store one record by default</h3>
@@ -68,7 +68,7 @@ export function Placement(props:Props) {
       </li>
       <li>
         <h3>Read the whole record</h3>
-        <p>Your app finds the record using its key, the reference and the field details. Señuelo checks all {count} slots and returns only the secret. The query never singles out one slot.</p>
+        <p>After authorization, the worker finds the record with its key, the reference and the field details. Señuelo checks all {count} slots locally. It returns only the secret. If even one decoy fails a check, the worker gets no value.</p>
       </li>
     </ol>
     <div className="placement-demo" id="slots" data-stage={stage}>
@@ -91,18 +91,18 @@ export function Placement(props:Props) {
               <span>{opened.candidates[index].role}</span>
               <code>{opened.candidates[index].text}</code>
             </> : <>
-              <LockKeyIcon aria-label="Encrypted" size={16}/>
+              <LockKeyIcon role="img" aria-label="Encrypted" size={16}/>
               <Stripe shades={shades}/><span>296 bytes</span>
             </>}</dd>
           </div>)}
       </dl>}
       <div className="placement-note" role="status">
         {error ? <p>{error} <a href="#storage">Edit sample</a></p> :
-          input ? <p>These are the inputs your app supplies. Save them to see what someone with both tables would get.</p> :
+          input ? <p>Your app supplies these values. Select <strong>Add secret</strong> to see a copy of both tables.</p> :
           opened ? <p>Your secret landed in <strong>{count>pageSize ?
             <button className="show-position" type="button" onClick={()=>props.inspect(opened.position)}
               aria-label={"Show secret in slot "+opened.position}>slot {opened.position}</button> :
-            <>slot {opened.position}</>}</strong>. This page remembers the inputs to show you the placement. Your worker gets only the original value.</p> :
+            <>slot {opened.position}</>}</strong>. The demo remembers the placement to show every label. Your worker gets only the original value.</p> :
           <p>Each stripe shows encrypted bytes. The header reveals the decoy count. All slots have the same size, with no visible label marking the secret.</p>}
       </div>
       <div className="flow-note">

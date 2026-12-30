@@ -1,5 +1,7 @@
 # Field protection benchmarks
 
+For a field you already locate by ID, compare [one encrypted value with a record of four candidates](#v1-and-direct-encryption). If you need [decoys](decoys.md), choose a count first, then compare [one packed record with separate rows](#separate-value-rows-in-sqlite) at that count. The timings measure work per field. They give no measure of confidentiality.
+
 ## Decoy counts
 
 Changing from v1 to packed v2 with three decoys adds **one byte** per field. Increasing v2 from three to seven doubles the slot count from four to eight. The extra **1,184 bytes** per field add up to 1.184 GB per million fields before database overhead. [Compare the measured counts](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs).

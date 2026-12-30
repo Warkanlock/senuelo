@@ -85,7 +85,7 @@ export function App() {
   return <>
     <a href="#main" className="skip">Skip to demo</a>
     <Navigation/>
-    <main id="main">
+    <main id="main" tabIndex={-1}>
       <Walkthrough {...selection} field={field} changeField={reset} changeCount={changeCount} draft={draft}
         edit={text=>{edit(text);report("")}} opened={opened} error={error}
         advance={opened ? ()=>reset(field) : advance} stage={stage}/>

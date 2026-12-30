@@ -44,7 +44,7 @@ cargo install --locked --git https://github.com/Warkanlock/senuelo.git --tag cli
 
 The file commands put the random reference (code word), lookup token and packed encrypted record in the same directory. This reveals their association. For application storage, use the [storage adapters](../../docs/rust-api.md).
 
-The example creates a private temporary directory. Each decoy file contains one alternative seat.
+The example creates a private temporary directory. The assignment is `B3`. You supply `C4`, `A2` and `D5` as [decoys](../../docs/decoys.md). The writer picks a random position for `B3` and encrypts each label with its role. The reader verifies all four entries before returning `B3`. The input files remain readable in the temporary directory.
 
 ```sh
 work=$(mktemp -d) && (

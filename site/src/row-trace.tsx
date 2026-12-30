@@ -1,4 +1,4 @@
-import { Dag, type Card, type Link } from "./dag"
+import { Dag, type Card, type Link, type GraphSize } from "./dag"
 import {
   CheckCircleIcon, DatabaseIcon, KeyIcon, LockKeyIcon, TableIcon
 } from "@phosphor-icons/react/ssr"
@@ -11,7 +11,7 @@ type Trace = {
 
 // The lookup and the copy use the same rows in database order. Only the
 // service view draws links, and only after the SDK verified the complete set.
-export function RowTrace({width,...trace}:Trace & {width:number}) {
+export function RowTrace({width,linear,...trace}:Trace & GraphSize) {
   const compact = width<720
   const links:Link[] = []
   if (!trace.copy) {
@@ -27,7 +27,7 @@ export function RowTrace({width,...trace}:Trace & {width:number}) {
   const node = (id:TracePart,x:number,y:number,width:number):Card=>({
     id,x,y,width,content:<TraceStep {...trace} part={id} compact={compact}/>
   })
-  return <Dag cards={layout(width,trace.copy,compact,node)} links={links}/>
+  return <Dag linear={linear} cards={layout(width,trace.copy,compact,node)} links={links}/>
 }
 
 function layout(width:number,copy:boolean,compact:boolean,node:(id:TracePart,x:number,y:number,width:number)=>Card) {
@@ -64,8 +64,9 @@ function SharedTable({compact,copy,result,selected,select}:Trace & {compact:bool
       </>
       if (copy) return <div key={id} className="trace-row" {...data}>{cells}</div>
       return <button key={id} type="button" className="trace-row" data-anchor={"row-"+id} {...data}
-        data-matched={matched || undefined} aria-label={"Row "+id+(matched?", fetched":", skipped")}
+        data-matched={matched || undefined}
         aria-pressed={selected===id} onClick={()=>select(id)}>
+        <span className="sr-only">{matched ? "Fetched row" : "Skipped row"}</span>
         {cells}
       </button>
     })}
@@ -89,7 +90,6 @@ function TraceStep({part,...trace}:Trace & {part:TracePart,compact:boolean}) {
   return <div className="trace-card trace-checks">
     <strong><CheckCircleIcon aria-hidden="true"/><span>Verified<span className="trace-full"> by service</span></span></strong>
     {rows.map(({id,original})=><button type="button" key={id} className="trace-result" data-anchor={"verified-"+id} data-id={id} data-original={original}
-      aria-label={(original ? "Original" : "Decoy")+", row "+id}
       aria-pressed={selected===id} onClick={()=>select(id)}>
       <code>{id.slice(0,7)}</code>
       <span>{original ? "Original" : "Decoy"}</span>
@@ -104,19 +104,21 @@ function TraceStep({part,...trace}:Trace & {part:TracePart,compact:boolean}) {
 export function TraceInspector({result,copy,selected}:Trace) {
   const row = result.rows.find(row=>row.id===selected)
   const checked = result.checked.find(row=>row.id===selected)
-  return <div className="flow-inspector" role="status">
-    {copy ? <div>
-      <strong>The database gets row IDs. The service keeps the key.</strong>
-      <p>Each row holds an ID and an encrypted value. No column links it to a customer or labels it as a decoy. Query logs can still reveal which rows belong together.</p>
-    </div> : row ? <div>
-      <strong>Row <code>{row.id}</code></strong>
-      <p>{!checked ? "This row belongs to the other customer. Its ID falls outside the four the service requested." :
-        checked.original ? <>The demo placed your value <code dir="auto">{checked.input}</code> here. The service verified all four rows before returning it.</> :
-        <>The demo placed the decoy <code>{checked.input}</code> here. If this row is missing or changed, the service returns nothing.</>}</p>
-    </div> : <div>
-      <strong>How does the service know which row to use?</strong>
-      <p>It calculates four IDs from its key, the reference and the field settings. It checks all four rows and returns only the original. The demo remembers each row’s role so you can select it here.</p>
-    </div>}
+  return <div className="flow-inspector">
+    <div role="status" aria-atomic="true">
+      {copy ? <>
+        <strong>The database gets row IDs. The service keeps the key.</strong>
+        <p>Each row holds an ID and an encrypted value. No column links it to a customer or labels it as a decoy. Query logs can still reveal which rows belong together.</p>
+      </> : row ? <>
+        <strong>Row <code>{row.id}</code></strong>
+        <p>{!checked ? "This row belongs to the other customer. The service only requested the four IDs for your number." :
+          checked.original ? <>The demo placed your value <code dir="auto">{checked.input}</code> here. The service verified all four rows before returning it.</> :
+          <>The demo placed the decoy <code>{checked.input}</code> here. If this row is missing or changed, the service returns nothing.</>}</p>
+      </> : <>
+        <strong>How does the service know which row to use?</strong>
+        <p>It calculates four IDs from its key, the reference and the field settings. It checks all four rows and returns only the original. Select a row to see its role. The demo remembers those labels separately.</p>
+      </>}
+    </div>
     {checked && !checked.original ? <a href="./explorer.html#value-rows">Try a missing row</a> :
       <a href="./guides.html#separate-rows">See the code</a>}
   </div>

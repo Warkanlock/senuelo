@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { Dag, type Card, type Link } from "./dag"
+import { Dag, type Card, type Link, type GraphSize } from "./dag"
 import {
   ArrowRightIcon, ArrowsClockwiseIcon, DatabaseIcon, GraphIcon, KeyIcon,
   LockKeyIcon, PhoneIcon, StackIcon, TableIcon
@@ -15,11 +15,11 @@ const parts = {
   },
   decoys: {
     name:"Decoys", icon:StackIcon,
-    detail:"Your app supplies fictional values. Señuelo puts the real value in a random position and encrypts every entry separately."
+    detail:"These fictional numbers are decoys. Each gets its own encrypted row. None becomes a customer or receives a text."
   },
   seal: {
     name:"Señuelo", icon:LockKeyIcon,
-    detail:"The customer row contains a reference. The service keeps the key outside the database, so a copy of both tables still leaves the phone numbers encrypted."
+    detail:"The customer row gets a reference. This example stores each number in a separate row. The service keeps its key outside the database."
   },
   reference: {
     name:"Customer table", icon:TableIcon,
@@ -51,7 +51,7 @@ function StepNode({part,result,current,select}:AppView & {part:Part}) {
     </>,
     open:<><span>Recover with key</span><code dir="auto">{value}</code></>
   }
-  return <button type="button" aria-label={name} aria-pressed={part==="record" ? undefined : current===part}
+  return <button type="button" aria-pressed={part==="record" ? undefined : current===part}
     className={"flow-step step-"+part} onClick={()=>select(part)}>
     <strong><Icon size={18} weight="bold" aria-hidden="true"/>{name}</strong>
     {contents[part]}
@@ -60,9 +60,9 @@ function StepNode({part,result,current,select}:AppView & {part:Part}) {
 const views = [
   ["flow","App flow",GraphIcon],["lookup","Key lookup",KeyIcon],["copy","Database copy",DatabaseIcon]
 ] as const
-type Mode = typeof views[number][0]
+export type Mode = typeof views[number][0]
 
-function AppFlow({width,...view}:AppView & {width:number}) {
+function AppFlow({width,linear,...view}:AppView & GraphSize) {
   const vertical = width<760
   const link = (from:Part,to:Part,start=.5,end=.5):Link=>({
     from,to,vertical,start,end,active:from===view.current || to===view.current
@@ -75,7 +75,7 @@ function AppFlow({width,...view}:AppView & {width:number}) {
   const step = (id:Part,x:number,y:number,width:number):Card=>({
     id,x,y,width,content:<StepNode {...view} part={id}/>
   })
-  return <Dag cards={layout(width,vertical,step)} links={links}/>
+  return <Dag linear={linear} cards={layout(width,vertical,step)} links={links}/>
 }
 
 function layout(width:number,vertical:boolean,step:(id:Part,x:number,y:number,width:number)=>Card) {
@@ -101,17 +101,18 @@ function Inspector({value,error,update,ready,current,result,select}:Example & Ap
     input:[],decoys:fields[0].decoys,seal:[],
     reference:[result?.reference],record:[],open:[result?.recovered]
   }[current]
-  return <div className="flow-inspector" role="status" aria-live="polite">
-    <div>
+  return <div className="flow-inspector">
+    <div role="status" aria-atomic="true">
       <strong>{part.name}</strong>
       <p>{part.detail}</p>
     </div>
-    {current==="input" && <label className="graph-input">
-      Change input value
-      <input value={value} onChange={e=>update(e.target.value)} disabled={!ready}
-        autoComplete="off" spellCheck={false} autoCapitalize="off" aria-invalid={!!error}/>
-      {error && <span>{error}</span>}
-    </label>}
+    {current==="input" && <div className="graph-input">
+      <label htmlFor="graph-value">Change input value</label>
+      <input id="graph-value" value={value} onChange={e=>update(e.target.value)} disabled={!ready}
+        autoComplete="off" spellCheck={false} autoCapitalize="off" aria-invalid={!!error}
+        aria-describedby="graph-error"/>
+      <span id="graph-error" role="status">{error}</span>
+    </div>}
     {current==="seal" && <button type="button" className="primary-link"
       onClick={()=>select("record")}>Trace the lookup <ArrowRightIcon aria-hidden="true" size={18}/></button>}
     {!!data?.length && <div className="inspected-values">
@@ -120,21 +121,29 @@ function Inspector({value,error,update,ready,current,result,select}:Example & Ap
   </div>
 }
 
-export function StorageFigure(example:Example) {
+type FigureProps = {example:Example,mode:Mode,setMode:(mode:Mode)=>void}
+
+export function StorageFigure({example,mode,setMode}:FigureProps) {
   const {result, update} = example
   const canvas = useRef<HTMLDivElement>(null)
-  const [width,setWidth] = useState(0)
-  const [mode,setMode] = useState<Mode>("flow")
+  const [size,setSize] = useState<GraphSize>({width:0,linear:false})
   const [row,setRow] = useState<string>()
+  const [refreshed,setRefreshed] = useState<string>()
   const lookupButton = useRef<HTMLButtonElement>(null)
   const [current,select] = useState<Part>("seal")
   useEffect(()=>{
     function followLookup() {
-      if (location.hash==="#key-lookup") setMode("lookup")
+      if (location.hash==="#key-lookup") show("lookup")
+      if (location.hash==="#how") show("flow")
     }
     followLookup()
     window.addEventListener("hashchange",followLookup)
-    const observer = new ResizeObserver(([entry])=>setWidth(Math.floor(entry.contentRect.width)))
+    const observer = new ResizeObserver(([entry])=>{
+      const width = Math.floor(entry.contentRect.width)
+      // The diagram uses pixel coordinates. Let enlarged text flow in reading order.
+      const linear = parseFloat(getComputedStyle(document.documentElement).fontSize)>16 || width<280
+      setSize(size=>size.width===width && size.linear===linear ? size : {width,linear})
+    })
     observer.observe(canvas.current!)
     return ()=>{
       observer.disconnect()
@@ -151,10 +160,10 @@ export function StorageFigure(example:Example) {
   function inspect(part:Part) {
     if (part!=="record") return select(part)
     show("lookup")
-    lookupButton.current?.focus({preventScroll:true})
+    lookupButton.current?.focus()
   }
   const trace = result && {result,copy,selected,select:(id:string)=>setRow(id===selected ? undefined : id)}
-  return <div id="key-lookup" className="storage-graph" role="region" aria-label="Field storage graph">
+  return <div id="key-lookup" tabIndex={-1} className="storage-graph" role="region" aria-label="Field storage graph" aria-describedby="graph-intro">
     <div className="flow-toolbar">
       <div role="group" aria-label="View">
         {views.map(([id,title,Icon])=><button type="button" key={id}
@@ -163,14 +172,16 @@ export function StorageFigure(example:Example) {
         </button>)}
       </div>
       <button type="button" aria-label="Encrypt again" title="Encrypt again" disabled={!result}
-        onClick={()=>{if(result) update(result.recovered)}}>
+        onClick={()=>{if(result) setRefreshed(update(result.recovered))}}>
         <ArrowsClockwiseIcon aria-hidden="true"/><span>Encrypt again</span>
       </button>
     </div>
-    <div className="flow-canvas" ref={canvas} data-view={mode}>
-      {!width ? <img src="./locations.svg" alt="A customer table holds a reference. A shared table holds a separate encrypted row for each value and decoy. The service needs its key to recover the value."/> :
-        mode==="flow" ? <AppFlow key={width} width={width} current={current} select={inspect} result={result}/> :
-        trace ? <RowTrace key={width+mode} width={width} {...trace}/> :
+    <span className="sr-only" role="status">{result && refreshed===result.reference &&
+      "Encrypted again. The new reference starts with "+result.reference.slice(0,5)+"."}</span>
+    <div className="flow-canvas" ref={canvas} data-view={mode} data-linear={size.linear || undefined}>
+      {!size.width ? <img src="./locations.svg" alt="A customer table holds a reference. A shared table holds a separate encrypted row for each value and decoy. The service needs its key to recover the value."/> :
+        mode==="flow" ? <AppFlow key={size.width} {...size} current={current} select={inspect} result={result}/> :
+        trace ? <RowTrace key={size.width+mode} {...size} {...trace}/> :
         <div className="flow-empty" role="status">{example.error} <a href="#demo">Edit the value</a></div>}
     </div>
     {mode==="flow" ? <Inspector {...example} current={current} select={inspect}/> : trace && <TraceInspector {...trace}/>}

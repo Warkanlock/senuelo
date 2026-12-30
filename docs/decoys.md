@@ -1,4 +1,20 @@
-# A decoy model for 64 seats
+# Why use decoys?
+
+A booking worker needs a seat assignment to print a ticket. A queue can carry just the booking ID. The booking row holds a random reference, and the worker keeps its key outside the database.
+
+The reference keeps the seat out of the booking row. **Decoys give the real seat several possible positions in the encrypted record.** Suppose the app assigns `B3` and supplies `C4`, `A2` and `D5` as decoys. Only `B3` reserves a seat.
+
+1. Señuelo chooses a random position for `B3`. It encrypts each seat label together with its role in an equal-size entry.
+2. A [database copy](threat-model.md#what-a-copy-reveals) shows four encrypted entries. Even if someone knows which entries belong to the booking, the copy carries no visible label for the assigned seat.
+3. After authorization, the worker uses the key, booking context and reference to fetch the complete record. It verifies every entry and returns `B3`. A missing or damaged entry causes the read to fail, even if it held a decoy.
+
+Choose decoys when you want to hide **which entry the app uses**. The protocol has no alert mechanism. A wrong key [fails the read](../SPEC.md#63-failure-behavior). For confidentiality alone, [one padded, authenticated ciphertext](../SPEC.md#1-scope) is simpler. Adding decoys increases [storage and processing costs](benchmarks.md#decoy-counts) without a claim of stronger encryption.
+
+The example uses v1, which always takes three decoys. [V2](../SPEC.md#10-wire-format-v2) takes 1 to 255. In the [separate layout](implementation-guide.md#share-a-table-of-encrypted-values), each entry has its own row. The worker still fetches the entire set.
+
+## A decoy model for 64 seats
+
+Would the alternatives look plausible if someone saw the seat **labels** with the roles removed? That is a [different test](threat-model.md#plausibility-is-a-separate-claim) from inspecting an encrypted database copy. Here is a small case where we can calculate the answer.
 
 The [seat example](../crates/senuelo/examples/seat.rs) simulates one assignment on a seating chart with rows A through H and columns 1 through 8. Each draw starts with all 64 seats available. No booking persists between draws. The public context identifies the simulation, draw and field. It gives no information about the chosen seat.
 
@@ -20,7 +36,7 @@ Consider an observer who sees the four seat labels in slot order, with no role m
 
 Fix any ordered tuple of four labels, including tuples with repeats. For each possible position of the assignment, obtaining this tuple requires four specified independent draws. Its conditional probability is therefore $1/64^4$ for every position. Swapping positions leaves the distribution unchanged. Observing the tuple leaves each position with probability $1/4$ of holding the assignment.
 
-Guessing the assigned label is a different question. If a label appears in three positions, the probability that it is the assignment is $3/4$ given that tuple.
+For example, given `A2`, `D4`, `A2`, `A2`, each position has probability $1/4$ of being the assignment. The probability that the assigned label is `A2` is $3/4$ because it appears three times.
 
 ## Where the model stops
 

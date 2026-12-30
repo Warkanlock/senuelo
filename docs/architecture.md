@@ -1,5 +1,11 @@
 # Architecture
 
+An application can queue a billing job by customer ID. The customer row holds a random reference. Only the authorized mail worker needs the key to find and open the encrypted record. The key stays outside the database.
+
+The reference keeps the address out of ordinary customer queries. [Decoys](decoys.md) give the address several possible positions within the record. The storage adapter fetches them all. The core verifies the entire record and returns just the original field. This division works even when a [database copy](threat-model.md#what-a-copy-reveals) reveals which entries belong to the customer.
+
+## Components
+
 The [alpha specification](../SPEC.md) defines wire formats **v1** and **v2**. Both the [v1.0.0 software release](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) and `main` implement v1. The [v2 profile](adr/0010-configurable-decoys.md) is available on `main`. Examples and implementation details below refer to `main`.
 
 ```mermaid
@@ -27,6 +33,7 @@ The [workspace](../Cargo.toml) builds each adapter independently. A Rust applica
 
 | Component | Responsibilities |
 | --- | --- |
+| [JavaScript module](../site/src/sdk/) | Encode UTF-8 fields, seal and open both formats, and derive v2 row IDs independently of Rust. |
 | [`cmd/senuelo`](../cmd/senuelo/) | Exchange one synthetic field using raw files and Unix standard streams. |
 | [`bindings/python`](../bindings/python/) | Convert Python byte strings to C buffers and translate failures to a single exception. |
 | [`senuelo`](../crates/senuelo/src/lib.rs) | Derive keys and tokens, seal candidates, verify records and return the original field. |
@@ -53,7 +60,9 @@ flowchart TB
 
 The [Rust row module](../crates/senuelo/src/v2/rows.rs) owns addresses, count bounds and ordering. The [SQLite](../crates/senuelo-sqlite/src/rows.rs) and [PostgreSQL](../crates/senuelo-postgres/src/rows.rs) adapters own a bounded batch query, uniqueness checks and mutations inside the caller's transaction. Both use the same verifier. A custom store passes one fetch to `Policy::resolve_with` and returns the complete set in any order. Never deduplicate results before validation.
 
-The [JavaScript implementation](../site/src/sdk/rows.ts) and Rust use the same [address vectors](../vectors/rows-v2.json). The explorer alone holds two representations of one field to compare them. Storing both together would make their identical slot bytes linkable.
+The [JavaScript implementation](../site/src/sdk/rows.ts) and Rust use the same [address vectors](../vectors/rows-v2.json). The explorer keeps both layouts in memory for comparison. Persisting both would let someone match the identical slot bytes.
+
+In the [layout comparison](https://blog.ignaciobrasca.com/senuelo/explorer.html#value-rows), choose **Save and compare** and then **Read field**. Switch between layouts to see which rows the worker fetches. In **Separate rows**, choose **Try a missing row**. The worker returns no value.
 
 ## One write
 

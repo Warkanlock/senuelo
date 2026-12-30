@@ -1,45 +1,45 @@
 # Señuelo developer guide
 
-Señuelo replaces a field value with a random reference called a **code word**. Your application supplies the original value and synthetic alternatives called **decoys**. Señuelo encrypts all of them in a separate record. A database copy shows the reference and encrypted bytes. To recover the original, an authorized service needs the key and the same field context.
+Señuelo lets one service recover a sensitive value while others work with a **reference**. For example, support can retry a text by queuing an order ID. The order holds a random reference in place of the phone number. An authorized notification worker uses its **key** to recover the number from a separate encrypted **record**.
 
-**What if I can match a reference to its record?** The [snapshot model](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) assumes you can. The goal is to hide which entry holds the original value from a reader without the key. Each entry occupies the same space, and its role is encrypted.
+[Try the browser demo](https://blog.ignaciobrasca.com/senuelo/#demo) · [Run an example](Examples.md) · [Read the alpha specification](https://blog.ignaciobrasca.com/senuelo/spec/)
 
-**How many decoys can I use?** Wire format v1 requires exactly three. In v2, [choose 1 to 255 decoys](Choosing-decoys.md#choose-a-count). [Compare time and storage](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs) or [upgrade a field](Storage.md#upgrade-a-field-to-v2) in one transaction.
+## Why decoys?
 
-[Compare the app and a database copy](https://blog.ignaciobrasca.com/senuelo/#demo) or [run the pickup example in five interfaces](Examples.md). To run the [shell example](Examples.md#shell) on macOS or Linux, [install the standalone CLI](Command-line.md#install-the-cli) from the CLI prerelease. No Rust toolchain or database is required.
+A reference keeps the phone number out of the order. What if someone copies the table with the encrypted records, too?
 
-| Start here | What you can do |
-| --- | --- |
-| [JavaScript](Examples.md#javascript) | Run the example with Node.js or [find a stored record](https://blog.ignaciobrasca.com/senuelo/guides.html#javascript) with the same module. |
-| [Python](Examples.md#python) | Pass bytes to the shared library with `ctypes`. |
-| [Rust](Examples.md#rust) | Seal a field in memory or [install the crates](Getting-started.md#3-install-the-tagged-crates-in-a-new-application). |
-| [Shell](Examples.md#shell) | Pipe a field through the [Unix command](Command-line.md). |
-| [C](Examples.md#c) | Call the C ABI with buffers you own. |
-| [SQLite](Examples.md#sqlite) · [PostgreSQL](Examples.md#postgresql) | Read an email by reference in one transaction. |
-| [Protocol](Integration-checks.md#build-the-offline-protocol-kit) | Test an independent implementation against v1, v2 and the separate row IDs. |
+Your application supplies a few fictional numbers called **decoys**. Señuelo places the original at a random position and encrypts each number together with its role. The entries have the same size. Even if a reader can group the entries for one order, the copy has no visible label identifying the original. The [security goal](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) covers one database copy without the key.
 
-The [alpha specification](https://blog.ignaciobrasca.com/senuelo/spec/), [implementation guide](https://blog.ignaciobrasca.com/senuelo/spec/#implementation-guide) and [offline kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip) are public. You can [verify a sample record](Integration-checks.md#check-a-record-without-the-library) without repository access.
-
-The [CLI prerelease](https://github.com/Warkanlock/senuelo/releases/tag/cli-v1.0.0-alpha.1) and [library release v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) support v1 only. The JavaScript module and the Rust, CLI, C and Python builds from `main` support both wire formats.
-
-[Compare packed and separate rows](Storage.md#separate-value-rows) to see which relationships each layout exposes. The optional profile uses an application-wide table of encrypted slots. Your customer count stays the same.
+Choose decoys when you want the original to be one of several encrypted candidates with no visible role. Encryption protects the numbers. A single padded, authenticated ciphertext is simpler if all you need is confidentiality. Señuelo [claims no confidentiality gain](https://blog.ignaciobrasca.com/senuelo/spec/#84-limits) over that option.
 
 ## Follow one field
 
-When a pickup text fails, support can retry it by order ID. The queue holds only the ID. In this v1 example, the notification worker builds the field context `tenant/7/order/84/pickup-phone` from the authorized request. It reads `orders.pickup_phone_ref` and calls `resolve` in [one snapshot](Storage.md#read-one-version-of-a-field).
+Open [Key lookup](https://blog.ignaciobrasca.com/senuelo/#key-lookup) in the browser demo. Two contacts share a table of eight encrypted rows. Each contact contributes one phone number and three decoys.
+
+1. Select **Original** or **Decoy**. The demo remembers the inputs so you can inspect each row. The service uses its key, the reference and the field settings to locate four rows for this contact. It checks all four and returns only the original.
+2. Choose **Database copy**. The same eight rows remain. The demo removes its labels and the links it drew for the service. The database stores no list of rows for the contact.
+3. Choose **Encrypt again** and return to **Key lookup**. The reference and row IDs change. The recovered number stays the same.
+
+The demo uses [separate value rows in v2](Storage.md#separate-value-rows). The default layout packs all entries for one field into a single record. [Follow a packed lookup](How-it-works.md) or [compare both layouts](https://blog.ignaciobrasca.com/senuelo/explorer.html#value-rows).
+
+## Where the design fits
+
+- **You know which field to read.** Each value can hold up to 253 bytes. You cannot search these references by phone number. [Compare use cases and alternatives](Use-cases.md).
+- **You can restrict access to the key.** Keep the [master key](Key-management.md) outside the database. A compromised service with the key and access to the data can recover values.
+- **You can accept the visible information.** Counts and sizes remain visible. Query logs can group rows. An older value can pass verification after a restore. Review the [threat model](https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md) before evaluating the alpha.
+
+## Run the pickup example
+
+Run the [SQLite pickup worker](Use-cases.md#notify-a-customer-about-a-pickup) from a [checkout of `main`](Examples.md#native-setup). It verifies recovery for one order and rejects the same reference for a different order. It sends no text.
 
 ```mermaid
 flowchart TB
     Row[("orders")] -->|"pickup_phone_ref"| Adapter["resolve"]
     Key["Key and field context"] --> Adapter
-    Adapter -->|"token"| Store[("senuelo_records")]
+    Adapter -->|"lookup token"| Store[("senuelo_records")]
     Store -->|"full record"| Adapter
     Adapter -->|"verified phone number"| Worker["Notification worker"]
 ```
-
-The adapter derives a [lookup token](How-it-works.md#why-the-two-tables-have-different-keys) from the 32-byte reference, key and field context. It fetches one record by token. The core checks all four slots before returning the phone number.
-
-Run the [SQLite pickup example](Use-cases.md#notify-a-customer-about-a-pickup) from a [checkout of `main`](Examples.md#native-setup). It checks that the same reference fails for order 85. It sends no text.
 
 ```sh
 cargo run --locked -p senuelo-sqlite --example pickup
@@ -49,27 +49,24 @@ cargo run --locked -p senuelo-sqlite --example pickup
 Verified pickup lookup and rejected a different order context.
 ```
 
+This example uses packed v1 with exactly three decoys. The [CLI prerelease](https://github.com/Warkanlock/senuelo/releases/tag/cli-v1.0.0-alpha.1) and [library release v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) support v1 only. The JavaScript module and the Rust, CLI, C and Python builds from `main` also support v2 with [1 to 255 decoys](Choosing-decoys.md#choose-a-count).
+
+| Interface | Try it |
+| --- | --- |
+| [JavaScript](Examples.md#javascript) | Run the example with Node.js or [find a stored record](https://blog.ignaciobrasca.com/senuelo/guides.html#javascript) with the same module. |
+| [Python](Examples.md#python) | Pass bytes to the shared library with `ctypes`. |
+| [Rust](Examples.md#rust) | Seal a field in memory or [install the crates](Getting-started.md#3-install-the-tagged-crates-in-a-new-application). |
+| [Shell](Examples.md#shell) | [Install the standalone CLI](Command-line.md#install-the-cli) on macOS or Linux. No Rust toolchain or database is required. |
+| [C](Examples.md#c) | Call the C ABI with buffers you own. |
+| [SQLite](Examples.md#sqlite) · [PostgreSQL](Examples.md#postgresql) | Read an email by reference in one transaction. |
+
 ## Choose a task
 
-| Task | Guide |
-| --- | --- |
-| Keep phone numbers out of a pickup queue | [Pickup worker](Use-cases.md#notify-a-customer-about-a-pickup) |
-| Add the Rust crates to an application | [Installation](Getting-started.md#3-install-the-tagged-crates-in-a-new-application) |
-| Trace a lookup or inspect the record format | [How it works](How-it-works.md) |
-| Configure SQLite or PostgreSQL transactions | [Storage](Storage.md) |
-| Choose a decoy count and generate alternatives | [Choosing decoys](Choosing-decoys.md) |
-| Reopen a database or rotate keys | [Key management](Key-management.md) |
-| Encrypt in a reusable buffer | [In-place encryption](Getting-started.md#write-into-a-reusable-buffer-on-main) |
-| Diagnose a build, write or read failure | [Troubleshooting](Troubleshooting.md) |
+- [Choose a decoy count](Choosing-decoys.md) and [compare time and storage](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs).
+- [Configure database transactions](Storage.md) or [upgrade a field to v2](Storage.md#upgrade-a-field-to-v2).
+- [Rotate the key](Key-management.md#rotate-one-field) or [recover from an interrupted rotation](Key-management.md#resume-an-interrupted-rotation).
+- [Encrypt in a reusable buffer](Getting-started.md#write-into-a-reusable-buffer-on-main).
+- [Diagnose a build, write or read failure](Troubleshooting.md).
+- [Verify a sample record](Integration-checks.md#check-a-record-without-the-library) or [test an independent implementation](Integration-checks.md#build-the-offline-protocol-kit) with the [offline kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip).
 
-## Where the design fits
-
-Use Señuelo when you know which row and field to read. Each value can hold up to 253 bytes. Every write produces a fresh reference, so you can't search by phone number using that reference.
-
-**Where do I keep my key?** Keep your [master key](Key-management.md) outside the database. A secrets manager can hold that key. A worker with the key, context and database access can recover the number.
-
-**Would ordinary encryption be enough for me?** A single padded, authenticated ciphertext is simpler if you only need recovery. The [specification](https://blog.ignaciobrasca.com/senuelo/spec/#84-limits) makes no claim that decoys improve confidentiality over that choice.
-
-The [threat model](https://github.com/Warkanlock/senuelo/blob/main/docs/threat-model.md) covers one snapshot without the key. Live queries reveal repeated reads. An older number can pass verification after a restore. [Read more questions about decoys](https://blog.ignaciobrasca.com/senuelo/guides.html#faq).
-
-[Architecture](https://github.com/Warkanlock/senuelo/blob/main/docs/architecture.md) · [Rust API](https://github.com/Warkanlock/senuelo/blob/main/docs/rust-api.md) · [Benchmarks](https://blog.ignaciobrasca.com/senuelo/guides.html#benchmarks)
+[Architecture](https://github.com/Warkanlock/senuelo/blob/main/docs/architecture.md) · [Rust API](https://github.com/Warkanlock/senuelo/blob/main/docs/rust-api.md) · [Implementation guide](https://blog.ignaciobrasca.com/senuelo/spec/#implementation-guide) · [Benchmarks](https://blog.ignaciobrasca.com/senuelo/guides.html#benchmarks) · [FAQ](https://blog.ignaciobrasca.com/senuelo/guides.html#faq)

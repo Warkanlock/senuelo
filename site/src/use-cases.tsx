@@ -29,7 +29,7 @@ export function UseCases({field,changeField,sample,slotCount,result,error,attemp
       <h2 id="uses-title">Use cases</h2>
       <a className="text-link" href="./guides.html#storage">Database guide <ArrowRightIcon size={16}/></a>
     </div>
-    <p className="use-lead">Use Señuelo when you know the row ID and only one step in a workflow needs the sensitive field.</p>
+    <p className="use-lead">The queue carries an ID. Only the worker needs the original value. Choose a workflow and see what happens when the ID changes.</p>
     <Tabs value={row} onValueChange={value=>changeField(fields.findIndex(item=>item.row===value))}>
       <TabsList aria-label="Choose a workflow">
         {fields.map(item=><TabsTrigger key={item.row} value={item.row}>{item.scenario}</TabsTrigger>)}
@@ -39,7 +39,7 @@ export function UseCases({field,changeField,sample,slotCount,result,error,attemp
           <h3>{item.heading}</h3>
           <p>{item.use}</p>
           <div className="job-controls">
-            <p>Try the reference for {label} {id} with both IDs.</p>
+            <p>Use the same reference for {label} {id} and {label} {id+1}.</p>
             <div>
               <Button type="button" data-attempt="match" onClick={()=>run("match")}>Open for {label} {id}</Button>
               <Button type="button" variant="outline" data-attempt="other" onClick={()=>run("other")}>Try {label} {id+1}</Button>
@@ -71,8 +71,8 @@ export function UseCases({field,changeField,sample,slotCount,result,error,attemp
               <code className="worker-value">{opened?.value ?? (missed ? "No value returned" : "Waiting for lookup")}</code>
             </div>
             <p>{missed ? <>The key and reference stayed the same. Using ID {id+1} produced a different token, so no record matched.</> :
-              opened ? <>The token matched. Señuelo checked all {slotCount} slots and returned the original value for {label} {id}.</> :
-              <>Your app authorizes the request. The worker then uses its key, the reference and the field details to calculate a lookup token.</>}</p>
+              opened ? <>The token matched. Señuelo checked all {slotCount} slots and returned only the original value for {label} {id}.</> :
+              <>Your app authorizes the request. The worker uses its key, the reference and the field details to calculate a lookup token. That token identifies the entire record.</>}</p>
             <div className="job-context">
               <span>Field context</span><code>{result?.context ?? contextFor(current,id)}</code>
               {result && <><span>Calculated token</span><code className="calculated">{short(result.token)}</code></>}

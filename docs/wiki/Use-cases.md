@@ -1,6 +1,8 @@
 # When to use Señuelo
 
-Use Señuelo when you already know which row and field to read. Each example uses synthetic data and runs from the [repository root](Getting-started.md). None sends messages.
+Use Señuelo when one service needs to recover a value and others can work with an ID. Start by identifying who needs the plaintext. If everyone can do their job without that value, consider leaving it out of storage entirely.
+
+Each example uses synthetic data and runs from the [repository root](Getting-started.md). None sends messages.
 
 | Application | Lookup input | Recovered value | Available in |
 | --- | --- | --- | --- |
@@ -8,7 +10,7 @@ Use Señuelo when you already know which row and field to read. Each example use
 | [Pickup worker](#notify-a-customer-about-a-pickup) | Order ID 84 | `+12025550142` | SQLite on `main` |
 | [Seat simulation](#replay-a-simulated-seat-assignment) | In-memory reference and record | One label from A1 to H8 | Rust core on `v1.0.0` and `main` |
 
-Keep the [master key](Key-management.md) outside the database. Every read requires the original key and field context. For v1, supply [exactly three decoys](Choosing-decoys.md) on each write. The field and each decoy can hold up to 253 bytes.
+Keep the [master key](Key-management.md) outside the database. Every read requires the original key and field context. These v1 examples use [exactly three decoys](Choosing-decoys.md) on each write. The field and each decoy can hold up to 253 bytes.
 
 ## Send an invoice by customer ID
 
@@ -47,6 +49,8 @@ The example reads both rows after commit and prints `Verified the billing email 
 
 ## Notify a customer about a pickup
 
+Support can retry the text without displaying a phone number. The order stores a reference. The three decoys live alongside the encrypted number in a separate record. No decoy creates a new order or queues an extra text.
+
 1. Apply the same country and format rules to all four phone numbers. For order 84, use the context `tenant/7/order/84/pickup-phone` and store the reference in `orders.pickup_phone_ref`.
 2. Put only the order ID in the pickup queue.
 3. After authorization, the worker loads the reference, rebuilds the context and calls `resolve` to get the number. Keep the number out of logs.
@@ -57,7 +61,7 @@ Run the [SQLite pickup example](https://github.com/Warkanlock/senuelo/blob/main/
 cargo run --locked -p senuelo-sqlite --example pickup
 ```
 
-The example recovers the number for order 84 and checks that the same reference fails with order 85’s context. It prints `Verified pickup lookup and rejected a different order context.` In a delivery system, both the worker and the provider receive the phone number.
+The example recovers the number for order 84 and checks that the same reference fails with order 85’s context. It prints `Verified pickup lookup and rejected a different order context.` In a delivery system, both the worker and the provider receive the phone number. Limit what each logs and retains.
 
 ## Replay a simulated seat assignment
 

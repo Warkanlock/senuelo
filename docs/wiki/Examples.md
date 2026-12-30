@@ -1,16 +1,16 @@
 # Examples by language
 
-These examples write v1. To change the number of decoys, [run the v2 JavaScript example](https://blog.ignaciobrasca.com/senuelo/guides.html#configurable) or [build the CLI from main](Command-line.md#choose-the-count). Existing v1 records remain readable.
-
-Support retries a pickup text by order ID. The notification worker needs the phone number for order 84. Run any of the five programs to encrypt and recover that number. Each run creates a fresh key and prints `+12025550142`. None sends a text.
+Support retries a pickup text by order ID. The notification worker needs the phone number for order 84. Choose a language to encrypt and recover that number. Each of the five pickup programs creates a fresh key and prints `+12025550142`. None sends a text.
 
 [JavaScript](#javascript) · [Python](#python) · [Rust](#rust) · [Shell](#shell) · [C](#c) · [SQLite](#sqlite) · [PostgreSQL](#postgresql)
 
-[Switch languages on the website](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) or run a program locally. [Shell](#shell) uses the standalone CLI and [JavaScript](#javascript) uses a downloadable module. Both run without a source checkout.
+[Switch languages on the website](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) or run a program locally. Shell and JavaScript both run without a source checkout. The [database examples](#database-adapters) show how to store the reference and recover the field after commit.
+
+**Which example matches the browser demo?** The demo uses [separate rows in v2](https://blog.ignaciobrasca.com/senuelo/guides.html#separate-rows). The programs on this page use packed v1 with [exactly three decoys](Choosing-decoys.md). To change the count, [run the v2 JavaScript example](https://blog.ignaciobrasca.com/senuelo/guides.html#configurable) or [build the CLI from main](Command-line.md#choose-the-count).
 
 **Can someone copy the numbers from my code?** Yes. All four numbers here are fictional. Anyone who reads this example can tell which one it uses. In your app, supply values at runtime and keep the [master key](Key-management.md) outside the database. Keep the numbers, decoys and slot positions out of source and logs.
 
-**Can I identify the real slot in a database copy?** The [snapshot model](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) assumes you can link the order to its encrypted record. V1 uses [three decoys](Choosing-decoys.md) and one real value. Each slot has the same size and an encrypted role. The goal is to hide the real slot from a reader without the key. [More questions about decoys](https://blog.ignaciobrasca.com/senuelo/guides.html#faq).
+**What should I check?** Each run returns the same original number even though the encrypted bytes change. The service checks every entry before returning the number. [Why include decoys?](Choosing-decoys.md#what-a-decoy-does)
 
 ```mermaid
 flowchart LR

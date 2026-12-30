@@ -37,7 +37,10 @@ supports packed records in both versions.
 | v2 | `seal_v2` | `lookup_v2` | `open_v2` |
 
 This example stores a locker assignment and two fictional alternatives in
-one 893-byte record. Run it from the repository root after setting `lib` above.
+one 893-byte record. Only `C01` is assigned. The [decoys](../../docs/decoys.md)
+give the assignment three possible positions. The reader verifies all three
+entries before returning `C01`. Run it from the repository root after setting
+`lib` above.
 
 ```sh
 PYTHONPATH=bindings/python python3 - "$lib" <<'PY'

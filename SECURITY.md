@@ -2,6 +2,12 @@
 
 The Señuelo specification is in alpha. Use synthetic fields for interoperability testing. The [implementation review](docs/engineering-review.md) and automated checks cover specific behaviors. The protocol still awaits independent review.
 
+## What the design covers
+
+The [threat model](docs/threat-model.md#what-a-copy-reveals) assumes a reader has one database copy without the key. The reader may know which encrypted entries belong to a customer. The design aims to keep the field and its position private even then. [Decoys](docs/decoys.md) give the field several possible positions. The protocol claims no extra confidentiality over one padded, authenticated ciphertext.
+
+Treat [key or service compromise](docs/threat-model.md#beyond-a-single-copy) as exposure of every field recoverable with that access. Changing the key cannot protect earlier copies made with the compromised key.
+
 ## Report a concern
 
 Keep suspected vulnerabilities out of issues, discussions and pull requests. Use [GitHub’s private reporting form](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/report-privately) if **Report a vulnerability** appears under [Security](https://github.com/Warkanlock/senuelo/security). Otherwise, [email the maintainer](mailto:hello@txxnano.anonaddy.me?subject=Se%C3%B1uelo%20security%20contact) to arrange a private channel. Include only the project name and a reply address in that first message.
@@ -29,7 +35,7 @@ Use `v1.0.0` for SQLite. Version 0.1.0 bundled an SQLite release affected by [RU
 - Keep real values and decoys out of telemetry. Clear application buffers when finished. Check timing and access logs separately from error messages.
 - Restore the application references, encrypted data, field policies and matching keys together. The protocol cannot identify a replay of an entire valid snapshot.
 
-The [threat model](docs/threat-model.md) lists what a database reader can observe. The [decoy guide](docs/wiki/Choosing-decoys.md) separates the encrypted format from assumptions about a population.
+See the [decoy guide](docs/wiki/Choosing-decoys.md) for the separate question of whether synthetic values look plausible in your application.
 
 ## Check a build
 

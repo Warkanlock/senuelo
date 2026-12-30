@@ -186,7 +186,7 @@ export function Stack({sample:{slots},stage,selected,inspect,cell,candidates}: S
       {slots.slice(start,end).reverse().map(({index:i,shades})=>{
         const local = i-start
         return <g key={i} role="button" tabIndex={0} aria-pressed={selected===i}
-          aria-label={(stage==="field"?"Explore input ":"Explore slot ")+i} data-layer={i}
+          aria-label={(stage==="field"?"Explore input ":"Explore slot ")+String(i).padStart(2,"0")} data-layer={i}
           aria-description={stage==="field"?undefined:"Use the left and right arrows to inspect ciphertext bytes."}
           {...layerStyle(local,geometry)}
           onPointerMove={e=>{

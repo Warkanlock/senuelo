@@ -2,6 +2,8 @@
 
 The [header](include/senuelo.h) defines the C ABI for packed records in [wire formats v1 and v2](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md). The [example](examples/roundtrip.c) seals an invoice email with three decoys in v1 and a locker assignment with two decoys in v2.
 
+Store a random reference on the application row. The [decoys](https://github.com/Warkanlock/senuelo/blob/main/docs/decoys.md) give the original several possible positions inside the encrypted record. A successful read verifies every entry and returns only the original bytes.
+
 ## Build and run
 
 From the repository root on Linux or macOS, use Cargo and a C11 compiler. The default build emits a shared library and a static archive.

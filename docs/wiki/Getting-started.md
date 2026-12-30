@@ -1,5 +1,7 @@
 # Protect a billing email in SQLite
 
+Write a customer row that a reporting job can read without seeing the email address. Then use the billing service's key to recover the address. This walkthrough uses **packed v1**. To try the layout from the [browser demo](Home.md#follow-one-field), follow the [v2 SQLite example](Storage.md#separate-value-rows).
+
 For terminal use, [install the standalone CLI](Command-line.md#install-the-cli) and run `senuelo demo` without Rust or a database. The [JavaScript example](Examples.md#javascript) runs without a source checkout.
 
 The two examples below use [release v1.0.0](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0). Run `field` to check the Rust core in memory. Run `quickstart` to write two rows in SQLite and recover the email after commit.
@@ -43,7 +45,7 @@ Read   billing@example.org
 
 The [SQLite example](https://github.com/Warkanlock/senuelo/blob/v1.0.0/crates/senuelo-sqlite/examples/quickstart.rs) writes the reference to `customers.email_ref`. It stores the token and record in `senuelo_records`. After the transaction commits, the example reads customer 42's reference and calls `resolve` with the original key and context.
 
-The database and key live in memory for one run. Keep real addresses out of logs.
+Both lines show the same address because the program prints the input and the recovered value. The customer row contains only the ID and a reference. The database and key live in memory for one run. Keep real addresses out of logs.
 
 The tagged example has a single reader and no concurrent writes. If another connection can replace the field, use [one snapshot for both queries](Storage.md#read-one-version-of-a-field), as in the [SQLite example on `main`](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-sqlite/examples/quickstart.rs).
 

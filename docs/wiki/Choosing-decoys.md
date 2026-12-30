@@ -1,10 +1,16 @@
 # Choose decoys for a field
 
-A decoy is a synthetic value your application supplies alongside the real one. Both are encrypted. The random reference on your application row is a code word. It does not count as a decoy.
+A **decoy** is a fictional value your application supplies alongside the original. For a phone number, the decoys could be other numbers in the same format. Your customer row holds a random **reference**, called a code word in the specification. It carries no phone number and does not count as a decoy.
 
-**Can I choose how many decoys to use?** [Wire format v1](https://blog.ignaciobrasca.com/senuelo/spec/#31-record-layout) requires exactly three decoys and one real value. The fixed count gives every v1 reader a 1,188-byte record to check. [Wire format v2](https://blog.ignaciobrasca.com/senuelo/spec/#10-wire-format-v2) accepts **1 to 255 decoys**. No evidence establishes an optimal count.
+## What a decoy does
+
+Señuelo encrypts each value and its role together in a fixed-size entry called a **slot**. In a database copy, a reader without the key sees equally sized entries. The goal is to hide which one holds the original even when the reader knows the group. [Trace an original and a decoy](Home.md#follow-one-field) in the browser.
+
+Only the original goes to the messaging service. A wrong key or a damaged decoy causes the read to fail. The application gets no substitute number. Copying the database triggers no alert. [The specification](https://blog.ignaciobrasca.com/senuelo/spec/#84-limits) makes no claim that decoys protect the plaintext better than a single padded, authenticated ciphertext.
 
 ## Choose a count
+
+[Wire format v1](https://blog.ignaciobrasca.com/senuelo/spec/#31-record-layout) requires exactly three decoys and one real value. The fixed count gives every v1 reader a 1,188-byte record to check. [Wire format v2](https://blog.ignaciobrasca.com/senuelo/spec/#10-wire-format-v2) accepts **1 to 255 decoys**. No evidence establishes an optimal count.
 
 With two decoys, the real value has three possible positions. A write chooses one uniformly at random and encrypts each value together with its role. A read authenticates every slot, including those after the real one.
 
@@ -15,7 +21,7 @@ The count is public in both v2 layouts. The sizes below exclude indexes and data
 
 In the [packed v2 measurements](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs), median time to open a record in memory rose from 5.20 µs with three decoys to 11.81 µs with seven. The [full results](https://blog.ignaciobrasca.com/senuelo/spec/#107-measured-costs) include ranges and exclusions.
 
-Pick the same count for fields that should blend together. If only priority orders get seven decoys, their packed record length identifies them. A larger group gives more possible positions. It does not establish stronger confidentiality.
+Pick the same count for fields that should blend together. If only priority orders get seven decoys, their packed record length identifies them. For separate rows, keep the count in the field policy so a reader knows how many row IDs to derive.
 
 [Try two decoys in JavaScript](https://blog.ignaciobrasca.com/senuelo/guides.html#configurable), [use the CLI](Command-line.md#choose-the-count) or [migrate a stored field](Storage.md#upgrade-a-field-to-v2).
 

@@ -1,6 +1,6 @@
 # Señuelo
 
-These terms follow the [current specification](SPEC.md#11-terminology). An application stores a reference in place of a sensitive value. An authorized service can recover the value with the key, the reference, the original field context and the encrypted record.
+These terms follow the [current specification](SPEC.md#11-terminology). In the [billing example](docs/implementation-guide.md), the customer row holds a reference. The encrypted record holds the address and its decoys. An authorized worker uses the key, reference and original field context to find and verify the whole record before returning the address.
 
 ## Language
 
@@ -18,11 +18,11 @@ The identity of a particular field, including its owner, logical record and purp
 
 **Decoy**
 
-A synthetic alternative that meets the same field rules as the original. The application supplies three in v1 and 1 to 255 in v2.
+A synthetic alternative that meets the same field rules as the original. The application supplies three in v1 and 1 to 255 in v2. Each fills one of the possible positions for the original. A decoy never becomes a customer or receives a message.
 
 **Lookup token**
 
-The index for a packed record. The service derives it from the key, field context and reference.
+The index for a packed record. The service derives it from the key, field context and reference. With separate value rows the service uses this token to derive row IDs and keeps the token out of storage.
 
 **Slot**
 
@@ -38,8 +38,8 @@ The complete representation of a constellation. A packed record includes a versi
 
 **Field policy**
 
-The public choice of storage layout and **decoy** count for a class of protected fields.
+The trusted application settings for a class of fields. With separate rows they specify the layout, wire version, key epoch and public decoy count before lookup.
 
 **Value row**
 
-A member of a shared collection that holds one **slot**. A value row has no independent business identity.
+A row in a shared table that holds a derived ID and one **slot**. The ID carries no visible role. Reads require the [full set of rows](SPEC.md#108-separate-value-rows) for the field, including every decoy.

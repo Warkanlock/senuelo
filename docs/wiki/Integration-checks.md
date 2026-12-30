@@ -116,6 +116,10 @@ V1 and v2 with three decoys have different headers, lookup tokens and record len
 
 ## Check separate rows
 
+Start with the [storage comparison](https://blog.ignaciobrasca.com/senuelo/explorer.html#value-rows). Choose **Save and compare** if prompted. Select **Separate rows** and then **Read field**. With three decoys, the service fetches four of eight rows and returns one value. Choose **Show database copy** to remove the service annotations. Then select **Try a missing row**. Expect `Incomplete record. No value returned.`
+
+Repeat the test in your integration. Read the [reference and rows in one snapshot](Storage.md#separate-value-rows). Omit a decoy from a synthetic example and require the same public failure as for a missing original. Keep all stored rows intact.
+
 Match the [row IDs](https://blog.ignaciobrasca.com/senuelo/spec/rows-v2.json) to the v2 cases by name. Each entry gives the full IDs in slot order. Reversing the database results must yield identical authenticated bytes. Omitting a row or changing its tag must prevent recovery.
 
 ```sh

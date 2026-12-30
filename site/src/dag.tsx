@@ -4,6 +4,7 @@ import { CornersOutIcon, MinusIcon, PlusIcon } from "@phosphor-icons/react/ssr"
 type Point = {x:number, y:number}
 type Box = Point & {width:number, height:number, owner:string}
 export type Card = Point & {id:string, width:number, content:ReactNode}
+export type GraphSize = {width:number, linear:boolean}
 export type Link = {from:string, to:string, active:boolean, vertical?:boolean, start?:number, end?:number}
 
 const origin = {x:0,y:0}
@@ -48,7 +49,16 @@ function curve(start:Point, end:Point, vertical:boolean) {
   return `M${x} ${y} C${x+dx} ${y+dy} ${end.x-dx} ${end.y-dy} ${end.x} ${end.y}`
 }
 
-export function Dag({cards,links}:{cards:Card[],links:Link[]}) {
+type Graph = {cards:Card[],links:Link[]}
+
+export function Dag({cards,links,linear}:Graph & {linear:boolean}) {
+  if (linear) return <ol className="dag-list" role="list">
+    {cards.map(({id,content})=><li key={id}>{content}</li>)}
+  </ol>
+  return <Canvas cards={cards} links={links}/>
+}
+
+function Canvas({cards,links}:Graph) {
   const {plane,anchors} = useAnchors(cards)
   const [view,setView] = useState(initial)
   const [offsets,setOffsets] = useState<Record<string,Point>>({})

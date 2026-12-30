@@ -43,8 +43,8 @@ export function Walkthrough({field,changeField,changeCount,draft,edit,opened,err
   return <section id="storage" className="hero">
     <div className="walkthrough">
       <div className="intro">
-        <h1>Store secrets<br/>by reference.</h1>
-        <p className="summary">Choose a decoy count and inspect a v2 record.</p>
+        <h1>Store secrets <br/>by reference.</h1>
+        <p className="summary">Add a value and some decoys. Compare what the database stores with what the worker recovers.</p>
         <form className="try" onSubmit={e=>{e.preventDefault();advance()}} autoComplete="off">
           <div className="try-heading">
             {input ? <>
@@ -61,9 +61,9 @@ export function Walkthrough({field,changeField,changeCount,draft,edit,opened,err
             </>}
           </div>
           <div className="try-value">
-            {input ? <><KeyIcon size={20}/><input id="secret" aria-label="Sample secret" value={draft} onChange={e=>edit(e.target.value)}
+            {input ? <><KeyIcon size={20} aria-hidden="true"/><input id="secret" aria-label="Sample secret" value={draft} onChange={e=>edit(e.target.value)}
               autoComplete="off" autoCorrect="off" spellCheck={false} autoCapitalize="off" aria-describedby="demo-help" aria-invalid={!!error}/></> :
-              <>{opened ? <CheckCircleIcon size={20}/> : <DatabaseIcon size={20}/>}
+              <>{opened ? <CheckCircleIcon size={20} aria-hidden="true"/> : <DatabaseIcon size={20} aria-hidden="true"/>}
                 <output id="result">{opened?.value ?? short(sample.code)}</output></>}
             <Button type="submit" className="advance primary">
               {input ? "Add secret" : opened ? "Start over" : "Open secret"}
@@ -71,9 +71,9 @@ export function Walkthrough({field,changeField,changeCount,draft,edit,opened,err
             </Button>
           </div>
           <p id="demo-help" className="hint" role="status">{error || (input ?
-            "Your input stays in this tab." : opened ?
+            "This v2 example runs in this tab. It supplies the decoys." : opened ?
             `Señuelo recovered your secret from slot ${opened.position}.` :
-            "Open the record to find your secret among the decoys.")}</p>
+            "Your row keeps this reference. Open the encrypted record with the worker’s key.")}</p>
         </form>
         <div className="demo-links">
           <a className="quick-link" href="#use-cases">See use cases <ArrowDownIcon size={16}/></a>
