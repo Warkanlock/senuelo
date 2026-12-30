@@ -36,8 +36,14 @@ fn run(dir: &TempDir, args: &[&str], input: &[u8]) -> Output {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    child.stdin.take().unwrap().write_all(input).unwrap();
-    child.wait_with_output().unwrap()
+    let written = child.stdin.take().unwrap().write_all(input);
+    let output = child.wait_with_output().unwrap();
+    // Rejecting a decoy file can close stdin before the parent writes the value.
+    if let Err(error) = written {
+        assert_eq!(error.kind(), std::io::ErrorKind::BrokenPipe);
+        assert_eq!(output.status.code(), Some(1));
+    }
+    output
 }
 
 fn accepted(output: Output) -> Vec<u8> {
