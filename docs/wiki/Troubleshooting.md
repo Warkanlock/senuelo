@@ -44,7 +44,7 @@ Señuelo returns the same public error for every failed field operation. If any 
 
 1. Count the encoded bytes in the original value and each decoy separately. The limit is 253 bytes per value. A UTF-8 character can occupy several bytes.
 2. Check that the context contains 1 to 65,535 bytes. Use a stable encoding for the tenant, record, and field.
-3. Call `init` for the chosen layout during setup. Compare any existing tables with the [storage guide](Storage.md). The adapter leaves existing tables unchanged.
+3. Call `init` for the chosen layout during setup. Compare any existing tables with the [example schemas](Storage.md). The adapter leaves existing tables unchanged.
 4. Check the primary key. Packed records use `token` alone. [Separate rows](Storage.md#separate-value-rows) use `id` alone. A partial unique index or a unique key on `(token, record)` can allow duplicate tokens. On PostgreSQL, check that the constraint is nondeferrable and that no child table uses `INHERITS`.
 5. Check that the application stores the 32-byte code word as binary data. A hexadecimal string has a different type and length.
 6. Check the [decoy count](Choosing-decoys.md#choose-a-count). Supply 1 to 255 decoys. Separate rows require exactly the count in the field policy. The fixed-count compatibility API requires three.

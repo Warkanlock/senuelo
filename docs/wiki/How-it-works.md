@@ -4,7 +4,7 @@ In the [SQLite example](Getting-started.md), two customers share a table of eigh
 
 ## What a write stores
 
-The service creates a random 32-byte reference independent of the email. Its [field policy](Choosing-decoys.md#choose-a-count) sets three decoys for each address in this example. The writer chooses a random position for the real address among four candidates. It encrypts each candidate with its role, length and padding.
+The service creates a random 32-byte reference independent of the email. Its [field policy](Choosing-decoys.md#choose-a-count) sets three decoys for each address in this example. The writer chooses a [random position](https://blog.ignaciobrasca.com/senuelo/guides.html#slots) for the real address among four candidates. It encrypts each candidate with its role, length and padding.
 
 The application commits the reference and four encrypted rows in [one transaction](Storage.md#separate-value-rows).
 
@@ -14,7 +14,7 @@ The application commits the reference and four encrypted rows in [one transactio
 | `field_values.id` | 4 × 32 |
 | `field_values.slot` | 4 × 296 |
 
-That totals **1,344 bytes** before indexes and database metadata. Each encrypted slot contains a 24-byte nonce, 256 bytes of ciphertext and a 16-byte authentication tag. No column says which row holds the real address. Even someone who can group the four rows sees four encrypted candidates.
+That totals **1,344 bytes** before indexes and database metadata. Each [encrypted slot](https://blog.ignaciobrasca.com/senuelo/guides.html#bytes) contains a 24-byte nonce, 256 bytes of ciphertext and a 16-byte authentication tag. No column says which row holds the real address. Even someone who can group the four rows sees four encrypted candidates.
 
 ## How the service finds the right rows
 
@@ -30,7 +30,7 @@ flowchart TB
 
 The [original proposal](https://blog.ignaciobrasca.com/senuelo/spec/#prior-art-from-three-tables-to-a-computed-lookup) organized code words in a third table. Here the service computes the connection locally with its [master key](Key-management.md), the reference and trusted field settings. The reference contains no row IDs. The protected table has no matching reference column. The database never needs the key.
 
-The context `tenant/7/customer/42/billing-email` identifies the tenant, customer and field. Build it from an authorized request. Every byte must match on read. Using `042` in place of `42` changes the context.
+The context `tenant/7/customer/42/billing-email` identifies the tenant, customer and field. Build it from an authorized request. Every byte must match on read. Using `042` in place of `42` changes the context. [Try a different order ID](https://blog.ignaciobrasca.com/senuelo/guides.html#use-cases) in the pickup example.
 
 ## What a read does
 

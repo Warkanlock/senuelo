@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from "react"
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
 import { Placement, SlotWindow, visibleSlots } from "./placement"
-import type { Opened } from "./demo"
+import { useGuideSample } from "./guide-sample"
 import type { StackProps } from "./stack"
-
-type Props = StackProps & {
-  opened:Opened | null, advance:()=>void, viewStored:()=>void, error:string
-}
 
 // A single selectable hexagon for each of the 256 ciphertext bytes.
 // This excludes both the public nonce and the authentication tag.
@@ -15,7 +11,7 @@ const cells = Array.from({length:256},(_,i)=>{
   return {x:11+(i%16)*20+(row%2)*10, y:13+row*17.32}
 })
 
-function HexMap({slot,cell,choose}:{slot:Props["sample"]["slots"][number],cell:number,choose:(index:number)=>void}) {
+function HexMap({slot,cell,choose}:{slot:StackProps["sample"]["slots"][number],cell:number,choose:(index:number)=>void}) {
   function locate(e:PointerEvent<SVGSVGElement>) {
     const m=e.currentTarget.getScreenCTM()
     if (!m || !e.isPrimary || (e.type==="pointermove" && e.pointerType!=="mouse")) return
@@ -84,8 +80,10 @@ function Thread({index, cell}:{index:number,cell:number}) {
   </svg>
 }
 
-export function Trace(props:Props) {
-  const {opened,stage,sample,inspect,selected}=props
+export function Trace() {
+  const {opened,stage,selection,error,advance,viewStored} = useGuideSample()
+  const props = {...selection,opened,stage,error,advance,viewStored}
+  const {sample,inspect,selected}=selection
   const [hover,point] = useState<number|null>(null)
   const slots=visibleSlots(props)
   const index=hover!==null && slots.some(s=>s.index===hover) ? hover : selected
@@ -94,9 +92,9 @@ export function Trace(props:Props) {
   const cell=props.cell ?? 3
   const candidate=opened?.candidates[index]
   const offset=slot.start+24+cell
-  return <section id="flow">
+  return <section id="flow" className="exercise" aria-label="Decoy placement">
     <div className="section-head">
-      <h2>Where did the original go?</h2>
+      <h3>Where did the original go?</h3>
       <a className="text-link" href="./spec/#101-public-header-and-size">Record format <ArrowRightIcon size={16}/></a>
     </div>
     <p>One value and {count-1} {count===2?"decoy":"decoys"} fill {count} equal-sized slots. The packed record takes {sample.recordBytes.toLocaleString("en-US")} bytes before the reference and lookup token.</p>
@@ -135,6 +133,5 @@ export function Trace(props:Props) {
         </div>
       </div>}
     </details>
-    <p className="hint">The count is public. Extra decoys add possible positions for the original, with <a href="./spec/#105-scope-and-limits">no proven gain in confidentiality</a>.</p>
   </section>
 }

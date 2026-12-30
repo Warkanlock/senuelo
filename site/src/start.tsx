@@ -11,7 +11,7 @@ function Instructions({example}:{example:Example}) {
     <div><h3>{example.title}</h3><p>{example.summary}</p></div>
     <div>
     {example.command ? <>
-      <p className="hint">Run from the <a href="./guides.html#start">repository</a> root on <code>main</code>.</p>
+      <p className="hint">Run from the <a href="#start">repository</a> root on <code>main</code>.</p>
       <Snippet language="bash" label="Terminal" code={example.command}/>
       <a className="text-link" href={"https://github.com/Warkanlock/senuelo/wiki/Examples#"+example.id}>
         {example.name} guide <ArrowUpRightIcon size={16}/>
@@ -22,7 +22,7 @@ function Instructions({example}:{example:Example}) {
         <a href="./example.mjs" download>Download example</a>
       </div>
       <Snippet language="bash" label="Terminal" code="node example.mjs"/>
-      <a className="text-link" href="./guides.html#javascript">Generate decoys and look up the number <ArrowUpRightIcon size={16}/></a>
+      <a className="text-link" href="#javascript">Generate decoys and look up the number <ArrowUpRightIcon size={16}/></a>
     </>}
     </div>
   </div>
@@ -45,7 +45,7 @@ export function GetStarted() {
       if (target>=0) {
         select(target)
         start.current?.scrollIntoView()
-      } else if (location.hash==="#start") select(0)
+      } else if (location.hash==="#packed-examples") select(0)
     }
     follow()
     window.addEventListener("hashchange",follow)
@@ -67,9 +67,9 @@ export function GetStarted() {
     }
   },[playing,current])
 
-  return <section id="start" ref={start} className="showcase" aria-labelledby="start-title">
+  return <section id="packed-examples" ref={start} className="showcase exercise" aria-labelledby="start-title">
     <div className="section-head">
-      <h2 id="start-title">Run a packed record example</h2>
+      <h3 id="start-title">One encrypted record per field</h3>
       <div className="cycle">
         <button type="button" aria-label="Previous example" onClick={()=>{play(false);move(current-1)}}><CaretLeftIcon size={18}/></button>
         <button type="button" aria-label={playing?"Pause examples":"Play examples"} onClick={()=>play(!playing)}>
@@ -79,7 +79,7 @@ export function GetStarted() {
         <button type="button" aria-label="Next example" onClick={()=>{play(false);move(current+1)}}><CaretRightIcon size={18}/></button>
       </div>
     </div>
-    <p>Each example stores a value and three decoys in one encrypted record. You can <a href="./guides.html#configurable">choose a different count</a> or store the candidates in <a href="./guides.html#separate-rows">separate rows</a>.</p>
+    <p>Each example stores a value and three decoys in one encrypted record. You can <a href="#configurable">choose a different count</a> or store the candidates in <a href="#separate-rows">separate rows</a>.</p>
     <Tabs value={examples[current].id} onValueChange={id=>{play(false);move(examples.findIndex(e=>e.id===id))}}>
       <TabsList aria-label="Language or database" onFocus={()=>play(false)}>
         {examples.map(e=><TabsTrigger key={e.id} value={e.id}>

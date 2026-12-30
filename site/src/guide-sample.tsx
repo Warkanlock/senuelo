@@ -1,29 +1,22 @@
-import { useEffect, useMemo, useState } from "react"
-import { GetStarted } from "./start"
-import { GuideHeader, useChapter } from "./guide-index"
-import { ValueRows } from "./value-rows"
-import { inputs } from "./fixture"
+import { createContext, useContext, useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react"
+import { inputs, type Stage } from "./fixture"
 import { add, describeValues, fields, sampleDecoys, type Attempt, type Stored } from "./demo"
-import { Walkthrough } from "./walkthrough"
-import { Trace } from "./trace"
-import { UseCases } from "./use-cases"
 
-const topics = [
-  ["storage","Sample"],
-  ["flow","Decoys"],
-  ["value-rows","Tables"],
-  ["use-cases","Lookup"],
-  ["start","Code"]
-]
+const SampleContext = createContext<ReturnType<typeof useSampleState> | null>(null)
 
-function StorageNav() {
-  const current = useChapter()
-  return <nav id="storage-nav" aria-label="Storage guide">
-    {topics.map(([id,name])=><a key={id} href={"#"+id} aria-current={current===id ? "page" : undefined}>{name}</a>)}
-  </nav>
+// Keep one in-memory example across lessons without putting values or keys in URLs.
+export function GuideSample({children}:{children:ReactNode}) {
+  const sample = useSampleState()
+  return <SampleContext.Provider value={sample}>{children}</SampleContext.Provider>
 }
 
-export function App() {
+export function useGuideSample() {
+  const sample = useContext(SampleContext)
+  if (!sample) throw Error("Guide exercises require a shared sample")
+  return sample
+}
+
+function useSampleState() {
   const [field, setField] = useState(0)
   const [count, setCount] = useState(3)
   const decoys = useMemo(()=>sampleDecoys(fields[field],count),[field,count])
@@ -35,16 +28,15 @@ export function App() {
   const [error, report] = useState("")
   const [focus, point] = useState<{selected:number,cell:number|null}>({selected:0,cell:null})
   const inspect = (selected:number,byte?:number) => point({selected,cell:byte===undefined?null:byte-24})
-  const stage = opened ? "lookup" : saved ? "stored" : "field"
+  const stage:Stage = opened ? "lookup" : saved ? "stored" : "field"
 
   useEffect(()=>()=>saved?.clear(),[saved])
   // Public workflow links select a built-in example. No field values come from the URL.
+  const followWorkflow = useEffectEvent(()=>{
+    const index = fields.findIndex(item=>location.hash==="#workflow-"+item.row)
+    if (index>=0 && index!==field) reset(index)
+  })
   useEffect(()=>{
-    function followWorkflow() {
-      const index = fields.findIndex(item=>location.hash==="#workflow-"+item.row)
-      if (index<0) return
-      reset(index)
-    }
     followWorkflow()
     window.addEventListener("hashchange",followWorkflow)
     return ()=>window.removeEventListener("hashchange",followWorkflow)
@@ -69,7 +61,7 @@ export function App() {
     setCount(next)
     inspect(0)
   }
-  // All three views use one record. Only a new save or a change of sample replaces it.
+  // All the exercises use one record. Only a new save or a change of sample replaces it.
   function run(action:"save"|"match"|"other") {
     const current = fields[field]
     let record = saved
@@ -107,29 +99,9 @@ export function App() {
   const advance = ()=>run(saved && !opened ? "match" : "save")
   const candidates = saved ? opened?.candidates : describeValues(decoys,draft,0)
   const selection = {...focus, inspect, sample:saved?.sample ?? preview, candidates}
-  return <div className="guides storage-guide">
-    <GuideHeader storage/>
-    <StorageNav/>
-    <main id="main" className="guide-reader" tabIndex={-1}>
-      <Walkthrough {...selection} field={field} changeField={reset} changeCount={changeCount} draft={draft}
-        edit={text=>{edit(text);report("")}} opened={opened} error={error}
-        advance={opened ? ()=>reset(field) : advance} stage={stage}/>
-      <Trace {...selection} opened={opened} stage={stage}
-        error={error} advance={advance} viewStored={viewStored}/>
-      <ValueRows count={count} example={saved?.example} save={advance} error={error}/>
-      <UseCases slotCount={selection.sample.slots.length} field={field} changeField={reset} sample={saved?.sample} result={result}
-        error={error} attempt={run} viewStored={viewStored}/>
-      <GetStarted/>
-    </main>
-    <footer>
-      <nav aria-label="Related guides">
-        <a href="./guides.html#separate-rows">Separate rows</a>
-        <a href="./guides.html#faq">FAQ</a>
-        <a href="./guides.html#decoy-costs">Decoy costs</a>
-        <a href="./guides.html#benchmarks">Benchmarks</a>
-        <a href="./guides.html#workloads">Direct encryption</a>
-      </nav>
-      <p className="hint">Runs in this tab. Reload to clear the sample. <a href="./spec/#84-limits">Alpha specification</a></p>
-    </footer>
-  </div>
+  return {
+    field, count, draft, saved, opened, result, error, stage, selection,
+    changeField:reset, changeCount, advance, run, viewStored,
+    edit(text:string) { edit(text); report("") }
+  }
 }

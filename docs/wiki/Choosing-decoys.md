@@ -14,7 +14,7 @@ Choose **1 to 255 decoys** for new writes. The [specification](https://blog.igna
 
 With two decoys, the real value has three possible positions. A write chooses one uniformly at random and encrypts each value together with its role. A read authenticates every slot, including those after the real one.
 
-The count is public in both layouts. The sizes below exclude indexes and database metadata.
+The count is public in both layouts. [Change the count](https://blog.ignaciobrasca.com/senuelo/guides.html#sample) to see how much space each layout takes before indexes and database metadata.
 
 - **Packed record.** Pass the decoy list to the writer. With two decoys the record takes 893 bytes, plus 32 bytes each for the reference and token. Each extra decoy adds 296 bytes.
 - **[Separate value rows](Storage.md#separate-value-rows).** Choose a count in the field policy. With two decoys, store one 32-byte reference and three rows. Each extra decoy adds a 296-byte slot and a 32-byte row ID.

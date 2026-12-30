@@ -38,7 +38,7 @@
   max-width:47rem; margin-inline:auto; padding:0; border:0;
   overflow-wrap:anywhere;
 }
-.guide-reader > :is(#benchmarks,#uses,#when) { max-width:none; }
+.guide-reader > :is(#benchmarks,#uses,#when,#separate-rows,#configurable,#start) { max-width:none; }
 .guide-reader > .spread { grid-template-columns:minmax(0,1fr); gap:1.75rem; }
 .guide-reader :is(section,h3,div)[tabindex="-1"]:focus,.guide-reader:focus { outline:none; }
 .guide-reader h2 {
@@ -257,44 +257,39 @@
   #store-keys .snippet > div { flex-wrap:wrap; }
 }
 
-/* The storage exercises share the guide header and one sample across chapters. */
-.guide-actions + h3 { margin-top:2rem; }
-.storage-guide h1 a { text-decoration:none; }
-.storage-guide h1 a:hover { text-decoration:underline; }
-.storage-guide .guide-reader { min-height:calc(100dvh - var(--bar) - 10rem); }
-.storage-guide .guide-reader > section { max-width:72rem; }
-.storage-guide .section-head h2,.storage-guide .rows-heading h2 { margin:0; }
-.storage-guide .section-head,.storage-guide .rows-heading { margin-bottom:1rem; }
-.storage-guide .steps li + li { margin-top:0; }
-.storage-guide .steps li::before { content:counter(step); font:var(--button-sm); }
-.storage-guide .placement { margin-top:1.75rem; }
-.storage-guide .placement li { padding:0 0 1.15rem 2.875rem; }
-.storage-guide .placement h3,.storage-guide .rows-read h3 { font:var(--heading-6); }
-.storage-guide .placement p,.storage-guide p.hint { line-height:1.5; }
-.storage-guide footer { justify-content:space-between; }
-.storage-guide footer nav { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem 1.25rem; }
-#storage-nav {
-  display:flex; gap:clamp(1rem,3vw,2.5rem); border-bottom:1px solid var(--line);
-  position:sticky; top:var(--bar); z-index:4; background:var(--paper);
+/* Each exercise follows the width of its article, including beside the index. */
+.exercise { container-type:inline-size; min-width:0; }
+.practice,.guide-reader > section .exercise { margin-block:1.5rem 2rem; }
+.practice > summary {
+  padding:.875rem 1rem; color:var(--signal); background:var(--frost);
+  border-radius:.625rem; font:var(--button-md); cursor:pointer;
 }
-#storage-nav a { padding:.875rem 0; color:var(--copy); font:var(--button-md); }
-#storage-nav a:focus-visible { outline-offset:-2px; }
-#storage-nav a[aria-current] { color:var(--signal); box-shadow:inset 0 -2px; }
+.practice > summary:hover { text-decoration:underline; text-underline-offset:.2em; }
+.practice > summary::marker { font-size:.8em; }
+.practice[open] { border-bottom:1px solid var(--line); }
+.exercise .section-head,.exercise .rows-heading { margin-bottom:1rem; }
+.exercise .steps li + li { margin-top:0; }
+.exercise .steps li::before { content:counter(step); font:var(--button-sm); }
+.exercise .placement { margin-top:1.75rem; gap:1.5rem; }
+.exercise .placement li { padding:0 0 1.15rem 2.875rem; }
+.exercise .placement h3,.exercise .rows-read h3 { font:var(--heading-6); }
+.exercise .placement p,.exercise p.hint { line-height:1.5; }
+.exercise .rows-compare,.exercise .spread,.exercise .job { column-gap:1.5rem; }
+.exercise .walkthrough { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.5rem; }
+#packed-examples .snippet pre,#packed-examples .snippet pre code { white-space:pre-wrap; overflow-wrap:anywhere; }
 #bytes { margin-top:1.75rem; border-top:1px solid var(--line); }
 #bytes summary { font:var(--button-md); padding-block:1rem; }
 #bytes .hive { border-top:0; margin:0; padding-top:1rem; }
-@media (width >= 55rem) {
-  :root:has(.storage-guide) { scroll-padding-top:calc(var(--bar) + 5rem); }
+@container (width < 48rem) {
+  .exercise :is(.walkthrough,.placement,.rows-compare,.job,.spread) { grid-template-columns:minmax(0,1fr); gap:1.25rem; }
+  .exercise .placement-demo { grid-row:1; }
+  .exercise .rows-copy { grid-area:auto; }
+  .exercise .stack { width:min(100%,32rem); margin-inline:auto; }
+  .exercise .stack-scrubber { position:static; }
 }
-@media (max-width:50rem) {
-  .storage-guide .placement-demo { grid-row:1; }
+@container (width >= 42rem) {
+  #bytes .hive { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
-@media (max-width:36rem) {
-  #storage-nav { justify-content:space-between; gap:.25rem; }
-  #storage-nav a { font:var(--button-sm); }
-  .storage-guide h1 span { display:none; }
-  .storage-guide .guide-reader .intro h2 { font-size:1.875rem; }
-}
-@media (max-width:22rem) {
-  #storage-nav a { font-size:.8125rem; }
+@container (width < 42rem) {
+  #bytes .thread { display:none; }
 }

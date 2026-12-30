@@ -272,10 +272,17 @@ export function mountScene(canvas:HTMLCanvasElement,svg:SVGSVGElement,frame:Fram
   }
   canvas.addEventListener("webglcontextlost",lost)
   canvas.addEventListener("webglcontextrestored",start)
-  start()
+  // Most guide readers never open the stack. Allocate the GPU context on first view.
+  const firstView = new IntersectionObserver(([entry])=>{
+    if (!entry.isIntersecting) return
+    firstView.disconnect()
+    start()
+  })
+  firstView.observe(canvas)
   return {
     update(next:Frame) { frame=next; scene?.update(next) },
     dispose() {
+      firstView.disconnect()
       canvas.removeEventListener("webglcontextlost",lost)
       canvas.removeEventListener("webglcontextrestored",start)
       scene?.dispose()

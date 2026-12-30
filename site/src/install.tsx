@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 
 declare const PHONE_EXAMPLE: string
 
-// The landing demo uses separate rows. The storage guide keeps its single-record example.
+// The landing demo uses separate rows. The install guide also shows packed records.
 const options = examples.map(example => example.id === "javascript" ? {
   ...example, label:"phone.mjs", source:PHONE_EXAMPLE,
   command:"curl -fsSLO https://blog.ignaciobrasca.com/senuelo/senuelo.mjs"

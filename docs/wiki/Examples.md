@@ -268,7 +268,7 @@ let email = v2::resolve(&read, &key, context, &code)?;
 read.commit()?;
 ```
 
-The example prints `billing@example.org` twice, once on input and once after commit. The [SQLite storage guide](Storage.md#sqlite) adds a key epoch for rotation.
+The example prints `billing@example.org` twice, once on input and once after commit. The [SQLite schema](Storage.md#sqlite) adds a key epoch for rotation.
 
 ## PostgreSQL
 

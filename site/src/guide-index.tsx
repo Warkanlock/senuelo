@@ -26,7 +26,7 @@ const groups = [
   ]],
 ] as const
 
-export function GuideHeader({storage=false}:{storage?:boolean}) {
+export function GuideHeader() {
   return <>
     <a href="#main" className="skip" onClick={event=>{
       event.preventDefault()
@@ -34,7 +34,7 @@ export function GuideHeader({storage=false}:{storage?:boolean}) {
     }}>Skip to guide</a>
     <header>
       <a className="brand" href="./"><img alt="" width="32" height="32" src="./senuelo.svg"/>Señuelo</a>
-      <h1>{storage ? <><a href="./guides.html">Guides</a><span> / Storage</span></> : "Guides"}</h1>
+      <h1>Guides</h1>
       <nav aria-label="Resources">
         <a href="./#demo">Try the demo</a>
         <a href="./spec/">Specification</a>
@@ -43,8 +43,8 @@ export function GuideHeader({storage=false}:{storage?:boolean}) {
   </>
 }
 
-// Both guide pages use a real fragment per topic, including nested bookmarks.
-export function useChapter(collapse?:(expanded:boolean)=>void) {
+export function GuideIndex() {
+  const [expanded, expand] = useState(false)
   const [current, select] = useState<string>()
   useEffect(()=>{
     function follow() {
@@ -53,10 +53,13 @@ export function useChapter(collapse?:(expanded:boolean)=>void) {
       const active = chapter ?? document.getElementById("storage")
       select(active?.id)
       document.title = (active?.querySelector("h2")?.textContent || "Integration") + " | Señuelo guides"
-      collapse?.(false)
+      expand(false)
       if (target) {
-        if (target.matches("details")) target.setAttribute("open","")
-        const focus = target.closest('[role="tab"]') ? active : target
+        // Bookmarks can point inside two closed disclosures, such as the byte view.
+        for (let node:HTMLElement|null=target; node && node!==active; node=node.parentElement) {
+          if (node.matches("details")) node.setAttribute("open","")
+        }
+        const focus = target.closest('[role="tab"]') ? target.closest<HTMLElement>(".exercise") ?? active : target
         if (!focus) return
         focus.tabIndex = -1
         focus.focus({preventScroll:true})
@@ -66,13 +69,7 @@ export function useChapter(collapse?:(expanded:boolean)=>void) {
     follow()
     window.addEventListener("hashchange",follow)
     return ()=>window.removeEventListener("hashchange",follow)
-  },[collapse])
-  return current
-}
-
-export function GuideIndex() {
-  const [expanded, expand] = useState(false)
-  const current = useChapter(expand)
+  },[])
   const button = useRef<HTMLButtonElement>(null)
   return <div className="chapter-list" onKeyDown={e=>{
     if (expanded && e.key==="Escape") {

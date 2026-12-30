@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://blog.ignaciobrasca.com/senuelo/guides.html#separate-rows">
+  <title>Señuelo | Guides</title>
+  <script>
+    const {hash} = location
+    const aliases = {"#storage":"#sample", "#start":"#packed-examples", "#limits":"#faq"}
+    const exercise = /^#(?:flow|slots|value-rows|row-costs|bytes|use-cases|workflow-(?:order|deploy|alert|member)|start-(?:javascript|python|rust|shell|c|sqlite|postgresql)|benchmarks|decoy-costs|workloads)$/
+    location.replace("./guides.html" + (aliases[hash] || (exercise.test(hash) ? hash : "#separate-rows")))
+  </script>
+  <noscript><meta http-equiv="refresh" content="0;url=./guides.html#separate-rows"></noscript>
+</head>
+<body><a href="./guides.html#separate-rows">Read the storage guide</a></body>
+</html>

@@ -1,16 +1,14 @@
 import { useRef } from "react"
 import { ArrowRightIcon, CheckCircleIcon, LockKeyIcon, QueueIcon, XCircleIcon } from "@phosphor-icons/react/ssr"
-import { contextFor, fields, short, type Attempt } from "./demo"
-import type { Sample } from "./fixture"
+import { contextFor, fields, short } from "./demo"
+import { useGuideSample } from "./guide-sample"
 import { Button } from "./ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 
-type Props = {
-  field:number, changeField:(index:number)=>void, sample?:Sample, slotCount:number, result:Attempt|null,
-  error:string, viewStored:()=>void, attempt:(action:"match"|"other")=>void
-}
-
-export function UseCases({field,changeField,sample,slotCount,result,error,attempt,viewStored}:Props) {
+export function UseCases() {
+  const {field, changeField, saved, count, result, error, viewStored, run:attempt} = useGuideSample()
+  const sample = saved?.sample
+  const slotCount = count+1
   const current=fields[field]
   const {row,id,worker,column,messageKey}=current
   const requestedId=result?.id ?? id
@@ -25,12 +23,12 @@ export function UseCases({field,changeField,sample,slotCount,result,error,attemp
     requestAnimationFrame(()=>output.current?.scrollIntoView?.({block:"nearest"}))
   }
 
-  return <section id="use-cases" aria-labelledby="uses-title">
+  return <section id="use-cases" className="exercise" aria-labelledby="uses-title">
     <div className="section-head">
-      <h2 id="uses-title">Try a different ID</h2>
-      <a className="text-link" href="./guides.html#storage">Database guide <ArrowRightIcon size={16}/></a>
+      <h3 id="uses-title">Try a different ID</h3>
+      <a className="text-link" href="#storage">How it works <ArrowRightIcon size={16}/></a>
     </div>
-    <p className="use-lead">Change the ID in the queue message. The same reference only works with the original ID. Switching workflows resets the example. <a href="./guides.html#when">Search more use cases</a>.</p>
+    <p className="use-lead">Change the ID in the queue message. The same reference only works with the original ID. Switching workflows resets the example. <a href="#when">Search more use cases</a>.</p>
     <Tabs value={row} onValueChange={value=>changeField(fields.findIndex(item=>item.row===value))}>
       <TabsList aria-label="Choose a workflow">
         {fields.map(item=><TabsTrigger key={item.row} value={item.row}><span id={"workflow-"+item.row}>{item.scenario}</span></TabsTrigger>)}
@@ -45,7 +43,7 @@ export function UseCases({field,changeField,sample,slotCount,result,error,attemp
               <Button type="button" data-attempt="match" onClick={()=>run("match")}>Open for {label} {id}</Button>
               <Button type="button" variant="outline" data-attempt="other" onClick={()=>run("other")}>Try {label} {id+1}</Button>
             </div>
-            {error ? <p role="alert">{error} <a href="#storage">Edit sample</a></p> :
+            {error ? <p role="alert">{error} <a href="#sample">Edit sample</a></p> :
               <p className="hint">Runs in this tab. No jobs or messages are sent.</p>}
             {sample && <a href="#slots" className="text-link" onClick={viewStored}>What if someone copies both tables? <ArrowRightIcon size={16}/></a>}
           </div>

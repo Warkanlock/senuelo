@@ -6,7 +6,7 @@
 
 **Store secrets by reference.**
 
-[Install Señuelo](https://blog.ignaciobrasca.com/senuelo/#start) · [Try the demo](https://blog.ignaciobrasca.com/senuelo/#demo) · [Find a use case](https://blog.ignaciobrasca.com/senuelo/guides.html#when) · [Guides](https://blog.ignaciobrasca.com/senuelo/guides.html#uses) · [Specification](https://blog.ignaciobrasca.com/senuelo/spec/) · [Wiki](https://github.com/Warkanlock/senuelo/wiki)
+[Install Señuelo](https://blog.ignaciobrasca.com/senuelo/#start) · [Try the demo](https://blog.ignaciobrasca.com/senuelo/#demo) · [Find a use case](https://blog.ignaciobrasca.com/senuelo/guides.html#when) · [Guides](https://blog.ignaciobrasca.com/senuelo/guides.html) · [Specification](https://blog.ignaciobrasca.com/senuelo/spec/) · [Wiki](https://github.com/Warkanlock/senuelo/wiki)
 
 </div>
 
@@ -170,7 +170,7 @@ const { reference, record } = sealV2(key, field, "+12025550142", decoys)
 console.log(openAny(key, field, reference, record))
 ```
 
-Two decoys give this number three possible positions. The packed record takes 893 bytes and each extra decoy adds 296 bytes. A larger group costs more to read and write. There is no established confidentiality gain. [Compare measured counts](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs).
+Two decoys give this number three possible positions. The packed record takes 893 bytes and each extra decoy adds 296 bytes. A larger group costs more to read and write. There is no established confidentiality gain. [Try a different count](https://blog.ignaciobrasca.com/senuelo/guides.html#sample) or [compare measurements](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs).
 
 | Interface on `main` | Write a packed record | Read either format |
 | --- | --- | --- |
@@ -196,7 +196,7 @@ Both totals include the reference and exclude database overhead. Neither layout 
 The service keeps its key outside the database. It calculates all four row IDs from the key, the reference, the field context and the decoy count.
 Only after every row passes verification does it return the original value. The demo remembers the original position to illustrate the read. The database stores no such pointer.
 
-[Compare the layouts](https://blog.ignaciobrasca.com/senuelo/storage.html#value-rows). Choose **Read field** to highlight the rows the worker fetched, then **Try a missing row**. The worker needs every row, including the decoys.
+[Compare the layouts](https://blog.ignaciobrasca.com/senuelo/guides.html#value-rows). Choose **Read field** to highlight the rows the worker fetched, then **Try a missing row**. The worker needs every row, including the decoys.
 
 A packed record includes the public count in its header. For separate rows, set one public count per [field policy](GLOSSARY.md) so the worker knows how many rows to fetch. [Compare SQLite measurements](docs/benchmarks.md#separate-value-rows-in-sqlite) before choosing.
 
@@ -212,7 +212,7 @@ See the [JavaScript example](site/src/sdk/README.md#store-each-value-in-a-separa
 
 Start with a [JavaScript phone number](site/phone.mjs), [Python field](bindings/python/README.md#run-the-example), [Rust pickup code](crates/senuelo/examples/configurable.rs), [C locker assignment](crates/senuelo-ffi/examples/roundtrip.c) or [shell seat assignment](cmd/senuelo/#try-a-seat-assignment).
 
-The examples below use three decoys and the configurable writer. They generate a temporary key and recover `+12025550142` for order 84. No texts are sent.
+The [packed record examples](https://blog.ignaciobrasca.com/senuelo/guides.html#packed-examples) use three decoys and the configurable writer. They generate a temporary key and recover `+12025550142` for order 84. No texts are sent.
 
 For Python, Rust, shell and C, [clone the repository](#install) and run the commands from its root.
 

@@ -33,7 +33,7 @@ const press = key => {
 test("Cloudflare leaves the example addresses intact before React loads", () => {
   const example = /[a-z]+@example\.org/g
   assert.ok(page.match(example)?.includes("billing@example.org"))
-  for (const html of [page,source(join(root,"index.html")),source(join(root,"storage.html"))]) {
+  for (const html of [page,source(join(root,"index.html"))]) {
     const exposed = html.replace(/<!--email_off-->[\s\S]*?<!--\/email_off-->/g, "")
     assert.doesNotMatch(exposed, example)
   }
@@ -46,6 +46,20 @@ test("The guide index links to every task before hydration", () => {
     assert.equal(index.querySelectorAll(`a[href="#${id}"]`).length,1,"Guide link for "+id)
     assert.ok(document.getElementById(id),"Missing guide "+id)
   }
+})
+
+test("Each exercise is part of its guide before hydration", () => {
+  assert.equal(document.querySelector('a[href*="explorer.html"],a[href*="storage.html"]'),null)
+  for (const [chapter,exercise] of [
+    ["configurable","sample"],["storage","flow"],["storage","slots"],["storage","bytes"],
+    ["separate-rows","value-rows"],["separate-rows","row-costs"],
+    ["uses","use-cases"],["start","packed-examples"]
+  ]) {
+    assert.equal(document.querySelectorAll("#"+chapter+" #"+exercise).length,1,exercise)
+  }
+  assert.ok(element('#when a[href="#workflow-deploy"]'))
+  assert.ok(element('#faq a[href="#value-rows"]'))
+  assert.match(element("#start details:has(#packed-examples) > summary").textContent,/seven runnable examples/)
 })
 
 test("All use cases and both branch downloads are available before hydration", () => {
@@ -69,9 +83,6 @@ test("The static guides link to the public example and identify the source check
   assert.ok(source("src/sdk/README.md").includes(source("lookup.mjs")))
   assert.match(element("#javascript").textContent, /order 84/)
   assert.match(element("#javascript").textContent, /\+12025550142/)
-  assert.equal(document.querySelector('a[href*="explorer.html"]'),null)
-  assert.ok(element('a[href="./storage.html#start"]').textContent.includes("example"))
-  assert.ok(element('#separate-rows a[href="./storage.html#value-rows"]'))
   assert.match(element("#start").textContent, /source repository/)
   const rows = source("rows.mjs")
   assert.equal(element("#separate-rows pre code").textContent, rows)
@@ -118,7 +129,7 @@ test("Guide tabs show the checked-in examples, explain each diagram and copy com
     assert.deepEqual([...active].map(link=>link.hash),[hash])
   })
   await currentGuide("#uses")
-  await waitFor(() => assert.equal(element('#uses [role="tablist"]').tabIndex, 0))
+  await waitFor(() => assert.equal(element('#uses [aria-label="Choose an application"]').tabIndex, 0))
   const selected = item => waitFor(() => {
     assert.equal(item.getAttribute("aria-selected"), "true", item.textContent)
     const panel = document.getElementById(item.getAttribute("aria-controls"))

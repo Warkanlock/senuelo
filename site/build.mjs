@@ -107,13 +107,9 @@ writeFileSync(join(output, "index.html"), text("index.html").replace("<!--home--
 buildSync({...settings, entryPoints: ["src/home-client.tsx"], outfile: join(output, "home.js"),
   banner: { js: text("src/https.js") }})
 
-const renderer = join(output, "render.cjs")
-buildSync({...settings, entryPoints: ["src/render.tsx"], platform: "node", outfile: renderer})
-const { html } = createRequire(import.meta.url)(renderer)
-writeFileSync(join(output, "storage.html"), text("storage.html").replace("<!--guide-->", () => html))
-writeFileSync(join(output, "explorer.html"), text("explorer.html"))
-buildSync({...settings, entryPoints: ["src/client.tsx"], outfile: join(output, "site.js"),
-  banner: { js: text("src/https.js") }})
+for (const page of ["storage.html", "explorer.html"]) {
+  writeFileSync(join(output, page), text("guide-redirect.html"))
+}
 
 const guides = join(output, "guides.cjs")
 buildSync({...settings, entryPoints:["src/guide-render.tsx"], platform:"node", outfile:guides})

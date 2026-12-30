@@ -33,7 +33,7 @@ Even with three decoys, the configurable and fixed-count formats have different 
 
 ## Check separate rows
 
-Start with the [storage comparison](https://blog.ignaciobrasca.com/senuelo/storage.html#value-rows). Choose **Save and compare** if prompted. Select **Separate rows** and then **Read field**. With three decoys, the service fetches four of eight rows and returns one value. Choose **Show database copy** to remove the service annotations. Then select **Try a missing row**. Expect `Incomplete record. No value returned.`
+Start with the [storage comparison](https://blog.ignaciobrasca.com/senuelo/guides.html#value-rows). Choose **Save and compare** if prompted. Select **Separate rows** and then **Read field**. With three decoys, the service fetches four of eight rows and returns one value. Choose **Show database copy** to remove the service annotations. Then select **Try a missing row**. Expect `Incomplete record. No value returned.`
 
 Repeat the test in your integration. Read the [reference and rows in one snapshot](Storage.md#separate-value-rows). Omit a decoy from a synthetic example and require the same public failure as for a missing original. Keep all stored rows intact.
 

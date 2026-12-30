@@ -23,7 +23,7 @@ flowchart TD
 
 **The messaging service computes the connection.** After authorization it takes the reference, its key, the trusted field context (`tenant/7/order/84/pickup-phone`) and the configured decoy count. It derives the row IDs locally. The [packed layout](../SPEC.md#101-public-header-and-size) uses one lookup token for the whole group.
 
-**Encryption protects the contents.** Each entry has the same size and includes an encrypted label identifying the number as real or a decoy. The service checks the complete group and uses only the real number. A wrong order, altered entry or missing decoy stops the read.
+**Encryption protects the contents.** Each entry has the same size and includes an encrypted label identifying the number as real or a decoy. The service checks the complete group and uses only the real number. A [different order ID](https://blog.ignaciobrasca.com/senuelo/guides.html#use-cases), altered entry or missing decoy stops the read.
 
 The [original proposal](prior-art.md#from-three-tables-to-a-computed-lookup) described three tables. Here, a computed lookup replaces the directory of code words. The two tables can share a database and a transaction. Keep the [key separate from the data](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html#separation-of-keys-and-data).
 
@@ -119,13 +119,13 @@ flowchart TB
 
 The [Rust row module](../crates/senuelo/src/v2/rows.rs) owns addresses, count bounds and ordering. The [SQLite](../crates/senuelo-sqlite/src/rows.rs) and [PostgreSQL](../crates/senuelo-postgres/src/rows.rs) adapters own a bounded batch query, uniqueness checks and mutations inside the caller's transaction. Both use the same verifier. A custom store passes one fetch to `Policy::resolve_with` and returns the complete set in any order. Never deduplicate results before validation.
 
-The [JavaScript implementation](../site/src/sdk/rows.ts) and Rust use the same [address vectors](../vectors/rows-v2.json). The storage guide keeps both layouts in memory for comparison. Persisting both would let someone match the identical slot bytes.
+The [JavaScript implementation](../site/src/sdk/rows.ts) and Rust use the same [address vectors](../vectors/rows-v2.json). The browser keeps both layouts in memory for comparison. Persisting both would let someone match the identical slot bytes.
 
-In the [layout comparison](https://blog.ignaciobrasca.com/senuelo/storage.html#value-rows), choose **Read field** in each layout to see which rows the worker fetches. In **Separate rows**, choose **Try a missing row**. The worker returns no value.
+In the [layout comparison](https://blog.ignaciobrasca.com/senuelo/guides.html#value-rows), choose **Read field** in each layout to see which rows the worker fetches. In **Separate rows**, choose **Try a missing row**. The worker returns no value.
 
 ## One write
 
-The diagrams below use a packed record with three decoys. [Configurable records](../SPEC.md#10-configurable-records) accept 1 to 255 decoys and occupy 597 to 75,781 bytes. For a mixed store, keep the format with the reference and use it to choose the table and lookup procedure. The [storage guide](wiki/Storage.md#migrate-a-fixed-count-record) shows how to migrate existing fields.
+The diagrams below use a packed record with three decoys. [Configurable records](../SPEC.md#10-configurable-records) accept 1 to 255 decoys and occupy 597 to 75,781 bytes. For a mixed store, keep the format with the reference and use it to choose the table and lookup procedure. See [how to migrate existing fields](wiki/Storage.md#migrate-a-fixed-count-record).
 
 `MasterKey::seal_v2` takes a trusted field context, one value and three [decoys](decoys.md). It returns three binary objects. The application opens a transaction and passes it to the adapter.
 

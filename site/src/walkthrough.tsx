@@ -2,8 +2,9 @@ import { useState } from "react"
 import { MinusIcon, PlusIcon, ArrowRightIcon, ArrowCounterClockwiseIcon, CaretDownIcon,
   CheckCircleIcon, DatabaseIcon, KeyIcon } from "@phosphor-icons/react/ssr"
 import { Button } from "./ui/button"
-import { Stack, type StackProps } from "./stack"
-import { fields, short, type Opened } from "./demo"
+import { Stack } from "./stack"
+import { fields, short } from "./demo"
+import { useGuideSample } from "./guide-sample"
 import { storageSizes } from "./fixture"
 
 type CountProps = {count:number, changeCount:(count:number)=>void}
@@ -43,22 +44,16 @@ function DecoyCount({count,changeCount}:CountProps) {
   </div>
 }
 
-type Props = StackProps & {
-  changeCount:CountProps["changeCount"],
-  field:number, changeField:(index:number)=>void, draft:string, edit:(text:string)=>void,
-  opened:Opened | null, error:string, advance:()=>void
-}
-
-export function Walkthrough({field,changeField,changeCount,draft,edit,opened,error,advance,...stack}:Props) {
-  const {stage,sample} = stack
+export function Walkthrough() {
+  const {field,changeField,changeCount,draft,edit,opened,error,advance,stage,selection} = useGuideSample()
+  const {sample} = selection
   const input = stage==="field"
-  return <section id="storage" className="hero">
+  return <section id="sample" className="exercise" aria-label="Compare storage sizes">
     <div className="walkthrough">
       <div className="intro">
-        <h2>How much space does one value take?</h2>
-        <p className="summary">{input ? "Change the decoy count to compare the space each layout needs." :
+        <p className="summary">{input ? "Pick a sample and try 1 to 255 decoys. Each decoy adds one encrypted value." :
           `One value and ${sample.slots.length-1} ${sample.slots.length===2?"decoy":"decoys"} fit in one packed record or ${sample.slots.length} separate rows.`}</p>
-        <form className="try" onSubmit={e=>{e.preventDefault();advance()}} autoComplete="off">
+        <form className="try" onSubmit={e=>{e.preventDefault();opened ? changeField(field) : advance()}} autoComplete="off">
           <div className="try-heading">
             {input ? <>
               <div className="chooser">
@@ -91,11 +86,11 @@ export function Walkthrough({field,changeField,changeCount,draft,edit,opened,err
         <StorageSizes slots={sample.slots.length}/>
         <div className="demo-links">
           <a className="quick-link" href="#value-rows" onClick={input ? advance : undefined}>Compare tables <ArrowRightIcon size={16}/></a>
-          {input ? <a className="quick-link" href="./guides.html#configurable">How to choose decoys <ArrowRightIcon size={16}/></a> :
+          {input ? <a className="quick-link" href="#automatic-decoys">Generate decoys <ArrowRightIcon size={16}/></a> :
             !opened && <button type="button" className="quick-link" onClick={()=>changeField(field)}>Reset sample <ArrowCounterClockwiseIcon size={16}/></button>}
         </div>
       </div>
-      <Stack {...stack}/>
+      <Stack {...selection} stage={stage}/>
     </div>
   </section>
 }

@@ -1,11 +1,11 @@
 import { useRef, useState } from "react"
 import { CaretLeftIcon, CaretRightIcon, CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react/ssr"
 import { short, type RowsExample } from "./demo"
+import { useGuideSample } from "./guide-sample"
 import { RowCosts } from "./decoy-costs"
 import { storageSizes } from "./fixture"
 import { Button } from "./ui/button"
 
-type Props = {count:number, example?:RowsExample, save:()=>void, error?:string}
 type Layout = "packed" | "rows"
 const pageSize = 8
 const bytes = (size:number)=>size.toLocaleString("en-US")+" bytes"
@@ -128,18 +128,20 @@ function Comparison({example,slots}:{example:RowsExample,slots:number}) {
   </div>
 }
 
-export function ValueRows({count,example,save,error}:Props) {
-  return <section id="value-rows" aria-labelledby="rows-title">
+export function ValueRows() {
+  const {count,saved,advance,error} = useGuideSample()
+  const example = saved?.example
+  return <section id="value-rows" className="exercise" aria-labelledby="rows-title">
     <div className="rows-heading">
-      <h2 id="rows-title">One record or separate rows?</h2>
-      <a href="./guides.html#separate-rows">See the code for separate rows</a>
+      <h3 id="rows-title">Compare the layouts</h3>
+      <a href="#row-example">See the code</a>
     </div>
     {example ? <Comparison key={example.reference} example={example} slots={count+1}/> :
       <div className="rows-start">
-        <p>Save this sample to compare both layouts. Then try reading it with one row missing.</p>
+        <p>Use one value and {count} {count===1?"decoy":"decoys"} from the <a href="#sample">sample</a>. Read all the rows, then try again with one missing.</p>
         <div>
-          <Button type="button" data-save="" onClick={save}>Save and compare</Button>
-          {error && <p role="alert">{error} <a href="#storage">Edit sample</a></p>}
+          <Button type="button" data-save="" onClick={advance}>Save and compare</Button>
+          {error && <p role="alert">{error} <a href="#sample">Edit sample</a></p>}
         </div>
       </div>}
     <p className="hint layout-note">This guide shows the same encrypted data in two layouts. Store just one in your app. Keeping both lets someone match the copies.</p>

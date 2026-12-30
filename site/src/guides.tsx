@@ -1,4 +1,9 @@
 import { GuideHeader, GuideIndex } from "./guide-index"
+import { GuideSample } from "./guide-sample"
+import { Walkthrough } from "./walkthrough"
+import { GetStarted } from "./start"
+import { ValueRows } from "./value-rows"
+import { Trace } from "./trace"
 import { GuideFlock } from "./guide-flock"
 import { Benchmark } from "./benchmark"
 import { CaseFinder } from "./case-finder"
@@ -38,8 +43,12 @@ function Storage() {
     <p className="guide-intro">Support can resend a pickup text with just an order ID. The order stores a random reference. Only the messaging service needs the number.</p>
     <GuideFlock/>
     <h3 id="why-decoys">Why add decoys?</h3>
-    <p>Each duck represents an encrypted row in a separate table. Señuelo places the phone number at random among decoys, fictional numbers you supply or let Señuelo generate. It encrypts each number together with its label.</p>
+    <p>Each duck represents an encrypted row in a separate table. Señuelo places the real value at random among fictional values you supply or generate. It encrypts each value together with its label.</p>
     <p>The messaging service checks every row for this order. Even if someone guesses the right row, they still need the key to read it. <a href="#configurable">Choose your decoys</a> or <a href="./#demo">try a value in the demo</a>.</p>
+    <details className="practice">
+      <summary>See how each decoy is stored</summary>
+      <Trace/>
+    </details>
     <h3 id="security">What stays private?</h3>
     <p>The <a href="./spec/#81-observer">security goal</a> covers a single database copy without the key. Customer IDs, row counts and sizes remain visible. Watching live queries can reveal which rows belong together. A stolen key and the corresponding records expose the values.</p>
     <p>Señuelo is in alpha and awaits independent review. Decoys have <a href="./spec/#84-limits">no proven advantage for confidentiality</a> over encrypting one padded value. <a href="#alternatives">Compare alternatives</a>.</p>
@@ -49,7 +58,7 @@ function Storage() {
       <ol className="steps">
         <li><h3>Identify the field</h3><p>Build a stable field name from trusted tenant, order and field details. Use the same name, such as <code>tenant/7/order/84/pickup-phone</code>, on every read.</p></li>
         <li><h3>Commit the write together</h3><p>Store the 32-byte reference on the order. In the same transaction, save all <a href="#separate-rows">encrypted rows</a> or one <a href="#javascript">packed record</a>. Enforce unique references and lookup IDs. Roll back on any error.</p></li>
-        <li><h3>Check every entry</h3><p>Authorize the request. Use the key, field name, reference and count to find the rows in one consistent database snapshot. With packed records, calculate one lookup token instead. <a href="./spec/#41-primitives">Authenticated encryption</a> binds the entries to this field. A <a href="./storage.html#value-rows">missing row</a> or <a href="./storage.html#use-cases">wrong order</a> stops the read.</p></li>
+        <li><h3>Check every entry</h3><p>Authorize the request. Use the key, field name, reference and count to find the rows in one consistent database snapshot. With packed records, calculate one lookup token instead. <a href="./spec/#41-primitives">Authenticated encryption</a> binds the entries to this field. A <a href="#value-rows">missing row</a> or <a href="#use-cases">wrong order</a> stops the read.</p></li>
       </ol>
       <p>See the table definitions for <a href="./spec/#implementation-guide-sqlite">SQLite</a> and <a href="./spec/#implementation-guide-postgresql">PostgreSQL</a>.</p>
     </details>
@@ -90,7 +99,11 @@ function Quickstart() {
         <p>Install Git and <a href="https://rustup.rs/">Rust with Cargo</a>. Run the commands for your interface from the repository root.</p>
         <Snippet language="bash" label="Clone the source" code={cloneSource}/>
       </details>
-      <p className="hint">Compare <a href="./storage.html#start">all seven examples</a> or read the <a href="./spec/#104-read-and-migration">migration rules</a> for existing fixed-count data.</p>
+      <details className="practice">
+        <summary>Compare seven runnable examples</summary>
+        <GetStarted/>
+      </details>
+      <p className="hint">For existing fixed-count data, read the <a href="./spec/#104-read-and-migration">migration rules</a>.</p>
     </div>
     <div id="examples">
       <Tabs defaultValue="cli">
@@ -193,6 +206,7 @@ function Alternatives() {
 export function Guides() {
   return <div className="guides">
     <GuideHeader/>
+    <GuideSample>
     <div className="guide-book">
       <GuideIndex/>
       <main className="guide-reader" id="main" tabIndex={-1}>
@@ -202,9 +216,9 @@ export function Guides() {
       <section className="spread" id="configurable">
         <div>
           <h2>Choose a decoy count</h2>
+          <Walkthrough/>
           <h3 id="automatic-decoys">Generate decoys from one input</h3>
           <p>The <a href="./#start">phone example</a> calls <code>encryptAuto</code> with one value and a phone profile. For a packed record, use <code>sealAutoV2</code> with the same arguments. Both default to three decoys. Set <code>count</code> to change it.</p>
-          <p><a href="./storage.html#storage">Try a count from 1 to 255</a> to see how much space each layout takes.</p>
           <p>Choose <code>phone</code> for fictional US numbers, <code>email</code> for addresses ending in <code>@example.invalid</code> or the default <code>opaque</code> for 32 hexadecimal characters. The <a href="./spec/#25-automatic-decoys">generator</a> draws independently of the input. Repeats are possible. Supply your own list for stricter rules or realistic local distributions.</p>
           <h3>Supply your own decoys</h3>
           <p>Pass 1 to 255 invented values to <code>sealV2</code>. Here two decoys give the pickup number three possible positions. The reference stays 32 bytes. The packed record takes 893 bytes.</p>
@@ -223,8 +237,8 @@ export function Guides() {
         <div>
           <h2>Keep each value in its own row</h2>
           <p className="guide-intro">A packed record groups the real value and its decoys. Separate rows give each one its own ID. Only the service with the key can calculate which rows to fetch.</p>
-          <div className="guide-actions"><a href="./storage.html#value-rows">Compare both layouts</a></div>
-          <h3>Save and read separate rows</h3>
+          <ValueRows/>
+          <h3 id="row-example">Save and read separate rows</h3>
           <p>The <a href="./#start">JavaScript quickstart</a> uses <code>encryptAuto</code> to generate decoys and <code>recover</code> to read the field. Here <code>sealRowsV2</code> takes explicit decoys and <code>openRowsV2</code> reads the same layout.</p>
           <p>A warehouse stores one assigned locker and two fictional codes in a shared table. Each row contains a 32-byte ID and a 296-byte slot. No group ID connects the rows.</p>
           <p>Keep the key with the worker, outside the database. After authorization, the worker uses the key, field details, reference and decoy count to calculate all three IDs. It checks the complete set before returning the assigned locker. A missing decoy fails the read.</p>
@@ -276,6 +290,7 @@ export function Guides() {
       <Benchmark/>
       </main>
     </div>
+    </GuideSample>
     <footer>
       <a href="./">Señuelo</a>
       <a href="./spec/#implementation-guide">Database integration guide</a>

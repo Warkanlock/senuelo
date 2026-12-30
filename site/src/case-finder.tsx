@@ -13,10 +13,10 @@ const groups = {
 }
 
 const examples = {
-  phone: ["Try the pickup workflow", "./storage.html#workflow-order"],
-  email: ["Try the email workflow", "./storage.html#workflow-alert"],
-  member: ["Try the member check", "./storage.html#workflow-member"],
-  token: ["Try the deployment workflow", "./storage.html#workflow-deploy"],
+  phone: ["Try the pickup workflow", "#workflow-order"],
+  email: ["Try the email workflow", "#workflow-alert"],
+  member: ["Try the member check", "#workflow-member"],
+  token: ["Try the deployment workflow", "#workflow-deploy"],
   locker: ["Run the locker example", "#separate-rows"],
   billing: ["See the billing example", "#uses"],
   field: ["Store a field by reference", "#storage"],

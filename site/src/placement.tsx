@@ -97,7 +97,7 @@ export function Placement(props:Props) {
           </div>)}
       </dl>}
       <div className="placement-note" role="status">
-        {error ? <p>{error} <a href="#storage">Edit sample</a></p> :
+        {error ? <p>{error} <a href="#sample">Edit sample</a></p> :
           input ? <p>These are the inputs in the order your app supplies them. Select <strong>Encrypt</strong> to see what gets stored.</p> :
           opened ? <p>Your secret landed in <strong>{count>pageSize ?
             <button className="show-position" type="button" onClick={()=>props.inspect(opened.position)}
@@ -111,7 +111,7 @@ export function Placement(props:Props) {
           {opened ? <ArrowClockwiseIcon size={16}/> : <ArrowRightIcon size={16}/>}
         </Button>
         {opened ? <button className="show-copy" type="button" onClick={viewStored}>Show database copy</button> :
-          <a href="#storage">{input?"Change sample":"See reference"} →</a>}
+          <a href="#sample">{input?"Change sample":"See reference"} →</a>}
       </div>
     </div>
   </div>

@@ -8,11 +8,11 @@ import { Window } from "happy-dom"
 
 const root = resolve(process.env.GUIDE_PATH || "dist")
 const source = path => readFileSync(path, "utf8").trim()
-const page = source(join(root, "storage.html"))
+const page = source(join(root, "guides.html"))
 const fixture = JSON.parse(source("verify-email/src/email.json"))
 const samples = [...JSON.parse(source("samples.json")), fixture]
 const sdk = await import(pathToFileURL(join(root, "senuelo.mjs")))
-const win = new Window({url: "https://example.invalid/senuelo/storage.html", settings: {
+const win = new Window({url: "https://example.invalid/senuelo/guides.html#sample", settings: {
   disableJavaScriptFileLoading: true, disableCSSFileLoading: true, disableIframePageLoading: true
 }})
 const {document} = win
@@ -30,7 +30,7 @@ function checkStack(record) {
   for (let slot = 0; slot <= bytes[4]; slot++) {
     const cells = new Map()
     for (let tone = 0; tone < 4; tone++) {
-      const path = element(`.stack [data-layer="${slot}"] path[data-tone="${tone}"]`)
+      const path = element(`#sample .stack [data-layer="${slot}"] path[data-tone="${tone}"]`)
       for (const [,x,y] of path.getAttribute("d").matchAll(/M(-?\d+) (-?\d+)h9v9h-9Z/g)) {
         const column = (Number(x)+98)/11, row = (Number(y)+98)/11
         for (const n of [column,row]) assert.ok(Number.isInteger(n) && n >= 0 && n < 18)
@@ -58,22 +58,21 @@ test("JavaScript opens the reference implementation’s saved records", () => {
   }
 })
 
-test("The storage guide and bundle omit all sample master keys", () => {
-  const bundle = source(join(root, "site.js"))
+test("The guides and bundle omit all sample master keys", () => {
+  const bundle = source(join(root, "guides.js"))
   for (const sample of samples) {
     assert.equal(page.includes(sample.key), false)
     assert.equal(bundle.includes(sample.key), false)
   }
 })
 
-test("The storage guide supplies the exact runnable example without an account", () => {
-  assert.equal(element("#start .sample-source pre code").textContent,source("example.mjs"))
-  assert.ok(element("#start .language-javascript .hljs-keyword"))
+test("The packed example supplies the exact runnable source without an account", () => {
+  assert.equal(element("#packed-examples .sample-source pre code").textContent,source("example.mjs"))
+  assert.ok(element("#packed-examples .language-javascript .hljs-keyword"))
   assert.equal(source(join(root,"example.mjs")),source("example.mjs"))
   assert.ok(source("../README.md").includes(source("example.mjs")))
-  assert.equal(element("#start a[download]").getAttribute("href"), "./senuelo.mjs")
-  assert.equal(element('meta[property="og:title"]').content, document.title)
-  assert.doesNotMatch(page,/cargo run|verify-email|Customer 42|Download Rust|use test data|demo_\d{4}/i)
+  assert.equal(element("#packed-examples a[download]").getAttribute("href"), "./senuelo.mjs")
+  assert.doesNotMatch(element("#packed-examples").textContent,/cargo run|verify-email|Customer 42|Download Rust|use test data|demo_\d{4}/i)
 })
 
 test("The decoy walkthrough explains placement and storage before scripts run", () => {
@@ -86,40 +85,32 @@ test("The decoy walkthrough explains placement and storage before scripts run", 
   assert.equal(element(".placement-demo").dataset.stage, "field")
 })
 
-test("The storage guide shows both layouts and links to the FAQs and measurements", () => {
-  assert.equal(element("#storage [data-size=packed]").textContent,"1,253 B")
-  assert.equal(element("#storage [data-size=rows]").textContent,"1,344 B")
-  assert.equal(document.querySelector(".questions, #benchmarks table"),null)
-  const guide = new win.DOMParser().parseFromString(source(join(root,"guides.html")), "text/html")
+test("The guides show both layouts, FAQs and links to the measurements", () => {
+  assert.equal(element("#sample [data-size=packed]").textContent,"1,253 B")
+  assert.equal(element("#sample [data-size=rows]").textContent,"1,344 B")
   for (const target of ["faq","decoy-costs","benchmarks","workloads"]) {
-    assert.ok(element('a[href="./guides.html#'+target+'"]'))
-    assert.ok(guide.getElementById(target))
+    assert.ok(element('a[href="#'+target+'"]'))
   }
-  const topics=guide.querySelectorAll('#faq [role=tabpanel]')
+  const topics=document.querySelectorAll('#faq [role=tabpanel]')
   assert.equal(topics.length,3)
   for (const panel of topics) {
     const items=panel.querySelectorAll('[data-slot=accordion-item]')
     assert.ok(items.length>=5)
     for (const item of items) assert.ok(item.querySelector('[data-slot=accordion-content] p')?.textContent)
   }
-  assert.ok(guide.querySelector('#faq a[href="./spec/#95-versioning"]'))
-  assert.ok(guide.querySelector('#faq a[href="./guides.html#configurable"]'))
-  assert.ok(element('#start a[href="./guides.html#configurable"]'))
-  assert.ok(guide.querySelector('#faq a[href="./guides.html#javascript"]'))
+  assert.ok(element('#faq a[href="./spec/#95-versioning"]'))
+  assert.ok(element('#faq a[href="#configurable"]'))
+  assert.ok(element('#packed-examples a[href="#configurable"]'))
+  assert.ok(element('#faq a[href="#javascript"]'))
 })
 
 test("The guides lead readers to the interactive comparison and the editable demo", () => {
-  const guide = new win.DOMParser().parseFromString(source(join(root,"guides.html")), "text/html")
-  const costs = guide.querySelector('#benchmarks table[aria-label="Per-field cost by decoy count"]')
-  assert.ok(costs)
+  const costs = element('#benchmarks table[aria-label="Per-field cost by decoy count"]')
   // Three decoys use the same five-byte header as every selectable count.
   assert.equal(costs.querySelector("thead th:nth-child(2)").textContent, "3 decoys")
   assert.equal(costs.querySelector("tbody td").textContent, "1,189 B")
-  const demo = guide.querySelector('#faq a[href$="#storage"]')
-  assert.ok(demo, "Missing decoy count demo")
-  const url = new URL(demo.getAttribute("href"), "https://example.invalid/senuelo/guides.html")
-  assert.equal(url.pathname, "/senuelo/storage.html")
-  assert.ok(element(url.hash).querySelector("form.try"))
+  const demo = element('#faq a[href="#sample"]')
+  assert.ok(element(demo.hash).querySelector("form.try"))
 })
 
 test("The page has unique IDs and working fragment links", () => {
@@ -143,14 +134,14 @@ test("The live demo stores the right reference, slots and token, then reveals on
   const errors = []
   win.addEventListener("error", event => errors.push(event.message))
   t.after(() => win.close())
-  await import(pathToFileURL(join(root, "site.js")))
+  await import(pathToFileURL(join(root, "guides.js")))
   const waitFor = check => t.waitFor(check, {interval:5, timeout:2000})
   await waitFor(() => assert.equal(element('#use-cases [role="tablist"]').tabIndex, 0))
-  const submit = ()=>element("form.try").dispatchEvent(new win.Event("submit",{bubbles:true,cancelable:true}))
+  const submit = ()=>element("#sample form.try").dispatchEvent(new win.Event("submit",{bubbles:true,cancelable:true}))
   const worker=()=>element("#use-cases .worker-result")
   const queue=id=>assert.deepEqual(JSON.parse(element("#use-cases .queue-payload").textContent),{order_id:id})
   function checkHidden(values) {
-    for (const area of ["#flow","#use-cases",".stack figcaption"]) {
+    for (const area of ["#flow","#use-cases","#sample .stack figcaption"]) {
       const content=element(area).textContent
       for (const value of values) assert.ok(!content.includes(value), "Exposed a stored input in "+area)
     }
@@ -188,14 +179,14 @@ test("The live demo stores the right reference, slots and token, then reveals on
     if(target.length>32) target[0]=write++
     return target
   })
-  const chooser=element(".chooser select")
+  const chooser=element("#sample .chooser select")
   const contexts=["tenant/7/order/84/pickup-phone","tenant/7/deploy/16/token","tenant/7/member/28/id","tenant/7/alert/31/email"]
   assert.deepEqual([...chooser.options].map(option=>option.textContent),["Pickup phone","API token","Member ID","Email"])
   for (position=0;position<4;position++) {
-    const picker=element(".chooser select")
+    const picker=element("#sample .chooser select")
     picker.value=String(position)
     picker.dispatchEvent(new win.Event("change",{bubbles:true}))
-    await waitFor(()=>assert.equal(element(".chooser select").value,picker.value))
+    await waitFor(()=>assert.equal(element("#sample .chooser select").value,picker.value))
     const text=element("#secret").value
     const context=contexts[position]
     const labels=["Real value","Decoy 1","Decoy 2","Decoy 3"]

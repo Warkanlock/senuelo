@@ -24,13 +24,13 @@ Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...
 - The [Python binding](bindings/python/) calls the existing C ABI with `ctypes`. A test exchanges binary fields with the command in both directions.
 - The [public specification](https://blog.ignaciobrasca.com/senuelo/spec/) includes a [worked example](https://blog.ignaciobrasca.com/senuelo/spec/#92-worked-example), storage rules, failure behavior and a conformance checklist. Press `/` to search the text.
 - The [offline kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip) packages the same reference documents, SQLite and PostgreSQL integration examples, v1 and v2 fixtures, separate row IDs and the R1 recovery fixture. It needs no Rust toolchain.
-- The [homepage demo](https://blog.ignaciobrasca.com/senuelo/#demo) uses separate v2 rows to compare a recovered field with a database copy. The [storage guide](https://blog.ignaciobrasca.com/senuelo/storage.html#storage) lets you choose the decoy count for a v2 record. The [JavaScript module](site/src/sdk/) supports both versions and separate value rows.
+- The [homepage demo](https://blog.ignaciobrasca.com/senuelo/#demo) uses separate v2 rows to compare a recovered field with a database copy. In [Choose decoys](https://blog.ignaciobrasca.com/senuelo/guides.html#sample), change the count to compare storage costs for both v2 layouts. The [JavaScript module](site/src/sdk/) supports both versions and separate value rows.
 - The [integration guides](https://blog.ignaciobrasca.com/senuelo/guides.html) include JavaScript storage lookup and the native examples.
 
 ### Website
 
 - [Search use cases](https://blog.ignaciobrasca.com/senuelo/guides.html#when) by task or field. [Switch between branch keys](https://blog.ignaciobrasca.com/senuelo/guides.html#store-keys) to see which billing address each service can read.
-- [Choose an interface](https://blog.ignaciobrasca.com/senuelo/#start) to see setup commands, highlighted source and expected output. The JavaScript example uses separate v2 rows. The [storage guide examples](https://blog.ignaciobrasca.com/senuelo/storage.html#start) use packed v2 records.
+- [Choose an interface](https://blog.ignaciobrasca.com/senuelo/#start) to see setup commands, highlighted source and expected output. The JavaScript example uses separate v2 rows. The [examples under Install](https://blog.ignaciobrasca.com/senuelo/guides.html#packed-examples) use packed v2 records.
 - The [field demo](https://blog.ignaciobrasca.com/senuelo/#demo) compares a customer export, a database copy and the messaging service. Follow the service as it finds four of eight encrypted rows.
 
 ### Rust

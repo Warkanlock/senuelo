@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
+import { UseCases } from "./use-cases"
 import { RustProgram } from "./snippet"
 
 type Mode = "write" | "read" | "open"
@@ -64,6 +65,10 @@ export function Examples() {
   const [read, setRead] = useState(true)
   return <section id="uses">
     <h2>Trace a field from write to read</h2>
+    <details className="practice">
+      <summary>Test a queue message</summary>
+      <UseCases/>
+    </details>
     <Tabs defaultValue="billing" className="scenarios">
       <TabsList aria-label="Choose an application">
         {examples.map(({id, title}) => <TabsTrigger key={id} value={id}>{title}</TabsTrigger>)}
