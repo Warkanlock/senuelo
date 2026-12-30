@@ -118,7 +118,7 @@ export function Trace() {
             </button>)}
           </div>
           <p className="hint">{opened?
-            <>The demo remembers the input order and the secret’s position. Your app gets only the secret from <code>openV2()</code>.</> :
+            <>The demo shows each verified label. Your app gets only the secret from <code>openV2()</code>.</> :
             "Each slot contains a 24-byte nonce, 256 bytes of ciphertext and a 16-byte authentication tag."}</p>
         </div>
         <div className="tracer">

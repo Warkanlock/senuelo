@@ -33,11 +33,11 @@ Even with three decoys, the configurable and fixed-count formats have different 
 
 ## Check separate rows
 
-Open the [storage comparison](https://blog.ignaciobrasca.com/senuelo/guides.html#value-rows). Use fictional values. The guides keep the sample and its temporary key in the tab's `sessionStorage`, which scripts from the same origin can read.
+Enter a fictional value in the [landing demo](https://blog.ignaciobrasca.com/senuelo/#demo). Note customer 15's reference and the eight encrypted rows under **A copied database**, then select **Continue in guides**. The tab's `sessionStorage` holds the encrypted sample and its temporary key. Scripts from the same origin can read both. The URL contains neither the value nor the key.
 
-To start with the default pickup number and three decoys, choose **Reset sample** in any of the five interactive guides. This clears the saved sample. In the storage comparison, choose **Save and compare** if prompted. Note the application reference and refresh the tab. The reference should stay the same.
+Open the [storage comparison](https://blog.ignaciobrasca.com/senuelo/guides.html#value-rows) in the same tab and refresh. Check that the reference and all eight encrypted rows match the demo. All five interactive guides share the same value and three generated decoys. **Reset sample** in any guide clears the saved sample and restores the pickup example with three decoys.
 
-Select **Separate rows** and then **Read field**. With three decoys, the service fetches four of eight rows and returns one value. Choose **Show database copy** to remove the service annotations. Then select **Try a missing row**. Expect `Incomplete record. No value returned.`
+Choose **Save and compare** if prompted. Select **Separate rows** and then **Read field**. With three decoys, the service fetches four of eight rows and returns one value. Choose **Show database copy** to remove the service annotations. Then select **Try a missing row**. Expect `Incomplete record. No value returned.`
 
 Repeat the test in your integration. Read the [reference and rows in one snapshot](Storage.md#separate-value-rows). Omit a decoy from a synthetic example and require the same public failure as for a missing original. Keep all stored rows intact.
 

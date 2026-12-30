@@ -57,9 +57,11 @@ function FieldExample() {
         <StorageFigure example={example}/>
       </details>
       <div className="demo-links">
-        <a className="primary-link" href="#start">Install Señuelo <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
+        {example.result && <a className="primary-link" data-continue href="./guides.html#slots" aria-describedby="carry-note">Continue in guides <ArrowUpRightIcon weight="bold" size={17} aria-hidden="true"/></a>}
+        <a className="text-link" href="#start">Install Señuelo <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
         <a className="text-link" href="./guides.html#permissions">Try separate permissions in PostgreSQL <ArrowUpRightIcon size={16} aria-hidden="true"/></a>
       </div>
+      {example.result && <p id="carry-note">All five guides use the same sample. This tab keeps the encrypted rows and demo key until you reset the sample or close the tab.</p>}
     </section>
   </>
 }

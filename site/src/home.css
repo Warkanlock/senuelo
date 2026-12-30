@@ -540,6 +540,7 @@
 #graph-intro { margin-top:.875rem; max-width:78ch; }
 .demo-links { display:flex; gap:1rem 1.5rem; flex-wrap:wrap; align-items:center; margin-top:1.5rem; }
 .demo-links .text-link { margin:0; }
+.home #demo > #carry-note { margin-top:.75rem; max-width:74ch; font:var(--body-6); }
 @media (max-width:30rem) {
   .repository { gap:.375rem; }
   .repository span+span { padding-left:.375rem; }

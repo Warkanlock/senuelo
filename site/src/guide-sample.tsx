@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { inputs, type Stage } from "./fixture"
-import { add, describeValues, fields, sampleDecoys, type Attempt, type Stored } from "./demo"
+import { add, describeValues, fields, sampleDecoys, short, type Attempt, type Stored } from "./demo"
 import { clearSession, loadSession, saveSession } from "./guide-session"
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/ssr"
 
@@ -19,10 +19,11 @@ export function useGuideSample() {
 }
 
 export function SampleControls() {
-  const {field,count,resetSample,notice,ready} = useGuideSample()
+  const {current,saved,count,resetSample,notice,ready} = useGuideSample()
   return <div className="sample-controls">
     <span role="status" aria-label="Sample in this tab">{notice || <>
-      <strong>{fields[field].name}</strong> · {count}&nbsp;{count===1?"decoy":"decoys"}
+      <strong>{current.name}</strong> · {count}&nbsp;{count===1?"decoy":"decoys"}
+      {saved && <code aria-label="Sample reference">{short(saved.sample.code)}</code>}
     </>}</span>
     <button type="button" disabled={!ready} onClick={resetSample}>
       <ArrowCounterClockwiseIcon aria-hidden="true" size={16}/>Reset sample
@@ -36,10 +37,11 @@ function useSampleState() {
   const [persistent,persist] = useState(true)
   const [field, setField] = useState(0)
   const [count, setCount] = useState(3)
-  const decoys = useMemo(()=>sampleDecoys(fields[field],count),[field,count])
   const preview = useMemo(()=>inputs(count+1),[count])
   const [draft, edit] = useState(fields[0].value)
   const [saved, save] = useState<Stored | null>(null)
+  const current = saved?.field ?? fields[field]
+  const decoys = useMemo(()=>saved?.decoys ?? sampleDecoys(current,count),[saved,current,count])
   const [result, show] = useState<Attempt | null>(null)
   const opened = result?.opened ?? null
   const [error, report] = useState("")
@@ -115,7 +117,6 @@ function useSampleState() {
   }
   // All the exercises use one record. Only a new save or a change of sample replaces it.
   function run(action:"save"|"match"|"other") {
-    const current = fields[field]
     let record = saved
     notify("")
     report("")
@@ -153,7 +154,7 @@ function useSampleState() {
   const candidates = saved ? opened?.candidates : describeValues(decoys,draft,0)
   const selection = {...focus, inspect, sample:saved?.sample ?? preview, candidates}
   return {
-    field, count, draft, saved, opened, result, error, stage, selection, ready, resetSample,
+    field, current, count, draft, saved, opened, result, error, stage, selection, ready, resetSample,
     notice:persistent ? message : "This tab couldn’t save changes. Refreshing may lose your sample.",
     changeField:reset, changeCount, advance, run, viewStored,
     edit(text:string) { edit(text); report(""); notify("") }

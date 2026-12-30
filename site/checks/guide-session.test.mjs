@@ -7,7 +7,7 @@ const {outputFiles} = buildSync({
   stdin:{contents:'export * from "./src/guide-session"; export * from "./src/demo"',resolveDir:resolve(".")},
   target:"es2022",format:"esm",bundle:true,write:false
 })
-const {add,fields,sampleDecoys,loadSession,saveSession,clearSession} =
+const {add,customerPhone,fields,sampleDecoys,loadSession,saveSession,clearSession,storeSample,stillSaved} =
   await import("data:text/javascript;base64,"+Buffer.from(outputFiles[0].contents).toString("base64"))
 
 const draft = {field:3,count:2,draft:"fictional+雪@example.invalid",saved:null,result:null}
@@ -47,6 +47,31 @@ test("The guide keeps neither plaintext nor placement in its tab entry",t=>{
   data.set("another-app","keep")
   assert.ok(clearSession())
   assert.deepEqual([...data],[["another-app","keep"]])
+})
+
+test("Imported customer rows retain their exact labels even when generated values repeat",t=>{
+  const data = tab(t)
+  const decoys = ["+12025550111","+12025550111","+12025550177"]
+  const saved = add(customerPhone,decoys[0],decoys)
+  t.after(()=>saved.clear())
+  storeSample(saved)
+  const [[key,raw]] = data
+  const copy = loadSession()
+  t.after(()=>copy.saved.clear())
+  assert.equal(copy.saved.field,customerPhone)
+  assert.deepEqual(copy.saved.decoys,decoys)
+  assert.deepEqual(copy.saved.read(),saved.read())
+  assert.equal(copy.saved.read().context,"shop/15/phone")
+  assert.equal(copy.saved.read(16).opened,null)
+  assert.deepEqual(copy.saved.snapshot(),saved.snapshot())
+  assert.ok(stillSaved(saved))
+  for (const text of decoys) assert.ok(!raw.includes(text))
+  for (const change of [{stage:"draft"},{field:"order"},{count:2}]) {
+    data.set(key,JSON.stringify({...JSON.parse(raw),...change}))
+    assert.throws(loadSession)
+  }
+  clearSession()
+  assert.ok(!stillSaved(saved))
 })
 
 test("A damaged primary or comparison record cannot become a restored guide sample",t=>{

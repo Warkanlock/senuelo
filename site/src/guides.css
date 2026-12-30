@@ -300,6 +300,7 @@
   border-block:1px solid var(--line); color:var(--copy); font:var(--body-6);
 }
 .sample-controls span { flex:1 1 13rem; }
+.sample-controls code { display:block; font-size:.8125rem; overflow-wrap:anywhere; }
 .sample-controls strong { font:var(--button-sm); color:var(--ink); }
 .sample-controls button {
   display:inline-flex; align-items:center; gap:.375rem; padding:.625rem .5rem;

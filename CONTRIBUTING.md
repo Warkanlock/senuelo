@@ -88,7 +88,9 @@ Edit [phone.mjs](site/phone.mjs) to update the JavaScript example. The [browser 
 
 The [Guides page](site/src/guides.tsx) embeds the exercises in their chapters. Keep direct links working for the decoy count (`#sample`), slot inspection (`#flow`, `#slots`, `#bytes`), layout comparison (`#value-rows`), order lookup (`#use-cases`) and language examples (`#packed-examples` and `#start-*`).
 
-The [guide sample](site/src/guide-sample.tsx) survives a refresh in the same tab. Check that the draft or saved reference, workflow and decoy count survive navigation and reload. The Install snippets keep their fixed inputs. **Reset sample** in any of the five chapters must remove only the guide's `sessionStorage` entry and restore the pickup example with three decoys.
+Choose **Continue in guides** below the demo. Check that the [guide sample](site/src/guide-sample.tsx) keeps customer 15's reference, generated decoys and all eight encrypted rows across the five chapters and a same-tab refresh. Keep the value and temporary key out of URLs. Install snippets must keep their fixed inputs.
+
+Check that guide drafts, saved references, workflow and decoy count also survive navigation and reload. **Reset sample** in any chapter must remove only the guide's `sessionStorage` entry and restore the pickup example with three decoys.
 
 The browser writes and reads a packed record locally with the selected decoy count. The [JavaScript module](site/src/sdk/README.md) also supports separate rows and fixed-count records. The build bundles the module with its dependencies and licenses, then runs [the lookup example](site/lookup.mjs), [the configurable example](site/configurable.mjs) and [the packed phone example](site/example.mjs) against that exact file. The [SDK tests](site/checks/sdk.test.mjs) compare records with both fixture sets, exercise the rejection manifest and run a browser round trip. Keep fixed random inputs in tests.
 

@@ -1,5 +1,6 @@
 import { GuideHeader, GuideIndex } from "./guide-index"
-import { GuideSample, SampleControls } from "./guide-sample"
+import { GuideSample, SampleControls, useGuideSample } from "./guide-sample"
+import { contextFor } from "./demo"
 import { Walkthrough } from "./walkthrough"
 import { GetStarted } from "./start"
 import { ValueRows } from "./value-rows"
@@ -38,14 +39,15 @@ function JavaScript() {
 }
 
 function Storage() {
+  const {current} = useGuideSample()
   return <section id="storage">
     <h2>Protect a phone number</h2>
     <SampleControls/>
-    <p className="guide-intro">Support can resend a pickup text with just an order ID. The order stores a random reference. Only the messaging service needs the number.</p>
+    <p className="guide-intro">Support can request another text using an ID. The app stores a random reference. Only the messaging service needs the number.</p>
     <GuideFlock/>
     <h3 id="why-decoys">Why add decoys?</h3>
     <p>Each duck represents an encrypted row in a separate table. Señuelo places the real value at random among fictional values you supply or generate. It encrypts each value together with its label.</p>
-    <p>The messaging service checks every row for this order. Even if someone guesses the right row, they still need the key to read it. <a href="#configurable">Choose your decoys</a> or <a href="./#demo">try a value in the demo</a>.</p>
+    <p>The messaging service checks every row for this reference. Even if someone guesses the right row, they still need the key to read it. <a href="#configurable">Choose your decoys</a> or <a href="./#demo">try a value in the demo</a>.</p>
     <details className="practice">
       <summary>See how each decoy is stored</summary>
       <Trace/>
@@ -57,9 +59,9 @@ function Storage() {
       <summary>How the service finds the number</summary>
       <p>The original proposal called the random reference a <a href="https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation">code word</a>. It grants no permission to read the number.</p>
       <ol className="steps">
-        <li><h3>Identify the field</h3><p>Build a stable field name from trusted tenant, order and field details. Use the same name, such as <code>tenant/7/order/84/pickup-phone</code>, on every read.</p></li>
-        <li><h3>Commit the write together</h3><p>Store the 32-byte reference on the order. In the same transaction, save all <a href="#separate-rows">encrypted rows</a> or one <a href="#javascript">packed record</a>. Enforce unique references and lookup IDs. Roll back on any error.</p></li>
-        <li><h3>Check every entry</h3><p>Authorize the request. Use the key, field name, reference and count to find the rows in one consistent database snapshot. With packed records, calculate one lookup token instead. <a href="./spec/#41-primitives">Authenticated encryption</a> binds the entries to this field. A <a href="#value-rows">missing row</a> or <a href="#use-cases">wrong order</a> stops the read.</p></li>
+        <li><h3>Identify the field</h3><p>Build a stable field name from a trusted ID and field details. Use the same name on every read. This sample uses <code>{contextFor(current,current.id)}</code>.</p></li>
+        <li><h3>Commit the write together</h3><p>Store the 32-byte reference in <code>{current.column}</code>. In the same transaction, save all <a href="#separate-rows">encrypted rows</a> or one <a href="#javascript">packed record</a>. Enforce unique references and lookup IDs. Roll back on any error.</p></li>
+        <li><h3>Check every entry</h3><p>Authorize the request. Use the key, field name, reference and count to find the rows in one consistent database snapshot. With packed records, calculate one lookup token instead. <a href="./spec/#41-primitives">Authenticated encryption</a> binds the entries to this field. A <a href="#value-rows">missing row</a> or <a href="#use-cases">wrong ID</a> stops the read.</p></li>
       </ol>
       <p>See the table definitions for <a href="./spec/#implementation-guide-sqlite">SQLite</a> and <a href="./spec/#implementation-guide-postgresql">PostgreSQL</a>.</p>
     </details>
@@ -91,10 +93,12 @@ function Permissions() {
 }
 
 function Quickstart() {
+  const {saved} = useGuideSample()
   return <section id="start" className="spread">
     <div>
       <h2>Install Señuelo</h2>
       <SampleControls/>
+      {saved && <p className="hint">The code examples use fixed inputs. <a href="#slots">View your sample and decoys</a>.</p>}
       <p>Start with the <a href="#javascript">JavaScript module</a> or clone the <a href={repo}>source repository</a> for the CLI, native libraries and database adapters.</p>
       <details open>
         <summary>Set up the examples</summary>

@@ -13,10 +13,10 @@ function markWorkflow(row:string) {
 }
 
 export function UseCases() {
-  const {field, changeField, saved, count, result, error, viewStored, run:attempt} = useGuideSample()
+  const {field, current, changeField, saved, count, result, error, viewStored, run:attempt} = useGuideSample()
   const sample = saved?.sample
   const slotCount = count+1
-  const current=fields[field]
+  const workflow=fields[field]
   const {row,id,worker,column,messageKey}=current
   const requestedId=result?.id ?? id
   const label=row==="deploy" ? "deployment" : row
@@ -28,7 +28,7 @@ export function UseCases() {
     const index = fields.findIndex(item=>location.hash==="#workflow-"+item.row)
     if (index<0) return
     if (!initial && window.history.state?.guideWorkflow) {
-      if (index!==field) markWorkflow(row)
+      if (index!==field) markWorkflow(workflow.row)
       return
     }
     markWorkflow(fields[index].row)
@@ -56,14 +56,14 @@ export function UseCases() {
       <a className="text-link" href="#storage">How it works <ArrowRightIcon size={16}/></a>
     </div>
     <p className="use-lead">Change the ID in the queue message. The same reference only works with the original ID. Switching workflows resets the example. <a href="#when">Search more use cases</a>.</p>
-    <Tabs value={row} onValueChange={chooseWorkflow}>
+    <Tabs value={workflow.row} onValueChange={chooseWorkflow}>
       <TabsList aria-label="Choose a workflow">
-        {fields.map(item=><TabsTrigger key={item.row} value={item.row}><span id={"workflow-"+item.row}>{item.scenario}</span></TabsTrigger>)}
+        {fields.map(item=><TabsTrigger key={item.row} value={item.row}><span id={"workflow-"+item.row}>{item===workflow ? current.scenario : item.scenario}</span></TabsTrigger>)}
       </TabsList>
       {fields.map(item=><TabsContent key={item.row} value={item.row} className="job">
         <div className="job-story">
-          <h3>{item.heading}</h3>
-          <p>{item.use}</p>
+          <h3>{current.heading}</h3>
+          <p>{current.use}</p>
           <div className="job-controls">
             <p>Use the same reference for {label} {id} and {label} {id+1}.</p>
             <div>
@@ -90,7 +90,7 @@ export function UseCases() {
               <dd><span className="stored-token">{sample ? short(sample.token) : "32-byte token"}</span><small>{slotCount} encrypted slots</small></dd>
             </div>
           </dl>
-          <div ref={item===current ? output : undefined} className="worker-result" role="status" aria-atomic="true" data-outcome={outcome}>
+          <div ref={item===workflow ? output : undefined} className="worker-result" role="status" aria-atomic="true" data-outcome={outcome}>
             <div>
               {opened ? <CheckCircleIcon size={22}/> : missed ? <XCircleIcon size={22}/> : <LockKeyIcon size={22}/>}
               <strong>{worker}</strong>

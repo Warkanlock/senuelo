@@ -1,7 +1,7 @@
 // Tab-local teaching data. Same-origin scripts can read the temporary key too.
 // Use fictional inputs. Applications need a separate key store.
 import { bytesToHex, hexToBytes } from "@noble/ciphers/utils.js"
-import { fields, restore, sampleDecoys, type Attempt, type Stored } from "./demo"
+import { customerPhone, fields, restore, type Attempt, type Stored } from "./demo"
 import { generateKey, openV2, sealV2 } from "./sdk"
 import { check, checkCountV2, parseRecord } from "./sdk/core"
 
@@ -14,6 +14,16 @@ export function clearSession() {
   try {
     window.sessionStorage.removeItem(name)
     return true
+  } catch {
+    return false
+  }
+}
+
+// A landing page restored from the back/forward cache can predate a reset.
+export function stillSaved(saved:Stored) {
+  try {
+    const raw = window.sessionStorage.getItem(name)
+    return raw!==null && JSON.parse(raw).first[0]===saved.sample.code
   } catch {
     return false
   }
@@ -35,12 +45,21 @@ function packDraft(field:number,count:number,draft:string) {
   }
 }
 
+// Commit in one write. A failed handoff must leave the previous guide sample intact.
+export function storeSample(saved:Stored, result:Attempt|null=null) {
+  const stage = !result ? "saved" : result.opened ? "match" : "other"
+  window.sessionStorage.setItem(name,JSON.stringify({
+    field:saved.field.row,count:saved.decoys.length,stage,...saved.snapshot()
+  }))
+}
+
 export function saveSession({field,count,draft,saved,result}:SampleState) {
   if (!saved && field===0 && count===3 && draft===fields[0].value) return clearSession()
   try {
-    const stage = !saved ? "draft" : !result ? "saved" : result.opened ? "match" : "other"
-    const data = saved ? saved.snapshot() : packDraft(field,count,draft)
-    window.sessionStorage.setItem(name,JSON.stringify({field:fields[field].row,count,stage,...data}))
+    if (saved) storeSample(saved,result)
+    else window.sessionStorage.setItem(name,JSON.stringify({
+      field:fields[field].row,count,stage:"draft",...packDraft(field,count,draft)
+    }))
     return true
   } catch {
     // Don't let a previous value come back after a quota or write failure.
@@ -64,7 +83,10 @@ export function loadSession():SampleState|null {
   check(raw.length<=304000)
   const data = JSON.parse(raw)
   const {count,stage} = data
-  const field = fields.findIndex(f=>f.row===data.field)
+  // An imported customer takes the phone workflow until the reader starts over.
+  const customer = data.field===customerPhone.row
+  if (customer) check(stage!=="draft" && count===3)
+  const field = customer ? 0 : fields.findIndex(f=>f.row===data.field)
   check(field>=0)
   checkCountV2(count)
   const key = hexToBytes(data.key)
@@ -76,8 +98,8 @@ export function loadSession():SampleState|null {
       return {field,count,draft,saved:null,result:null}
     }
     check(stage==="saved" || stage==="match" || stage==="other")
-    const current = fields[field]
-    saved = restore(key,current,sampleDecoys(current,count),first,unpack(data.second,count))
+    const current = customer ? customerPhone : fields[field]
+    saved = restore(key,current,first,unpack(data.second,count))
     const result = stage==="saved" ? null : saved.read(current.id+Number(stage==="other"))
     return {field,count,draft:"",saved,result}
   } catch (error) {

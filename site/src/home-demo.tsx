@@ -1,78 +1,98 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { DatabaseIcon, KeyIcon, TableIcon } from "@phosphor-icons/react/ssr"
-import { describeValues, fields, short } from "./demo"
-import { hex } from "./fixture"
-import { encryptAuto, generateKey, openRowsV2, rowIdsV2, spawnDecoys } from "./sdk"
-import { sealDemo } from "./sdk/demo"
-import { splitRowsV2 } from "./sdk/rows"
+import { add, customerPhone, describeValues, short, type Stored } from "./demo"
+import { stillSaved, storeSample } from "./guide-session"
+import { spawnDecoys } from "./sdk"
 
-const phone = fields[0]
-export const customerId = 15
-export const phoneField = `shop/${customerId}/phone`
+export const customerId = customerPhone.id
 const policy = {profile:"phone", count:3} as const
 
 type RowPreview = {id:string, entry:string}
 export type CheckedRow = {id:string, input:string, original:boolean}
 type Preview = {
   recovered:string, reference:string, rows:RowPreview[], checked:CheckedRow[]
-} | { error:string }
+}
 
-function compare(value:string):Preview {
+function compare(value:string) {
   if (!value.trim()) return {error:"Enter a value to compare."}
   if (value.length > 253 || new TextEncoder().encode(value).length > 253) {
     return {error:"This value is too long. Try a shorter one."}
   }
-  let key
+  let saved:Stored|undefined
   try {
-    key = generateKey()
-    const {count} = policy
     const decoys = spawnDecoys(policy)
-    const {reference,record,position} = sealDemo(key,phoneField,value,decoys)
-    const primary = splitRowsV2(key,phoneField,reference,record)
-    const other = encryptAuto(key,"shop/16/phone","+12025550112",policy)
-    const table = [...primary,...other.rows].map(row=>({id:hex(row.id),row}))
-      .sort((a,b)=>a.id.localeCompare(b.id))
-    if (hex(reference)===hex(other.reference) || new Set(table.map(item=>item.id)).size!==table.length) throw Error()
-
-    // Simulate one query against the shared table with full IDs in database order.
-    const ids = rowIdsV2(key,phoneField,reference,count).map(hex)
-    const requested = new Set(ids)
-    const found = table.filter(item=>requested.has(item.id))
-    const recovered = openRowsV2(key,phoneField,reference,count,found.map(item=>item.row))
+    saved = add(customerPhone,value,decoys)
+    const {example,position} = saved
+    const {ids,value:recovered} = example.readRows()
     if (recovered!==value) throw Error()
 
-    // Only the teaching view remembers placement. The rows contain no role or group.
-    const rows = table.map(({id,row})=>({id:short(id),entry:short(hex(row.slot))}))
+    const rows = example.rows.map(({id,slot})=>({id:short(id),entry:short(slot)}))
     if (new Set(rows.map(row=>row.id)).size!==rows.length) throw Error()
     const inputs = describeValues(decoys,value,position)
-    const checked = found.map(({id})=>{
+    const checked = example.rows.filter(({id})=>ids.includes(id)).map(({id})=>{
       const index = ids.indexOf(id)
       return {id:short(id),input:inputs[index].text,original:index===position}
     })
-    return {recovered,reference:short(hex(reference)),rows,checked}
+    return {saved,result:{recovered,reference:short(example.reference),rows,checked}}
   } catch {
+    saved?.clear()
     return {error:"Your browser couldn't run the demo. Reload the page to try again."}
-  } finally {
-    key?.fill(0)
   }
 }
 
 export function useExample() {
-  const [{value,preview}, setExample] = useState<{value:string,preview:Preview|null}>({value:phone.value,preview:null})
-  function update(value:string) {
+  const [{value,result,error}, setExample] = useState<{
+    value:string,result:Preview|null,error:string
+  }>({value:customerPhone.value,result:null,error:""})
+  const sample = useRef<Stored|null>(null)
+  const status = useRef<"initial"|"edited"|"carried">("initial")
+  const [handoffError,report] = useState("")
+  function update(value:string,changed=true) {
+    sample.current?.clear()
     const preview = compare(value)
-    setExample({value,preview})
-    return "reference" in preview ? preview.reference : undefined
+    sample.current = preview.saved ?? null
+    status.current = changed ? "edited" : "initial"
+    report("")
+    setExample({value,result:preview.result ?? null,error:preview.error ?? ""})
+    return preview.result?.reference
   }
-  useEffect(()=>{update(phone.value)}, [])
-  const result = preview && "recovered" in preview ? preview : null
-  const error = preview && "error" in preview ? preview.error : ""
-  return {value, ready:!!preview, result, error, update}
+  useEffect(()=>{
+    update(customerPhone.value,false)
+    // Explicitly continue the default example, or follow any guide link after editing it.
+    function continueInGuides(event:MouseEvent) {
+      if (!sample.current || event.defaultPrevented || event.button!==0 ||
+          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[href^="./guides.html"]')
+      if (!link || link.target || (status.current!=="edited" && !link.hasAttribute("data-continue"))) return
+      try {
+        storeSample(sample.current)
+        status.current = "carried"
+      } catch {
+        event.preventDefault()
+        status.current = "initial"
+        report("This tab couldn’t save the sample. Allow site storage and try again.")
+        document.getElementById("demo-value")?.focus()
+      }
+    }
+    function resume(event:PageTransitionEvent) {
+      if (event.persisted && status.current==="carried" && sample.current && !stillSaved(sample.current)) {
+        update(customerPhone.value,false)
+      }
+    }
+    document.addEventListener("click",continueInGuides)
+    window.addEventListener("pageshow",resume)
+    return ()=>{
+      document.removeEventListener("click",continueInGuides)
+      window.removeEventListener("pageshow",resume)
+      sample.current?.clear()
+    }
+  },[])
+  return {value, ready:!!result || !!error, result, error, handoffError, update}
 }
 
 export type Example = ReturnType<typeof useExample>
 
-export function HomeDemo({value,ready,result,error,update}:Example) {
+export function HomeDemo({value,ready,result,error,handoffError,update}:Example) {
   return <div className="home-demo">
     <div className="demo-input">
       <label htmlFor="demo-value">Try a value</label>
@@ -80,7 +100,8 @@ export function HomeDemo({value,ready,result,error,update}:Example) {
         autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={!!error}
         aria-describedby="demo-status demo-privacy" onChange={e=>update(e.target.value)}/>
       <p className="demo-privacy" id="demo-privacy">Your value stays in this tab.</p>
-      <p className="demo-status" id="demo-status" role="status">{error}</p>
+      <p className="demo-status" id="demo-status" role="status">{error || (handoffError &&
+        <>{handoffError} <a href="./guides.html">Open guides without this sample</a>.</>)}</p>
       <noscript>Support sees a reference. A database copy adds encrypted rows. The messaging service checks all four rows with its key to recover the number. The demo needs JavaScript. <a href="./guides.html#why-decoys">Read the walkthrough</a>.</noscript>
     </div>
     <div className="demo-panels">

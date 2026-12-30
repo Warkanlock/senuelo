@@ -1,7 +1,8 @@
 import { memo } from "react"
 import { ArrowClockwiseIcon, ArrowRightIcon, CaretLeftIcon, CaretRightIcon, LockKeyIcon } from "@phosphor-icons/react/ssr"
 import { Button } from "./ui/button"
-import { short, type Opened } from "./demo"
+import { customerPhone, short, type Opened } from "./demo"
+import { useGuideSample } from "./guide-sample"
 import type { StackProps } from "./stack"
 
 type Props = Pick<StackProps,"stage"|"sample"|"candidates"|"selected"|"inspect"> & {
@@ -49,6 +50,7 @@ const Stripe = memo(function Stripe({shades}:{shades:number[]}) {
 
 export function Placement(props:Props) {
   const {opened,stage,candidates,sample,advance,viewStored,error}=props
+  const {current} = useGuideSample()
   const input=stage==="field"
   const count=sample.slots.length
   const slots=visibleSlots(props)
@@ -73,6 +75,7 @@ export function Placement(props:Props) {
     </ol>
     <div className="placement-demo" id="slots" data-stage={stage}>
       <h3>{input?"Before encryption":opened?"Where each value landed":"Database copy of a packed record"}</h3>
+      {current===customerPhone && <p>These are customer {current.id}’s four encrypted rows from the demo, shown as one record. <a href="#value-rows">Compare all eight rows</a>.</p>}
       <SlotWindow {...props}/>
       {stage==="stored" && <dl className="snapshot-values">
         <div><dt>Reference</dt><dd><code>{short(sample.code)}</code></dd></div>
@@ -102,7 +105,7 @@ export function Placement(props:Props) {
           opened ? <p>Your secret landed in <strong>{count>pageSize ?
             <button className="show-position" type="button" onClick={()=>props.inspect(opened.position)}
               aria-label={"Show secret in slot "+opened.position}>slot {opened.position}</button> :
-            <>slot {opened.position}</>}</strong>. The demo remembers the placement to show every label. Your worker gets only the original value.</p> :
+            <>slot {opened.position}</>}</strong>. The demo shows each label after verification. Your worker gets only the original value.</p> :
           <p>Each stripe shows encrypted bytes. The header reveals the decoy count. All slots have the same size, with no visible label marking the secret.</p>}
       </div>
       <div className="flow-note">

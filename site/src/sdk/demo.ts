@@ -9,9 +9,17 @@ export function sealDemo(key: Uint8Array, context: string, value: string, decoys
   })
 }
 
-// Rebuild the illustration from the authenticated label, never from a stored index.
-export function verifiedPosition(key: Uint8Array, context: string, reference: Uint8Array, record: Uint8Array) {
+// Rebuild the illustration from the authenticated labels. Generated decoys
+// can repeat, even matching the input, so their text cannot tell us the role.
+export function verifiedInputs(key: Uint8Array, context: string, reference: Uint8Array, record: Uint8Array) {
   let position = -1
-  openBytes(key, encode(context), reference, record, 2, index=>{ position=index }).fill(0)
-  return position
+  const decoys:string[] = []
+  const decoder = new TextDecoder("utf-8", {fatal:true, ignoreBOM:true})
+  openBytes(key, encode(context), reference, record, 2, frames=>{
+    for (const [index,frame] of frames.entries()) {
+      if (frame[0]===1) position = index
+      else decoys.push(decoder.decode(frame.subarray(3,3+frame[2])))
+    }
+  }).fill(0)
+  return {position,decoys}
 }

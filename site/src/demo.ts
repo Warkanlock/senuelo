@@ -1,6 +1,6 @@
-import { generateKey, lookupV2, openV2, openRowsV2, rowIdsV2, sealV2 } from "./sdk"
+import { generateKey, lookupV2, openV2, openRowsV2, rowIdsV2, sealV2, spawnDecoys } from "./sdk"
 import { splitRowsV2 } from "./sdk/rows"
-import { sealDemo, verifiedPosition } from "./sdk/demo"
+import { sealDemo, verifiedInputs } from "./sdk/demo"
 import { decodeRecord, hex } from "./fixture"
 
 // The pickup example uses the same test data and field identity as pickup.rs.
@@ -40,8 +40,23 @@ export const fields = [
 ]
 export type Field = typeof fields[number]
 
+// The landing demo uses the customer field from phone.mjs, independent of pickup.rs.
+export const customerPhone:Field = {
+  ...fields[0], name:"Customer phone", scenario:"Customer texts", row:"customer", id:15,
+  field:"phone", column:"customers.phone_ref", messageKey:"customer_id", worker:"Messaging service",
+  heading:"Resend a text by customer ID",
+  use:"Support queues a retry with the customer ID. The messaging service reads the reference from the customer table and recovers the number just before sending the text."
+}
+
 export function contextFor(field:Field, id:number) {
+  if (field===customerPhone) return `shop/${id}/phone`
   return `tenant/7/${field.row}/${id}/${field.field}`
+}
+
+function neighbor(field:Field) {
+  return field===customerPhone
+    ? {context:contextFor(field,16),value:"+12025550112"}
+    : {context:contextFor(field,field.id+2),value:field.extra(299)}
 }
 
 export const short = (id:string) => id.slice(0,8)+"…"+id.slice(-8)
@@ -65,7 +80,7 @@ type Sealed = ReturnType<typeof sealV2>
 function comparison(key:Uint8Array, field:Field, decoys:readonly string[],
                     first:Sealed, second:Sealed, records:Map<string,Uint8Array>) {
   const context = contextFor(field,field.id)
-  const other = contextFor(field,field.id+2)
+  const other = neighbor(field).context
   const {reference,token,record} = first
   if (hex(reference)===hex(second.reference) || records.has(hex(second.token))) throw Error()
   records.set(hex(second.token),second.record)
@@ -77,8 +92,16 @@ function comparison(key:Uint8Array, field:Field, decoys:readonly string[],
   if (table.size!==2*(count+1)) throw Error()
   const rows = Array.from(table,([id,row])=>({id,slot:hex(row.slot)}))
     .sort((a,b)=>a.id.localeCompare(b.id))
+  function readRows(omit=false) {
+    const ids = rowIdsV2(key,context,reference,count).map(hex)
+    // Query the same set of IDs and return matches in database order.
+    const requested = new Set(ids)
+    const found = rows.filter(row=>requested.has(row.id)).map(row=>table.get(row.id)!)
+    const value = openRowsV2(key,context,reference,count,omit ? found.slice(1) : found)
+    return {ids,value}
+  }
   return {
-    reference:hex(reference), token:hex(token), record:hex(record), rows,
+    reference:hex(reference), token:hex(token), record:hex(record), rows, readRows,
     read(layout:"packed"|"rows", omit:boolean) {
       try {
         if (layout==="packed") {
@@ -88,12 +111,7 @@ function comparison(key:Uint8Array, field:Field, decoys:readonly string[],
           openV2(key,context,reference,omit ? bytes.subarray(0,-1) : bytes)
           return [id]
         }
-        const ids = rowIdsV2(key,context,reference,count).map(hex)
-        // Query the same set of IDs and return matches in database order.
-        const requested = new Set(ids)
-        const found = rows.filter(row=>requested.has(row.id)).map(row=>table.get(row.id)!)
-        openRowsV2(key,context,reference,count,omit ? found.slice(1) : found)
-        return ids
+        return readRows(omit).ids
       } catch {
         return null
       }
@@ -108,7 +126,9 @@ export function add(field:Field, input:string, decoys:readonly string[]) {
   const key = generateKey()
   try {
     const first = sealDemo(key,contextFor(field,field.id),input,decoys)
-    const second = sealV2(key,contextFor(field,field.id+2),field.extra(299),decoys)
+    const other = neighbor(field)
+    const second = sealV2(key,other.context,other.value,
+      field===customerPhone ? spawnDecoys({profile:"phone",count:decoys.length}) : decoys)
     return stored(key,field,decoys,first,second,first.position)
   } catch (error) {
     key.fill(0)
@@ -118,14 +138,14 @@ export function add(field:Field, input:string, decoys:readonly string[]) {
 
 // The comparison table needs both records to keep the same rows after a refresh.
 type RecordCopy = Pick<Sealed,"reference"|"record">
-export function restore(key:Uint8Array,field:Field,decoys:readonly string[],first:RecordCopy,second:RecordCopy) {
+export function restore(key:Uint8Array,field:Field,first:RecordCopy,second:RecordCopy) {
   const context = contextFor(field,field.id)
-  const other = contextFor(field,field.id+2)
-  const position = verifiedPosition(key,context,first.reference,first.record)
-  if (openV2(key,other,second.reference,second.record)!==field.extra(299)) throw Error()
+  const other = neighbor(field)
+  const {position,decoys} = verifiedInputs(key,context,first.reference,first.record)
+  if (openV2(key,other.context,second.reference,second.record)!==other.value) throw Error()
   return stored(key,field,decoys,
     {...first,token:lookupV2(key,context,first.reference)},
-    {...second,token:lookupV2(key,other,second.reference)},position)
+    {...second,token:lookupV2(key,other.context,second.reference)},position)
 }
 
 function stored(key:Uint8Array,field:Field,decoys:readonly string[],sealed:Sealed,second:Sealed,position:number) {
@@ -135,7 +155,7 @@ function stored(key:Uint8Array,field:Field,decoys:readonly string[],sealed:Seale
   const records = new Map([[sample.token,record]])
   const example = comparison(key,field,decoys,sealed,second,records)
   return {
-    sample, example,
+    sample, example, field, decoys, position,
     snapshot() {
       return {key:hex(key), first:[sample.code,example.record], second:[hex(second.reference),hex(second.record)]}
     },
