@@ -387,6 +387,8 @@ Handle `PRK`, `L` and `E` as transient secrets. Implementations SHOULD erase tra
 
 Human passwords MUST NOT be used as master keys. V1 has no password-to-key operation. A future password provisioning profile would need its own parameters, salt encoding and recovery policy. [Argon2id guidance](https://datatracker.ietf.org/doc/html/rfc9106#section-4) is background for such a profile.
 
+The optional [two of three key recovery profile](protocol/recovery.md) specifies offline backup and restore. Its three custodian keys belong to the backup system. Field operations still take one master key per epoch.
+
 ### 7.4 Rotation
 
 To move protected fields from key `K1` to an independent key `K2`, provision a new public epoch and retain both keys during the transition. The public epoch selects a key. V1 carries no epoch inside `R`.

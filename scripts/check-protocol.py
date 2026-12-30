@@ -15,6 +15,7 @@ PUBLIC_V2_SHA256 = "077f5620d1ef1f6f00ae90400e66171a1dd021d7be04d689cb05a88d575c
 PUBLIC_ROWS_SHA256 = "f8948e5004e14af2a382753cd1ad17f41ac25b6cc404976f2197b5016b2789d9"
 SOURCES = (
     "protocol/README.md",
+    "protocol/recovery.md",
     "SPEC.md",
     "vectors/v1.json",
     "vectors/v2.json",
