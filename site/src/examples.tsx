@@ -9,8 +9,8 @@ const examples = [
   {
     id: "billing", title: "Billing email", field: "billing@example.org", ref: "customers.email_ref",
     heading: "Send an invoice by customer ID",
-    write: "Store a reference on the customer row. Commit it and the encrypted email in one transaction.",
-    read: "Reports can count invoices without reading any addresses. The billing service opens the address only when it sends an invoice.",
+    write: "Encrypt the billing address with three invented addresses. Commit the reference on the customer row and the record in the second table together.",
+    read: "A report can include the customer row without copying the email address. The billing service recovers it by customer ID when it sends an invoice.",
     context: "tenant/7/customer/42/billing-email",
     program: "quickstart"
   },
@@ -25,8 +25,8 @@ const examples = [
   {
     id: "seat", title: "Seat draw", field: "A2", ref: "sealed.code",
     heading: "Check a simulated seat draw",
-    write: "Draw a seat and three decoys independently from 64 labels. Keep the reference and record in memory. Seats can repeat.",
-    read: "The simulator opens the record in memory and compares the result with its draw from 64 labels. A booking service would still need to check availability.",
+    write: "Draw the assigned seat and three decoys independently from the same 64 labels. Repeats are allowed. The encrypted label identifies the assignment even if two seats match.",
+    read: "The simulator draws from 64 labels and checks that opening the record returns the assigned seat. At a real event, a public list of occupied seats could rule out some decoys.",
     context: "simulation/7/draw/42/seat",
     program: "seat"
   }
@@ -36,14 +36,14 @@ function Diagram({mode, example}: {mode: Mode, example: typeof examples[number]}
   const [active, choose] = useState("")
   const memory = example.id === "seat"
   const details: Record<string, string> = {
-    A: "The reference in " + example.ref + " holds 32 random bytes from the write.",
+    A: "The reference in " + example.ref + " holds 32 random bytes. It gives no permission to read the field.",
     K: "Supply the master key and the original context, " + example.context + ".",
     L: "Derive the lookup token from the key, reference and context. Keep all 32 bytes of the HMAC-SHA-256 result.",
-    R: "Fetch all 1,188 bytes by token in the same snapshot as the application row.",
+    R: "Fetch all 1,188 bytes by token in the same snapshot as the application row. The query asks for all four slots together.",
     V: mode === "write"
       ? "Supply " + example.field + " and three decoys of the same kind. Each can hold up to 253 bytes."
-      : "Authenticate all four slots and validate every frame before returning the field.",
-    S: "Encode each candidate in a padded frame of 256 bytes. Encrypt each frame with XChaCha20-Poly1305.",
+      : "Verify all four slots and return the value marked real. A damaged decoy makes the whole read fail.",
+    S: "Pick a random position for the original. Encrypt each value and its label together using XChaCha20-Poly1305. Each encrypted slot takes 296 bytes.",
     B: memory
       ? "The simulator keeps the record in memory. MasterKey::open needs no SQL query."
       : "Insert the token and encrypted record in senuelo_records in the same transaction as the reference."
@@ -56,7 +56,7 @@ function Diagram({mode, example}: {mode: Mode, example: typeof examples[number]}
           style={style} onClick={() => choose(id === active ? "" : id)}/>
       )}
     </div>
-    <p role="status" className="hint">{active ? details[active] : "Select a step to see how it works."}</p>
+    <p role="status" className="hint">{active ? details[active] : "Select a step to follow this field through v1."}</p>
   </>
 }
 

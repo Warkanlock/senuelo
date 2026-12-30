@@ -57,8 +57,12 @@ function compare(value:string):Preview {
 
 export function useExample() {
   const [{value,preview}, setExample] = useState<{value:string,preview:Preview|null}>({value:phone.value,preview:null})
-  const update = (value:string)=>setExample({value,preview:compare(value)})
-  useEffect(()=>update(phone.value), [])
+  function update(value:string) {
+    const preview = compare(value)
+    setExample({value,preview})
+    return "reference" in preview ? preview.reference : undefined
+  }
+  useEffect(()=>{update(phone.value)}, [])
   const result = preview && "recovered" in preview ? preview : null
   const error = preview && "error" in preview ? preview.error : ""
   return {value, ready:!!preview, result, error, update}
@@ -75,13 +79,13 @@ export function HomeDemo({value,ready,result,error,update}:Example) {
         aria-describedby="demo-status demo-privacy" onChange={e=>update(e.target.value)}/>
       <p className="demo-privacy" id="demo-privacy">Runs in your browser. Nothing is sent.</p>
       <p className="demo-status" id="demo-status" role="status">{error}</p>
-      <noscript>Enable JavaScript to try the demo.</noscript>
+      <noscript>The interactive demo needs JavaScript. The service can recover the original after checking all four entries. A database copy shows a reference and encrypted rows. <a href="./guides.html#why-decoys">Read the walkthrough</a>.</noscript>
     </div>
     <div className="demo-panels">
       <div className="app-view" role="region" aria-labelledby="demo-app">
         <h3 id="demo-app"><KeyIcon size={22} aria-hidden="true"/>Your app</h3>
         <p>Recovered with the key</p>
-        <output className="recovered" htmlFor="demo-value" dir="auto">{result?.recovered}</output>
+        <output className="recovered" htmlFor="demo-value" aria-live="off" dir="auto">{result?.recovered}</output>
       </div>
       <div className="copy-view" role="region" aria-labelledby="demo-copy">
         <h3 id="demo-copy"><DatabaseIcon size={22} aria-hidden="true"/>A copied database</h3>

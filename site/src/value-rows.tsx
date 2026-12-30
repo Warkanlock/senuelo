@@ -64,8 +64,8 @@ function DatabaseCopy({example,layout,fetched,start,page,reset}:CopyProps) {
         onClick={()=>page(start+pageSize)}><CaretRightIcon size={16}/></button>
     </div>}
     <p className="hint">{separate ?
-      "The copy has no group ID or role column. Physical storage and query logs can still reveal which rows belong together." :
-      "The five-byte header gives the version and decoy count. All slots for this field follow in one record."}</p>
+      "The table has no group ID and no column marking the original. Physical storage and query logs can still reveal which rows belong together." :
+      "The five-byte header gives the version and decoy count. The record groups all the slots without marking the original."}</p>
   </div>
 }
 
@@ -106,13 +106,13 @@ function Comparison({example,slots}:{example:RowsExample,slots:number}) {
           Separate rows <span>{bytes(separateSize)}</span>
         </button>
       </div>
-      <p className="hint">Sizes include the reference and lookup IDs, before database overhead. Store only one layout. Keeping both lets someone match the bytes.</p>
+      <p className="hint">Sizes include the reference and lookup IDs, before database overhead. This demo shows the same bytes in both layouts. Store only one layout so a reader cannot match the copies.</p>
     </div>
     <DatabaseCopy example={example} layout={layout} fetched={fetched} start={start} page={page} reset={()=>mark(undefined)}/>
     <div className="rows-read">
       <h4>Authorized read</h4>
       <p>{separate ?
-        `The app uses its key, the reference, field details and decoy count to calculate ${slots} row IDs. It fetches those rows and restores the slot order.` :
+        `The worker uses its key, the reference, field details and the policy’s decoy count to calculate ${slots} row IDs. It fetches every matching row and restores the slot order locally.` :
         "The app uses its key, the reference and field details to calculate one lookup token. It fetches the whole record."}</p>
       <div className="rows-actions">
         <Button type="button" data-read="complete" onClick={()=>read(false)}>Read field</Button>
@@ -121,8 +121,8 @@ function Comparison({example,slots}:{example:RowsExample,slots:number}) {
         </Button>
       </div>
       <p role="status" className="hint" data-outcome={outcome}>
-        {outcome==="verified" ? <><CheckCircleIcon size={18} aria-hidden="true"/>Verified all {slots} slots. One value returned.</> :
-          outcome==="failed" ? <><XCircleIcon size={18} aria-hidden="true"/>Incomplete record. No value returned.</> :
+        {outcome==="verified" ? <><CheckCircleIcon size={18} aria-hidden="true"/>The worker checked all {slots} slots and recovered one value. The marks show everything it fetched.</> :
+          outcome==="failed" ? <><XCircleIcon size={18} aria-hidden="true"/>The record is incomplete. Even a missing decoy prevents recovery.</> :
           "Both layouts require every slot. Separating the rows doesn’t guarantee more privacy."}
       </p>
     </div>

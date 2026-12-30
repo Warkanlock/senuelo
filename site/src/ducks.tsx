@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Marsh } from "./marsh"
 
 const ducks = [[247,51],[109,156],[340,213],[171,317]]
@@ -42,6 +42,8 @@ function Pond() {
 }
 
 export function Ducks() {
+  const [ready,enable] = useState(false)
+  useEffect(()=>enable(true),[])
   const [real, choose] = useState<number>()
   const [active, show] = useState<number | null>(null)
   function reveal(i:number) {
@@ -51,7 +53,7 @@ export function Ducks() {
   const position = (i:number) => ({left:ducks[i][0]/640*100+"%", top:ducks[i][1]/490*100+"%"})
   return <div className="pond" role="group" aria-label="Find the real duck">
     <Pond/>
-    {ducks.map((_,i)=><button type="button" key={i} aria-label={"Duck "+(i+1)}
+    {ducks.map((_,i)=><button type="button" key={i} disabled={!ready} aria-label={"Duck "+(i+1)}
       style={position(i)} className={active===i ? (i===real ? "alive" : "wooden") : ""}
       onPointerEnter={e=>{if(e.pointerType==="mouse") reveal(i)}}
       onPointerLeave={e=>{if(e.pointerType==="mouse") show(null)}}

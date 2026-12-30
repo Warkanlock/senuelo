@@ -26,7 +26,7 @@ export function DecoyCosts() {
   return <div id="decoy-costs" className="spread">
     <div>
       <h2>What does another decoy cost?</h2>
-      <p>Each extra decoy adds 296 bytes to the packed record. A write encrypts one more slot, and a read checks it even if the real value comes first.</p>
+      <p>Going from three to seven decoys doubles the possible positions for the original. It also doubles the number of slots to encrypt and check. Each extra slot adds 296 bytes to the packed record.</p>
       <fieldset>
         <legend>Decoys in v2</legend>
         {choices.map(row=>
@@ -37,7 +37,7 @@ export function DecoyCosts() {
           </label>
         )}
       </fieldset>
-      <p className="hint">V2 accepts any count from 1 to 255. We measured eight. The count is public, so use the same count for fields that should look alike.</p>
+      <p className="hint">V2 accepts 1 to 255 decoys. Choose one of the eight measured counts. The count is public, so use the same count for fields that should look alike.</p>
     </div>
     <div>
       <div aria-live="polite" aria-atomic="true">

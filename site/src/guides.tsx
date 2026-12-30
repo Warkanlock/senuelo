@@ -13,13 +13,13 @@ function JavaScript() {
   return <section id="javascript" className="spread">
     <div>
       <h2>Find the pickup number by order ID</h2>
-      <p>The <a href="./explorer.html#start">short example</a> already has the encrypted record. Here the notification worker starts with a queue message containing only the order ID.</p>
+      <p>The <a href="./explorer.html#start">short example</a> starts with a record in memory. Here the notification worker starts with an order ID. Two JavaScript maps stand in for the database tables.</p>
       <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./lookup.mjs" download>lookup.mjs</a> in one folder. Run <code>node lookup.mjs</code> with Node.js 22 or later. It prints <code>{programs.pickupExamples.output}</code> and sends no texts.</p>
-      <ol className="steps">
+      <ol className="steps" role="list">
         <li><h3>Generate the decoys at checkout</h3><p>This example draws three distinct numbers from a <a href="https://www.nanpa.com/numbering/555-line-numbers">reserved fictional range</a>. Anyone can read the generator. Keep live inputs out of code and logs.</p></li>
-        <li><h3>Save the reference on the order</h3><p>Call <code>seal()</code> with the number and the three decoys required by <a href="./spec/#95-versioning">wire format v1</a>. The <code>orders</code> map holds a random reference for order 84. The <code>records</code> map holds the encrypted record under its lookup token.</p></li>
-        <li><h3>Resolve the order ID</h3><p>After your app authorizes the job, read the reference from the order. Use the key, field context and reference to derive the lookup token. The example uses hex keys so equal byte arrays find the same record.</p></li>
-        <li><h3>Recover the number</h3><p>Pass the full record to <code>open()</code>. It checks all four slots and returns only the pickup number. A real worker would pass it directly to the messaging service and keep it out of logs.</p></li>
+        <li><h3>Save the reference on the order</h3><p>Call <code>seal()</code> with the number and the three decoys required by <a href="./spec/#95-versioning">wire format v1</a>. Save the random reference with order 84 in <code>orders</code>. Index the encrypted record by its lookup token in <code>records</code>.</p></li>
+        <li><h3>Find the record</h3><p>Authorize the job and read the reference from the order. Call <code>lookup()</code> with the key, field context and reference to recreate the token. Converting the token to hex lets the map compare its bytes by value.</p></li>
+        <li><h3>Recover the number</h3><p>Pass the full record to <code>open()</code>. It checks all four slots and returns only the pickup number. Pass it directly to the messaging service. Keep the number out of logs.</p></li>
       </ol>
     </div>
     <div>
@@ -34,26 +34,29 @@ function Storage() {
   return <section id="storage" className="spread">
     <div>
       <h2>Store a field by reference</h2>
-      <p>In this v1 example, a store sends a text when an order is ready for pickup. Queue only the order ID. The notification worker can retrieve the phone number just before sending the text.</p>
+      <p>Suppose support exports the orders table. Each order contains a random reference in place of the phone number. A second table holds the encrypted record. The reference alone cannot open it.</p>
       <dl className="locations">
         <div><dt>Order row</dt><dd>32-byte reference</dd></div>
-        <div><dt>Separate table</dt><dd>32-byte lookup token<br/>1,188-byte record</dd></div>
+        <div><dt>Separate table</dt><dd>32-byte lookup token<br/>1,188-byte v1 record</dd></div>
         <div><dt>Outside the database</dt><dd>Master key</dd></div>
       </dl>
-      <p>See the table definitions for <a href="./spec/#implementation-guide-sqlite">SQLite</a> and <a href="./spec/#implementation-guide-postgresql">PostgreSQL</a>.</p>
+      <h3 id="why-decoys">Why decoys?</h3>
+      <p>In v1, three invented numbers give the pickup number four possible positions. Each position, or slot, holds an encrypted number and its encrypted label. A copy of both tables shows four equal-sized slots with no visible mark on the real one.</p>
+      <p>Encryption protects the number even if someone guesses its position. If you only need to keep that number private in a database copy, <a href="#alternatives">encrypting one column</a> is simpler.</p>
     </div>
-    <ol className="steps">
+    <ol className="steps" role="list">
       <li>
-        <h3>Choose the context</h3>
-        <p>Authorize the request. Use the trusted tenant, order and field to form a stable identifier such as <code>tenant/7/order/84/pickup-phone</code>. Keep the same key and context for reads.</p>
+        <h3>Identify the field</h3>
+        <p>Authorize the request. Build a stable name from trusted tenant, order and field details, such as <code>tenant/7/order/84/pickup-phone</code>. This is the field context. Use it again on every read.</p>
       </li>
       <li>
         <h3>Write both rows together</h3>
-        <p>For v1, supply the number and exactly three decoys in the same format. Señuelo encrypts each in its own slot. In one transaction, save the reference on the order and index the record by its lookup token. Require unique references and tokens. Roll back on any error.</p>
+        <p>For v1, supply the number and exactly three decoys. Señuelo picks a random slot for the number. In one transaction, save the reference on the order and index the record by its lookup token. Require unique references and tokens. Roll back on any error.</p>
       </li>
       <li>
-        <h3>Read the number</h3>
-        <p>Read the reference by order ID. Use the key, context and reference to derive the token. Fetch the record in the same database snapshot. Señuelo checks all four slots before returning the number.</p>
+        <h3>Look up the whole record</h3>
+        <p>After authorization, read the reference by order ID. The worker uses its key, the context and the reference to calculate the token. Fetch the record in the same database snapshot. The worker checks every slot locally. If any check fails, it gets no number.</p>
+        <p>See the table definitions for <a href="./spec/#implementation-guide-sqlite">SQLite</a> and <a href="./spec/#implementation-guide-postgresql">PostgreSQL</a>.</p>
       </li>
     </ol>
   </section>
@@ -160,7 +163,7 @@ function Alternatives() {
           <tr><th scope="row">Column encryption</th><td>The encrypted value can stay on the application row. One authenticated ciphertext is simpler.</td></tr>
           <tr><th scope="row">Secrets manager</th><td>Services need a shared credential or a place to keep the master key.</td></tr>
           <tr><th scope="row">Token vault</th><td>A separate service should hold the value and authorize each request to recover it.</td></tr>
-          <tr><th scope="row">Señuelo</th><td>Your app keeps a reference. A worker with the key can recover the value from a separate encrypted record in the same database.</td></tr>
+          <tr><th scope="row">Señuelo</th><td>You want to share the application table without including the encrypted record. Your worker can fetch all candidates from the same database by reference and select the original locally.</td></tr>
         </tbody>
       </table>
     </div>
@@ -177,37 +180,40 @@ export function Guides() {
     <header>
       <a className="brand" href="./"><img alt="" width="32" height="32" src="./senuelo.svg"/>Señuelo</a>
       <nav aria-label="Guide sections">
-        <a href="#javascript">JavaScript</a>
         <a href="#storage">Storage</a>
         <a href="#start">Install</a>
+        <a href="#javascript">JavaScript</a>
         <a href="#uses">Use cases</a>
         <a href="./spec/">Specification</a>
       </nav>
     </header>
-    <main id="main">
+    <main id="main" tabIndex={-1}>
       <section className="spread guide-title">
         <div>
           <h1>Integration guides</h1>
-          <p>Your table keeps a random reference. Your app supplies the decoys. Señuelo encrypts them alongside the original value. Only an authorized service should have the key to recover it.</p>
+          <p>Support can retry a pickup text with just an order ID. The notification worker needs the phone number. See how to keep it out of the orders table and the queue.</p>
           <a className="text-link" href="./explorer.html#start">Browse examples by language <ArrowRightIcon size={18} aria-hidden="true"/></a>
         </div>
         <nav aria-label="Guide topics" className="guide-topics">
+          <a href="#why-decoys">Why decoys?</a>
+          <a href="#alternatives">Alternatives</a>
           <a href="#configurable">Decoy count</a>
           <a href="#separate-rows">Separate rows</a>
           <a href="#cost">Cost per field</a>
           <a href="#benchmarks">Benchmarks</a>
-          <a href="#alternatives">Alternatives</a>
+          <a href="./explorer.html#flow">Record explorer</a>
           <a href="#faq">FAQ</a>
         </nav>
       </section>
+      <Storage/>
       <Quickstart/>
       <JavaScript/>
       <section className="spread" id="configurable">
         <div>
           <h2>Choose a decoy count</h2>
-          <p>Pass 1 to 255 invented values to <code>sealV2</code>. Here two decoys give the pickup number three possible positions. The reference stays 32 bytes. The record takes 893 bytes.</p>
+          <p>V1 always uses three decoys. To choose the count, pass 1 to 255 invented values to <code>sealV2</code>. Here two decoys give the pickup number three possible positions. The reference stays 32 bytes. The packed record takes 893 bytes.</p>
           <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./configurable.mjs" download>configurable.mjs</a> together. Run <code>node configurable.mjs</code> with Node.js 22 or later. Add another fictional number to the list to encrypt a fourth slot.</p>
-          <p>Anyone with the record can see the count. Use one count for orders that should look alike.</p>
+          <p>The count is public. Use one count for orders that should look alike. Choose it by storage and read cost. A higher count has <a href="./spec/#105-scope-and-limits">no established confidentiality benefit</a>.</p>
           <h3 id="cost">Cost per field</h3>
           <p>With three decoys, the packed record, reference and lookup token take 1,252 bytes in v1 and 1,253 bytes in v2. Both totals exclude database overhead.</p>
           <p>Each extra decoy adds 296 bytes to a packed v2 record, or 328 bytes with <a href="#separate-rows">separate rows</a>. Both require one more check per read. <a href="#benchmarks">Compare sizes and timings</a> or <a href="#workloads">compare direct encryption</a>.</p>
@@ -220,15 +226,14 @@ export function Guides() {
       <section className="spread" id="separate-rows">
         <div>
           <h2>Keep each value in its own row</h2>
-          <p>A warehouse needs the assigned locker for a pickup. The three encrypted values can share a table with other assignments. Each row contains a 32-byte ID and a 296-byte slot. The assignment holds a reference. It has no list of row IDs.</p>
+          <p>By default one row holds the entire record. Use the optional v2 layout to keep each encrypted value in its own row, with no group ID. Here a warehouse stores one assigned locker and two invented locker codes in a shared table. Each row contains a 32-byte ID and a 296-byte slot.</p>
           <p>Keep the key with the worker, outside the database. After authorization, the worker uses the key, field details, reference and decoy count to calculate all three IDs. It checks the complete set before returning the assigned locker. A missing decoy fails the read.</p>
           <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./rows.mjs" download>rows.mjs</a> together. Run <code>node rows.mjs</code> with Node.js 22 or later. The example reverses the results to show that row order can change. The worker recovers <code>C01</code>.</p>
-          <p>The field policy fixes two decoys here. Keep it available with the key for future reads. In SQL, enforce unique IDs, commit all rows together and read in one snapshot. A query log may still group the rows.</p>
+          <p>The field policy fixes two decoys here. Retain that policy for future reads. In SQL, enforce unique IDs, commit all rows together and read in one snapshot. Assume someone can still group the rows from a query log or their physical location.</p>
           <p><a href="./explorer.html#value-rows">Try a missing row</a>, <a href="./spec/#109-sqlite-layout-measurements">compare SQLite timings</a> or read the <a href="./spec/#108-separate-value-rows">storage rules</a>.</p>
         </div>
         <Snippet language="javascript" label="rows.mjs" code={ROW_EXAMPLE}/>
       </section>
-      <Storage/>
       <Examples/>
       <Alternatives/>
       <Benchmark/>
