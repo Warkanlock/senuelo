@@ -4,7 +4,7 @@ Encrypt a field from standard input and read it back in the terminal. Once insta
 
 ## Install
 
-Build from `main` for configurable decoys and key recovery. The [standalone download](#install-the-fixed-count-binary) supports the fixed-count format only.
+Build from `main` for automatic decoys, configurable counts and key recovery. The [standalone download](#install-the-fixed-count-binary) supports the fixed-count format only.
 
 ### Build from source instead
 
@@ -16,13 +16,41 @@ export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
 senuelo --help
 ```
 
-Check that the help lists `seal-v2`. If you also installed the prebuilt CLI, use the full path to the Cargo binary.
+Check that the help lists `spawn` and `seal-v2`. If you also installed the prebuilt CLI, use the full path to the Cargo binary.
+
+## Encrypt one value
+
+`spawn` reads the value from standard input and generates three [decoys](../../docs/decoys.md) in memory by default. This example chooses the `email` profile. The reader needs only the key, the same field context and the output directory.
+
+Use fictional inputs. The example creates a temporary directory and removes it on exit. Anyone with access during the run can read the inputs and the key.
+
+```sh
+(
+    set -eu
+    work=$(mktemp -d)
+    trap 'rm -rf "$work"' EXIT
+    cd "$work"
+    senuelo keygen key
+    printf %s alex@example.invalid | senuelo spawn key customer/42/email field 3 email
+    senuelo open key customer/42/email field
+)
+```
+
+The last command writes `alex@example.invalid` without a trailing newline. The file commands place the reference, lookup token and encrypted record together. This reveals their association. Use the [storage adapters](../../docs/rust-api.md) to keep the encrypted record out of the application table.
+
+Choose a profile your field accepts. Omit both options for three `opaque` decoys, or supply a count from 1 through 255 before the profile.
+
+| Profile | Each generated decoy |
+| --- | --- |
+| `opaque` (default) | 32 lowercase hexadecimal characters |
+| `email` | An opaque string followed by `@example.invalid` |
+| `phone` | A fictional number from `+12025550100` through `+12025550199` |
+
+The [generator](../../SPEC.md#25-automatic-decoys) never examines the value. Decoys can repeat or match the original. Anyone seeing the plaintext candidates may recognize these patterns. Supply your own decoys for stricter field rules.
 
 ## Try a seat assignment
 
-The reservation service assigns `B3`. It supplies `C4` and `A2` as [decoys](../../docs/decoys.md). The writer picks a random position for `B3`, then encrypts each seat with its role. The reader verifies all three entries and returns only `B3`.
-
-Use fictional inputs. The example creates a temporary directory and removes it on exit. Anyone with access during the run can read the inputs and the key.
+The reservation service assigns `B3`. It supplies `C4` and `A2` as decoys. The writer picks a random position for `B3`, then encrypts each seat with its role. The reader verifies all three entries and returns only `B3`.
 
 ```sh
 (
@@ -38,19 +66,18 @@ Use fictional inputs. The example creates a temporary directory and removes it o
 )
 ```
 
-The last command writes `B3` without a trailing newline. The file commands place the reference, lookup token, and record together. This reveals their association. Use the [storage adapters](../../docs/rust-api.md) to keep the encrypted record out of the application table.
-
 ## Choose a decoy count
 
-Give `seal-v2` one file per decoy, from 1 through 255. With two decoys, the record has three encrypted slots and occupies 893 bytes. Its header reveals the count. Choose one count for fields that should look alike. Adding a decoy costs 296 bytes and one more slot to encrypt and authenticate. See the [packed record format](../../SPEC.md#10-configurable-records).
+Give `spawn` a count or give `seal-v2` one file per decoy, from 1 through 255. With two decoys, the record has three encrypted slots and occupies 893 bytes. Its header reveals the count. Choose one count for fields that should look alike. Adding a decoy costs 296 bytes and one more slot to encrypt and authenticate. See the [packed record format](../../SPEC.md#10-configurable-records).
 
 ## Exchange a field
 
-Both writers read the field from standard input. Each field and decoy may contain 0 to 253 bytes, including any newlines. Use the same public UTF-8 context on both commands. It must contain 1 to 65,535 bytes and fit in one shell argument. Use the library for contexts containing a zero byte.
+All writers read the field from standard input. Each field and decoy may contain 0 to 253 bytes, including any newlines. Use the same public UTF-8 context on both commands. It must contain 1 to 65,535 bytes and fit in one shell argument. Use the library for contexts containing a zero byte.
 
 - `keygen KEYFILE` creates a new 32-byte key using the operating system random source. Keep it outside the field directory. The command rejects key files with group or other permissions.
+- `spawn KEYFILE CONTEXT DIR [COUNT [PROFILE]]` generates decoys in memory and writes a packed v2 record. It saves no profile or plaintext decoy files.
 - `seal-v2 KEYFILE CONTEXT DIR DECOY [DECOY ...]` writes a packed record with a public decoy count.
-- `seal KEYFILE CONTEXT DIR DECOY1 DECOY2 DECOY3` writes the older format with exactly three decoy files. The two writers use different headers and lookup tokens, even with three decoys.
+- `seal KEYFILE CONTEXT DIR DECOY1 DECOY2 DECOY3` writes the older format with exactly three decoy files. The two formats use different headers and lookup tokens, even with three decoys.
 - `open KEYFILE CONTEXT DIR` chooses the reader from the record prefix, checks the lookup token and authenticates every slot before writing the field to standard output. Unknown formats and failed checks stop the command.
 
 The command creates files with mode `0600` and the field directory with mode `0700`, subject to your umask. Use a trusted working directory. The files contain raw bytes.
@@ -59,7 +86,7 @@ The command creates files with mode `0600` and the field directory with mode `07
 | --- | ---: | --- |
 | `field/code` | 32 | Application reference |
 | `field/token` | 32 | Lookup token |
-| `field/record` from `seal-v2` | 597 to 75,781 | Five-byte header and one encrypted slot per candidate |
+| `field/record` from `spawn` or `seal-v2` | 597 to 75,781 | Five-byte header and one encrypted slot per candidate |
 | `field/record` from `seal` | 1,188 | Fixed-count header and four encrypted slots |
 
 An existing key path or output directory stops creation. On failure, check the nonzero exit status and discard any incomplete output. File writes are separate operations.

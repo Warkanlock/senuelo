@@ -37,6 +37,17 @@ class _FieldsV2(ct.Structure):
     ]
 
 
+class _AutoFieldsV2(ct.Structure):
+    _fields_ = [
+        ("value", _Input),
+        ("profile", ct.c_int),
+        ("decoy_count", ct.c_size_t),
+    ]
+
+
+_PROFILES = {"opaque": 1, "email": 2, "phone": 3}
+
+
 def _input(data: bytes) -> _Input:
     # Borrow immutable bytes. Rust checks the explicit length for each input.
     if type(data) is not bytes:
@@ -100,6 +111,16 @@ class Senuelo:
             raise Error() from None
         return lib
 
+    @cached_property
+    def _seal_auto_v2(self) -> Callable:
+        # Earlier v2 libraries still support explicit decoys and all readers.
+        try:
+            seal = self._v2.senuelo_v2_seal_auto
+        except AttributeError:
+            raise Error() from None
+        seal.argtypes = [_Input, _Input, _AutoFieldsV2, _Output, _Output, _Output]
+        return seal
+
     def generate_key(self) -> bytes:
         """Generate a 32-byte key for storage outside the database."""
         key = ct.create_string_buffer(32)
@@ -137,18 +158,40 @@ class Senuelo:
         if type(decoys) not in (tuple, list) or not 1 <= len(decoys) <= 255:
             raise Error()
         inputs = tuple(_input(decoy) for decoy in decoys)
-        size = ct.c_size_t()
-        _check(self._v2.senuelo_v2_record_len(len(inputs), ct.byref(size)))
+        size = self._record_len_v2(len(inputs))
         array = (_Input * len(inputs))(*inputs)
         fields = _FieldsV2(_input(value), array, len(inputs))
-        return self._seal(self._v2.senuelo_v2_seal, key, context, fields, size.value)
+        return self._seal(self._v2.senuelo_v2_seal, key, context, fields, size)
+
+    def seal_auto_v2(
+        self,
+        key: bytes,
+        context: bytes,
+        value: bytes,
+        *,
+        profile: str = "opaque",
+        count: int = 3,
+    ) -> Sealed:
+        """Protect a field with 1 through 255 opaque, email or phone decoys."""
+        if type(profile) is not str or profile not in _PROFILES:
+            raise Error()
+        if type(count) is not int or not 1 <= count <= 255:
+            raise Error()
+        fields = _AutoFieldsV2(_input(value), _PROFILES[profile], count)
+        size = self._record_len_v2(count)
+        return self._seal(self._seal_auto_v2, key, context, fields, size)
+
+    def _record_len_v2(self, count: int) -> int:
+        size = ct.c_size_t()
+        _check(self._v2.senuelo_v2_record_len(count, ct.byref(size)))
+        return size.value
 
     @staticmethod
     def _seal(
         seal: Callable,
         key: bytes,
         context: bytes,
-        fields: _Fields | _FieldsV2,
+        fields: _Fields | _FieldsV2 | _AutoFieldsV2,
         size: int,
     ) -> Sealed:
         code = ct.create_string_buffer(32)

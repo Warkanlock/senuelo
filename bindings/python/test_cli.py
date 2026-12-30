@@ -19,13 +19,13 @@ def exchange(api: Senuelo, cli: Path, work: Path) -> None:
         (work / str(i)).write_bytes(candidate)
     run("keygen", "key")
     key = (work / "key").read_bytes()
-    for command, count, seal, lookup, recover in (
-        ("seal", 3, api.seal, api.lookup, api.open),
-        ("seal-v2", 2, api.seal_v2, api.lookup_v2, api.open_v2),
+    for command, args, seal, lookup, recover in (
+        ("seal", ("0", "1", "2"), api.seal, api.lookup, api.open),
+        ("seal-v2", ("0", "1"), api.seal_v2, api.lookup_v2, api.open_v2),
+        ("spawn", (), api.seal_auto_v2, api.lookup_v2, api.open_v2),
     ):
-        field = work / f"field-{count}"
-        paths = [str(i) for i in range(count)]
-        run(command, "key", context, field.name, *paths, data=value)
+        field = work / f"field-{command}"
+        run(command, "key", context, field.name, *args, data=value)
         code = (field / "code").read_bytes()
         token = lookup(key, context.encode(), code)
         if token != (field / "token").read_bytes():
@@ -34,7 +34,10 @@ def exchange(api: Senuelo, cli: Path, work: Path) -> None:
         if recover(key, context.encode(), code, record) != value:
             raise ValueError("Python did not recover the CLI field")
 
-        result = seal(key, context.encode(), value, decoys[:count])
+        if command == "spawn":
+            result = seal(key, context.encode(), value)
+        else:
+            result = seal(key, context.encode(), value, decoys[: len(args)])
         for name, data in result._asdict().items():
             (field / name).write_bytes(data)
         if run("open", "key", context, field.name) != value:

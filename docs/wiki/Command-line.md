@@ -19,7 +19,19 @@ export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
 senuelo --help
 ```
 
-Look for `seal-v2`, `backup`, `release` and `restore`. Follow the [CLI walkthrough](https://github.com/Warkanlock/senuelo/tree/main/cmd/senuelo#recover-a-key-with-two-custodians) to back up and restore a key.
+Look for `spawn`, `seal-v2`, `backup`, `release` and `restore`. Follow the [CLI walkthrough](https://github.com/Warkanlock/senuelo/tree/main/cmd/senuelo#recover-a-key-with-two-custodians) to back up and restore a key.
+
+## Generate decoys automatically
+
+With a source build, pass just the real value on standard input. In a new directory, run these commands with a temporary key.
+
+```sh
+senuelo keygen key
+printf '%s' +12025550142 | senuelo spawn key shop/15/phone field 3 phone
+senuelo open key shop/15/phone field
+```
+
+The command creates a field directory with the reference, lookup token and encrypted record. The reader returns the original phone number. Omit `3 phone` to generate three opaque strings. The [profile guide](Choosing-decoys.md#generate-the-values) covers email, phone and opaque decoys.
 
 ## Choose the count
 

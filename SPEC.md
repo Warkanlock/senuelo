@@ -8,7 +8,7 @@ Señuelo lets an application use a sensitive field by reference. Support can req
 
 The messaging service checks permission for order 84. It computes a lookup token from the reference, the [field context](#23-field-context) and a key held outside the database. The token locates a packed record. For separate rows, the service also uses the configured count to derive the row IDs. Neither layout needs a directory linking references to entries. The application controls [who can read each table and use the key](docs/implementation-guide.md#separate-postgresql-permissions).
 
-**Why decoys?** A single encrypted field has one possible location. Señuelo places the real value at random among application-supplied alternatives. It encrypts each value and its role together. A [snapshot reader](#81-observer) may know all the alternatives and which rows belong together. The [position-hiding goal](#83-security-argument) concerns which row or slot contains the real value. Encryption protects the contents. The protocol claims [no additional plaintext confidentiality](#84-limits) from decoys.
+**Why decoys?** A single encrypted field has one possible location. Señuelo places the real value at random among [generated](#25-automatic-decoys) or application-supplied alternatives. It encrypts each value and its role together. A [snapshot reader](#81-observer) may know all the alternatives and which rows belong together. The [position-hiding goal](#83-security-argument) concerns which row or slot contains the real value. Encryption protects the contents. The protocol claims [no additional plaintext confidentiality](#84-limits) from decoys.
 
 **Start with the [configurable format](#10-configurable-records).** Choose 1 to 255 decoys. Keep one [packed record](#101-public-header-and-size) or use [separate value rows](#108-separate-value-rows). The service checks every slot before releasing the value. A missing or altered decoy fails the read.
 
@@ -33,7 +33,7 @@ Sections 1 through 9 specify shared operations and fixed-count compatibility. Se
 
 ## 1. Scope
 
-The unit of protection is one application field at one logical identity. The application authorizes each operation, chooses the key, constructs the field context and supplies the decoys. The core transforms byte strings. Storage retrieves whole records, either directly or by collecting every slot. A deployment can implement these responsibilities in the same process.
+The unit of protection is one application field at one logical identity. The application authorizes each operation, chooses the key, constructs the field context and either supplies decoys or selects a [generation policy](#25-automatic-decoys). The core transforms byte strings. Storage retrieves whole records, either directly or by collecting every slot. A deployment can implement these responsibilities in the same process.
 
 **Decoy count.** Let `d` be the public number of decoys and `n = d + 1` the slot count. The packed record carries `d` in its header. A separate-row reader takes `d` from the field policy. For compatibility, the fixed-count format always uses three decoys and carries no count byte. No count is optimal for every application.
 
@@ -50,7 +50,7 @@ Kerckhoffs's principle applies. The [snapshot model](#81-observer) assumes the o
 | **Master key** | Secret `K` held by the application outside the database. |
 | **Epoch** | Public application identifier for a key generation. It helps a reader select `K`. |
 | **Candidate** | Either `V` or one value in the ordered decoy list `D`. |
-| **Decoy** | A synthetic value the application supplies alongside the real value. It satisfies the same field rules as `V` and has the decoy role. |
+| **Decoy** | A synthetic value supplied or generated alongside the real value. It satisfies the same field rules as `V` and has the decoy role. |
 | **Code word** | The random public reference `W` on the application row. It carries no authority and is separate from the encrypted candidates. |
 | **Token** | The deterministic, keyed binary index `T` for `K`, `C` and `W`. |
 | **Frame** | A 256-byte plaintext encoding of one role, length, candidate and padding. |
@@ -149,9 +149,27 @@ All protocol random draws MUST come from an operating system cryptographically s
 | Position byte `b` | 1 | Repeat until [placement](#52-placement) accepts a draw |
 | Nonces `N[0]` through `N[n-1]` | n × 24 | Once per write attempt, in slot order |
 
-The raw draws are independent and uniform. For three decoys, an implementation MAY partition a single 129-byte random output into `W`, `b` and four nonces using disjoint slices in that order. An application supplies decoys separately. Never derive `W` from an identifier, the field contents, an earlier code word or a sequence number.
+The raw draws are independent and uniform. For three decoys, an implementation MAY partition a single 129-byte random output into `W`, `b` and four nonces using disjoint slices in that order. Decoy generation uses separate draws. Never derive `W` from an identifier, the field contents, an earlier code word or a sequence number.
 
 Fixed random inputs belong only in a [test harness](#91-test-vectors). They MUST NOT be exposed through a production write interface.
+
+### 2.5 Automatic decoys
+
+A writer MAY accept just one candidate, the real value, with a public policy for generating decoys. The key and trusted context are still required. `Spawn(profile, d)` is an optional application helper before [configurable sealing](#10-configurable-records). Its only inputs are the profile and count. Interfaces with defaults use `opaque` and three decoys. Callers MUST select a policy compatible with the field rules in §2.2. The helper does not infer the domain, inspect the real value or validate business rules.
+
+1. Validate the profile and integer count (1 through 255). For separate rows use the field policy's count. Reject unknown profiles, invalid counts and random source failures with Failure. Do not fall back to automatic generation after an invalid explicit list.
+2. Generate `d` independent ASCII strings in order using [fresh randomness](#24-randomness). Sample with replacement. Repeats, including matches with the real value, MUST be retained. Draws MAY be batched using disjoint bytes.
+3. Pass the resulting list unchanged to the existing writer. Return only the usual sealed output. Persist no generator metadata, plaintext list, seed or position. Readers never regenerate decoys. All slots MUST verify as usual. A generation error MUST leave no partial field.
+
+| Profile | Rule for one decoy |
+| --- | --- |
+| `opaque` | Encode 16 random bytes in order as 32 lowercase hexadecimal ASCII characters, including leading zeroes. Use for fields that accept arbitrary strings of this form. |
+| `email` | Append `@example.invalid` to a fresh opaque string. The suffix uses the [reserved .invalid domain](https://www.rfc-editor.org/rfc/rfc2606.html#section-2). |
+| `phone` | Draw one byte until it is below 200. Append its remainder modulo 100 as two decimal digits to `+120255501`. This selects a [fictional number](https://www.nanpa.com/numbering/555-line-numbers) with two accepted byte values per suffix. |
+
+**Conformance examples.** Bytes `000102030405060708090a0b0c0d0e0f` produce the text `000102030405060708090a0b0c0d0e0f` for `opaque` or `000102030405060708090a0b0c0d0e0f@example.invalid` for `email`. For three phone decoys, bytes `c8 ff 00 63 c7` discard the first two draws and produce `+12025550100`, `+12025550199`, `+12025550199`. Fixed draws are for tests only.
+
+These profiles supply syntactically simple alternatives. Anyone seeing the plaintext candidates may recognize them. Use explicit decoys when the application needs a population model, uniqueness or other constraints. The [security limits](#84-limits) and existing wire formats are unchanged.
 
 ## 3. Binary objects
 
@@ -605,7 +623,7 @@ The four-byte prefix identifies the wire format. A software release can support 
 
 ## 10. Configurable records
 
-Supply **1 through 255 decoys per write**. Use a consistent count across records that should look alike. Zero would leave only one possible location. The upper bound keeps each slot index within a byte and bounds resource use. Neither bound is a security recommendation.
+Generate or supply **1 through 255 decoys per write**. Use a consistent count across records that should look alike. Zero would leave only one possible location. The upper bound keeps each slot index within a byte and bounds resource use. Neither bound is a security recommendation.
 
 Sections 1 through 9 define the shared operations. This section fixes their parameters for prefix `53 4e 4c 02` and specifies both storage layouts. The [fixed-count layout](#31-record-layout) remains available to read and migrate existing fields.
 

@@ -10,6 +10,7 @@ use std::{
 use tempfile::{tempdir, TempDir};
 
 const KEYGEN: &[&str] = &["keygen", "key"];
+const SPAWN: &[&str] = &["spawn", "key", "booking/42/seat", "field"];
 const SEAL: &[&str] = &[
     "seal",
     "key",
@@ -76,8 +77,56 @@ fn version_and_help_describe_the_installed_command() {
     }
     let help = String::from_utf8(accepted(run(&dir, &["--help"], b""))).unwrap();
     assert!(help.contains("senuelo demo"));
+    assert!(help.contains("senuelo spawn KEYFILE CONTEXT DIR [COUNT [PROFILE]] < VALUE"));
     assert!(help.contains("seal-v2"));
     assert!(help.contains("--version"));
+}
+
+#[test]
+fn spawn_writes_only_a_v2_field_and_open_returns_the_original_bytes() {
+    for (options, count) in [
+        (&[][..], 3),
+        (&["1"], 1),
+        (&["2", "opaque"], 2),
+        (&["4", "email"], 4),
+        (&["255", "phone"], v2::MAX_DECOYS),
+    ] {
+        let dir = tempdir().unwrap();
+        accepted(run(&dir, KEYGEN, b""));
+        let value = [0, 255, b'\n'];
+        assert!(accepted(run(&dir, &[SPAWN, options].concat(), &value)).is_empty());
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 2);
+        let field = dir.path().join("field");
+        assert_eq!(fs::read_dir(&field).unwrap().count(), 3);
+        let record = fs::read(field.join("record")).unwrap();
+        assert_eq!(v2::decoy_count(&record).unwrap(), count);
+        assert_eq!(accepted(run(&dir, OPEN, b"")), value);
+    }
+}
+
+#[test]
+fn spawn_rejects_invalid_options_and_inputs_before_creating_files() {
+    let dir = setup();
+    for options in [
+        &[""][..],
+        &["0"],
+        &["256"],
+        &["-1"],
+        &["+3"],
+        &["3.0"],
+        &[" 3"],
+        &["email"],
+        &["3", ""],
+        &["3", "Email"],
+        &["3", "unknown"],
+        &["3", "phone", "extra"],
+    ] {
+        rejected(run(&dir, &[SPAWN, options].concat(), b"B3"));
+    }
+    rejected(run(&dir, &SPAWN[..3], b"B3"));
+    rejected(run(&dir, &["spawn", "key", "", "field"], b"B3"));
+    rejected(run(&dir, SPAWN, &[0; MAX_VALUE_LEN + 1]));
+    assert!(!dir.path().join("field").exists());
 }
 
 #[test]

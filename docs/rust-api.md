@@ -10,12 +10,17 @@ Use `MasterKey::generate()` for a new key. For persistent storage, provision it 
 
 Bind the operation to a trusted context of 1 to 65,535 bytes. Use the same bytes on every read. Each value and decoy can contain 0 to 253 bytes. Choose 1 to 255 decoys per field policy. The writer encrypts their roles and the reader verifies every value before releasing the real one.
 
+### Generate decoys
+
+Import `senuelo::v2::DecoyProfile` and choose [a profile](decoys.md#automatic-decoys) for your field. Run `cargo run --locked -p senuelo --example automatic`. To get a standalone list, use `DecoyProfile::Phone.spawn(3)?`. Most applications can seal in a single call.
+
 ### Packed records
 
 [Run the example](../crates/senuelo/examples/configurable.rs) with `cargo run --locked -p senuelo --example configurable`.
 
 | Operation | Behavior |
 | --- | --- |
+| `key.seal_auto_v2(context, value, profile, count)` | Generates the decoys and returns a normal `v2::Sealed`. |
 | `key.seal_v2(context, value, decoys)` | Accepts `&[&[u8]]` with 1 to 255 entries. Returns `v2::Sealed` with a 32-byte code, 32-byte token and a variable-length record. |
 | `v2::record_len(count)` | Computes the exact buffer length. Returns `Error` for counts outside 1 to 255. |
 | `key.seal_in_place_v2(context, record, value_len, decoys)` | Encrypts the prefix of an exactly sized buffer. Clears the whole buffer on error. |
@@ -34,6 +39,7 @@ Use [`senuelo::v2::rows::Policy`](../crates/senuelo/src/v2/rows.rs) to store the
 | Operation | Behavior |
 | --- | --- |
 | `Policy::new(count)` | Accepts a public count of 1 to 255 decoys. |
+| `policy.seal_auto(&key, context, value, profile)` | Generates exactly the configured count and returns one row per candidate. |
 | `policy.seal(&key, context, value, decoys)` | Requires exactly `count` decoys. Returns `code` and exposes `count + 1` encrypted rows through `rows()`. |
 | `policy.ids(&key, context, code)` | Derives all expected row IDs. Discard the list after use. Persisting it reveals which rows belong together. |
 | `policy.resolve_with(&key, context, code, fetch)` | Requests the full set of IDs in one callback. Returns the real value after verifying the IDs and every encrypted row. |

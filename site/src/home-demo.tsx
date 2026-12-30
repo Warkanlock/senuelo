@@ -2,13 +2,14 @@ import { useEffect, useState } from "react"
 import { DatabaseIcon, KeyIcon, TableIcon } from "@phosphor-icons/react/ssr"
 import { describeValues, fields, short } from "./demo"
 import { hex } from "./fixture"
-import { generateKey, openRowsV2, rowIdsV2, sealRowsV2 } from "./sdk"
+import { encryptAuto, generateKey, openRowsV2, rowIdsV2, spawnDecoys } from "./sdk"
 import { sealDemo } from "./sdk/demo"
 import { splitRowsV2 } from "./sdk/rows"
 
 const phone = fields[0]
 export const customerId = 15
 export const phoneField = `shop/${customerId}/phone`
+const policy = {profile:"phone", count:3} as const
 
 type RowPreview = {id:string, entry:string}
 export type CheckedRow = {id:string, input:string, original:boolean}
@@ -24,11 +25,11 @@ function compare(value:string):Preview {
   let key
   try {
     key = generateKey()
-    const count = phone.decoys.length
-    const {reference,record,position} = sealDemo(key,phoneField,value,phone.decoys)
+    const {count} = policy
+    const decoys = spawnDecoys(policy)
+    const {reference,record,position} = sealDemo(key,phoneField,value,decoys)
     const primary = splitRowsV2(key,phoneField,reference,record)
-    const other = sealRowsV2(key,"shop/16/phone","+12025550112",
-      ["+12025550156","+12025550129","+12025550181"])
+    const other = encryptAuto(key,"shop/16/phone","+12025550112",policy)
     const table = [...primary,...other.rows].map(row=>({id:hex(row.id),row}))
       .sort((a,b)=>a.id.localeCompare(b.id))
     if (hex(reference)===hex(other.reference) || new Set(table.map(item=>item.id)).size!==table.length) throw Error()
@@ -43,7 +44,7 @@ function compare(value:string):Preview {
     // Only the teaching view remembers placement. The rows contain no role or group.
     const rows = table.map(({id,row})=>({id:short(id),entry:short(hex(row.slot))}))
     if (new Set(rows.map(row=>row.id)).size!==rows.length) throw Error()
-    const inputs = describeValues(phone.decoys,value,position)
+    const inputs = describeValues(decoys,value,position)
     const checked = found.map(({id})=>{
       const index = ids.indexOf(id)
       return {id:short(id),input:inputs[index].text,original:index===position}

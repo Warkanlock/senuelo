@@ -40,6 +40,14 @@ pub struct FieldsV2 {
     decoy_count: usize,
 }
 
+/// A value and the public policy for automatic decoys.
+#[repr(C)]
+pub struct AutoFieldsV2 {
+    value: Input,
+    profile: c_int,
+    decoy_count: usize,
+}
+
 impl Input {
     // The caller must keep nonempty input readable and immutable for the borrow.
     unsafe fn read(&self, lengths: RangeInclusive<usize>) -> Result<&[u8], Error> {
@@ -176,28 +184,96 @@ pub unsafe extern "C" fn senuelo_v2_seal(
     token: Output,
     record: Output,
 ) -> c_int {
+    // SAFETY: The caller satisfies the input, descriptor and output contracts.
+    unsafe {
+        seal_v2(
+            key,
+            context,
+            fields.value,
+            Decoys::Explicit(fields.decoys),
+            fields.decoy_count,
+            [code, token, record],
+        )
+    }
+}
+
+/// Seal one field with 1 through 255 automatically generated decoys.
+///
+/// # Safety
+/// Inputs must remain readable and unchanged for the call. Outputs must be
+/// writable for their capacities and disjoint from all other buffers.
+#[no_mangle]
+pub unsafe extern "C" fn senuelo_v2_seal_auto(
+    key: Input,
+    context: Input,
+    fields: AutoFieldsV2,
+    code: Output,
+    token: Output,
+    record: Output,
+) -> c_int {
+    // SAFETY: The caller satisfies the input and output contracts.
+    unsafe {
+        seal_v2(
+            key,
+            context,
+            fields.value,
+            Decoys::Automatic(fields.profile),
+            fields.decoy_count,
+            [code, token, record],
+        )
+    }
+}
+
+enum Decoys {
+    Explicit(*const Input),
+    Automatic(c_int),
+}
+
+unsafe fn seal_v2(
+    key: Input,
+    context: Input,
+    value: Input,
+    decoys: Decoys,
+    count: usize,
+    [code, token, record]: [Output; 3],
+) -> c_int {
     boundary(|| {
-        record.require(v2::record_len(fields.decoy_count)?)?;
+        record.require(v2::record_len(count)?)?;
         code.require(CODE_LEN)?;
         token.require(TOKEN_LEN)?;
-        if fields.decoys.is_null() || !fields.decoys.is_aligned() {
-            return Err(Error);
-        }
-        // SAFETY: record_len bounds the count to 1..=255. The caller owns
-        // the aligned, readable descriptor array and all pointed-to inputs.
-        let (key, context, value, decoys) = unsafe {
-            let inputs = slice::from_raw_parts(fields.decoys, fields.decoy_count);
+        // SAFETY: The caller keeps the input ranges valid for this call.
+        let (key, context, value) = unsafe {
             (
                 MasterKey::new(*key.fixed::<KEY_LEN>()?),
                 context.read(CONTEXT)?,
-                fields.value.read(FIELD)?,
-                inputs
-                    .iter()
-                    .map(|item| item.read(FIELD))
-                    .collect::<Result<Vec<_>, _>>()?,
+                value.read(FIELD)?,
             )
         };
-        let sealed = key.seal_v2(context, value, &decoys)?;
+        let sealed = match decoys {
+            Decoys::Explicit(inputs) => {
+                if inputs.is_null() || !inputs.is_aligned() {
+                    return Err(Error);
+                }
+                // SAFETY: record_len bounds the count to 1..=255. The caller owns
+                // the aligned, readable descriptor array and all pointed-to inputs.
+                let bytes = unsafe {
+                    slice::from_raw_parts(inputs, count)
+                        .iter()
+                        .map(|item| item.read(FIELD))
+                        .collect::<Result<Vec<_>, _>>()?
+                };
+                key.seal_v2(context, value, &bytes)?
+            }
+            Decoys::Automatic(profile) => {
+                let profile = match profile {
+                    1 => v2::DecoyProfile::Opaque,
+                    2 => v2::DecoyProfile::Email,
+                    3 => v2::DecoyProfile::Phone,
+                    _ => return Err(Error),
+                };
+                key.seal_auto_v2(context, value, profile, count)?
+            }
+        };
         // SAFETY: Destinations are disjoint and writable by contract.
         unsafe {
             publish([

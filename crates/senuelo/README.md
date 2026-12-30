@@ -2,7 +2,7 @@
 
 Use `senuelo` when you already know the row ID. A warehouse can put an order ID on the dispatch queue and keep a random reference on the order. The authorized worker uses its key to recover the pickup code.
 
-Your app supplies fictional codes as [decoys](https://github.com/Warkanlock/senuelo/blob/main/docs/decoys.md). Señuelo picks a random position for the real code and encrypts each value with its role. The reader verifies the whole record before returning the pickup code. The [alpha specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) claims no additional confidentiality over a single padded, authenticated ciphertext.
+Your app can generate or supply [decoys](https://github.com/Warkanlock/senuelo/blob/main/docs/decoys.md). Señuelo picks a random position for the real code and encrypts each value with its role. The reader verifies the whole record before returning the pickup code. The [alpha specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) claims no additional confidentiality over a single padded, authenticated ciphertext.
 
 ## Try a field in memory
 
@@ -14,6 +14,12 @@ cargo test --locked -p senuelo
 ```
 
 The tests check the [configurable format](tests/v2.json), [separate row IDs](tests/rows-v2.json), and [fixed-count compatibility](tests/v1.json).
+
+## Generate decoys automatically
+
+Run `cargo run --locked -p senuelo --example automatic`. The [phone example](examples/automatic.rs) uses `key.seal_auto_v2(field, phone, DecoyProfile::Phone, 3)?`. For separate rows, `policy.seal_auto(&key, field, phone, DecoyProfile::Phone)?` uses the count already set in the policy.
+
+Import `senuelo::v2::DecoyProfile`. Choose `Opaque` for hexadecimal strings, `Email` for fictional addresses or `Phone` for fictional US numbers. Each write uses independent draws and permits repeats. Use explicit decoys for stricter field rules. Both paths use the same readers.
 
 ## Store and recover a value
 

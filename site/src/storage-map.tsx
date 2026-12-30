@@ -4,7 +4,6 @@ import {
   ArrowRightIcon, ArrowsClockwiseIcon, DatabaseIcon, GraphIcon, KeyIcon,
   LockKeyIcon, PhoneIcon, StackIcon, TableIcon
 } from "@phosphor-icons/react/ssr"
-import { fields } from "./demo"
 import type { Example } from "./home-demo"
 import { RowTrace, TraceInspector } from "./row-trace"
 
@@ -15,7 +14,7 @@ const parts = {
   },
   decoys: {
     name:"Decoys", icon:StackIcon,
-    detail:"The app supplies fictional values as decoys. Each gets its own encrypted row."
+    detail:"Señuelo generates three fictional phone numbers on each write. Each gets its own encrypted row."
   },
   seal: {
     name:"Señuelo", icon:LockKeyIcon,
@@ -42,7 +41,7 @@ function StepNode({part,result,current,select}:AppView & {part:Part}) {
   const code = result?.reference
   const contents = {
     input:<code dir="auto">{value}</code>,
-    decoys:<span>{fields[0].decoys.length} fictional values</span>,
+    decoys:<span>{result ? result.checked.length - 1 : 0} fictional values</span>,
     seal:<span>Encrypt with key</span>,
     reference:<><span>Random reference</span><code>{code && code.slice(0,5)+"…"+code.slice(-5)}</code></>,
     record:<>
@@ -98,7 +97,7 @@ function layout(width:number,vertical:boolean,step:(id:Part,x:number,y:number,wi
 function Inspector({value,error,update,ready,current,result,select}:Example & AppView) {
   const part = parts[current]
   const data = {
-    input:[],decoys:fields[0].decoys,seal:[],
+    input:[],decoys:result?.checked.filter(row=>!row.original).map(row=>row.input),seal:[],
     reference:[result?.reference],record:[],open:[result?.recovered]
   }[current]
   return <div className="flow-inspector">

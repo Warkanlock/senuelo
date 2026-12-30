@@ -1,7 +1,7 @@
 use senuelo::{v2, Error, MasterKey, MAX_VALUE_LEN, TOKEN_LEN};
 use std::{
     env,
-    ffi::OsStr,
+    ffi::{OsStr, OsString},
     fs::{DirBuilder, File, OpenOptions},
     io::{self, Read, Write},
     os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt},
@@ -17,6 +17,7 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 const USAGE: &str = "Usage:
   senuelo demo
   senuelo keygen KEYFILE
+  senuelo spawn KEYFILE CONTEXT DIR [COUNT [PROFILE]] < VALUE
   senuelo seal KEYFILE CONTEXT DIR DECOY1 DECOY2 DECOY3 < VALUE
   senuelo seal-v2 KEYFILE CONTEXT DIR DECOY [DECOY ...] < VALUE
   senuelo open KEYFILE CONTEXT DIR
@@ -29,6 +30,8 @@ Options:
   -h, --help     Show this help
 
 Run 'senuelo demo' to seal and open a sample token in memory without writing files.
+'spawn' generates 1 to 255 decoys for v2. The default is 3 opaque decoys.
+Choose opaque, email or phone for PROFILE. Supply COUNT before PROFILE.
 Use 'seal' for v1 (three decoy files) or 'seal-v2' for v2 (1 to 255 files).
 'open' reads either format. The v2 decoy count is public.
 Use synthetic fields only. DIR links the code word to the encrypted record.
@@ -60,7 +63,15 @@ pub fn run() -> Result<()> {
         [cmd, scope, manifest, a, b, out] if cmd == "restore" => {
             recovery::restore(scope, manifest, a, b, out)?;
         }
-        [cmd, ..] if cmd == "backup" || cmd == "release" || cmd == "restore" => {
+        [cmd, key, context, dir, options @ ..] if cmd == "spawn" => {
+            let (count, profile) = spawn_options(options)?;
+            let key = load_key(key)?;
+            let context = context.to_str().ok_or(Error)?;
+            let value = candidate(io::stdin().lock())?;
+            let field = key.seal_auto_v2(context.as_bytes(), &value, profile, count)?;
+            store(dir, &field.code, &field.token, &field.record)?;
+        }
+        [cmd, ..] if cmd == "backup" || cmd == "release" || cmd == "restore" || cmd == "spawn" => {
             return Err(Error.into());
         }
         [cmd, key, context, dir, a, b, c] if cmd == "seal" => {
@@ -124,6 +135,27 @@ pub fn run() -> Result<()> {
         }
     }
     Ok(())
+}
+
+fn spawn_options(options: &[OsString]) -> Result<(usize, v2::DecoyProfile)> {
+    let (count, profile) = match options {
+        [] => ("3", "opaque"),
+        [count] => (count.to_str().ok_or(Error)?, "opaque"),
+        [count, profile] => (count.to_str().ok_or(Error)?, profile.to_str().ok_or(Error)?),
+        _ => return Err(Error.into()),
+    };
+    if !count.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(Error.into());
+    }
+    let count = count.parse()?;
+    v2::record_len(count)?;
+    let profile = match profile {
+        "opaque" => v2::DecoyProfile::Opaque,
+        "email" => v2::DecoyProfile::Email,
+        "phone" => v2::DecoyProfile::Phone,
+        _ => return Err(Error.into()),
+    };
+    Ok((count, profile))
 }
 
 fn store(dir: &OsStr, code: &[u8], token: &[u8], record: &[u8]) -> io::Result<()> {

@@ -67,7 +67,24 @@ impl Policy {
         if decoys.len() != self.count() {
             return Err(Error);
         }
-        let sealed = key.seal_v2(context, value, decoys)?;
+        self.split(key, key.seal_v2(context, value, decoys)?)
+    }
+
+    /// Generate the policy's decoys and seal one value into separate rows.
+    pub fn seal_auto(
+        self,
+        key: &MasterKey,
+        context: &[u8],
+        value: &[u8],
+        profile: super::DecoyProfile,
+    ) -> Result<Sealed, Error> {
+        self.split(
+            key,
+            key.seal_auto_v2(context, value, profile, self.count())?,
+        )
+    }
+
+    fn split(self, key: &MasterKey, sealed: super::Sealed) -> Result<Sealed, Error> {
         let ids = self.addresses(&key.record_keys(&sealed.code), &sealed.token)?;
         let slots = sealed.record[HEADER_LEN..].as_chunks::<SLOT_LEN>().0;
         let rows = ids

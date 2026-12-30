@@ -36,7 +36,7 @@ function Storage() {
     <div>
       <h2>Store a field by reference</h2>
       <p>Support can ask for another pickup text by sending just order 84 to a queue. The order holds a random reference in place of the phone number. The original design calls this a <a href="https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation">code word</a>. It contains no part of the number and grants no permission to read it.</p>
-      <p>Your app supplies the phone number and three fictional numbers called decoys. A second table holds all four encrypted entries in one packed record or in <a href="#separate-rows">separate rows</a>.</p>
+      <p>Your app supplies one phone number. Señuelo can <a href="#automatic-decoys">generate three decoys</a> or use fictional numbers you supply. A second table holds all four encrypted entries in one packed record or in <a href="#separate-rows">separate rows</a>.</p>
       <dl className="locations">
         <div><dt>Order row</dt><dd>32-byte reference</dd></div>
         <div><dt>Packed with three decoys</dt><dd>32-byte lookup token<br/>1,189-byte record</dd></div>
@@ -252,6 +252,10 @@ export function Guides() {
       <section className="spread" id="configurable">
         <div>
           <h2>Choose a decoy count</h2>
+          <h3 id="automatic-decoys">Generate decoys from one input</h3>
+          <p>The <a href="./#start">phone example</a> calls <code>encryptAuto</code> with one value and a phone profile. For a packed record, use <code>sealAutoV2</code> with the same arguments. Both default to three decoys. Set <code>count</code> to change it.</p>
+          <p>Choose <code>phone</code> for fictional US numbers, <code>email</code> for addresses ending in <code>@example.invalid</code> or the default <code>opaque</code> for 32 hexadecimal characters. The <a href="./spec/#25-automatic-decoys">generator</a> draws independently of the input. Repeats are possible. Supply your own list for stricter rules or realistic local distributions.</p>
+          <h3>Supply your own decoys</h3>
           <p>Pass 1 to 255 invented values to <code>sealV2</code>. Here two decoys give the pickup number three possible positions. The reference stays 32 bytes. The packed record takes 893 bytes.</p>
           <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./configurable.mjs" download>configurable.mjs</a> together. Run <code>node configurable.mjs</code> with Node.js 22 or later. Add another fictional number to the list to encrypt a fourth slot.</p>
           <p>The count is public. Use one count for orders that should look alike. Choose it by storage and read cost. A higher count has <a href="./spec/#105-scope-and-limits">no established confidentiality benefit</a>.</p>

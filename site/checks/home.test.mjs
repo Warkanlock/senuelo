@@ -202,7 +202,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await tab("Python").press("Home")
     await panel("JavaScript").waitFor()
     const cases = [
-      ["JavaScript","javascript","curl -fsSLO","encrypt(",phone],
+      ["JavaScript","javascript","curl -fsSLO","encryptAuto(",phone],
       ["Python","python","python3 -B bindings/python/pickup.py","from senuelo import Senuelo",phone],
       ["Rust","rust","cargo add --git","MasterKey::generate",phone],
       ["CLI","bash","cargo install --locked --path cmd/senuelo","senuelo open",phone],
@@ -497,6 +497,10 @@ test("Visitors can try a value locally, compare the database copy and run the in
     const value = "Private delivery note"
     await input.fill(value)
     const reference = await compare(value)
+    await node("decoys").locator("button").click()
+    const generated = await inspector.locator(".inspected-values code").allTextContents()
+    assert.equal(generated.length,3)
+    for (const number of generated) assert.match(number,/^\+120255501\d{2}$/)
     await node("record").locator("button").press("Space")
     const table = await checkLookup(value)
     assert.equal(await graph.getByRole("button",{name:/^Fetched row /}).count(),4)
@@ -506,10 +510,13 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.equal(await control("Key lookup").getAttribute("aria-pressed"),"true")
     assert.notEqual(await inspector.innerText(),before)
     const original = await results.filter({hasText:"Real value"}).getAttribute("data-id")
-    const decoy = results.filter({hasText:"Decoy"}).first()
-    await decoy.click()
-    assert.equal(await decoy.getAttribute("aria-pressed"),"true")
-    assert.match(await inspector.innerText(),/\+120255501(73|26|91)/)
+    const traced = []
+    for (const decoy of await results.filter({hasText:"Decoy"}).all()) {
+      await decoy.click()
+      assert.equal(await decoy.getAttribute("aria-pressed"),"true")
+      traced.push((await inspector.innerText()).match(/\+120255501\d{2}/)?.[0])
+    }
+    assert.deepEqual(traced.sort(),generated.sort())
     assert.equal(await inspector.getByRole("link",{name:"Try a missing row"}).getAttribute("href"),"./explorer.html#value-rows")
     const unrelated = await node("record").locator('button.trace-row:not([data-matched="true"])').first().getAttribute("data-id")
     for (const id of [unrelated,original]) {

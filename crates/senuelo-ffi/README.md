@@ -25,14 +25,30 @@ Use the configurable API for new writes. It accepts 1 through 255 decoys. The fi
 | Operation | Configurable count | Fixed-count compatibility |
 | --- | --- | --- |
 | Allocate the record | `senuelo_v2_record_len(count, &size)` | `SENUELO_V1_RECORD_LEN` |
-| Protect the field | `senuelo_v2_seal` | `senuelo_v1_seal` |
+| Protect the field | `senuelo_v2_seal_auto` or `senuelo_v2_seal` | `senuelo_v1_seal` |
 | Derive the lookup token | `senuelo_v2_lookup` | `senuelo_v1_lookup` |
 | Authenticate the record | `senuelo_v2_open` | `senuelo_v1_open` |
+
+## Write with automatic decoys
+
+In [pickup.c](examples/pickup.c), replace the decoy array and `inputs` declaration with the following policy. Change the call from `senuelo_v2_seal` to `senuelo_v2_seal_auto`, keeping its arguments. Allocation and reads stay the same.
+
+```c
+const senuelo_v2_auto_fields inputs = {
+    .value = TEXT("+12025550142"),
+    .profile = SENUELO_V2_PROFILE_PHONE,
+    .decoy_count = 3
+};
+```
+
+Choose a [profile](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md#25-automatic-decoys) that fits the field. `SENUELO_V2_PROFILE_OPAQUE` generates 32 lowercase hex characters. `SENUELO_V2_PROFILE_EMAIL` appends `@example.invalid` to that text. `SENUELO_V2_PROFILE_PHONE` generates a number from `+12025550100` through `+12025550199`. Both the profile and count are required. Each draw is independent, so repeats are possible. Only the usual code, token and record leave the writer.
+
+These alternatives may be easy to recognize. Supply your own with `senuelo_v2_seal` when the field needs other rules, as in the locker example. An invalid list always fails.
 
 ## Integration
 
 1. Use `senuelo_v1_generate_key` for a fresh 32-byte key or load an existing key from the key manager. Never pass a password.
-2. Set `senuelo_v2_fields.decoys` to an array of input descriptors. Set `decoy_count` to the number of array elements. Check the result of `senuelo_v2_record_len` before allocating. Keep the array and field bytes stable until the call returns.
+2. Set `decoy_count` to the number of decoys and check the result of `senuelo_v2_record_len` before allocating. Set `senuelo_v2_auto_fields.profile` for automatic writes or point `senuelo_v2_fields.decoys` at an array of exactly that many input descriptors. Keep all input bytes and descriptors stable until the call returns.
 3. Seal the value. Save the version and random reference (code word) in the application row. Save the token and exactly the calculated number of record bytes in the corresponding protected table. Enforce uniqueness for references and tokens. Commit both writes atomically. Roll back on any error.
 4. Reconstruct the context from the trusted application identity. Choose the lookup function by the authorized row's version. Treat legacy rows without a version as fixed-count records. Read the reference and retrieve the full record by token in one snapshot.
 5. Call the matching open function with room for 253 bytes. For an already fetched record, `senuelo_open_any` selects one parser by prefix. On success, consume exactly the returned length. Empty outputs and embedded zero bytes are valid.

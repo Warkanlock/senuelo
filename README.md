@@ -104,23 +104,26 @@ The example simulates both workers in one process with temporary keys. In deploy
 For a single field, save [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) and [`phone.mjs`](https://blog.ignaciobrasca.com/senuelo/phone.mjs) in one directory. Run `node phone.mjs` on Node.js 22 or later. It recovers `+12025550142` from four encrypted rows.
 
 ```js
-import { generateKey, encrypt, recover } from "./senuelo.mjs"
+import { generateKey, encryptAuto, recover } from "./senuelo.mjs"
 
 const key = generateKey()
 const field = "shop/15/phone"
 const phone = "+12025550142"
-const decoys = ["+12025550173", "+12025550126", "+12025550191"]
 
-const { reference, rows } = encrypt(key, field, phone, decoys)
-const value = recover(key, field, reference, decoys.length, rows)
+const { reference, rows } = encryptAuto(key, field, phone, { profile: "phone" })
+const value = recover(key, field, reference, 3, rows)
 console.log(value)
 ```
+
+Here `encryptAuto` generates three fictional numbers. Omit the options to get three opaque strings. Use `{ profile: "email", count: 7 }` for seven fictional addresses. Pass the same configured count to `recover`. The reader never needs the generator.
+
+[Choose a generator](docs/decoys.md#automatic-decoys) or pass your own list to `encrypt` for field-specific rules. The built-in profiles allow repeats and make no claim about how realistic the plaintexts look.
 
 For a persistent field, load the same key after a restart. The reference and all four rows must remain available. [Choose a layout](#choose-how-to-store-a-field), [install the CLI](#install-the-cli) or [select another interface](#install).
 
 ### Install the CLI
 
-From a [checkout of `main`](#install), install the current CLI with [Cargo](https://rustup.rs/). Verify that `senuelo --help` lists `seal-v2`. [Try a seat assignment](cmd/senuelo/#try-a-seat-assignment) with two decoy files.
+From a [checkout of `main`](#install), install the current CLI with [Cargo](https://rustup.rs/). Verify that `senuelo --help` lists `spawn`. [Encrypt one value](cmd/senuelo/#encrypt-one-value) with generated decoys or [try a seat assignment](cmd/senuelo/#try-a-seat-assignment) with two decoy files.
 
 ```sh
 cargo install --locked --path cmd/senuelo
@@ -422,7 +425,7 @@ flowchart TB
     Open -->|"Phone number"| App["Notification worker"]
 ```
 
-1. Authorize the operation. Supply the field and three [decoys](docs/decoys.md), each at most 253 bytes.
+1. Authorize the operation. Supply the field and generate or supply three [decoys](docs/decoys.md), each at most 253 bytes.
    Use a stable field context that identifies the tenant, logical row and field.
 2. Store the reference on the application row. Insert the lookup token and record in `senuelo_records_v2`.
    Commit together or roll back on any error. The three binary columns occupy 1,253 bytes before indexes.

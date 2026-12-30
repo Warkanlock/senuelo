@@ -5,7 +5,10 @@
 #![doc = include_str!("../examples/configurable.rs")]
 #![doc = "```"]
 
+mod decoys;
 pub mod rows;
+
+pub use decoys::DecoyProfile;
 
 use super::{
     frame, Error, MasterKey, RecordKeys, References, CODE_LEN, MAX_VALUE_LEN, PAYLOAD, SLOT_LEN,

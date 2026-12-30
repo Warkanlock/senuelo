@@ -6,7 +6,7 @@ Use [Node.js for the two-branch report](Use-cases.md#report-across-two-databases
 
 ```mermaid
 flowchart TB
-    Input["One billing email and three decoys"] --> Write["Policy.seal"]
+    Input["One billing email"] --> Write["Policy::seal_auto generates three email decoys"]
     Write --> Ref["customers.email_ref"]
     Write --> Rows["Four rows in field_values"]
     Ref --> Read["rows::resolve in one snapshot"]

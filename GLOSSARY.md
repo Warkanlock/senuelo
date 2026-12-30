@@ -18,7 +18,7 @@ The identity of a particular field, including its owner, logical record and purp
 
 **Decoy**
 
-A synthetic alternative that meets the same field rules as the original. The application supplies [1 to 255 decoys](SPEC.md#10-configurable-records). They give the original several possible positions in the encrypted record. A decoy never becomes a customer or receives a message.
+A synthetic alternative that meets the same field rules as the original. The application can [generate](SPEC.md#25-automatic-decoys) or supply [1 to 255 decoys](SPEC.md#10-configurable-records). They give the original several possible positions in the encrypted record. A decoy never becomes a customer or receives a message.
 
 **Lookup token**
 

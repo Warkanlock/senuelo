@@ -250,6 +250,9 @@ static void check_v2_buffers(fixture f) {
         senuelo_v2_fields invalid = {f.value, NULL, invalid_counts[i]};
         assert(senuelo_v2_seal(f.key, f.context, invalid, OUTPUT(code), OUTPUT(token),
                                OUTPUT(record)) == SENUELO_V2_ERROR);
+        senuelo_v2_auto_fields automatic = {f.value, SENUELO_V2_PROFILE_EMAIL, invalid_counts[i]};
+        assert(senuelo_v2_seal_auto(f.key, f.context, automatic, OUTPUT(code), OUTPUT(token),
+                                    OUTPUT(record)) == SENUELO_V2_ERROR);
     }
     assert(senuelo_v2_record_len(1, NULL) == SENUELO_V2_ERROR);
     assert(senuelo_v2_record_len(1, &len) == SENUELO_V2_OK && len == 597);
@@ -285,6 +288,53 @@ static void check_v2_buffers(fixture f) {
     expect_untouched(value, sizeof(value));
 }
 
+static void check_v2_auto(fixture f) {
+    uint8_t code[SENUELO_V2_CODE_LEN], token[SENUELO_V2_TOKEN_LEN];
+    uint8_t record[SENUELO_V2_MAX_RECORD_LEN];
+    memset(code, SENTINEL, sizeof(code));
+    memset(token, SENTINEL, sizeof(token));
+    memset(record, SENTINEL, sizeof(record));
+
+    const senuelo_v2_auto_fields invalid[] = {
+        {f.value, 0, 1}, {f.value, -1, 1}, {f.value, 4, 1},
+        {{NULL, 1}, SENUELO_V2_PROFILE_EMAIL, 3}
+    };
+    for (size_t i = 0; i < sizeof(invalid) / sizeof(invalid[0]); ++i) {
+        assert(senuelo_v2_seal_auto(f.key, f.context, invalid[i], OUTPUT(code), OUTPUT(token),
+                                    OUTPUT(record)) == SENUELO_V2_ERROR);
+    }
+    const senuelo_v2_auto_fields fields = {f.value, SENUELO_V2_PROFILE_EMAIL, 255};
+    for (size_t i = 0; i < 3; ++i) {
+        senuelo_v2_output out[] = {OUTPUT(code), OUTPUT(token), OUTPUT(record)};
+        out[i].capacity--;
+        assert(senuelo_v2_seal_auto(f.key, f.context, fields, out[0], out[1], out[2]) ==
+               SENUELO_V2_ERROR);
+        out[i] = (senuelo_v2_output){NULL, SIZE_MAX};
+        assert(senuelo_v2_seal_auto(f.key, f.context, fields, out[0], out[1], out[2]) ==
+               SENUELO_V2_ERROR);
+    }
+    expect_untouched(code, sizeof(code));
+    expect_untouched(token, sizeof(token));
+    expect_untouched(record, sizeof(record));
+
+    const uint8_t binary[] = {0, 0xff, 0};
+    const senuelo_v2_auto_fields valid[] = {
+        {INPUT(binary), SENUELO_V2_PROFILE_OPAQUE, 1},
+        {{(const uint8_t *)"+12025550142", 12}, SENUELO_V2_PROFILE_PHONE, 3},
+        fields
+    };
+    for (size_t i = 0; i < sizeof(valid) / sizeof(valid[0]); ++i) {
+        size_t size;
+        assert(senuelo_v2_record_len(valid[i].decoy_count, &size) == SENUELO_V2_OK);
+        assert(senuelo_v2_seal_auto(f.key, f.context, valid[i], OUTPUT(code), OUTPUT(token),
+                                    OUTPUT(record)) == SENUELO_V2_OK);
+        assert(record[4] == valid[i].decoy_count);
+        expect_untouched(record + size, sizeof(record) - size);
+        check_fixture((fixture){f.key, f.context, INPUT(code), INPUT(token),
+                                {record, size}, valid[i].value}, 2);
+    }
+}
+
 int main(void) {
     const size_t count = sizeof(cases) / sizeof(cases[0]);
     for (size_t i = 0; i < count; ++i) {
@@ -299,6 +349,7 @@ int main(void) {
         check_fixture(cases_v2[i], 2);
     }
     check_v2_buffers(cases[0]);
+    check_v2_auto(cases[0]);
     printf("Señuelo C checks passed for %zu v1 and %zu v2 fixtures\n", count, count_v2);
     return 0;
 }

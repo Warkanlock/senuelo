@@ -8,7 +8,7 @@ Use a reference to retry a pickup text. Support queues an order ID. The messagin
 
 | Task | Entry point |
 | --- | --- |
-| Store each value in its own row | [JavaScript](#store-each-value-in-its-own-row) `encrypt` and `recover` or [Rust](Storage.md#separate-value-rows) `Policy::seal` and `rows::resolve` |
+| Store each value in its own row | [JavaScript](#store-each-value-in-its-own-row) `encryptAuto` and `recover` or [Rust](Getting-started.md#run-the-sqlite-example) `Policy::seal_auto` and `rows::resolve` |
 | Pack the values into one record | [JavaScript](https://blog.ignaciobrasca.com/senuelo/guides.html#configurable) `sealV2`, [Python](Integration-checks.md#use-the-python-binding) `seal_v2`, [C](Integration-checks.md#call-the-c-interface) `senuelo_v2_seal` or [Rust](Storage.md#packed-records) `MasterKey::seal_v2` |
 | Encrypt files from the shell | [Build the CLI](Command-line.md#install-from-main) and run `senuelo seal-v2` |
 | Report across databases | [Run the invoice report](Use-cases.md#report-across-two-databases) with two independent keys |
@@ -60,19 +60,18 @@ To retrieve a stored record by reference, follow the [lookup example](https://bl
 For the [browser demo](Home.md#follow-one-field), save [`phone.mjs`](https://blog.ignaciobrasca.com/senuelo/phone.mjs) and [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) together. Run `node phone.mjs` with Node.js 22 or later.
 
 ```js
-import { generateKey, encrypt, recover } from "./senuelo.mjs"
+import { generateKey, encryptAuto, recover } from "./senuelo.mjs"
 
 const key = generateKey()
 const field = "shop/15/phone"
 const phone = "+12025550142"
-const decoys = ["+12025550173", "+12025550126", "+12025550191"]
 
-const { reference, rows } = encrypt(key, field, phone, decoys)
-const value = recover(key, field, reference, decoys.length, rows)
+const { reference, rows } = encryptAuto(key, field, phone, { profile: "phone" })
+const value = recover(key, field, reference, 3, rows)
 console.log(value)
 ```
 
-The example stores four encrypted rows in memory. `shop/15/phone` binds the field to one shop contact. For stored data, load a persistent key, derive the context from trusted IDs and keep the configured decoy count in your field policy. [Fetch the rows by reference](https://blog.ignaciobrasca.com/senuelo/guides.html#separate-rows) in one read transaction.
+The phone profile generates three fictional numbers for each write. The example stores four encrypted rows in memory. `shop/15/phone` binds the field to one shop contact. For stored data, load a persistent key, derive the context from trusted IDs and keep the configured decoy count in your field policy. [Fetch the rows by reference](https://blog.ignaciobrasca.com/senuelo/guides.html#separate-rows) in one read transaction.
 
 ## Native setup
 

@@ -124,7 +124,7 @@ The shared writer encrypts each payload directly in its final slot. Both measure
 
 The matrix covers [Señuelo's Rust interface](rust-api.md), [RustCrypto's XChaCha20-Poly1305](https://docs.rs/chacha20poly1305/0.11.0/chacha20poly1305/type.XChaCha20Poly1305.html), and [ring's AES-256-GCM interface](https://docs.rs/ring/0.17.14/ring/aead/struct.LessSafeKey.html). “App” means that the application would supply the feature itself.
 
-- For a [known record](wiki/Use-cases.md) that needs a separate reference and decoys, Señuelo supplies the format, lookup and SQL adapters. The application supplies the decoys and the key.
+- For a [known record](wiki/Use-cases.md) that needs a separate reference and decoys, Señuelo supplies the format, lookup and SQL adapters. The application supplies the key and can [generate](decoys.md#automatic-decoys) or supply the decoys.
 - For [in-place writes](rust-api.md#in-place-encryption-on-main), allocate the exact record length for the chosen count. The fixed-count benchmark uses a 1,188-byte buffer. For fields larger than 253 bytes, the direct interfaces allow a different buffer and storage design. The application owns nonce management, framing and indexes.
 - None of these calls implements a search by plaintext. A search index has its own leakage profile. None of these times measures confidentiality.
 

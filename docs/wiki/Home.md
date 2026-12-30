@@ -8,7 +8,7 @@ Support can request another pickup text for order 84. Finance can include the $1
 
 The order holds a random reference in place of the phone number. This follows the [code word idea](https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation) in Ignacio Brasca's original proposal. The reference contains no part of the number and grants no permission to read it.
 
-Your app supplies the phone number and three made-up numbers called **decoys**. Señuelo picks a random position for the original. It encrypts each number with a label that says whether the number is real or a decoy. Your app saves the four entries in a second table.
+Give Señuelo one phone number. It can [generate three fictional numbers](Choosing-decoys.md#generate-the-values) called **decoys** or use numbers you supply. Señuelo picks a random position for the original. It encrypts each number with a label that says whether the number is real or a decoy. Your app saves the four entries in a second table.
 
 The messaging service checks permission first. It uses its key, the reference and trusted field settings to [find and check every entry](How-it-works.md#how-the-service-finds-the-right-rows). It sends the text only to the number labeled "real".
 
@@ -63,7 +63,7 @@ Expect `+12025550142`. The example uses a temporary key and keeps all four rows 
 
 ```mermaid
 flowchart LR
-    Input["Phone and three decoys"] --> Write["encrypt"]
+    Input["One phone number"] --> Write["encryptAuto generates three phone decoys"]
     Write --> Ref["Random reference"]
     Write --> Rows["Four encrypted rows"]
     Ref --> Read["recover"]

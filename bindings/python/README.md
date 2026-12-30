@@ -41,12 +41,33 @@ encrypt and authenticate. See the [Rust measurements](../../docs/benchmarks.md).
 
 ## Choose a wire format
 
-Pass 1 to 255 decoys as a list or tuple to `seal_v2`. Rebuild the shared library from `main` if it only has the fixed-count interface. Select the lookup method before fetching a packed record.
+Use `seal_auto_v2` to generate 1 to 255 decoys or pass a list or tuple of them to `seal_v2`. Select the lookup method before fetching a packed record.
 
 | Packed record | Write | Derive a lookup token | Read |
 | --- | --- | --- | --- |
-| Configurable count | `seal_v2` | `lookup_v2` | `open_v2` |
+| Configurable count | `seal_auto_v2` or `seal_v2` | `lookup_v2` | `open_v2` |
 | Fixed-count compatibility, three decoys | `seal` | `lookup` | `open` |
+
+## Write with automatic decoys
+
+In [pickup.py](pickup.py), replace the decoy list and write call with this line.
+
+```python
+sealed = client.seal_auto_v2(key, field, b"+12025550142", profile="phone", count=3)
+```
+
+The default profile is `"opaque"` and the default count is three. Each
+[profile](../../SPEC.md#25-automatic-decoys) uses fresh randomness. Choose
+`"opaque"` for 32 lowercase hex characters, `"email"` for that text followed
+by `@example.invalid`, or `"phone"` for `+12025550100` through `+12025550199`.
+The writer never infers the profile from the value. These alternatives may
+repeat or be easy to recognize. Use `seal_v2` when the field needs other
+rules, as in the locker example.
+
+Only the usual code, token and record are returned. Readers need no profile.
+If the shared library lacks the automatic writer, `seal_auto_v2` raises
+`senuelo.Error`. Rebuild the library to use it. Existing methods remain
+available on libraries that support them.
 
 ## Protect a field
 
@@ -56,8 +77,8 @@ the 32 bytes outside the database.
 
 1. Create `Senuelo(path)`. Choose a stable, unambiguous context from the
    authorized tenant, row and field. Use 1 to 65,535 bytes.
-2. Call the selected write method with a key, context, value and a list or tuple
-   of decoys from the same domain.
+2. Call the selected write method with a key, context and value. Choose a
+   compatible profile or supply decoys from the same domain.
    Each value accepts 0 to 253 bytes.
    Every field is a Python `bytes` object. Embedded zero bytes are preserved.
 3. Store the version and `sealed.code` in the application row and index `sealed.record` by
@@ -83,7 +104,7 @@ python3 -B bindings/python/test_senuelo.py "$lib"
 ```
 
 To exchange both packed formats in both directions, [build the CLI from `main`](../../cmd/senuelo/README.md#build-from-source-instead).
-Check that `senuelo --help` lists `seal-v2`, then run the interoperability test.
+Check that `senuelo --help` lists `spawn` and `seal-v2`, then run the interoperability test.
 
 ```sh
 python3 -B bindings/python/test_cli.py "$lib" "$(command -v senuelo)"

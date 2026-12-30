@@ -2,7 +2,7 @@
 
 Use this ES module to keep a UTF-8 field out of routine application queries. A pickup queue can carry an order ID. The order keeps a random reference. The notification worker uses its key to look up and recover the phone number.
 
-Your app supplies fictional numbers as [decoys](../../../docs/decoys.md). Señuelo chooses a random position for the real number and encrypts each number with its role. A copy of the record has no visible marker for the real entry. The worker verifies every entry before returning one number. If a decoy is missing or damaged, the read fails.
+Pass the phone number to `encryptAuto` with the `phone` profile. Señuelo generates fictional numbers as [decoys](../../../docs/decoys.md), chooses a random position for the real number and encrypts each number with its role. A copy of the record has no visible marker for the real entry. The worker verifies every entry before returning one number. If a decoy is missing or damaged, the read fails.
 
 Choose [1 to 255 decoys](../../../SPEC.md#10-configurable-records) for each field policy. The decoys give the real number other encrypted values to sit among. The [alpha specification](../../../SPEC.md) makes no claim of stronger confidentiality than encrypting one padded value.
 
@@ -20,7 +20,31 @@ The [homepage example](../../phone.mjs) prints `+12025550142`. It creates a temp
 
 The field label `shop/15/phone` binds the value to the shop app, contact 15 and the phone field. Build this label from trusted identifiers and use the same label when reading. Keep the key outside the database.
 
-The example uses `encrypt` and `recover`, short names for `sealRowsV2` and `openRowsV2`. Both use separate rows. Pass the configured number of decoys to `recover`, even if the database returns fewer rows than expected.
+The example uses `encryptAuto` and `recover` for separate rows. Pass the configured number of decoys to `recover`, even if the database returns fewer rows than expected.
+
+## Generate decoys when writing
+
+Choose a [profile](../../../SPEC.md#25-automatic-decoys) that fits your field. Both `encryptAuto` and `sealAutoV2` accept an optional object with `profile` and `count`. Omitting both generates three opaque strings. Set `count` to an integer from 1 through 255.
+
+| Profile | Generated value |
+| --- | --- |
+| `opaque` | 32 lowercase hexadecimal characters from 16 random bytes. |
+| `email` | An opaque string followed by `@example.invalid`. |
+| `phone` | A fictional number from `+12025550100` through `+12025550199`. |
+
+```js
+import { generateKey, encryptAuto, recover } from "./senuelo.mjs"
+
+const key = generateKey()
+const field = "shop/15/phone"
+const policy = { profile: "phone", count: 3 }
+const { reference, rows } = encryptAuto(key, field, "+12025550142", policy)
+console.log(recover(key, field, reference, policy.count, rows))
+```
+
+Generation uses fresh Web Crypto draws and never inspects the real value. Repeats and matches with the real value are possible. The writers return only the usual storage objects. Readers verify all entries without regenerating decoys or needing the profile.
+
+These values may be recognizable in plaintext. Check that your application accepts them. If your field requires distinct values or specific business rules, supply your own list to `encrypt` or `sealV2` as in the next example.
 
 ## Find the pickup number by order ID
 
@@ -148,6 +172,9 @@ All functions are synchronous. Keys, references, lookup tokens and records are `
 | Call | Result |
 | --- | --- |
 | `generateKey()` | A fresh 32-byte master key from `crypto.getRandomValues`. |
+| `spawnDecoys(options?)` | An array of generated plaintext strings. Keep it out of storage and logs. |
+| `encryptAuto(key, field, value, options?)` | Generates decoys and returns the same `{ reference, rows }` shape as `encrypt`. |
+| `sealAutoV2(key, field, value, options?)` | Generates decoys and returns the same `{ reference, token, record }` shape as `sealV2`. |
 | `encrypt(key, field, value, decoys)` | Alias of `sealRowsV2`. Returns a reference and one encrypted row per value, including decoys. |
 | `recover(key, field, reference, count, rows)` | Alias of `openRowsV2`. Verifies all rows and returns the real value. |
 | `sealV2(key, field, value, decoys)` | A fresh 32-byte `reference`, a 32-byte lookup `token` and a packed `record` of `5 + 296 * (decoys.length + 1)` bytes. |
@@ -159,6 +186,7 @@ All functions are synchronous. Keys, references, lookup tokens and records are `
 | `openAny(key, field, reference, record)` | The original string from either packed format already in hand. The prefix selects one reader. |
 
 - `field` is the context string. Use exactly the same UTF-8 bytes for every operation on a given field. Its length must be 1 through 65,535 bytes.
+- `options` accepts only `count` and `profile`. Omit a property to use its default. Invalid options, random source failures and invalid explicit lists all fail the operation.
 - `value` is the secret string. `decoys` is an array of strings in the same format. Supply 1 through 255 for `sealV2` and `sealRowsV2`. Each string may occupy 0 through 253 UTF-8 bytes.
 - The client preserves embedded zero bytes and performs no normalization. It rejects unpaired surrogates and refuses to decode malformed UTF-8. Use the [Rust interface](../../../crates/senuelo/) for arbitrary binary fields.
 - A failed call throws `Error("Field operation failed")`. Roll back any associated write. An empty string is a valid result.

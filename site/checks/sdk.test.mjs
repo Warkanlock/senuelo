@@ -36,11 +36,93 @@ function flip(a, i) {
 
 test("The SDK exports encrypt and recover as aliases for separate v2 rows", () => {
   assert.deepEqual(Object.keys(sdk).sort(), [
-    "encrypt", "generateKey", "lookup", "lookupV2", "open", "openAny", "openRowsV2", "openV2",
-    "recover", "rowIdsV2", "seal", "sealRowsV2", "sealV2"
+    "encrypt", "encryptAuto", "generateKey", "lookup", "lookupV2", "open", "openAny", "openRowsV2", "openV2",
+    "recover", "rowIdsV2", "seal", "sealAutoV2", "sealRowsV2", "sealV2", "spawnDecoys"
   ])
   assert.equal(sdk.encrypt, sdk.sealRowsV2)
   assert.equal(sdk.recover, sdk.openRowsV2)
+})
+
+function supplyDraws(t, input) {
+  const stream = bytes(input)
+  let offset = 0
+  t.mock.method(crypto, "getRandomValues", target => {
+    assert.ok(offset + target.length <= stream.length)
+    target.set(stream.subarray(offset, offset + target.length))
+    offset += target.length
+    return target
+  })
+  t.after(() => assert.equal(offset, stream.length))
+}
+
+test("Automatic decoys match the SPEC 2.5 draws, including phone retries and repeats", t => {
+  const first = "000102030405060708090a0b0c0d0e0f"
+  const second = "ff".repeat(16)
+  supplyDraws(t, first + second + first + first + "c8ff0063c7")
+  assert.deepEqual(sdk.spawnDecoys(), [first, second, first])
+  assert.deepEqual(sdk.spawnDecoys({profile:"email", count:1}), [first + "@example.invalid"])
+  assert.deepEqual(sdk.spawnDecoys({profile:"phone"}), ["+12025550100", "+12025550199", "+12025550199"])
+})
+
+test("Automatic writes preserve the exact ordered list even when it includes the real value", t => {
+  const v = vectorsV2.cases.find(v => v.decoys.length === 3)
+  const sealDraws = v.code + v.nonces.join("") + "01"
+  supplyDraws(t, ("c8ff0063c7" + sealDraws + sealDraws).repeat(2))
+  const args = [bytes(v.key), "shop/15/phone", "+12025550199"]
+  const explicit = ["+12025550100", "+12025550199", "+12025550199"]
+  assert.deepEqual(sdk.encryptAuto(...args, {profile:"phone"}), sdk.encrypt(...args, explicit))
+  assert.deepEqual(sdk.sealAutoV2(...args, {profile:"phone"}), sdk.sealV2(...args, explicit))
+})
+
+test("Existing readers verify automatic writes with the default count and both limits", () => {
+  const key = sdk.generateKey(), field = "shop/15/contact", value = "sample"
+  for (const options of [undefined, {count:1, profile:"email"}, {count:255, profile:"phone"}]) {
+    const count = options?.count ?? 3
+    const separate = sdk.encryptAuto(key, field, value, options)
+    assert.deepEqual(Object.keys(separate).sort(), ["reference", "rows"])
+    assert.equal(separate.rows.length, count + 1)
+    assert.equal(sdk.recover(key, field, separate.reference, count, separate.rows.reverse()), value)
+    assert.throws(() => sdk.recover(key, field, separate.reference, count, separate.rows.slice(1)), failure)
+    const packed = sdk.sealAutoV2(key, field, value, options)
+    assert.deepEqual(Object.keys(packed).sort(), ["record", "reference", "token"])
+    assert.equal(packed.record[4], count)
+    assert.deepEqual(sdk.lookupV2(key, field, packed.reference), packed.token)
+    assert.equal(sdk.openV2(key, field, packed.reference, packed.record), value)
+    assert.throws(() => sdk.openV2(key, field, packed.reference, flip(packed.record, 300)), failure)
+  }
+})
+
+test("Invalid automatic policies and explicit lists fail before any draw", t => {
+  const key = sdk.generateKey()
+  const random = t.mock.method(crypto, "getRandomValues", target => target.fill(0))
+  const counts = [undefined, null, false, "3", 0, -1, 1.5, NaN, Infinity, 256]
+  const profiles = [undefined, null, false, 1, "", "Phone", "other", ["email"]]
+  for (const invalid of [null, 3, "phone", [], ["a"], {decoys:[]}, {counts:2},
+    ...counts.map(count => ({count})), ...profiles.map(profile => ({profile}))]) {
+    assert.throws(() => sdk.spawnDecoys(invalid), failure)
+    assert.throws(() => sdk.encryptAuto(key, "field", "value", invalid), failure)
+    assert.throws(() => sdk.sealAutoV2(key, "field", "value", invalid), failure)
+  }
+  for (const invalid of [undefined, [], {profile:"email"}]) {
+    assert.throws(() => sdk.encrypt(key, "field", "value", invalid), failure)
+    assert.throws(() => sdk.sealV2(key, "field", "value", invalid), failure)
+  }
+  assert.equal(random.mock.callCount(), 0)
+})
+
+test("Automatic decoys abort on a short draw or a failed retry", t => {
+  const key = sdk.generateKey()
+  const random = t.mock.method(crypto, "getRandomValues", target => target.subarray(1))
+  assert.throws(() => sdk.spawnDecoys(), failure)
+  for (const write of [sdk.encryptAuto, sdk.sealAutoV2]) {
+    const draws = [0, 200]
+    random.mock.mockImplementation(target => {
+      if (!draws.length) throw new Error("random source unavailable")
+      return target.fill(draws.shift())
+    })
+    assert.throws(() => write(key, "field", "value", {profile:"phone"}), failure)
+    assert.equal(draws.length, 0)
+  }
 })
 
 test("The SDK matches all four v1 records, tokens, positions and plaintexts", t => {
@@ -350,7 +432,8 @@ test("The standalone module seals, finds and opens a field in offline Chrome", a
     })
     await page.goto(origin)
     const value = await page.evaluate(async () => {
-      const {generateKey, seal, lookup, open, sealV2, lookupV2, openAny, sealRowsV2, rowIdsV2, openRowsV2} = await import("./senuelo.mjs")
+      const {generateKey, seal, lookup, open, sealV2, lookupV2, openAny, sealRowsV2, rowIdsV2, openRowsV2,
+        encryptAuto, recover, sealAutoV2, openV2} = await import("./senuelo.mjs")
       const key = generateKey()
       const context = "tenant/8/deploy/token"
       const {reference, token, record} = seal(key, context, "demo_123", ["demo_456","demo_789","demo_012"])
@@ -360,13 +443,17 @@ test("The standalone module seals, finds and opens a field in offline Chrome", a
       const third = sealRowsV2(key, context, "separate", ["alt"])
       const saved = new Map(third.rows.map(row => [String(row.id), row]))
       const ids = rowIdsV2(key, context, third.reference, 1)
+      const phone = encryptAuto(key, "shop/15/phone", "+12025550142", {profile:"phone"})
+      const packed = sealAutoV2(key, context, "sample")
       return [
         open(key, context, reference, records.get(String(lookup(key, context, reference)))),
         openAny(key, context, second.reference, records.get(String(lookupV2(key, context, second.reference)))),
-        openRowsV2(key, context, third.reference, 1, ids.reverse().map(id => saved.get(String(id))))
+        openRowsV2(key, context, third.reference, 1, ids.reverse().map(id => saved.get(String(id)))),
+        recover(key, "shop/15/phone", phone.reference, 3, phone.rows),
+        openV2(key, context, packed.reference, packed.record)
       ]
     })
-    assert.deepEqual(value, ["demo_123", "sample", "separate"])
+    assert.deepEqual(value, ["demo_123", "sample", "separate", "+12025550142", "sample"])
   } finally {
     await browser.close()
   }

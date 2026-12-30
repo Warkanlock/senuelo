@@ -59,7 +59,7 @@ sequenceDiagram
 
 1. Set the layout and count in trusted field policy. Keep old policies and key epochs available for backups. The count is public.
 2. Call `rows::init` on the chosen adapter. Check existing schemas. The shared table holds only a unique 32-byte `id` and a 296-byte `slot`. No customer ID, token, position or role belongs there.
-3. Create `senuelo::v2::rows::Policy::new(3)?`. Call `policy.seal` with three decoys. Write the unique reference on the customer and call `rows::insert` for all four slots in the same transaction. Commit only if both writes succeed.
+3. Create `senuelo::v2::rows::Policy::new(3)?`. Call `policy.seal_auto` with `DecoyProfile::Email` to generate fresh addresses for each customer, or pass three explicit decoys to `policy.seal`. Write the unique reference on the customer and call `rows::insert` for all four slots in the same transaction. Commit only if both writes succeed.
 4. Read the reference and call `rows::resolve` within a single snapshot. Use a SQLite transaction or PostgreSQL repeatable read. A missing or damaged row stops the read, even if it held a decoy.
 5. To change layouts, authorize and open the old value. Seal it afresh, guard the update with the prior reference and policy and retire the old storage in the same transaction. For separate rows use `rows::remove`. Roll back on any mismatch.
 

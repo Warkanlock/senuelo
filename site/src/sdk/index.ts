@@ -1,13 +1,23 @@
 // UTF-8 application interface. Keep the key outside the data store.
 import { lookupBytes, openBytes, random, type Version } from "./core"
+import { spawnDecoys, type DecoyOptions } from "./decoys"
 import { joinRowsV2, splitRowsV2, type RowV2 } from "./rows"
 import { encode, operation, write } from "./text"
 
+export { spawnDecoys, type DecoyOptions }
 export { rowIdsV2, type RowV2 } from "./rows"
 export { sealRowsV2 as encrypt, openRowsV2 as recover }
 
 export function generateKey() {
   return operation(() => random(32))
+}
+
+export function encryptAuto(key: Uint8Array, context: string, value: string, options?: DecoyOptions) {
+  return sealRowsV2(key, context, value, spawnDecoys(options))
+}
+
+export function sealAutoV2(key: Uint8Array, context: string, value: string, options?: DecoyOptions) {
+  return sealV2(key, context, value, spawnDecoys(options))
 }
 
 export function seal(key: Uint8Array, context: string, value: string, decoys: readonly string[]) {

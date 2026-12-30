@@ -1,9 +1,11 @@
 """Exercise the Python binding against a compiled library."""
 
+import ctypes as ct
 import json
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from senuelo import Error, Senuelo
 
@@ -89,6 +91,54 @@ class BindingTests(unittest.TestCase):
         self.reject(self.api.lookup_v2, key, b"", sealed.code)
         self.reject(self.api.open_any, key, b"other", sealed.code, sealed.record)
 
+    def test_auto_v2(self):
+        key, context = self.api.generate_key(), b"tenant/7/contact"
+        for options, count, value in (
+            ({}, 3, b"v\0\xff"),
+            ({"profile": "opaque", "count": 1}, 1, b""),
+            ({"profile": "email", "count": 2}, 2, b"billing@example.org"),
+            ({"profile": "phone", "count": 255}, 255, b"+12025550142"),
+        ):
+            with self.subTest(options=options):
+                code, token, record = self.api.seal_auto_v2(
+                    key, context, value, **options
+                )
+                self.assertEqual(record[:5], b"SNL\x02" + bytes([count]))
+                self.assertEqual(len(record), 5 + (count + 1) * 296)
+                self.assertEqual(self.api.lookup_v2(key, context, code), token)
+                self.assertEqual(self.api.open_v2(key, context, code, record), value)
+                self.assertEqual(self.api.open_any(key, context, code, record), value)
+                self.reject(self.api.open_v2, key, context, code, flip(record, 300))
+                self.reject(self.api.open_v2, key, b"other", code, record)
+
+    def test_invalid_auto_v2(self):
+        key, context, value = self.api.generate_key(), b"field", b"original"
+        seal = self.api.seal_auto_v2
+        for profile in ("", "Email", "unknown", b"phone", None, []):
+            self.reject(seal, key, context, value, profile=profile)
+        for count in (0, 256, -1, 2**64 + 1, True, 3.0, "3", None):
+            self.reject(seal, key, context, value, count=count)
+        self.reject(seal, key[:-1], context, value)
+        self.reject(seal, key, b"", value)
+        self.reject(seal, key, context, bytes(254))
+        self.reject(seal, key, context, bytearray(value))
+
+    def test_earlier_v2_library(self):
+        class EarlierLibrary(ct.CDLL):
+            def __getattr__(self, name):
+                if name == "senuelo_v2_seal_auto":
+                    raise AttributeError(name)
+                return super().__getattr__(name)
+
+        with patch.object(ct, "CDLL", EarlierLibrary):
+            api = Senuelo(self.api._lib._name)
+        key, context = api.generate_key(), b"field"
+        self.reject(api.seal_auto_v2, key, context, b"original")
+        sealed = api.seal_v2(key, context, b"original", [b"other"])
+        self.assertEqual(
+            api.open_v2(key, context, sealed.code, sealed.record), b"original"
+        )
+
     def reject_mutations(self, key, context, code, record):
         swapped = record[:4] + record[300:596] + record[4:300] + record[596:]
         invalid = [
@@ -104,9 +154,9 @@ class BindingTests(unittest.TestCase):
         self.reject(self.api.open, flip(key), context, code, record)
         self.reject(self.api.open, key, context, flip(code), record)
 
-    def reject(self, operation, *args):
+    def reject(self, operation, *args, **kwargs):
         with self.assertRaises(Error) as failure:
-            operation(*args)
+            operation(*args, **kwargs)
         self.assertEqual(failure.exception.args, ())
 
     def round_trip(self, key, context, value, decoys):

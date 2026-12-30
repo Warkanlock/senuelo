@@ -96,6 +96,16 @@ typedef struct {
     size_t decoy_count;
 } senuelo_v2_fields;
 
+#define SENUELO_V2_PROFILE_OPAQUE 1
+#define SENUELO_V2_PROFILE_EMAIL 2
+#define SENUELO_V2_PROFILE_PHONE 3
+
+typedef struct {
+    senuelo_v2_input value;
+    int profile;
+    size_t decoy_count;
+} senuelo_v2_auto_fields;
+
 /* For 1 through 255 decoys, write the exact record size to an aligned size_t. */
 int senuelo_v2_record_len(size_t decoy_count, size_t *len);
 
@@ -107,6 +117,15 @@ int senuelo_v2_record_len(size_t decoy_count, size_t *len);
 int senuelo_v2_seal(senuelo_v2_input key, senuelo_v2_input context,
                     senuelo_v2_fields fields, senuelo_v2_output code,
                     senuelo_v2_output token, senuelo_v2_output record);
+
+/*
+ * Supply only the real value and choose a SENUELO_V2_PROFILE_* constant
+ * and 1 through 255 decoys. The caller checks the profile against the
+ * field rules. Allocation, storage and reads are the same as for v2_seal.
+ */
+int senuelo_v2_seal_auto(senuelo_v2_input key, senuelo_v2_input context,
+                         senuelo_v2_auto_fields fields, senuelo_v2_output code,
+                         senuelo_v2_output token, senuelo_v2_output record);
 
 /* Use the application's trusted version to choose the lookup function. */
 int senuelo_v2_lookup(senuelo_v2_input key, senuelo_v2_input context,

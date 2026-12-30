@@ -12,6 +12,32 @@ Choose decoys when you want to hide **which entry the app uses**. The protocol h
 
 For new fields, choose [1 to 255 decoys](../SPEC.md#10-configurable-records). Three is an example. The count is public, so use a common count for fields that should look alike. With [separate rows](implementation-guide.md#share-a-table-of-encrypted-values), keep the count in the field policy. The worker derives an ID for each row and fetches the entire set.
 
+## Automatic decoys
+
+Give the writer one real value, a trusted field context and a key. Choose a profile and a public count for the field. Each write draws fresh decoys independently of the input. The reader uses the existing record format. For separate rows the reader also needs the configured count.
+
+| Profile | Generated value | When to choose it |
+| --- | --- | --- |
+| `opaque` | 32 lowercase hexadecimal characters | A field that accepts arbitrary strings of this form |
+| `email` | A random hexadecimal name at `example.invalid` | An address field that accepts a [reserved domain](https://www.rfc-editor.org/rfc/rfc2606.html#section-2) |
+| `phone` | `+12025550100` through `+12025550199` | A phone field that accepts [fictional US numbers](https://www.nanpa.com/numbering/555-line-numbers) |
+
+The default in JavaScript, Python and the CLI is three opaque decoys. Rust and C accept an explicit count and profile. The generators sample with replacement. The phone profile has 100 possibilities, so 101 decoys necessarily include repeats. A decoy can match the original. The encrypted role determines which value the service returns.
+
+| Interface | Write one value with three generated phone decoys |
+| --- | --- |
+| [JavaScript rows](../site/src/sdk/README.md#generate-decoys-when-writing) | `encryptAuto(key, field, value, { profile: "phone" })` |
+| JavaScript packed | `sealAutoV2(key, field, value, { profile: "phone" })` |
+| [Rust packed](../crates/senuelo/examples/automatic.rs) | `key.seal_auto_v2(field, value, DecoyProfile::Phone, 3)?` |
+| Rust rows | `Policy::new(3)?.seal_auto(&key, field, value, DecoyProfile::Phone)?` |
+| [CLI](../cmd/senuelo/README.md#encrypt-one-value) | `senuelo spawn key shop/15/phone field 3 phone < value` |
+| [Python](../bindings/python/README.md) | `api.seal_auto_v2(key, field, value, profile="phone")` |
+| [C](../crates/senuelo-ffi/README.md) | `senuelo_v2_seal_auto` with `SENUELO_V2_PROFILE_PHONE` and count 3 |
+
+To generate only the list, call `spawnDecoys({ profile: "email", count: 5 })` in JavaScript or `DecoyProfile::Email.spawn(5)?` in Rust. Keep the list out of logs and storage. For normal writes, let the writer handle it.
+
+These [profiles](../SPEC.md#25-automatic-decoys) do not validate the input or model a customer population. A person who can see plaintext might recognize every generated address. If the application needs unique, available seats or realistic local phone numbers, use its own sampler and the explicit writer.
+
 ## A decoy model for 64 seats
 
 Would the alternatives look plausible if someone saw the seat **labels** with the roles removed? That is a [different test](threat-model.md#plausibility-is-a-separate-claim) from inspecting an encrypted database copy. Here is a small case where we can calculate the answer.

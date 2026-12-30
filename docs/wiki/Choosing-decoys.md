@@ -1,6 +1,6 @@
 # Choose decoys for a field
 
-A **decoy** is a fictional value your application supplies alongside the original. For a phone number, the decoys could be other numbers in the same format. Your customer row holds a random **reference**, called a code word in the specification. It carries no phone number and does not count as a decoy.
+A **decoy** is a fictional value that Señuelo generates or your application supplies alongside the original. For a phone number, the decoys could be other numbers in the same format. Your customer row holds a random **reference**, called a code word in the specification. It carries no phone number and does not count as a decoy.
 
 ## What a decoy does
 
@@ -26,6 +26,10 @@ Pick the same count for fields that should blend together. If only priority orde
 [Try two decoys in JavaScript](https://blog.ignaciobrasca.com/senuelo/guides.html#configurable), [use the CLI](Command-line.md#choose-the-count) or [migrate a stored field](Storage.md#migrate-a-fixed-count-record).
 
 ## Generate the values
+
+The [one-input phone example](Examples.md#store-each-value-in-its-own-row) uses `encryptAuto(key, field, phone, { profile: "phone" })`. The default count is three. Change the public count with `{ profile: "phone", count: 7 }` and use the same count for recovery. The source CLI offers [the same operation](Command-line.md#generate-decoys-automatically).
+
+Choose `opaque` for 32 hexadecimal characters, `email` for fictional addresses at `example.invalid` or `phone` for fictional US numbers. The [profiles](https://blog.ignaciobrasca.com/senuelo/spec/#25-automatic-decoys) draw independently of the input and allow repeats. They do not check your business rules. Keep explicit decoys when values must be unique or reflect a particular population.
 
 **Can someone copy my decoys?** Anyone can copy a literal from source. The [pickup worker example](https://blog.ignaciobrasca.com/senuelo/guides.html#javascript) generates decoys at write time. The generator can be public. Keep the live inputs, their roles and the key out of source and logs. A reader who sees all four plaintexts and recognizes three fakes could identify the real value by elimination.
 

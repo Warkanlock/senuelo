@@ -1,10 +1,9 @@
-import { generateKey, encrypt, recover } from "./senuelo.mjs"
+import { generateKey, encryptAuto, recover } from "./senuelo.mjs"
 
 const key = generateKey()
 const field = "shop/15/phone"
 const phone = "+12025550142"
-const decoys = ["+12025550173", "+12025550126", "+12025550191"]
 
-const { reference, rows } = encrypt(key, field, phone, decoys)
-const value = recover(key, field, reference, decoys.length, rows)
+const { reference, rows } = encryptAuto(key, field, phone, { profile: "phone" })
+const value = recover(key, field, reference, 3, rows)
 console.log(value)

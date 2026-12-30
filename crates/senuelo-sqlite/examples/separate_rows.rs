@@ -1,5 +1,8 @@
 //! Two customers share a table of encrypted slots. No decoy is a customer.
-use senuelo::{v2::rows::Policy, Error, MasterKey, CODE_LEN};
+use senuelo::{
+    v2::{rows::Policy, DecoyProfile},
+    Error, MasterKey, CODE_LEN,
+};
 use senuelo_sqlite::{rows, rusqlite::Connection};
 
 pub fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -15,14 +18,14 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
     // One trusted policy and key epoch for every billing email in this example.
     let key = MasterKey::generate()?;
     let policy = Policy::new(3)?;
-    let decoys: [&[u8]; 3] = [
-        b"sales@example.org",
-        b"orders@example.org",
-        b"help@example.org",
-    ];
     for (id, email) in [(42, "billing@example.org"), (43, "accounts@example.org")] {
         let context = format!("tenant/7/customer/{id}/billing-email");
-        let field = policy.seal(&key, context.as_bytes(), email.as_bytes(), &decoys)?;
+        let field = policy.seal_auto(
+            &key,
+            context.as_bytes(),
+            email.as_bytes(),
+            DecoyProfile::Email,
+        )?;
         let tx = db.transaction()?;
         rows::insert(&tx, &field)?;
         if tx.execute(
