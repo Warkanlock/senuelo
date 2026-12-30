@@ -72,7 +72,7 @@ export function GetStarted() {
 
   return <section id="start" ref={start} className="showcase" aria-labelledby="start-title">
     <div className="section-head">
-      <h2 id="start-title">Use Señuelo</h2>
+      <h2 id="start-title">Packed v1 examples</h2>
       <div className="cycle">
         <button type="button" aria-label="Previous example" onClick={()=>{play(false);move(current-1)}}><CaretLeftIcon size={18}/></button>
         <button type="button" aria-label={playing?"Pause examples":"Play examples"} onClick={()=>play(!playing)}>
@@ -82,7 +82,7 @@ export function GetStarted() {
         <button type="button" aria-label="Next example" onClick={()=>{play(false);move(current+1)}}><CaretRightIcon size={18}/></button>
       </div>
     </div>
-    <p>These examples use v1 with three decoys. To choose 1 to 255 decoys, <a href="./guides.html#configurable">try the v2 example</a> or <a href="#decoy-costs">compare the costs</a>.</p>
+    <p>V1 always stores three decoys in one record. For the layouts above, use the v2 examples for <a href="./guides.html#configurable">one record</a> or <a href="./guides.html#separate-rows">separate rows</a>.</p>
     <Tabs value={examples[current].id} onValueChange={id=>{play(false);move(examples.findIndex(e=>e.id===id))}}>
       <TabsList aria-label="Language or database" onFocus={()=>play(false)}>
         {examples.map(e=><TabsTrigger key={e.id} value={e.id}>

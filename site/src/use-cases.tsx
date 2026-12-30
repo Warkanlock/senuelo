@@ -13,6 +13,7 @@ type Props = {
 export function UseCases({field,changeField,sample,slotCount,result,error,attempt,viewStored}:Props) {
   const current=fields[field]
   const {row,id,worker,column,messageKey}=current
+  const requestedId=result?.id ?? id
   const label=row==="deploy" ? "deployment" : row
   const opened=result?.opened
   const missed=result?.opened===null
@@ -26,10 +27,10 @@ export function UseCases({field,changeField,sample,slotCount,result,error,attemp
 
   return <section id="use-cases" aria-labelledby="uses-title">
     <div className="section-head">
-      <h2 id="uses-title">Use cases</h2>
+      <h2 id="uses-title">Try a different ID</h2>
       <a className="text-link" href="./guides.html#storage">Database guide <ArrowRightIcon size={16}/></a>
     </div>
-    <p className="use-lead">The queue carries an ID. Only the worker needs the original value. Choose a workflow and see what happens when the ID changes. <a href="./#when">Search more use cases</a>.</p>
+    <p className="use-lead">Change the ID in the queue message. The same reference only works with the original ID. Switching workflows resets the example. <a href="./#when">Search more use cases</a>.</p>
     <Tabs value={row} onValueChange={value=>changeField(fields.findIndex(item=>item.row===value))}>
       <TabsList aria-label="Choose a workflow">
         {fields.map(item=><TabsTrigger key={item.row} value={item.row}><span id={"workflow-"+item.row}>{item.scenario}</span></TabsTrigger>)}
@@ -52,7 +53,7 @@ export function UseCases({field,changeField,sample,slotCount,result,error,attemp
         <div className="job-trace">
           <div className="queue-line">
             <span><QueueIcon size={21} aria-hidden="true"/>Queue message</span>
-            <code className="queue-payload">{'{ "'+messageKey+'": '}<b>{id}</b>{' }'}</code>
+            <code className="queue-payload">{'{ "'+messageKey+'": '}<b>{requestedId}</b>{' }'}</code>
           </div>
           <dl className="stores">
             <div>
@@ -70,8 +71,8 @@ export function UseCases({field,changeField,sample,slotCount,result,error,attemp
               <strong>{worker}</strong>
               <code className="worker-value">{opened?.value ?? (missed ? "No value returned" : "Waiting for lookup")}</code>
             </div>
-            <p>{missed ? <>The key and reference stayed the same. Using ID {id+1} produced a different token, so no record matched.</> :
-              opened ? <>The token matched. Señuelo checked all {slotCount} slots and returned only the original value for {label} {id}.</> :
+            <p>{missed ? <>The key and reference stayed the same. Using ID {requestedId} produced a different token, so no record matched.</> :
+              opened ? <>The token matched. Señuelo checked all {slotCount} slots and returned only the original value for {label} {requestedId}.</> :
               <>Your app authorizes the request. The worker uses its key, the reference and the field details to calculate a lookup token. That token identifies the entire record.</>}</p>
             <div className="job-context">
               <span>Field context</span><code>{result?.context ?? contextFor(current,id)}</code>

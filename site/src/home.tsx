@@ -105,7 +105,7 @@ function Footer() {
           <h3>Build</h3>
           <a href="#start">Install</a>
           <a href="./guides.html">Guides</a>
-          <a href="./explorer.html">Record explorer</a>
+          <a href="./explorer.html">Compare storage layouts</a>
         </div>
         <div>
           <h3>Protocol</h3>

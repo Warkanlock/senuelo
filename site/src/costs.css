@@ -1,4 +1,4 @@
-#decoy-costs {
+div#decoy-costs {
   padding-bottom:var(--section); margin-bottom:var(--section); border-bottom:1px solid var(--line);
 }
 :is(#decoy-costs,#row-costs) fieldset {

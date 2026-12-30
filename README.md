@@ -62,10 +62,10 @@ Try `senuelo --help` or [encrypt a field from standard input](#command-line).
 
 ### Examples by language
 
-[Try v2 in your browser](https://blog.ignaciobrasca.com/senuelo/explorer.html). Use the plus and minus buttons or enter 1 to 255 decoys.
-Choose **Add secret** to see the reference, then **Open secret** to find the original value in the stack.
+[Compare storage layouts in v2](https://blog.ignaciobrasca.com/senuelo/explorer.html). Choose 1 to 255 decoys to see how many rows and bytes one field needs.
+Select **Encrypt** to see the reference, then **Recover** to find the original value in the stack.
 
-The [landing page example](https://blog.ignaciobrasca.com/senuelo/#start) runs [`phone.mjs`](https://blog.ignaciobrasca.com/senuelo/phone.mjs) with separate v2 rows. The [language examples in the explorer](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) and the examples below use one packed v1 record.
+The [landing page example](https://blog.ignaciobrasca.com/senuelo/#start) runs [`phone.mjs`](https://blog.ignaciobrasca.com/senuelo/phone.mjs) with separate v2 rows. The [v1 examples by language](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) and the examples below use one packed record.
 Each program generates a temporary key, protects the pickup number for order 84
 and prints `+12025550142` after opening the record. No texts are sent.
 JavaScript and Shell run without a checkout.
@@ -414,7 +414,7 @@ Keep the [master key](SPEC.md#73-key-management) outside the database.
 
 Search by value requires a separate index. [Live queries](SPEC.md#82-leakage) reveal repeated reads.
 An earlier value can pass verification after a snapshot restore.
-[More questions about decoys](https://blog.ignaciobrasca.com/senuelo/explorer.html#limits) · [Threat model](docs/threat-model.md)
+[More questions about decoys](https://blog.ignaciobrasca.com/senuelo/guides.html#faq) · [Threat model](docs/threat-model.md)
 
 ## Install
 
@@ -585,7 +585,7 @@ The [interactive guide](https://blog.ignaciobrasca.com/senuelo/guides.html#uses)
 
 [Compare decoy counts](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs) for a 19-byte email. At three decoys, packed v2 adds one byte over v1. Moving from three to seven packed v2 decoys increases total bytes from 1,253 to 2,437 and measured median open time from 5.20 to 11.81 µs on the [benchmark machine](docs/benchmarks.md#decoy-counts).
 
-[Compare Rust workloads](https://blog.ignaciobrasca.com/senuelo/explorer.html#workloads) for the original v1 format.
+[Compare Rust workloads](https://blog.ignaciobrasca.com/senuelo/guides.html#workloads) for the original v1 format.
 The timings exclude SQL, key setup and decoy generation. See [database benchmarks](docs/benchmarks.md#database-reads)
 for adapter costs.
 

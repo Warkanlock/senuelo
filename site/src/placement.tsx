@@ -98,7 +98,7 @@ export function Placement(props:Props) {
       </dl>}
       <div className="placement-note" role="status">
         {error ? <p>{error} <a href="#storage">Edit sample</a></p> :
-          input ? <p>Your app supplies these values. Select <strong>Add secret</strong> to see a copy of both tables.</p> :
+          input ? <p>These are the inputs in the order your app supplies them. Select <strong>Encrypt</strong> to see what gets stored.</p> :
           opened ? <p>Your secret landed in <strong>{count>pageSize ?
             <button className="show-position" type="button" onClick={()=>props.inspect(opened.position)}
               aria-label={"Show secret in slot "+opened.position}>slot {opened.position}</button> :
@@ -107,7 +107,7 @@ export function Placement(props:Props) {
       </div>
       <div className="flow-note">
         <Button type="button" onClick={advance}>
-          {input?"Add secret":opened?"Save again":"Open secret"}
+          {input?"Encrypt":opened?"Save again":"Recover"}
           {opened ? <ArrowClockwiseIcon size={16}/> : <ArrowRightIcon size={16}/>}
         </Button>
         {opened ? <button className="show-copy" type="button" onClick={viewStored}>Show database copy</button> :

@@ -4,6 +4,15 @@ export const hex = (bytes:Uint8Array) => Array.from(bytes,b=>b.toString(16).padS
 
 const recordBytes = (slots:number) => headerV2(slots-1).length+slotSize*slots
 
+// Both layouts include the app's reference. Each lookup ID takes 32 bytes.
+export function storageSizes(slots:number) {
+  const reference = 32, id = 32
+  return {
+    packed:reference + id + recordBytes(slots),
+    rows:reference + slots*(id+slotSize)
+  }
+}
+
 // Input plates are illustrations. Reuse the four decorative patterns until
 // sealing replaces them with the actual bytes of the encrypted slots.
 const patterns = Array.from({length:4},(_,index)=>

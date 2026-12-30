@@ -203,7 +203,7 @@ export function Guides() {
           <a href="#recovery">Key recovery</a>
           <a href="#cost">Cost per field</a>
           <a href="#benchmarks">Benchmarks</a>
-          <a href="./explorer.html#flow">Record explorer</a>
+          <a href="./explorer.html">Compare storage layouts</a>
           <a href="#faq">FAQ</a>
         </nav>
       </section>

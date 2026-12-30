@@ -708,10 +708,18 @@ test("Visitors can try a value locally, compare the database copy and run the in
   const sample = await page.locator("#start code.language-javascript").textContent()
   assert.equal(sample, read("phone.mjs").trim())
   assert.equal(execFileSync(process.execPath,["--input-type=module"],{cwd:root,input:sample,encoding:"utf8"}).trim(),phone)
-  for (const fragment of ["use-cases","flow","slots","bytes","benchmarks","workloads","decoy-costs"]) {
+  for (const fragment of ["use-cases","flow","slots","bytes"]) {
     await page.goto(base+"#"+fragment)
     await page.waitForURL(base+"explorer.html#"+fragment)
     await page.locator("#"+fragment).waitFor()
+  }
+  for (const fragment of ["benchmarks","workloads","decoy-costs","limits"]) {
+    const target=fragment==="limits" ? "faq" : fragment
+    for (const from of fragment==="limits" ? ["explorer.html"] : ["","explorer.html"]) {
+      await page.goto(base+from+"#"+fragment)
+      await page.waitForURL(base+"guides.html#"+target)
+      await page.locator("#"+target).waitFor()
+    }
   }
   assert.deepEqual(errors,[])
 })

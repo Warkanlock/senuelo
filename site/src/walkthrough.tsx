@@ -4,8 +4,20 @@ import { MinusIcon, PlusIcon, ArrowDownIcon, ArrowRightIcon, ArrowCounterClockwi
 import { Button } from "./ui/button"
 import { Stack, type StackProps } from "./stack"
 import { fields, short, type Opened } from "./demo"
+import { storageSizes } from "./fixture"
 
 type CountProps = {count:number, changeCount:(count:number)=>void}
+
+function StorageSizes({slots}:{slots:number}) {
+  const sizes = storageSizes(slots)
+  return <div className="storage-sizes" aria-live="polite" aria-atomic="true">
+    <dl aria-label="Storage per field">
+      <div><dt>Packed record</dt><dd>1 row</dd><dd data-size="packed">{sizes.packed.toLocaleString("en-US")} B</dd></div>
+      <div><dt>Separate rows</dt><dd>{slots} rows</dd><dd data-size="rows">{sizes.rows.toLocaleString("en-US")} B</dd></div>
+    </dl>
+    <p>Separate rows add {(sizes.rows-sizes.packed).toLocaleString("en-US")} B. Both totals include the reference and IDs, before database overhead.</p>
+  </div>
+}
 
 function DecoyCount({count,changeCount}:CountProps) {
   const [blank,setBlank] = useState(false)
@@ -43,8 +55,8 @@ export function Walkthrough({field,changeField,changeCount,draft,edit,opened,err
   return <section id="storage" className="hero">
     <div className="walkthrough">
       <div className="intro">
-        <h1>Store secrets <br/>by reference.</h1>
-        <p className="summary">Add a value and some decoys. Compare what the database stores with what the worker recovers.</p>
+        <h1>One record or separate rows?</h1>
+        <p className="summary">Señuelo encrypts your value and each decoy separately. A packed record groups them in one row. Separate rows give each entry its own ID.</p>
         <form className="try" onSubmit={e=>{e.preventDefault();advance()}} autoComplete="off">
           <div className="try-heading">
             {input ? <>
@@ -56,8 +68,8 @@ export function Walkthrough({field,changeField,changeCount,draft,edit,opened,err
               </div>
               <DecoyCount count={sample.slots.length-1} changeCount={changeCount}/>
             </> : <>
-              <label htmlFor="result">{opened?"Recovered secret":"Saved reference"}</label>
-              <a href="#slots">{opened?`See ${sample.slots.length} slots`:"See what’s stored"} ↓</a>
+              <label htmlFor="result">{opened?"Recovered value":"Saved reference"}</label>
+              <a href="#slots">{opened?"See placement":"See stored values"} ↓</a>
             </>}
           </div>
           <div className="try-value">
@@ -66,18 +78,19 @@ export function Walkthrough({field,changeField,changeCount,draft,edit,opened,err
               <>{opened ? <CheckCircleIcon size={20} aria-hidden="true"/> : <DatabaseIcon size={20} aria-hidden="true"/>}
                 <output id="result">{opened?.value ?? short(sample.code)}</output></>}
             <Button type="submit" className="advance primary">
-              {input ? "Add secret" : opened ? "Start over" : "Open secret"}
+              {input ? "Encrypt" : opened ? "Start over" : "Recover"}
               {opened ? <ArrowCounterClockwiseIcon size={18}/> : <ArrowRightIcon size={18}/>}
             </Button>
           </div>
           <p id="demo-help" className="hint" role="status">{error || (input ?
-            "This v2 example runs in this tab. It supplies the decoys." : opened ?
-            `Señuelo recovered your secret from slot ${opened.position}.` :
-            "Your row keeps this reference. Open the encrypted record with the worker’s key.")}</p>
+            "Each layer previews one input. Change the decoy count to compare storage costs in v2." : opened ?
+            `The service recovered the value from slot ${opened.position}. Only this demo tracks where each decoy went.` :
+            "Your table keeps this reference. The service needs the key to recover the original.")}</p>
         </form>
+        <StorageSizes slots={sample.slots.length}/>
         <div className="demo-links">
-          <a className="quick-link" href="#use-cases">See use cases <ArrowDownIcon size={16}/></a>
-          <a className="quick-link" href="#start">Get started <ArrowRightIcon size={16}/></a>
+          <a className="quick-link" href="#value-rows" onClick={input ? advance : undefined}>Compare tables <ArrowDownIcon size={16}/></a>
+          <a className="quick-link" href="./guides.html#configurable">V2 code examples <ArrowRightIcon size={16}/></a>
         </div>
       </div>
       <Stack {...stack}/>

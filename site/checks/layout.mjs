@@ -69,7 +69,7 @@ try {
     await page.goto("https://example.invalid/senuelo/explorer.html")
     await page.evaluate(() => document.fonts.ready)
     const trace = page.locator(".walkthrough")
-    await page.locator('#benchmarks [role="tablist"][tabindex="0"]').waitFor()
+    await page.locator('#use-cases [role="tablist"][tabindex="0"]').waitFor()
     await page.screenshot({path: join(shots, `guide-${width}.png`), fullPage: true})
     await assertFits()
     if (width === 390) {
@@ -116,9 +116,20 @@ try {
     await picker.selectOption({label:"Pickup phone"})
     assert.equal(await input.inputValue(), original)
 
+    // Each layout includes the same reference, but only the packed record has a header.
+    const assertSizes = async decoys => {
+      const slots = decoys + 1
+      const sizes = page.locator("#storage .storage-sizes")
+      for (const [layout, bytes] of [["packed", 32+32+5+296*slots], ["rows", 32+(32+296)*slots]]) {
+        const size = sizes.locator(`[data-size="${layout}"]`)
+        await size.waitFor({state:"visible"})
+        assert.equal(await size.innerText(), bytes.toLocaleString("en-US")+" B")
+      }
+    }
     // The same count drives the v2 header, input preview, database view and byte index.
     const count = trace.getByRole("spinbutton", {name:"Decoy count"})
     assert.equal(await count.inputValue(),"3")
+    await assertSizes(3)
     if (width === 390 || width === 1440) {
       const add=trace.getByRole("button",{name:"Add decoy",exact:true})
       const remove=trace.getByRole("button",{name:"Remove decoy"})
@@ -136,12 +147,13 @@ try {
       for (const n of [1,255,7]) {
         await input.fill("sample-84")
         await count.fill(String(n))
+        await assertSizes(n)
         assert.equal(await input.inputValue(),"sample-84")
         assert.equal(await trace.locator("[data-layer]").count(), Math.min(n+1,8))
         assert.equal(await add.isDisabled(),n===255)
         await assertFits()
         await save.click()
-        await trace.getByRole("button",{name:"Open secret"}).waitFor()
+        await trace.getByRole("button",{name:"Recover"}).waitFor()
         assert.equal(await count.count(),0)
         const size=(5+296*(n+1)).toLocaleString("en-US")
         assert.ok((await page.locator("#flow").textContent()).includes(size+" bytes"))
@@ -149,6 +161,7 @@ try {
         assert.ok((await stores.textContent()).includes((n+1)+" encrypted slots"))
         assert.equal(await page.locator("#slots [data-real]").count(),0)
         const comparison=page.locator("#value-rows")
+        assert.equal(await comparison.locator('[data-layout="rows"]').getAttribute("aria-pressed"),"true")
         assert.equal(await comparison.locator("tbody tr").first().locator("code").count(),2)
         if (n===255) {
           await comparison.getByLabel("Show value rows").selectOption("504")
@@ -188,6 +201,13 @@ try {
       }
       await count.fill("3")
     }
+    await input.fill("compare-this-field")
+    await follow("#value-rows", '.demo-links a[href="#value-rows"]')
+    await page.locator("#value-rows .rows-reference").waitFor()
+    assert.equal(await page.locator("#value-rows .rows-reference").textContent(),await trace.locator("#result").textContent())
+    await trace.getByRole("button",{name:"Recover"}).click()
+    assert.equal(await trace.locator("#result").textContent(),"compare-this-field")
+    await trace.getByRole("button",{name:"Start over"}).click()
     // Each write draws a new position. Two writes may place the secret in the same slot.
     if (width === 390) {
       await input.fill("")
@@ -202,10 +222,12 @@ try {
     assert.equal(await values.locator("code").first().textContent(),secret)
     const action = trace.locator(".advance")
     const result = trace.locator("output#result")
-    await trace.getByRole("button", {name:"Add secret"}).press("Enter")
-    await trace.getByRole("button", {name:"Open secret"}).waitFor()
+    await trace.getByRole("button", {name:"Encrypt"}).press("Enter")
+    await trace.getByRole("button", {name:"Recover"}).waitFor()
     const reference = await result.textContent()
     assert.match(reference, /^[0-9a-f]{8}…[0-9a-f]{8}$/i)
+    await follow("#value-rows")
+    assert.equal(await page.locator("#value-rows .rows-reference").textContent(),reference)
     for (const stage of ["stored", "opened"]) {
       if (stage === "opened") {
         await action.click()
@@ -269,7 +291,7 @@ try {
     await slotDemo.locator(".stripe").first().waitFor()
     assert.notEqual(await result.textContent(),reference)
     assert.equal(await slotDemo.locator("[data-real]").count(),0)
-    await slotDemo.getByRole("button", {name:"Open secret"}).click()
+    await slotDemo.getByRole("button", {name:"Recover"}).click()
     assert.equal(await slotDemo.locator('[data-real="true"] code').textContent(),secret)
     assert.equal(await result.textContent(),secret)
     await action.click()
@@ -278,22 +300,24 @@ try {
 
     await follow("#use-cases")
     const cases=page.locator("#use-cases")
-    for (const [scenario,field,message] of [
-      ["Pickup alerts","Pickup phone",{order_id:84}],
-      ["Deployments","API token",{deploy_id:16}],
-      ["Membership checks","Member ID",{member_row:28}],
-      ["Email delivery","Email",{alert_id:31}]
+    for (const [scenario,field,key,id] of [
+      ["Pickup alerts","Pickup phone","order_id",84],
+      ["Deployments","API token","deploy_id",16],
+      ["Membership checks","Member ID","member_row",28],
+      ["Email delivery","Email","alert_id",31]
     ]) {
       const panel=await select(scenario)
       await panel.locator('[data-outcome="idle"]').waitFor()
       assert.equal(await picker.locator("option:checked").textContent(),field)
       if (scenario==="Pickup alerts") await input.fill(secret)
       const expected=await input.inputValue()
+      const queued = async () => JSON.parse(await panel.locator(".queue-payload").textContent())
+      assert.deepEqual(await queued(), {[key]:id})
       for (const attempt of ["other","match"]) {
         await panel.locator('[data-attempt="'+attempt+'"]').click()
         const outcome=attempt==="match" ? "opened" : "miss"
         await panel.locator('[data-outcome="'+outcome+'"]').waitFor()
-        assert.deepEqual(JSON.parse(await panel.locator(".queue-payload").textContent()),message)
+        assert.deepEqual(await queued(), {[key]:attempt==="match" ? id : id+1})
         await page.waitForFunction(()=>{
           const box=document.querySelector("#use-cases .worker-result").getBoundingClientRect()
           return box.top>=0 && box.bottom<=innerHeight
@@ -316,7 +340,7 @@ try {
     await follow("#slots", '#use-cases a[href="#slots"]')
     assert.equal(await slotDemo.locator(".snapshot-values code").first().textContent(),storedReference)
     assert.equal(await slotDemo.locator("[data-real]").count(),0)
-    await slotDemo.getByRole("button",{name:"Open secret"}).click()
+    await slotDemo.getByRole("button",{name:"Recover"}).click()
     assert.equal(await result.textContent(),"alerts@example.org")
     await slotDemo.getByRole("button",{name:"Show database copy"}).click()
     assert.equal(await result.textContent(),storedReference)
@@ -352,7 +376,14 @@ try {
     await start.getByRole("tab",{name:"JavaScript"}).press("ArrowLeft")
     await start.getByRole("tabpanel",{name:"PostgreSQL"}).waitFor()
     await assertFits()
-    await page.locator("#limits").scrollIntoViewIfNeeded()
+    await openNavigation()
+    await page.locator('header nav a[href="./guides.html"]').click()
+    await page.waitForURL("**/guides.html")
+    await page.evaluate(() => document.fonts.ready)
+    await page.locator('#examples [role="tablist"][tabindex="0"]').waitFor()
+    await page.screenshot({path:join(shots, `guides-${width}.png`),fullPage:true})
+    await assertFits()
+    await follow("#faq", '.guide-topics a[href="#faq"]')
     for (const name of ["Decoys","Other tools","Access and cost"]) {
       const panel=await select(name)
       const items=panel.locator('[data-slot="accordion-item"]')
@@ -370,7 +401,7 @@ try {
         await answer.waitFor({state:"hidden"})
       }
     }
-    await follow("#benchmarks")
+    await follow("#benchmarks", '.guide-topics a[href="#benchmarks"]')
     const costs = page.locator("#decoy-costs")
     assert.ok(spec.includes('id="107-measured-costs"'))
     assert.equal(await costs.locator("input:checked").inputValue(), "7")
@@ -404,13 +435,6 @@ try {
       }
     }
 
-    await openNavigation()
-    await page.locator('header nav a[href="./guides.html"]').click()
-    await page.waitForURL("**/guides.html")
-    await page.evaluate(() => document.fonts.ready)
-    await page.locator('#examples [role="tablist"][tabindex="0"]').waitFor()
-    await page.screenshot({path:join(shots, `guides-${width}.png`),fullPage:true})
-    await assertFits()
     await follow("#javascript")
     await page.locator('#javascript a[download][href="./lookup.mjs"]').waitFor()
     await assertFits()
@@ -455,7 +479,7 @@ try {
     await page.waitForURL("**/licenses.txt")
     assert.match(await page.locator("body").innerText(), /MIT License/)
     await page.goto("https://example.invalid/senuelo/explorer.html")
-    await page.locator('#benchmarks [role="tablist"][tabindex="0"]').waitFor()
+    await page.locator('#use-cases [role="tablist"][tabindex="0"]').waitFor()
     await openNavigation()
     await page.locator("header .manual").click()
     await page.waitForURL("**/spec/")

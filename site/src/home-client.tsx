@@ -2,13 +2,15 @@ import { hydrateRoot } from "react-dom/client"
 import { Home } from "./home"
 
 // Keep old links from the README, wiki and bookmarked language examples usable.
-function followExplorerLink() {
-  if (!/^#(?:use-cases|flow|slots|bytes|benchmarks|workloads|decoy-costs|start-(?:javascript|python|rust|shell|c|sqlite|postgresql))$/.test(location.hash)) return false
-  location.replace("./explorer.html" + location.hash)
+function followLegacyLink() {
+  const {hash} = location
+  if (/^#(?:benchmarks|workloads|decoy-costs)$/.test(hash)) location.replace("./guides.html" + hash)
+  else if (/^#(?:use-cases|flow|slots|bytes|start-(?:javascript|python|rust|shell|c|sqlite|postgresql))$/.test(hash)) location.replace("./explorer.html" + hash)
+  else return false
   return true
 }
 
-if (!followExplorerLink()) {
+if (!followLegacyLink()) {
   hydrateRoot(document.getElementById("root")!, <Home/>)
-  window.addEventListener("hashchange", followExplorerLink)
+  window.addEventListener("hashchange", followLegacyLink)
 }

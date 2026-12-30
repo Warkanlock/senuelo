@@ -97,13 +97,10 @@ export function Trace(props:Props) {
   const offset=slot.start+24+cell
   return <section id="flow">
     <div className="section-head">
-      <h2>Why use decoys?</h2>
+      <h2>Where did the original go?</h2>
       <a className="text-link" href="./spec/#101-public-header-and-size">Record format <ArrowRightIcon size={16}/></a>
     </div>
-    <p className="decoy-intro">Suppose someone copies both tables and knows which rows go together. <strong>Can they tell which slot your app will use?</strong></p>
-    <p>A decoy is an invented value that fits the field. With {count-1} {count===2?"decoy":"decoys"}, this v2 record has {count} slots and takes {sample.recordBytes.toLocaleString("en-US")} bytes. The count is public. The <a href="./spec/#105-scope-and-limits">design goal</a> is to hide which slot holds your secret from a reader without the key.</p>
-    <p><a href="#decoy-costs">How much does each extra decoy cost in v2?</a></p>
-    <p><a href="#limits">Could I just hash the value or encrypt one column?</a></p>
+    <p>One original and {count-1} {count===2?"decoy":"decoys"} fill {count} equal-sized entries called slots. The packed record takes {sample.recordBytes.toLocaleString("en-US")} bytes before the reference and lookup token. The count is public. More decoys add possible positions for the original, with <a href="./spec/#105-scope-and-limits">no proven gain in confidentiality</a>.</p>
     <Placement {...props}/>
     <ValueRows key={stage} count={count-1} example={props.example} save={props.advance} error={props.error}/>
     {stage!=="field" &&
@@ -135,7 +132,7 @@ export function Trace(props:Props) {
           {candidate && <code>{candidate.text}</code>}
         </div>
         <p className="hint">{candidate ? meaning(candidate.text,cell) :
-          "Each hexagon shows one encrypted byte. Open the secret to trace a byte back to its input."}</p>
+          "Each hexagon shows one encrypted byte. Select Recover above to trace it back to an input."}</p>
       </div>
     </div>}
   </section>

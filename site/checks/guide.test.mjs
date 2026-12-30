@@ -86,18 +86,27 @@ test("The decoy walkthrough explains placement and storage before scripts run", 
   assert.equal(element(".placement-demo").dataset.stage, "field")
 })
 
-test("The static explorer includes the answers on decoy count, copying and alternatives", () => {
-  const topics=document.querySelectorAll('#limits [role=tabpanel]')
+test("The explorer shows both layouts and links to the guides for FAQs and measurements", () => {
+  assert.equal(element("#storage [data-size=packed]").textContent,"1,253 B")
+  assert.equal(element("#storage [data-size=rows]").textContent,"1,344 B")
+  assert.equal(document.querySelector(".questions, #benchmarks table"),null)
+  const guide = new win.DOMParser().parseFromString(source(join(root,"guides.html")), "text/html")
+  for (const id of ["limits","decoy-costs","benchmarks","workloads"]) {
+    const target=id==="limits"?"faq":id
+    assert.equal(element("a#"+id).getAttribute("href"),"./guides.html#"+target)
+    assert.ok(guide.getElementById(target))
+  }
+  const topics=guide.querySelectorAll('#faq [role=tabpanel]')
   assert.equal(topics.length,3)
   for (const panel of topics) {
     const items=panel.querySelectorAll('[data-slot=accordion-item]')
     assert.ok(items.length>=5)
     for (const item of items) assert.ok(item.querySelector('[data-slot=accordion-content] p')?.textContent)
   }
-  assert.ok(element('#limits a[href="./spec/#95-versioning"]'))
-  assert.ok(element('#limits a[href="./guides.html#configurable"]'))
-  assert.ok(element('#start a[href="#decoy-costs"]'))
-  assert.ok(element('#limits a[href="./guides.html#javascript"]'))
+  assert.ok(guide.querySelector('#faq a[href="./spec/#95-versioning"]'))
+  assert.ok(guide.querySelector('#faq a[href="./guides.html#configurable"]'))
+  assert.ok(element('#start a[href="./guides.html#configurable"]'))
+  assert.ok(guide.querySelector('#faq a[href="./guides.html#javascript"]'))
 })
 
 test("The guides lead readers to the interactive comparison and the editable demo", () => {
@@ -133,10 +142,10 @@ test("The live demo stores the right reference, slots and token, then reveals on
   t.after(() => win.close())
   await import(pathToFileURL(join(root, "site.js")))
   const waitFor = check => t.waitFor(check, {interval:5, timeout:2000})
-  await waitFor(() => assert.equal(element('#benchmarks [role="tablist"]').tabIndex, 0))
+  await waitFor(() => assert.equal(element('#use-cases [role="tablist"]').tabIndex, 0))
   const submit = ()=>element("form.try").dispatchEvent(new win.Event("submit",{bubbles:true,cancelable:true}))
   const worker=()=>element("#use-cases .worker-result")
-  const queue=()=>assert.deepEqual(JSON.parse(element("#use-cases .queue-payload").textContent),{order_id:84})
+  const queue=id=>assert.deepEqual(JSON.parse(element("#use-cases .queue-payload").textContent),{order_id:id})
   function checkHidden(values) {
     for (const area of ["#flow","#use-cases",".stack figcaption"]) {
       const content=element(area).textContent
@@ -148,12 +157,12 @@ test("The live demo stores the right reference, slots and token, then reveals on
   const pickup=["+12025550142","+12025550173","+12025550126","+12025550191"]
   assert.deepEqual([...document.querySelectorAll(".input-values code")].map(el=>el.textContent),pickup)
   assert.equal(worker().dataset.outcome,"idle")
-  queue()
+  queue(84)
   let storedIds
   for (const attempt of ["other","match","other","match"]) {
     element(`#use-cases [data-attempt="${attempt}"]`).click()
     await waitFor(()=>assert.equal(worker().dataset.outcome,attempt==="match"?"opened":"miss"))
-    queue()
+    queue(attempt==="other"?85:84)
     const ids=element("#use-cases .stores").textContent.match(/[0-9a-f]{8}…[0-9a-f]{8}/g)
     assert.equal(ids?.length,2)
     storedIds ??= ids

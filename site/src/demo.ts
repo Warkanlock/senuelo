@@ -122,9 +122,9 @@ export function add(field:Field, input:string, decoys:readonly string[]) {
         const requested = contextFor(field,id)
         const token = hex(lookupV2(key,requested,row.reference))
         const found = records.get(token)
-        if (!found) return {token,context:requested,opened:null}
+        if (!found) return {id,token,context:requested,opened:null}
         const value = openV2(key,requested,row.reference,found)
-        return {token,context:requested,opened:{value,position,candidates:describeValues(decoys,value,position)}}
+        return {id,token,context:requested,opened:{value,position,candidates:describeValues(decoys,value,position)}}
       },
       clear() { key.fill(0); records.clear(); example.clear() }
     }

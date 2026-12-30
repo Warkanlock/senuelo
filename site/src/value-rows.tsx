@@ -2,6 +2,7 @@ import { useRef, useState } from "react"
 import { CaretLeftIcon, CaretRightIcon, CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react/ssr"
 import { short, type RowsExample } from "./demo"
 import { RowCosts } from "./decoy-costs"
+import { storageSizes } from "./fixture"
 import { Button } from "./ui/button"
 
 type Props = {count:number, example?:RowsExample, save:()=>void, error?:string}
@@ -73,9 +74,7 @@ function Comparison({example,slots}:{example:RowsExample,slots:number}) {
   const [layout,choose] = useState<Layout>("rows")
   const [start,page] = useState(0)
   const [fetched,mark] = useState<ReadonlySet<string> | null>()
-  const packedSize = (example.record.length + example.reference.length + example.token.length)/2
-  const row = example.rows[0]
-  const separateSize = (example.reference.length + slots*(row.slot.length + row.id.length))/2
+  const sizes = storageSizes(slots)
   const view = useRef<HTMLDivElement>(null)
   const outcome = fetched ? "verified" : fetched===null ? "failed" : "idle"
   const separate = layout==="rows"
@@ -100,10 +99,10 @@ function Comparison({example,slots}:{example:RowsExample,slots:number}) {
         "A single record groups all the slots for your field."} Select <strong>Read field</strong> to see what the worker fetches.</p>
       <div role="group" aria-label="Storage per field" className="rows-switch">
         <button type="button" data-layout="packed" aria-pressed={!separate} onClick={()=>change("packed")}>
-          Packed record <span>{bytes(packedSize)}</span>
+          Packed record <span>{bytes(sizes.packed)}</span>
         </button>
         <button type="button" data-layout="rows" aria-pressed={separate} onClick={()=>change("rows")}>
-          Separate rows <span>{bytes(separateSize)}</span>
+          Separate rows <span>{bytes(sizes.rows)}</span>
         </button>
       </div>
       <p className="hint">Sizes include the reference and lookup IDs, before database overhead. This demo shows the same bytes in both layouts. Store only one layout so a reader cannot match the copies.</p>
@@ -122,7 +121,7 @@ function Comparison({example,slots}:{example:RowsExample,slots:number}) {
       </div>
       <p role="status" className="hint" data-outcome={outcome}>
         {outcome==="verified" ? <><CheckCircleIcon size={18} aria-hidden="true"/>The worker checked all {slots} slots and recovered one value. The marks show everything it fetched.</> :
-          outcome==="failed" ? <><XCircleIcon size={18} aria-hidden="true"/>The record is incomplete. Even a missing decoy prevents recovery.</> :
+          outcome==="failed" ? <><XCircleIcon size={18} aria-hidden="true"/>Incomplete record. No value returned. Every entry is required, including the decoys.</> :
           "Both layouts require every slot. Separating the rows doesn’t guarantee more privacy."}
       </p>
     </div>
@@ -132,12 +131,12 @@ function Comparison({example,slots}:{example:RowsExample,slots:number}) {
 export function ValueRows({count,example,save,error}:Props) {
   return <section id="value-rows" aria-labelledby="rows-title">
     <div className="rows-heading">
-      <h3 id="rows-title">One row per encrypted value</h3>
+      <h3 id="rows-title">What does the database store?</h3>
       <a href="./guides.html#separate-rows">Run the example</a>
     </div>
     {example ? <Comparison key={example.reference} example={example} slots={count+1}/> :
       <div className="rows-start">
-        <p>See which rows an authorized worker fetches from a table shared by two fields.</p>
+        <p>Save this sample to compare both layouts. Then try reading it with one row missing.</p>
         <div>
           <Button type="button" data-save="" onClick={save}>Save and compare</Button>
           {error && <p role="alert">{error} <a href="#storage">Edit sample</a></p>}

@@ -6,8 +6,6 @@ import { add, describeValues, fields, sampleDecoys, type Attempt, type Stored } 
 import { Walkthrough } from "./walkthrough"
 import { Trace } from "./trace"
 import { UseCases } from "./use-cases"
-import { Questions } from "./questions"
-import { Benchmark } from "./benchmark"
 
 export function App() {
   const [field, setField] = useState(0)
@@ -101,19 +99,20 @@ export function App() {
       <Walkthrough {...selection} field={field} changeField={reset} changeCount={changeCount} draft={draft}
         edit={text=>{edit(text);report("")}} opened={opened} error={error}
         advance={opened ? ()=>reset(field) : advance} stage={stage}/>
-      <UseCases slotCount={selection.sample.slots.length} field={field} changeField={reset} sample={saved?.sample} result={result}
-        error={error} attempt={run} viewStored={viewStored}/>
       <Trace {...selection} example={saved?.example} opened={opened} stage={stage}
         error={error} advance={advance} viewStored={viewStored}/>
-      <Questions/>
+      <UseCases slotCount={selection.sample.slots.length} field={field} changeField={reset} sample={saved?.sample} result={result}
+        error={error} attempt={run} viewStored={viewStored}/>
       <GetStarted/>
-      <Benchmark/>
     </main>
     <footer id="access">
       <a className="brand" href="#top"><img alt="" width="28" height="28" src="./senuelo.svg"/>Señuelo</a>
       <nav aria-label="Build with Señuelo">
-        <a href="#limits">Why choose Señuelo?</a>
-        <a href="#start">Get started</a><a href="./guides.html">Guides</a>
+        <a id="limits" href="./guides.html#faq">FAQ</a>
+        <a id="decoy-costs" href="./guides.html#decoy-costs">Decoy costs</a>
+        <a id="benchmarks" href="./guides.html#benchmarks">Benchmarks</a>
+        <a id="workloads" href="./guides.html#workloads">V1 workloads</a>
+        <a href="./guides.html">Guides</a>
         <a href="./spec/">Specification</a><a href="./spec/#threat-model">Threat model</a>
         <a href="./spec/#fixtures">Test vectors</a>
       </nav>
@@ -122,6 +121,7 @@ export function App() {
         <a href="./licenses.txt">Licenses</a>
       </nav>
       <div className="notices">
+        <p>The <a href="./spec/#84-limits">alpha specification</a> awaits independent review. This demo runs in your browser.</p>
         <details><summary>Demo privacy</summary><p>The example runs in this tab. It keeps the key and records in memory and sends no field data to a server. Reload to reset the demo. GitHub Pages hosts the site under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s privacy policy</a>.</p></details>
       </div>
     </footer>

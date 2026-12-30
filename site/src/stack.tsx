@@ -234,12 +234,12 @@ export function Stack({sample:{slots},stage,selected,inspect,cell,candidates}: S
           onChange={event=>choose(event.currentTarget.valueAsNumber)}/>
       </label>}
       <span aria-live="polite">
-        {stage==="field" ? "Input "+active : "Slot "+active}
+        {stage==="field" ? "Preview · Input "+active : "Slot "+active}
         {candidate && <> · {candidate.role} <code>{candidate.text}</code></>}
         {probe && <> · Byte {slot.start+24+probe.cell} · 0x{slot.ciphertext.slice(probe.cell*2,probe.cell*2+2)}</>}
         {!candidate && !probe && " · Encrypted"}
       </span>
-      <a href={stage==="field"?"#flow":"#bytes"}>{stage==="field"?"Why decoys?":"Trace this slot"} <ArrowDownRightIcon size={16} aria-hidden="true"/></a>
+      <a href={stage==="field"?"#flow":"#bytes"}>{stage==="field"?"See inputs":"Trace this slot"} <ArrowDownRightIcon size={16} aria-hidden="true"/></a>
     </figcaption>
   </figure>
 }

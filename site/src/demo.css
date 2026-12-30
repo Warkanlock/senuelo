@@ -45,6 +45,19 @@
 .try-value:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px #294ce021; }
 .try-value .advance { flex-shrink:0; }
 .try .hint { min-height:2.5rem; }
+.storage-sizes { max-width:29rem; margin-top:1rem; }
+.storage-sizes dl { margin:0; border-top:1px solid var(--line); }
+.storage-sizes dl > div {
+  display:grid; grid-template-columns:1fr 5.5em 6em; align-items:baseline;
+  padding:.625rem 0; border-bottom:1px solid var(--line); font:var(--button-sm);
+}
+.storage-sizes dd { margin:0; color:var(--muted); text-align:right; font:var(--code); }
+.storage-sizes [data-size] { font-weight:600; color:var(--signal); }
+.storage-sizes p { margin-top:.5rem; color:var(--muted); font:var(--caption-1); }
+@media (max-width:22rem) {
+  .storage-sizes dl > div { grid-template-columns:1fr 5em 5.75em; }
+  .storage-sizes dd { font:var(--data); }
+}
 .quick-link { width:fit-content; text-decoration:none; font:var(--button-sm); margin-top:1.25rem; padding:.375rem 0; }
 .quick-link:hover,.try-heading a:hover { text-decoration:underline; }
 .stack[data-stage=field] [data-face] { cursor:pointer; }

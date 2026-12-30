@@ -58,18 +58,6 @@ const topics:Topic[] = [
   }
 ]
 
-export function Questions() {
-  return <section className="spread questions" id="limits" aria-labelledby="questions-title">
-    <div>
-      <h2 id="questions-title">Why choose Señuelo?</h2>
-      <p>Can support export a list of orders without taking a copy of the phone numbers? With Señuelo the export carries random references. The encrypted numbers stay in a separate table.</p>
-      <p>Give the notification worker the key and authorize each request. Anyone who gets that key and the database can also read the numbers. <a href="./guides.html#alternatives">Compare other approaches</a>.</p>
-      <p className="hint">The <a href="./spec/#84-limits">alpha specification</a> awaits independent review.</p>
-    </div>
-    <QuestionTabs/>
-  </section>
-}
-
 export function QuestionTabs() {
   return <Tabs defaultValue={topics[0].id}>
     <TabsList aria-label="Questions about Señuelo">
