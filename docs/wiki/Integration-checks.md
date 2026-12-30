@@ -13,6 +13,8 @@ flowchart TB
     Cases --> Kit
     Rows["vectors/rows-v2.json"] --> Rust
     Rows --> Kit
+    Recovery["vectors/recovery.json"] --> Rust
+    Recovery --> Kit
     Standalone --> Email["Reproduce all four slots"]
     Rust --> Bytes["Check all record bytes"]
     ABI --> Read["Verify lookup and read"]
@@ -127,3 +129,20 @@ cargo test --locked -p senuelo --lib reverse_scan
 cargo test --locked -p senuelo --test rows
 cargo test --locked -p senuelo-sqlite --test rows
 ```
+
+## Check key recovery
+
+The optional [R1 profile](https://blog.ignaciobrasca.com/senuelo/spec/#recovery) has a [separate fixture](https://blog.ignaciobrasca.com/senuelo/spec/recovery.json) in the [offline kit](#build-the-offline-protocol-kit). Use the public fixture keys only for tests. From a checkout of `main`, run the Rust and CLI checks, then simulate the loss of one custodian’s data.
+
+```sh
+cargo test --locked -p senuelo-recovery -p senuelo-cli
+cargo run --locked --quiet -p senuelo-recovery --example stores
+```
+
+The tests check all three pairs of custodians. The SQLite example removes a row from the first custodian’s store. The other two restore the master key and open a field written before the backup.
+
+```text
+Custodians 2 and 3 restored the key and verified the original field.
+```
+
+One process simulates all three roles. For a real integration, [provision the backup](Key-management.md#recover-a-lost-master-key) before the key is lost and keep each wrapping key outside its database.

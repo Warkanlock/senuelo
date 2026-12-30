@@ -16,7 +16,7 @@ function Intro() {
     <div>
       <span className="purpose"><DatabaseIcon size={18} aria-hidden="true"/>Database field encryption</span>
       <HeroTitle/>
-      <p>Keep phone numbers, emails and API tokens out of shared tables and queues. Pass a random reference instead. Only a service with the key can recover the value encrypted among decoys.</p>
+      <p>Keep customer data out of shared tables, queues and logs. Pass a random reference between services. Señuelo encrypts the real value among decoys, and only a service with the key can recover it.</p>
       <div className="hero-action">
         <a className="primary-link" href="#demo">Try it in your browser <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
         <a className="read-spec" href="./spec/"><BookOpenIcon size={20} aria-hidden="true"/>Read the spec</a>

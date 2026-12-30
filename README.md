@@ -6,7 +6,7 @@
 
 **Store secrets by reference.**
 
-[Install the CLI](#install-the-cli) · [Try the demo](https://blog.ignaciobrasca.com/senuelo/) · [Examples by language](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) · [Guides](https://blog.ignaciobrasca.com/senuelo/guides.html#uses) · [Specification](https://blog.ignaciobrasca.com/senuelo/spec/) · [Wiki](https://github.com/Warkanlock/senuelo/wiki)
+[Install Señuelo](https://blog.ignaciobrasca.com/senuelo/#start) · [Try the demo](https://blog.ignaciobrasca.com/senuelo/#demo) · [Find a use case](https://blog.ignaciobrasca.com/senuelo/#when) · [Guides](https://blog.ignaciobrasca.com/senuelo/guides.html#uses) · [Specification](https://blog.ignaciobrasca.com/senuelo/spec/) · [Wiki](https://github.com/Warkanlock/senuelo/wiki)
 
 </div>
 
@@ -37,6 +37,10 @@ This demo uses [separate rows in v2](#choose-how-to-store-a-field). The default 
 
 ## Getting started
 
+[Choose an interface](https://blog.ignaciobrasca.com/senuelo/#start) for setup commands, a copyable example and its output. Choose **CLI** for the terminal, **JavaScript**, **Python**, **Rust** or **C** for an application, or **SQLite** or **PostgreSQL** for a Rust database adapter.
+
+The [standalone CLI](#install-the-cli) and [tagged Rust libraries](#install) support v1. Build from [`main`](#install) for configurable decoys. The optional [key recovery drill](#recover-a-lost-key) uses the Rust crate or the CLI built from source.
+
 ### Install the CLI
 
 Run Señuelo directly on macOS (Apple silicon or Intel) or Linux (x86_64 or arm64).
@@ -61,7 +65,7 @@ Try `senuelo --help` or [encrypt a field from standard input](#command-line).
 [Try v2 in your browser](https://blog.ignaciobrasca.com/senuelo/explorer.html). Use the plus and minus buttons or enter 1 to 255 decoys.
 Choose **Add secret** to see the reference, then **Open secret** to find the original value in the stack.
 
-[Switch languages online](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) or expand an example below.
+The [landing page example](https://blog.ignaciobrasca.com/senuelo/#start) runs [`phone.mjs`](https://blog.ignaciobrasca.com/senuelo/phone.mjs) with separate v2 rows. The [language examples in the explorer](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) and the examples below use one packed v1 record.
 Each program generates a temporary key, protects the pickup number for order 84
 and prints `+12025550142` after opening the record. No texts are sent.
 JavaScript and Shell run without a checkout.
@@ -416,12 +420,14 @@ An earlier value can pass verification after a snapshot restore.
 
 | I want to | Start here |
 | --- | --- |
-| Use JavaScript | [Download the module](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) and [read the API guide](site/src/sdk/) |
+| Use JavaScript | [Download the module](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) and [read the API guide](site/src/sdk/) |
 | Pipe a field through a Unix command | [Install the CLI](#install-the-cli) and [run the shell example](#command-line) |
 | Embed the library in Rust | [Core crate](crates/senuelo/) and [Rust API](docs/rust-api.md) |
 | Store a field in SQL | [SQLite](crates/senuelo-sqlite/) or [PostgreSQL](crates/senuelo-postgres/) |
 | Use Python 3.11 or later | [Python binding](bindings/python/) and [pickup example](bindings/python/pickup.py) |
 | Link from C or another runtime | [C ABI](crates/senuelo-ffi/) and [pickup example](crates/senuelo-ffi/examples/pickup.c) |
+| Keep branch data separate | [Try two keys](https://blog.ignaciobrasca.com/senuelo/#store-keys) and [run the SQLite example](https://blog.ignaciobrasca.com/senuelo/guides.html#independent-stores) |
+| Back up a master key | [Run the two-of-three drill](#recover-a-lost-key) or [check the R1 fixture](https://blog.ignaciobrasca.com/senuelo/spec/recovery.json) |
 | Implement the protocol independently | [Offline kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip), [conformance checklist](https://blog.ignaciobrasca.com/senuelo/spec/#94-conformance-checklist) and [v1](vectors/v1.json) and [v2](vectors/v2.json) vectors |
 
 For the Python, Rust, C and database examples, install [Rust with Cargo](https://rustup.rs/),
@@ -494,15 +500,17 @@ to keep the reference separate from the record.
 
 ## Recover a lost key
 
-Back up one branch's master key with three independent custodians. Any two can restore it. Each custodian holds one encrypted share among decoys. The decoys hide the share's position in a database copy. Only genuine shares count toward recovery.
+Before a branch loses its master key, split a backup among three independent custodians. Any two can restore it. Each custodian holds one encrypted share among decoys. The decoys hide the share's position in a database copy. Only genuine shares count toward recovery.
 
-Run the [SQLite example](crates/senuelo-recovery/examples/stores.rs) from this checkout. It removes one row from the first store. The two remaining custodians restore the key and read the original billing address.
+Run the [SQLite example](crates/senuelo-recovery/examples/stores.rs) from a [checkout of `main`](#install). It removes one row from the first store. The two remaining custodians restore the key and read the original billing address.
 
 ```sh
 cargo run --locked -p senuelo-recovery --example stores
 ```
 
-The [source CLI](cmd/senuelo/#recover-a-key-with-two-custodians) also supports backup, release and restore. The [alpha recovery profile](protocol/recovery.md) requires a trusted manifest and separate wrapping keys. Ordinary reads still use one master key.
+The example prints `Custodians 2 and 3 restored the key and verified the original field.` One process simulates all three custodians.
+
+The [source CLI](cmd/senuelo/#recover-a-key-with-two-custodians) also supports `backup`, `release` and `restore`. The [alpha recovery profile](protocol/recovery.md) requires a trusted manifest and separate wrapping keys. Ordinary reads still use one master key.
 
 ## Protect a field in Rust
 
@@ -557,6 +565,8 @@ cargo run --locked -p senuelo --example in_place
 [Search use cases](https://blog.ignaciobrasca.com/senuelo/#when) by task or field. A warehouse can export a packing list with shipment IDs and items. The label service recovers the delivery address only when it prints a label. A retry carries just the shipment ID.
 
 Share IDs or references with systems that only need to track work. Keep each [master key](docs/wiki/Key-management.md) in an external key manager and grant access only to authorized writers and readers. With [SQLite or PostgreSQL](docs/wiki/Storage.md), commit the reference and all encrypted entries in one database transaction.
+
+[Try the two-branch report](https://blog.ignaciobrasca.com/senuelo/#store-keys). Finance sees a $200 total. The North key opens only the North billing email. Switch to the South key and the total stays the same.
 
 For separate data sources, your app can assign [a different key to each store](crates/senuelo-sqlite/examples/independent_stores.rs). Each store holds complete records. Use [two-of-three recovery](#recover-a-lost-key) to back up each branch key independently.
 

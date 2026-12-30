@@ -2,7 +2,7 @@
 
 The standalone `senuelo` command works on macOS (Apple silicon or Intel) and Linux (x86_64 or arm64). You can run it without a checkout, Rust, an application library or a database.
 
-For `backup`, `release` and `restore`, build the command from source and follow [Recover a lost master key](Key-management.md#recover-a-lost-master-key).
+The prebuilt CLI supports v1. For configurable decoys or the [key recovery drill](Key-management.md#recover-a-lost-master-key), [install from main](#install-from-main).
 
 ## Install the CLI
 
@@ -70,7 +70,14 @@ cd senuelo
 cargo install --locked --path cmd/senuelo
 ```
 
-If you already have a checkout of `main`, run the final command from its root. Make sure Cargo’s binary directory is on your `PATH`.
+If you already have a checkout of `main`, run the final command from its root. Check the executable you just installed, especially if the standalone CLI is also on your `PATH`.
+
+```sh
+export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+senuelo --help
+```
+
+Look for `seal-v2`, `backup`, `release` and `restore`. Follow the [CLI walkthrough](https://github.com/Warkanlock/senuelo/tree/main/cmd/senuelo#recover-a-key-with-two-custodians) to back up and restore a key.
 
 [Check the v1 and v2 fixtures](Integration-checks.md#build-the-offline-protocol-kit) · [How it works](How-it-works.md)
 

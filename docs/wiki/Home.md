@@ -2,7 +2,7 @@
 
 Señuelo lets one service recover a sensitive value while others work with a **reference**. For example, support can retry a text by queuing an order ID. The order holds a random reference in place of the phone number. An authorized notification worker uses its **key** to recover the number from a separate encrypted **record**.
 
-[Try the browser demo](https://blog.ignaciobrasca.com/senuelo/#demo) · [Run an example](Examples.md) · [Read the alpha specification](https://blog.ignaciobrasca.com/senuelo/spec/)
+[Try the browser demo](https://blog.ignaciobrasca.com/senuelo/#demo) · [Choose an interface](https://blog.ignaciobrasca.com/senuelo/#start) · [Run an example](Examples.md) · [Read the alpha specification](https://blog.ignaciobrasca.com/senuelo/spec/)
 
 ## Why decoys?
 
@@ -62,6 +62,9 @@ This example uses packed v1 with exactly three decoys. The [CLI prerelease](http
 
 ## Choose a task
 
+- [Find a use case](https://blog.ignaciobrasca.com/senuelo/#when) by task or field. Try “shipping”, “invoice” or “recovery”.
+- [Compare two branch keys](https://blog.ignaciobrasca.com/senuelo/#store-keys) and [run the local example](Use-cases.md#report-across-two-databases).
+- [Prepare for key loss](Key-management.md#recover-a-lost-master-key) or [test two-of-three recovery](Integration-checks.md#check-key-recovery).
 - [Choose a decoy count](Choosing-decoys.md) and [compare time and storage](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs).
 - [Configure database transactions](Storage.md) or [upgrade a field to v2](Storage.md#upgrade-a-field-to-v2).
 - [Rotate the key](Key-management.md#rotate-one-field) or [recover from an interrupted rotation](Key-management.md#resume-an-interrupted-rotation).

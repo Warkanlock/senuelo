@@ -77,6 +77,16 @@ Rejected empty context. Cleared all 1188 bytes.
 Verified two writes using one record buffer.
 ```
 
+## Key backup and recovery on main
+
+Add [`senuelo-recovery`](../crates/senuelo-recovery/README.md) from the same revision as `senuelo` to use the optional [R1 profile](../protocol/recovery.md). The tagged v1.0.0 libraries do not include this crate.
+
+1. Call `backup` while you still have the master key. Give each of three custodians one package and a separate wrapping key. Pin the manifest outside those stores with rollback protection.
+2. After authorization, each custodian calls `release` for a file or `release_with` for a consistent database read. Protect the returned bytes in transit and at rest.
+3. Call `restore` with two distinct releases, the trusted manifest and the expected scope. Verify the restored key against an existing field before returning it to service.
+
+The [SQLite drill](../crates/senuelo-recovery/examples/stores.rs) simulates one unavailable custodian. Ordinary field reads still use the full master key. The decoy count changes the storage cost of each backup package. The threshold stays at two.
+
 ## Database adapters
 
 The table below covers packed v1 records. Both crates re-export their driver. SQLite functions take `&rusqlite::Connection`, including a borrowed transaction through deref. PostgreSQL functions take `&mut impl postgres::GenericClient`, including a transaction. Each function below takes the connection first. All return `Result<_, senuelo::Error>`.

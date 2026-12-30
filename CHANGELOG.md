@@ -21,9 +21,15 @@ Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...
 - The [Unix command](cmd/senuelo/) generates a key and seals or opens a synthetic field in raw files.
 - The [Python binding](bindings/python/) calls the existing C ABI with `ctypes`. A test exchanges binary fields with the command in both directions.
 - The [public specification](https://blog.ignaciobrasca.com/senuelo/spec/) includes a [worked example](https://blog.ignaciobrasca.com/senuelo/spec/#92-worked-example), storage rules, failure behavior and a conformance checklist. Press `/` to search the text.
-- The [offline kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip) packages the same reference documents, SQLite and PostgreSQL integration examples, v1 and v2 fixtures and separate row IDs. It needs no Rust toolchain.
-- The [homepage demo](https://blog.ignaciobrasca.com/senuelo/#demo) compares a recovered field with a database copy using v1. The [record explorer](https://blog.ignaciobrasca.com/senuelo/explorer.html#storage) uses v2. The [JavaScript module](site/src/sdk/) supports both versions and separate value rows.
+- The [offline kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip) packages the same reference documents, SQLite and PostgreSQL integration examples, v1 and v2 fixtures, separate row IDs and the R1 recovery fixture. It needs no Rust toolchain.
+- The [homepage demo](https://blog.ignaciobrasca.com/senuelo/#demo) uses separate v2 rows to compare a recovered field with a database copy. The [record explorer](https://blog.ignaciobrasca.com/senuelo/explorer.html#storage) uses v2. The [JavaScript module](site/src/sdk/) supports both versions and separate value rows.
 - The [integration guides](https://blog.ignaciobrasca.com/senuelo/guides.html) include JavaScript storage lookup and the native examples.
+
+### Website
+
+- [Search use cases](https://blog.ignaciobrasca.com/senuelo/#when) by task or field. [Switch between branch keys](https://blog.ignaciobrasca.com/senuelo/#store-keys) to see which billing address each service can read.
+- [Choose an interface](https://blog.ignaciobrasca.com/senuelo/#start) to see setup commands, highlighted source and expected output. The JavaScript example uses separate v2 rows. The [explorer examples](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) keep the packed v1 layout.
+- The headline cycles through the Chinese translation of “data”, decimal ASCII, hexadecimal and assembly. The control stops the animation. Reduced motion keeps the text static.
 
 ### Rust
 

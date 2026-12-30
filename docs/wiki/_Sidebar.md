@@ -9,6 +9,8 @@
 **Try it**
 
 - [Browser demo](https://blog.ignaciobrasca.com/senuelo/#demo)
+- [Search use cases](https://blog.ignaciobrasca.com/senuelo/#when)
+- [Choose an interface](https://blog.ignaciobrasca.com/senuelo/#start)
 - [Install the CLI](Command-line.md#install-the-cli)
 - [Read and write files](Command-line.md#write-and-read-one-field)
 - [Examples by language](Examples.md)
@@ -22,8 +24,10 @@
 - [PostgreSQL](Storage.md#postgresql)
 - [Upgrade to v2](Storage.md#upgrade-a-field-to-v2)
 - [In-place encryption](Getting-started.md#write-into-a-reusable-buffer-on-main)
+- [Two databases](Use-cases.md#report-across-two-databases)
+- [Recover a lost master key](Key-management.md#recover-a-lost-master-key)
 - [Key rotation](Key-management.md#rotate-one-field)
-- [Recovery](Key-management.md#resume-an-interrupted-rotation)
+- [Resume rotation](Key-management.md#resume-an-interrupted-rotation)
 
 **Check your integration**
 

@@ -26,9 +26,27 @@ For a label reprint, put the shipment ID on the queue. The label service checks 
 
 Keep the [master key](Key-management.md) in an external key manager. Your application decides which writers and readers can load it. A reporting database, support dashboard and retry queue need no key. A service that sends the original to a printer or provider must also account for copies that recipient keeps.
 
-Use a separate key for each branch. To prepare for key loss, [back up each key with three custodians](Key-management.md#recover-a-lost-master-key). The [SQLite and PostgreSQL adapters](Storage.md) each work within one database. Commit the reference and every encrypted entry together and read them in one consistent snapshot. Even [separate value rows](Storage.md#separate-value-rows) belong in the same transaction. The adapters cannot coordinate a write across independent databases.
+## Report across two databases
 
-If two services own different databases, give each service access to its own key. The [independent stores example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-sqlite/examples/independent_stores.rs) uses two SQLite databases with separate keys. [Follow the setup](https://blog.ignaciobrasca.com/senuelo/guides.html#independent-stores) or run it from a checkout of `main`.
+Finance needs the combined invoice total. Each branch needs its own billing email. In the [two-branch demo](https://blog.ignaciobrasca.com/senuelo/#store-keys), start with **No key**. The report shows $120 for North and $80 for South. Choose **North key** or **South key** to reveal only that branch’s email. The total stays at $200.
+
+To run the same report with two in-memory SQLite databases, save [`branches.mjs`](https://blog.ignaciobrasca.com/senuelo/branches.mjs) and [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) together. Use Node.js 24 or later.
+
+```sh
+node branches.mjs
+```
+
+```text
+Total (USD) 200
+billing@example.org
+accounts@example.org
+```
+
+The script holds both keys so it can check that each one fails on the other branch. In your app, give each branch worker access to its own key and send only the totals to Finance. Decoys hide the position of each address within its encrypted rows. The separate keys limit access by branch.
+
+To prepare for key loss, [back up each key with three custodians](Key-management.md#recover-a-lost-master-key). The [SQLite and PostgreSQL adapters](Storage.md) each work within one database. Commit the reference and every encrypted entry together and read them in one consistent snapshot. Even [separate value rows](Storage.md#separate-value-rows) belong in the same transaction. The adapters cannot coordinate a write across independent databases.
+
+The [Rust example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-sqlite/examples/independent_stores.rs) uses two SQLite databases with separate keys. [Follow the setup](https://blog.ignaciobrasca.com/senuelo/guides.html#independent-stores) or run it from a checkout of `main`.
 
 ```sh
 cargo run --locked -p senuelo-sqlite --example independent_stores

@@ -4,9 +4,9 @@ Support retries a pickup text by order ID. The notification worker needs the pho
 
 [JavaScript](#javascript) · [Python](#python) · [Rust](#rust) · [Shell](#shell) · [C](#c) · [SQLite](#sqlite) · [PostgreSQL](#postgresql)
 
-[Switch languages on the website](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) or run a program locally. Shell and JavaScript both run without a source checkout. The [database examples](#database-adapters) show how to store the reference and recover the field after commit.
+[Choose an interface](https://blog.ignaciobrasca.com/senuelo/#start) for installation commands and expected output. [Browse the packed v1 examples](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) or run a program locally. Shell and JavaScript both run without a source checkout. The [database examples](#database-adapters) show how to store the reference and recover the field after commit.
 
-**Which example matches the browser demo?** The demo uses [separate rows in v2](https://blog.ignaciobrasca.com/senuelo/guides.html#separate-rows). The programs on this page use packed v1 with [exactly three decoys](Choosing-decoys.md). To change the count, [run the v2 JavaScript example](https://blog.ignaciobrasca.com/senuelo/guides.html#configurable) or [build the CLI from main](Command-line.md#choose-the-count).
+**Which example matches the browser demo?** Save [`phone.mjs`](https://blog.ignaciobrasca.com/senuelo/phone.mjs) and [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) together. Run `node phone.mjs` with Node.js 22 or later. Like the demo, it uses [separate rows in v2](https://blog.ignaciobrasca.com/senuelo/guides.html#separate-rows). The programs on this page use packed v1 with [exactly three decoys](Choosing-decoys.md). To change the count, [run the v2 JavaScript example](https://blog.ignaciobrasca.com/senuelo/guides.html#configurable) or [build the CLI from main](Command-line.md#choose-the-count).
 
 **Can someone copy the numbers from my code?** Yes. All four numbers here are fictional. Anyone who reads this example can tell which one it uses. In your app, supply values at runtime and keep the [master key](Key-management.md) outside the database. Keep the numbers, decoys and slot positions out of source and logs.
 

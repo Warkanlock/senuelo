@@ -25,10 +25,11 @@ function Setup({example}:{example:typeof options[number]}) {
     case "shell":
       return <>
         <h3>Use the CLI from a shell</h3>
-        <p>On macOS or Linux, sign in with <code>gh auth login</code>. Run the installer in an empty folder. The built-in demo prints <code>demo_8142</code>.</p>
+        <p>On macOS or Linux, sign in with <code>gh auth login</code>. Run the installer in an empty folder. The v1 demo prints <code>demo_8142</code>.</p>
         <Snippet language="bash" label="Install and check" code={command}/>
         <p>Save the phone example as <code>pickup.sh</code>, then run it in the same folder.</p>
         <Snippet language="bash" label="Run the script" code={'export PATH="$HOME/.local/bin:$PATH"\nsh pickup.sh'}/>
+        <p>For configurable decoys or key recovery, <a href={repo+"/tree/main/cmd/senuelo#build-from-source-instead"}>build the CLI from source</a>.</p>
       </>
     case "python":
     case "c":
