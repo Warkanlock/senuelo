@@ -23,6 +23,17 @@ If one padded, authenticated ciphertext meets your needs, use it. The extra entr
 
 The reference is public. Possession of it grants no access to the field. The application still decides who can request the email.
 
+## Independent data sources
+
+Suppose two branches each have a customer with local ID 42. Both issue invoices. A report combines branch IDs, invoice IDs and amounts. The reporting service needs neither email address nor key.
+
+1. Give each branch a separate [master key](../SPEC.md#73-key-management) for each epoch. Keep keys in an external key manager. Restrict each worker to the keys for its branch. The current APIs require key bytes in the trusted process. The application handles provisioning and access control.
+2. Authorize the request before selecting a database and key. Resolve the branch through trusted settings. Bind the branch, customer and field in the context, for example `branch/north/customer/42/billing-email`. Reject unknown branches and epochs. Never try the other branch’s key after an error.
+3. Store the reference and all encrypted entries for one field in a single local transaction. Read them together in one snapshot. SQLite and PostgreSQL each support this pattern. Neither adapter coordinates transactions across independent stores.
+4. Test that a worker with only the north key cannot open the south record, even with the correct south context and reference. Test rotation and recovery for each branch independently.
+
+Each database holds complete records. Señuelo has no built-in key distribution or key splitting. A principal able to fetch every branch key can read every branch’s records with the corresponding inputs. Replicas of the same encrypted data need the original key for reads. Copying a reference alone grants no new access and can link the copies.
+
 ## Define the field
 
 **Can I choose the number of decoys?** You choose how to generate them. Wire format v1 fixes the count at exactly three per field. Every v1 reader expects four slots in 1,188 bytes. [V2](../SPEC.md#10-wire-format-v2) accepts 1 to 255 decoys. Each extra decoy adds one slot to authenticate. It costs 296 bytes in a packed record or 328 bytes with the ID in [separate value rows](#share-a-table-of-encrypted-values). [Compare the measured costs](../SPEC.md#107-measured-costs).

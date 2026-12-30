@@ -29,10 +29,10 @@ export function UseCases({field,changeField,sample,slotCount,result,error,attemp
       <h2 id="uses-title">Use cases</h2>
       <a className="text-link" href="./guides.html#storage">Database guide <ArrowRightIcon size={16}/></a>
     </div>
-    <p className="use-lead">The queue carries an ID. Only the worker needs the original value. Choose a workflow and see what happens when the ID changes.</p>
+    <p className="use-lead">The queue carries an ID. Only the worker needs the original value. Choose a workflow and see what happens when the ID changes. <a href="./#when">Search more use cases</a>.</p>
     <Tabs value={row} onValueChange={value=>changeField(fields.findIndex(item=>item.row===value))}>
       <TabsList aria-label="Choose a workflow">
-        {fields.map(item=><TabsTrigger key={item.row} value={item.row}>{item.scenario}</TabsTrigger>)}
+        {fields.map(item=><TabsTrigger key={item.row} value={item.row}><span id={"workflow-"+item.row}>{item.scenario}</span></TabsTrigger>)}
       </TabsList>
       {fields.map(item=><TabsContent key={item.row} value={item.row} className="job">
         <div className="job-story">

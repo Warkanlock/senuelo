@@ -1,8 +1,9 @@
 import { useState } from "react"
 import { Navigation } from "./navigation"
 import { PageIndex } from "./home-index"
-import { ArrowDownIcon, ArrowUpIcon, ArrowUpRightIcon, BookOpenIcon, CursorClickIcon, DatabaseIcon, IdentificationCardIcon, ReceiptIcon, TruckIcon } from "@phosphor-icons/react/ssr"
+import { ArrowDownIcon, ArrowUpIcon, ArrowUpRightIcon, BookOpenIcon, CursorClickIcon, DatabaseIcon } from "@phosphor-icons/react/ssr"
 import { MarshBank } from "./marsh"
+import { CaseFinder } from "./case-finder"
 import { Ducks } from "./ducks"
 import { StorageFigure, type Mode } from "./storage-map"
 import { HomeDemo, useExample } from "./home-demo"
@@ -16,7 +17,7 @@ function Intro() {
     <div>
       <span className="purpose"><DatabaseIcon size={18} aria-hidden="true"/>Database field encryption</span>
       <h1>Give attackers <br/>decoys, not data.</h1>
-      <p>Pass a reference between services without sharing a phone number, email address or ID. Señuelo encrypts the value alongside decoys. A service with the key can recover it.</p>
+      <p>Keep phone numbers, emails and API tokens out of shared tables and queues. Pass a random reference instead. Only a service with the key can recover the value encrypted among decoys.</p>
       <div className="hero-action">
         <a className="primary-link" href="#demo">Try it in your browser <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
         <a className="read-spec" href="./spec/"><BookOpenIcon size={20} aria-hidden="true"/>Read the spec</a>
@@ -57,23 +58,6 @@ function FieldExample() {
       </div>
     </section>
   </>
-}
-
-function Fit() {
-  return <section id="when">
-    <h2 className="benefit">Who needs the original value?</h2>
-    <div className="spread fit">
-      <div>
-        <p>Use a reference when most of your app can work without the original value. Give the key only to the service that needs it.</p>
-        <p>Both tables can live in one database. Keep the key elsewhere. The reference alone gives no one permission to read the value.</p>
-      </div>
-      <dl>
-        <div><dt><TruckIcon aria-hidden="true"/>Deliveries</dt><dd>Drivers see the route. The service sending delivery alerts recovers the customer’s phone number.</dd></div>
-        <div><dt><ReceiptIcon aria-hidden="true"/>Receipts</dt><dd>Support can resend a receipt by invoice ID. The mail service recovers the email address.</dd></div>
-        <div><dt><IdentificationCardIcon aria-hidden="true"/>Membership checks</dt><dd>Staff see an eligibility result. The verification service reads the member’s ID number.</dd></div>
-      </dl>
-    </div>
-  </section>
 }
 
 function Limits() {
@@ -174,7 +158,7 @@ export function Home() {
         <PageIndex/>
         <div className="chapters-body">
           <FieldExample/>
-          <Fit/>
+          <CaseFinder/>
           <Limits/>
           <Start/>
         </div>

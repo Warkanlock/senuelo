@@ -44,6 +44,7 @@ export function programs() {
     seat: rust("senuelo", "seat", "Verified one synthetic seat assignment."),
     quickstart,
     pickup: rust("senuelo-sqlite", "pickup", "Verified pickup lookup and rejected a different order context."),
+    independent_stores: rust("senuelo-sqlite", "independent_stores", "Verified two independent stores and rejected both cross-store key swaps."),
     python: source("bindings/python/example.py"),
     cli: source("cmd/senuelo/examples/seat.sh")
   }

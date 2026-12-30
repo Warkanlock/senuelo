@@ -28,6 +28,7 @@ on:
       - crates/senuelo-ffi/examples/pickup.c
       - crates/senuelo-postgres/examples/billing.rs
       - crates/senuelo-sqlite/examples/pickup.rs
+      - crates/senuelo-sqlite/examples/independent_stores.rs
       - crates/senuelo/examples/in_place.rs
       - crates/senuelo/examples/seat.rs
       - crates/senuelo-sqlite/examples/quickstart.rs

@@ -64,11 +64,12 @@ def main():
         for source in (
             sqlite / "examples/quickstart.rs",
             sqlite / "examples/separate_rows.rs",
+            sqlite / "examples/independent_stores.rs",
             core / "examples/in_place.rs",
         ):
             shutil.copyfile(source, demo / "src/main.rs")
             cargo("run", "--quiet", "--offline", "--manifest-path", manifest)
-    print("Verified crate contents, packaged core tests and three consumer examples")
+    print("Verified crate contents, packaged core tests and four consumer examples")
 
 
 if __name__ == "__main__":

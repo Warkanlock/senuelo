@@ -48,7 +48,7 @@ export function Navigation({home = false}:{home?:boolean}) {
         {home ? <>
           <a href="#how" onClick={close}>How it works</a>
           <a href="#demo" onClick={close}>Demo</a>
-          <a className="mobile" href="#when" onClick={close}>Use cases</a>
+          <a href="#when" onClick={close}>Use cases</a>
           <a className="mobile" href="#limits" onClick={close}>Limits and FAQ</a>
           <a href="./explorer.html" onClick={close}>Explorer</a>
           <a href="./guides.html" onClick={close}>Guides</a>

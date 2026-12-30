@@ -542,6 +542,14 @@ cargo run --locked -p senuelo --example in_place
 
 ## Applications
 
+[Search use cases](https://blog.ignaciobrasca.com/senuelo/#when) by task or field. A warehouse can export a packing list with shipment IDs and items. The label service recovers the delivery address only when it prints a label. A retry carries just the shipment ID.
+
+Share IDs or references with systems that only need to track work. Keep each [master key](docs/wiki/Key-management.md) in an external key manager and grant access only to authorized writers and readers. With [SQLite or PostgreSQL](docs/wiki/Storage.md), commit the reference and all encrypted entries in one database transaction.
+
+For separate data sources, your app can assign [a different key to each store](crates/senuelo-sqlite/examples/independent_stores.rs). Each store holds complete records. Señuelo does not split one key across databases.
+
+Try a [worked example](docs/wiki/Use-cases.md) from a checkout of `main`.
+
 | Task | Run from the repository root |
 | --- | --- |
 | [Read a billing email by customer ID](crates/senuelo-sqlite/examples/quickstart.rs) | `cargo run --locked -p senuelo-sqlite --example quickstart` |

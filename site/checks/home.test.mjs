@@ -131,7 +131,65 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await text.getByRole("img",{name:/customer table holds a reference/i}).waitFor()
     await text.getByRole("link",{name:"Read the walkthrough"}).waitFor()
     assert.equal(await text.locator("#key-lookup button:visible,#demo input:visible").count(),0)
+    assert.equal(await text.locator("#when input:visible,#when button:visible").count(),0)
+    assert.equal(await text.locator("#case-results summary:visible").count(),20)
+    await text.locator("#case-results summary").last().click()
+    await text.locator("#case-results details[open] a").waitFor()
     assert.equal(await text.locator("#start code.language-javascript").textContent(),read("phone.mjs").trim())
+  })
+
+  await t.test("Search public use cases, compare the two keys and open the selected workflow", async t=>{
+    const finder = await browser.newPage({offline:true,reducedMotion:"reduce"})
+    t.after(()=>finder.close())
+    finder.setDefaultTimeout(5000)
+    finder.on("pageerror",error=>errors.push(error.message))
+    await finder.route("**/*",serve)
+    const search = finder.getByRole("searchbox",{name:"Search use cases"})
+    const filter = finder.getByRole("combobox",{name:"Filter by task"})
+    const results = finder.locator("#case-results summary:visible")
+    const reads = finder.locator("#store-keys code")
+    for (const width of [1440,390,320]) {
+      await finder.setViewportSize({width,height:800})
+      await finder.goto(base)
+      await reads.first().waitFor()
+      if (width<800) await finder.getByRole("button",{name:"Open menu"}).click()
+      await finder.getByRole("banner").getByRole("link",{name:"Use cases"}).click()
+      await finder.waitForURL(base+"#when")
+      assert.equal(await results.count(),5)
+      await finder.getByRole("button",{name:"Show all 20 use cases"}).press("Enter")
+      await finder.locator("#case-results summary:focus").waitFor()
+      assert.equal(await results.count(),20)
+      assert.ok(await results.nth(5).evaluate(el=>el===document.activeElement))
+      await finder.getByRole("button",{name:"Show fewer use cases"}).press("Enter")
+      await finder.locator("#when input:focus").waitFor()
+      await filter.selectOption("Messages")
+      assert.equal(await results.count(),4)
+      await search.fill("E-mail")
+      assert.equal(await results.count(),1)
+      await finder.getByRole("button",{name:"Clear search"}).click()
+      assert.equal(await results.count(),4)
+      await search.fill("東京")
+      assert.equal(await results.count(),0)
+      await search.press("Escape")
+      assert.equal(await filter.inputValue(),"")
+      for (const query of ["SMS","phone numbers","SQLite","multiple data sources"]) {
+        await search.fill(query)
+        assert.ok(await results.count()>0,query)
+      }
+      await results.first().press("Enter")
+      await finder.getByRole("link",{name:"Try separate keys"}).press("Enter")
+      await finder.waitForURL(base+"#store-keys")
+      assert.deepEqual(await reads.allTextContents(),["billing@example.org","Locked"])
+      await finder.getByRole("button",{name:"South key"}).press("Enter")
+      assert.deepEqual(await reads.allTextContents(),["Locked","accounts@example.org"])
+      assert.ok(await finder.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+      await search.fill("API tokens")
+      await results.filter({hasText:"Retry a deployment"}).press("Enter")
+      await finder.getByRole("link",{name:"Try the deployment workflow"}).press("Enter")
+      await finder.getByRole("tab",{name:"Deployments",selected:true}).waitFor()
+      await finder.getByRole("button",{name:"Open for deployment 16"}).click()
+      await finder.locator("#use-cases").getByText("deploy_7mQ2kL",{exact:true}).waitFor()
+    }
   })
 
   await t.test("Keyboard users can skip navigation and the graph, then trace the value they entered", async ()=>{
@@ -184,6 +242,12 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.ok(await large.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     assert.ok(await field.locator(".flow-toolbar,.trace-row,.trace-card").evaluateAll(nodes=>
       nodes.every(node=>node.scrollWidth<=node.clientWidth+1 && node.scrollHeight<=node.clientHeight+1)))
+    for (const width of [320,1024]) {
+      await large.setViewportSize({width,height:740})
+      await large.locator("#when").evaluate(el=>el.scrollIntoView())
+      const mast = await large.getByRole("banner").boundingBox()
+      assert.ok((await large.locator("#when h2").boundingBox()).y>=mast.y+mast.height)
+    }
   })
 
   await t.test("The mobile menu contains focus, closes on Escape and releases scrolling on navigation", async ()=>{

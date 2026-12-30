@@ -1,6 +1,40 @@
 # When to use Señuelo
 
-Use Señuelo when one service needs to recover a value and others can work with an ID. Start by identifying who needs the plaintext. If everyone can do their job without that value, consider leaving it out of storage entirely.
+Use Señuelo when a service must recover a value later and other systems can work with an ID or a reference. If nobody needs the original, consider leaving it out of storage entirely.
+
+[Search use cases by task or field](https://blog.ignaciobrasca.com/senuelo/#when) or jump to the [runnable examples](#run-an-example).
+
+## Decide who needs the value
+
+For each workflow, identify what a queue, report or export can carry and which service needs the original. These are application designs. The examples below show the storage and lookup code.
+
+| Task | What other systems can use | Who needs the protected field |
+| --- | --- | --- |
+| Retry a pickup text | Support queues the order ID | The notification worker reads the phone number. |
+| Resend a receipt | Accounting exports invoice IDs and totals | The mail worker reads the billing email. |
+| Reprint a shipping label | Warehouse staff see shipment IDs and items | The label service reads the delivery address. |
+| Check membership | The front desk sees a pass ID and an eligibility result | The verification service reads the membership number. |
+| Reissue a ticket | Support sees the booking ID and event | The ticket service reads the assigned seat. |
+| Open a parcel locker | The kiosk submits a pickup ID | The locker controller reads the assigned locker code. |
+| Arrange a warranty repair | The help desk tracks a repair ID and status | The repair service reads the device serial number. |
+
+Check the [253-byte limit](Choosing-decoys.md) for every candidate, including the full encoded address. A decoy never creates a shipment or reserves a seat. It occupies another possible position for the real value in the [encrypted record](How-it-works.md).
+
+## Share work across systems
+
+For a label reprint, put the shipment ID on the queue. The label service checks permission, reads the current reference by ID and recovers the address. A retry after key rotation then uses the current reference. If you copy a reference into another system, the same bytes can link those copies and a later write can replace the reference.
+
+Keep the [master key](Key-management.md) in an external key manager. Your application decides which writers and readers can load it. A reporting database, support dashboard and retry queue need no key. A service that sends the original to a printer or provider must also account for copies that recipient keeps.
+
+Señuelo has no built-in key distribution or key splitting. The [SQLite and PostgreSQL adapters](Storage.md) each work within one database. Commit the reference and every encrypted entry together and read them in one consistent snapshot. Even [separate value rows](Storage.md#separate-value-rows) belong in the same transaction. The adapters cannot coordinate a write across independent databases.
+
+If two services own different databases, give each service access to its own key. The [independent stores example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-sqlite/examples/independent_stores.rs) uses two SQLite databases with separate keys. [Follow the setup](https://blog.ignaciobrasca.com/senuelo/guides.html#independent-stores) or run it from a checkout of `main`.
+
+```sh
+cargo run --locked -p senuelo-sqlite --example independent_stores
+```
+
+## Run an example
 
 Each example uses synthetic data and runs from the [repository root](Getting-started.md). None sends messages.
 

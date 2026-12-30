@@ -9,7 +9,7 @@ import python from "highlight.js/lib/languages/python"
 import rust from "highlight.js/lib/languages/rust"
 import { Button } from "./ui/button"
 
-type RustExample = "field" | "in_place" | "seat" | "quickstart" | "pickup"
+type RustExample = "field" | "in_place" | "seat" | "quickstart" | "pickup" | "independent_stores"
 declare const PROGRAMS: Record<RustExample, {command: string, output: string, source: string}> &
   {cli: string, python: string, billing: string, sqlite: string, pickupExamples: Record<"python" | "rust" | "c" | "cli" | "output", string>}
 

@@ -199,6 +199,8 @@ export function Guides() {
           <a href="#alternatives">Alternatives</a>
           <a href="#configurable">Decoy count</a>
           <a href="#separate-rows">Separate rows</a>
+          <a href="#independent-stores">Independent databases</a>
+          <a href="./#when">Search use cases</a>
           <a href="#cost">Cost per field</a>
           <a href="#benchmarks">Benchmarks</a>
           <a href="./explorer.html#flow">Record explorer</a>
@@ -233,6 +235,20 @@ export function Guides() {
           <p><a href="./explorer.html#value-rows">Try a missing row</a>, <a href="./spec/#109-sqlite-layout-measurements">compare SQLite timings</a> or read the <a href="./spec/#108-separate-value-rows">storage rules</a>.</p>
         </div>
         <Snippet language="javascript" label="rows.mjs" code={ROW_EXAMPLE}/>
+      </section>
+      <section className="spread" id="independent-stores">
+        <div>
+          <h2>Give each database its own key</h2>
+          <p>Two branches both have a customer with local ID 42. Each branch sends invoices. A central report can show amounts by branch without either billing email.</p>
+          <p>Give each branch worker access to its own key in an external key manager. Your application authorizes the request and selects the database, field context and key. The library needs the key bytes in memory. It does not provision keys or split a key across stores.</p>
+          <p>Keep the reference and every encrypted entry for one field in the same database. SQLite and PostgreSQL each support local transactions. The adapters cannot commit one field across databases.</p>
+          <p><a href="./spec/#implementation-guide-independent-data-sources">Plan access, rotation and recovery</a> or <a href="./#store-keys">try the two keys in your browser</a>.</p>
+        </div>
+        <div>
+          <h3>Run the two-store check</h3>
+          <p>This example uses two in-memory SQLite databases. Each holds a billing email and three decoys in separate v2 rows. The program checks both reads, swaps only the keys and requires both reads to fail.</p>
+          <RustProgram name="independent_stores"/>
+        </div>
       </section>
       <Examples/>
       <Alternatives/>

@@ -24,6 +24,18 @@ export function App() {
   const stage = opened ? "lookup" : saved ? "stored" : "field"
 
   useEffect(()=>()=>saved?.clear(),[saved])
+  // Public workflow links select a built-in example. No field values come from the URL.
+  useEffect(()=>{
+    function followWorkflow() {
+      const index = fields.findIndex(item=>location.hash==="#workflow-"+item.row)
+      if (index<0) return
+      reset(index)
+      document.getElementById("use-cases")?.scrollIntoView()
+    }
+    followWorkflow()
+    window.addEventListener("hashchange",followWorkflow)
+    return ()=>window.removeEventListener("hashchange",followWorkflow)
+  },[])
   // Direct links to either storage view need a sealed sample before scrolling.
   useEffect(()=>{
     const target = location.hash.slice(1)

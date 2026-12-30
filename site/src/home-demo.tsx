@@ -77,7 +77,7 @@ export function HomeDemo({value,ready,result,error,update}:Example) {
       <input id="demo-value" type="text" value={value} disabled={!ready}
         autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={!!error}
         aria-describedby="demo-status demo-privacy" onChange={e=>update(e.target.value)}/>
-      <p className="demo-privacy" id="demo-privacy">Runs in your browser. Nothing is sent.</p>
+      <p className="demo-privacy" id="demo-privacy">Your value stays in this tab.</p>
       <p className="demo-status" id="demo-status" role="status">{error}</p>
       <noscript>The interactive demo needs JavaScript. The service can recover the original after checking all four entries. A database copy shows a reference and encrypted rows. <a href="./guides.html#why-decoys">Read the walkthrough</a>.</noscript>
     </div>
