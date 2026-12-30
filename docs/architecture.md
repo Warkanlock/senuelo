@@ -13,6 +13,8 @@ flowchart TB
     JS["JavaScript implementation"] --> Vectors["Shared v1 and v2 vectors"]
     Core --> Vectors
     Tool["senuelo command"] --> Core["senuelo"]
+    Tool --> Recovery["senuelo-recovery"]
+    Recovery --> Core
     Python["Python binding"] --> FFI["senuelo-ffi"]
     Rust["Rust application"] --> Core
     Rust --> SQLite["senuelo-sqlite"]
@@ -37,6 +39,7 @@ The [workspace](../Cargo.toml) builds each adapter independently. A Rust applica
 | [`cmd/senuelo`](../cmd/senuelo/) | Exchange one synthetic field using raw files and Unix standard streams. |
 | [`bindings/python`](../bindings/python/) | Convert Python byte strings to C buffers and translate failures to a single exception. |
 | [`senuelo`](../crates/senuelo/src/lib.rs) | Derive keys and tokens, seal candidates, verify records and return the original field. |
+| [`senuelo-recovery`](../crates/senuelo-recovery/) | Split and restore one random master key with two of three custodians. Each custodian stores a complete v2 record. |
 | [`senuelo-sqlite`](../crates/senuelo-sqlite/src/lib.rs) | Cache statements on a borrowed SQLite connection or transaction. |
 | [`senuelo-postgres`](../crates/senuelo-postgres/src/lib.rs) | Bind binary parameters through a synchronous PostgreSQL client or transaction. |
 | [`senuelo-ffi`](../crates/senuelo-ffi/include/senuelo.h) | Validate sizes and expose the core through a versioned C ABI with caller-owned buffers. |

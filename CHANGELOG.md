@@ -13,6 +13,7 @@ Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...
 
 ### Command, bindings and protocol
 
+- [R1 recovery](protocol/recovery.md) lets two of three custodians restore an existing master key. Run the [SQLite drill](crates/senuelo-recovery/examples/stores.rs) or use `backup`, `release` and `restore` in the [source CLI](cmd/senuelo/#recover-a-key-with-two-custodians).
 - [Wire format v2](SPEC.md#10-wire-format-v2) supports 1 to 255 application-supplied decoys. Existing writes still produce v1. [Compare measured costs](docs/benchmarks.md#decoy-counts).
 - Rust, C, Python, JavaScript and the source CLI read both versions. SQLite and PostgreSQL store packed v2 records in a separate table. See the [transactional SQLite migration](crates/senuelo-sqlite/examples/migrate_v2.rs).
 - [V2 fixtures](vectors/v2.json) include a rejected position draw, empty and full-length inputs and a variable number of decoys.

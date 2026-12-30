@@ -25,6 +25,28 @@ pub fn import_epoch_key(provisioned: [u8; 32]) -> MasterKey {
 
 Before storing persistent data, write a synthetic field. Restart the application, reload epoch 1, and verify the value with the same context and stored code word.
 
+## Recover a lost master key
+
+A branch can split a backup of its master key among three independent custodians. Each receives a different share. Any two can restore the original key if one store goes offline. This requires advance provisioning. If all copies of the key are already lost, the decoys cannot bring it back.
+
+```mermaid
+flowchart LR
+    Dealer["Trusted provisioning"] --> A["Store 1 · unavailable"]
+    Dealer --> B["Store 2 · one encrypted share and decoys"]
+    Dealer --> C["Store 3 · one encrypted share and decoys"]
+    B -->|Holder 2 approves| Combiner["Check both releases"]
+    C -->|Holder 3 approves| Combiner
+    Manifest["Pinned manifest and epoch"] --> Combiner
+    Combiner --> Key["Restored master key"]
+```
+
+1. Back up the random master key under a scope such as `north/epoch/7`. Provision a separate wrapping key for each custodian. Pin the current manifest in trusted storage outside the three databases.
+2. Keep each wrapping key outside its custodian's database. Each share occupies one complete v2 record. Even a missing decoy blocks release from that custodian.
+3. Two custodians authorize the request independently and send their secret releases through protected channels. Only the genuine shares enter reconstruction. Changing the decoy count cannot change the two-person threshold.
+4. The combiner verifies the releases and restores the key. Verify an existing field before resuming service. The combiner sees the full key. A running service that already has it needs no further approval to read records.
+
+Run the [source CLI drill](https://github.com/Warkanlock/senuelo/tree/main/cmd/senuelo#recover-a-key-with-two-custodians) or the [three-database example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-recovery/examples/stores.rs). Both simulate independent roles on one machine. See the [alpha recovery profile](https://blog.ignaciobrasca.com/senuelo/spec/#recovery) for the failure and rotation rules.
+
 ## Prepare readers and writers
 
 ```mermaid

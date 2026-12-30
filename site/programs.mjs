@@ -39,6 +39,7 @@ export function programs() {
     },
     billing: readTransaction(source("crates/senuelo-postgres/examples/billing.rs")),
     sqlite: readTransaction(quickstart.source),
+    stores: rust("senuelo-recovery", "stores", "Custodians 2 and 3 restored the key and verified the original field."),
     field: rust("senuelo", "field", "Verified one field in a 1188-byte record."),
     in_place: rust("senuelo", "in_place", "Rejected empty context. Cleared all 1188 bytes.\nVerified two writes using one record buffer."),
     seat: rust("senuelo", "seat", "Verified one synthetic seat assignment."),

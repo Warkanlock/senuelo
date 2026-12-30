@@ -32,7 +32,7 @@ Suppose two branches each have a customer with local ID 42. Both issue invoices.
 3. Store the reference and all encrypted entries for one field in a single local transaction. Read them together in one snapshot. SQLite and PostgreSQL each support this pattern. Neither adapter coordinates transactions across independent stores.
 4. Test that a worker with only the north key cannot open the south record, even with the correct south context and reference. Test rotation and recovery for each branch independently.
 
-Each database holds complete records. Señuelo has no built-in key distribution or key splitting. A principal able to fetch every branch key can read every branch’s records with the corresponding inputs. Replicas of the same encrypted data need the original key for reads. Copying a reference alone grants no new access and can link the copies.
+Each database holds complete records. The application provisions each branch key. The optional [R1 profile](../protocol/recovery.md) splits a backup of one branch key among three custodians. A normal read still uses the complete branch key. A principal able to fetch every branch key can read every branch’s records with the corresponding inputs. Replicas of the same encrypted data need the original key for reads. Copying a reference alone grants no new access and can link the copies.
 
 ## Define the field
 

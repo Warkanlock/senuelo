@@ -29,6 +29,7 @@ Use `v1.0.0` for SQLite. Version 0.1.0 bundled an SQLite release affected by [RU
 ## Deployment checklist
 
 - Keep the [master key](docs/wiki/Key-management.md) outside SQL, logs, and database backups. Keep a separate recovery copy. A new key cannot restore existing records.
+- With [R1 recovery](protocol/recovery.md), pin the current manifest outside the custodian stores. Treat two released shares as the master key. Never submit a wrapping key, a release or a real recovery package in a bug report.
 - Authorize the tenant and record before constructing the field context. Check the exact bytes on both read and write.
 - Commit the reference and all encrypted data in one [transaction](docs/wiki/Storage.md). Read them in one consistent snapshot. Authenticate every slot before using plaintext. Never fall back to an unverified value on failure.
 - Treat the wire version and decoy count as public. Avoid choosing counts from sensitive attributes. Bound packed v2 record reads at 75,781 bytes. For [separate rows](SPEC.md#108-separate-value-rows), require exactly the IDs derived from the field policy, reference, key and context.

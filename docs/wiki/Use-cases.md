@@ -26,7 +26,7 @@ For a label reprint, put the shipment ID on the queue. The label service checks 
 
 Keep the [master key](Key-management.md) in an external key manager. Your application decides which writers and readers can load it. A reporting database, support dashboard and retry queue need no key. A service that sends the original to a printer or provider must also account for copies that recipient keeps.
 
-Señuelo has no built-in key distribution or key splitting. The [SQLite and PostgreSQL adapters](Storage.md) each work within one database. Commit the reference and every encrypted entry together and read them in one consistent snapshot. Even [separate value rows](Storage.md#separate-value-rows) belong in the same transaction. The adapters cannot coordinate a write across independent databases.
+Use a separate key for each branch. To prepare for key loss, [back up each key with three custodians](Key-management.md#recover-a-lost-master-key). The [SQLite and PostgreSQL adapters](Storage.md) each work within one database. Commit the reference and every encrypted entry together and read them in one consistent snapshot. Even [separate value rows](Storage.md#separate-value-rows) belong in the same transaction. The adapters cannot coordinate a write across independent databases.
 
 If two services own different databases, give each service access to its own key. The [independent stores example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-sqlite/examples/independent_stores.rs) uses two SQLite databases with separate keys. [Follow the setup](https://blog.ignaciobrasca.com/senuelo/guides.html#independent-stores) or run it from a checkout of `main`.
 

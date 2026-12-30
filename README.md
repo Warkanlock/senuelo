@@ -492,6 +492,18 @@ The command writes raw `code`, `token` and `record` files together so you can ex
 with another implementation. **This directory reveals the mapping.** Use the storage adapters
 to keep the reference separate from the record.
 
+## Recover a lost key
+
+Back up one branch's master key with three independent custodians. Any two can restore it. Each custodian holds one encrypted share among decoys. The decoys hide the share's position in a database copy. Only genuine shares count toward recovery.
+
+Run the [SQLite example](crates/senuelo-recovery/examples/stores.rs) from this checkout. It removes one row from the first store. The two remaining custodians restore the key and read the original billing address.
+
+```sh
+cargo run --locked -p senuelo-recovery --example stores
+```
+
+The [source CLI](cmd/senuelo/#recover-a-key-with-two-custodians) also supports backup, release and restore. The [alpha recovery profile](protocol/recovery.md) requires a trusted manifest and separate wrapping keys. Ordinary reads still use one master key.
+
 ## Protect a field in Rust
 
 Run `cargo run --locked -p senuelo --example field` from the checkout to try the [Rust example](crates/senuelo/examples/field.rs) without SQL.
@@ -546,7 +558,7 @@ cargo run --locked -p senuelo --example in_place
 
 Share IDs or references with systems that only need to track work. Keep each [master key](docs/wiki/Key-management.md) in an external key manager and grant access only to authorized writers and readers. With [SQLite or PostgreSQL](docs/wiki/Storage.md), commit the reference and all encrypted entries in one database transaction.
 
-For separate data sources, your app can assign [a different key to each store](crates/senuelo-sqlite/examples/independent_stores.rs). Each store holds complete records. Señuelo does not split one key across databases.
+For separate data sources, your app can assign [a different key to each store](crates/senuelo-sqlite/examples/independent_stores.rs). Each store holds complete records. Use [two-of-three recovery](#recover-a-lost-key) to back up each branch key independently.
 
 Try a [worked example](docs/wiki/Use-cases.md) from a checkout of `main`.
 

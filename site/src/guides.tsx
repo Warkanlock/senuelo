@@ -201,6 +201,7 @@ export function Guides() {
           <a href="#separate-rows">Separate rows</a>
           <a href="#independent-stores">Independent databases</a>
           <a href="./#when">Search use cases</a>
+          <a href="#recovery">Key recovery</a>
           <a href="#cost">Cost per field</a>
           <a href="#benchmarks">Benchmarks</a>
           <a href="./explorer.html#flow">Record explorer</a>
@@ -240,7 +241,7 @@ export function Guides() {
         <div>
           <h2>Give each database its own key</h2>
           <p>Two branches both have a customer with local ID 42. Each branch sends invoices. A central report can show amounts by branch without either billing email.</p>
-          <p>Give each branch worker access to its own key in an external key manager. Your application authorizes the request and selects the database, field context and key. The library needs the key bytes in memory. It does not provision keys or split a key across stores.</p>
+          <p>Give each branch worker access to its own key in an external key manager. Your application authorizes the request and selects the database, field context and key. The worker loads one complete key for normal reads. It can also use a <a href="#recovery">separate backup for that key</a>.</p>
           <p>Keep the reference and every encrypted entry for one field in the same database. SQLite and PostgreSQL each support local transactions. The adapters cannot commit one field across databases.</p>
           <p><a href="./spec/#implementation-guide-independent-data-sources">Plan access, rotation and recovery</a> or <a href="./#store-keys">try the two keys in your browser</a>.</p>
         </div>
@@ -248,6 +249,21 @@ export function Guides() {
           <h3>Run the two-store check</h3>
           <p>This example uses two in-memory SQLite databases. Each holds a billing email and three decoys in separate v2 rows. The program checks both reads, swaps only the keys and requires both reads to fail.</p>
           <RustProgram name="independent_stores"/>
+        </div>
+      </section>
+      <section className="spread" id="recovery">
+        <div>
+          <h2>Recover a key when one store is offline</h2>
+          <p>Before a branch loses its key, it can split a backup among three custodians. Any two can restore the original key. The branch can then read its existing records.</p>
+          <p>Each custodian keeps one encrypted share among decoys in a separate database. Decoys hide the share’s position. Only the genuine share counts toward recovery. Each custodian keeps their own key outside the database.</p>
+          <p>In this example, one row disappears from the first SQLite database. That custodian can no longer release a share. The other two restore the key and verify the original billing address.</p>
+          <p>One process simulates the three custodians. In a deployment, keep their permissions separate and protect the current manifest against replacement. A service that already has the key can still read fields on its own.</p>
+          <p><a href="./spec/#recovery">Read the alpha recovery profile</a> or <a href={repo + "/tree/main/cmd/senuelo#recover-a-key-with-two-custodians"}>run the CLI drill</a>.</p>
+        </div>
+        <div>
+          <h3>Try three SQLite databases</h3>
+          <p>Use a source checkout with Rust and Cargo. The example creates temporary keys and keeps all data in memory.</p>
+          <RustProgram name="stores"/>
         </div>
       </section>
       <Examples/>

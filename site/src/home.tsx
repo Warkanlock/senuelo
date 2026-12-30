@@ -81,6 +81,7 @@ function Limits() {
       <details>
         <summary>What if someone takes the key?</summary>
         <p>Treat all records protected by that key as exposed, including backups. A new key can protect future writes. It can’t protect copies someone already took.</p>
+        <p>If you lose access to a key, two custodians can <a href="./guides.html#recovery">restore it from a backup</a> you prepared in advance.</p>
       </details>
       <details>
         <summary>Can I search by the protected value?</summary>

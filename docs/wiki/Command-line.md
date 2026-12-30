@@ -2,6 +2,8 @@
 
 The standalone `senuelo` command works on macOS (Apple silicon or Intel) and Linux (x86_64 or arm64). You can run it without a checkout, Rust, an application library or a database.
 
+For `backup`, `release` and `restore`, build the command from source and follow [Recover a lost master key](Key-management.md#recover-a-lost-master-key).
+
 ## Install the CLI
 
 Sign in to [GitHub CLI](https://cli.github.com/) with `gh auth login`. Start in a new directory.
