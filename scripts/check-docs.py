@@ -164,25 +164,17 @@ def check_pages(output):
 def stage_assets(output):
     for name in ("404.html", "share.png"):
         (output / name).write_bytes(public_bytes(site / name))
-    flow = public_bytes(site / "node_modules/@xyflow/react/dist/base.css")
-    if re.search(rb"@import\b|url\s*\(", flow, re.IGNORECASE):
-        raise SystemExit("Unexpected resource in the React Flow stylesheet")
-    (output / "home.css").write_bytes(flow + b"\n" + public_bytes(site / "src/home.css"))
-    (output / "guides.css").write_bytes(public_bytes(site / "src/guides.css"))
+    for name in ("home.css", "guides.css"):
+        (output / name).write_bytes(public_bytes(site / "src" / name))
     (output / "senuelo.svg").write_bytes(public_bytes(root / "docs/assets/senuelo.svg"))
     notices = [
         public_bytes(site / "shadcn-LICENSE"),
         public_bytes(site / "node_modules/lowlight/license"),
-        public_bytes(site / "node_modules/classcat/LICENSE.md"),
     ]
     for package in (
         "@noble/ciphers", "@noble/hashes",
         "highlight.js",
-        # react-compiler-runtime references the React repository's MIT notice.
         "react", "react-dom", "scheduler", "@phosphor-icons/react",
-        "@xyflow/react", "@xyflow/system", "zustand",
-        "d3-color", "d3-dispatch", "d3-drag", "d3-ease", "d3-interpolate",
-        "d3-selection", "d3-timer", "d3-transition", "d3-zoom",
         "@radix-ui/react-tabs", "@radix-ui/react-accordion", "@radix-ui/react-slot",
     ):
         license_text = public_bytes(site / "node_modules" / package / "LICENSE")

@@ -108,14 +108,25 @@
 .flow-canvas { position:relative; height:23rem; background:#f8faff; }
 .flow-canvas img { display:block; height:100%; width:100%; object-fit:contain; }
 .flow-empty { height:100%; display:grid; place-content:center; text-align:center; gap:.75rem; }
-/* React Flow sets touch-action inline on nodes, even when dragging is disabled. */
-.flow-canvas[data-movable=false] :is(.react-flow__pane,.react-flow__node) { touch-action:pan-y !important; }
-.flow-canvas .react-flow__attribution a { color:var(--muted); }
-.flow-canvas .react-flow__handle {
-  width:.65rem; height:.65rem; border-radius:50%; border:2px solid #fff;
-  background:#4562d4; box-shadow:0 0 0 1px #c2cdef; z-index:1;
+.dag,.dag-plane,.dag-lines { position:absolute; inset:0; width:100%; height:100%; }
+.dag {
+  overflow:clip; cursor:grab; user-select:none; touch-action:pan-y;
+  background:radial-gradient(circle,#d4dcec .5px,transparent .9px) 0 0 / 18px 18px;
 }
-.flow-canvas .react-flow__edge.animated .react-flow__edge-path { stroke-dasharray:7 5; }
+.dag-node { position:absolute; top:0; left:0; touch-action:pan-y; }
+.dag[data-zoomed=true],.dag[data-zoomed=true] .dag-node { touch-action:none; }
+.dag:active,.dag button:active { cursor:grabbing; }
+.dag-lines { overflow:visible; pointer-events:none; z-index:1; }
+.dag-lines circle { fill:#4562d4; stroke:white; stroke-width:2px; }
+.dag-edge { fill:none; stroke:currentColor; stroke-width:1.75; }
+.dag-arrow { fill:currentColor; }
+.dag-lines .idle { color:#8799bd; }
+.dag-lines .active { color:var(--accent); }
+.dag-edge.active { stroke-dasharray:7 5; stroke-width:2.25; }
+@media (prefers-reduced-motion:no-preference) {
+  .dag-edge.active { animation:send .7s linear infinite; }
+  @keyframes send { to { stroke-dashoffset:-12; } }
+}
 .flow-step {
   position:relative; display:flex; flex-direction:column; justify-content:center; align-items:flex-start;
   width:100%; height:5rem; padding:.75rem 1rem; gap:.25rem; background:#fff;
@@ -140,6 +151,7 @@
   box-shadow:0 2px 4px #101b350a; border-radius:.5rem; padding:.125rem; background:white;
 }
 .graph-tools button { padding:.5rem; }
+.graph-tools button:disabled { color:#8993a6; cursor:default; }
 .flow-inspector {
   min-height:7.5rem; padding:1.25rem 1.5rem; border-top:1px solid var(--line);
   display:flex; gap:1rem; align-items:center; justify-content:space-between;
@@ -271,9 +283,6 @@
   .trace-row span svg { display:none; }
   [data-view=lookup] .trace-columns { font-size:.6875rem; }
   .trace-output code { font-size:.625rem; }
-}
-@media (prefers-reduced-motion:reduce) {
-  .flow-canvas .react-flow__edge.animated path { animation:none; }
 }
 @media (scripting:none) {
   .flow-toolbar,.graph-tools,.flow-inspector { display:none; }
