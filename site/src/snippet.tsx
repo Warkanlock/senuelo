@@ -38,29 +38,45 @@ function token(node: RootContent, index: number): ReactNode {
   </span>
 }
 
-type SnippetProps = {label: string, code: string, language: SnippetLanguage}
+type SnippetProps = {label: string, code: string, language: SnippetLanguage, preview?: string}
 
-export function Snippet({label, code, language}: SnippetProps) {
-  const content = useMemo(() => highlighter.highlight(language, code).children.map(token), [code, language])
-  const ref = useRef<HTMLElement>(null)
+export function Snippet({label, code, language, preview}: SnippetProps) {
+  const [expanded, setExpanded] = useState(false)
+  const visible = preview && !expanded ? preview : code
+  const content = useMemo(() => highlighter.highlight(language, visible).children.map(token), [visible, language])
+  const ref = useRef<HTMLPreElement>(null)
   const [status, setStatus] = useState("")
+  const action = preview ? "Copy file" : "Copy"
+  function toggle() {
+    setExpanded(!expanded)
+    const block = ref.current
+    if (!block) return
+    block.scrollTop = 0
+    block.focus()
+    block.scrollIntoView({block:"nearest"})
+  }
   async function copy() {
     try {
       await navigator.clipboard.writeText(code)
       setStatus("Copied")
     } catch {
-      if (ref.current) window.getSelection()?.selectAllChildren(ref.current)
+      if (preview) setExpanded(true)
+      requestAnimationFrame(()=>{
+        if (ref.current) window.getSelection()?.selectAllChildren(ref.current)
+      })
       setStatus("Use the copy shortcut")
     }
   }
   return <div className="snippet" data-language={language}>
     <div><span>{label}</span>
-      <Button variant="ghost" type="button" onClick={copy} aria-label={"Copy code (" + label + ")"}>
-        <span role="status">{status || "Copy"}</span>
+      <Button variant="ghost" type="button" onClick={copy} aria-label={(preview ? "Copy file" : "Copy code")+" ("+label+")"}>
+        <span role="status">{status || action}</span>
         {status === "Copied" ? <CheckIcon size={15}/> : <CopyIcon size={15}/>}
       </Button>
     </div>
-    <pre tabIndex={0}><code ref={ref} className={"language-" + language}>{content}</code></pre>
+    <pre ref={ref} tabIndex={0}><code className={"language-" + language}>{content}</code></pre>
+    {preview && <button type="button" className="snippet-toggle" aria-expanded={expanded}
+      onClick={toggle}>{expanded ? "Show excerpt" : "Show full program"}</button>}
   </div>
 }
 

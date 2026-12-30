@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react"
-import { CodeIcon, FingerprintIcon, KeyIcon, MapTrifoldIcon, QuestionIcon } from "@phosphor-icons/react/ssr"
+import { CodeIcon, FingerprintIcon, KeyIcon, MagnifyingGlassIcon, MapTrifoldIcon, QuestionIcon } from "@phosphor-icons/react/ssr"
 
 const chapters = [
   ["how", "How it works", MapTrifoldIcon],
   ["demo", "Browser demo", FingerprintIcon],
-  ["when", "Use cases", KeyIcon],
+  ["store-keys", "Two databases", KeyIcon],
+  ["when", "Use cases", MagnifyingGlassIcon],
   ["limits", "Limits and FAQ", QuestionIcon],
   ["start", "Install", CodeIcon]
 ] as const

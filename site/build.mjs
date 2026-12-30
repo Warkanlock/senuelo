@@ -55,6 +55,7 @@ const settings = {
     TAG: JSON.stringify(tag),
     EXAMPLE: JSON.stringify(text("example.mjs")),
     PHONE_EXAMPLE: JSON.stringify(text("phone.mjs")),
+    BRANCH_EXAMPLE: JSON.stringify(text("branches.mjs")),
     LOOKUP: JSON.stringify(text("lookup.mjs")),
     ROW_EXAMPLE: JSON.stringify(text("rows.mjs")),
     CONFIGURABLE: JSON.stringify(text("configurable.mjs")),
@@ -72,9 +73,15 @@ buildSync({
   entryPoints:["src/sdk/index.ts"], outfile:sdk, bundle:true, format:"esm", target:"es2022",
   banner:{js:notices.map(path=>"/*\n"+text(path)+"\n*/").join("\n")}
 })
-for (const file of ["example.mjs","phone.mjs","lookup.mjs","configurable.mjs","rows.mjs"]) {
+for (const [file, expected] of Object.entries({
+  "example.mjs": examples.pickupExamples.output,
+  "phone.mjs": examples.pickupExamples.output,
+  "lookup.mjs": examples.pickupExamples.output,
+  "configurable.mjs": examples.pickupExamples.output,
+  "rows.mjs": "C01",
+  "branches.mjs": "Total (USD) 200\nbilling@example.org\naccounts@example.org"
+})) {
   writeFileSync(join(output,file), text(file)+"\n")
-  const expected = file==="rows.mjs" ? "C01" : examples.pickupExamples.output
   if (execFileSync(process.execPath,[join(output,file)],{encoding:"utf8"}) !== expected+"\n") {
     throw Error("The public JavaScript example did not recover the input: "+file)
   }

@@ -3,7 +3,6 @@ import {
   ArrowRightIcon, CaretDownIcon, DatabaseIcon, IdentificationCardIcon, MagnifyingGlassIcon,
   PackageIcon, PaperPlaneTiltIcon, TerminalWindowIcon, XIcon
 } from "@phosphor-icons/react/ssr"
-import { StoreKeys } from "./store-keys"
 
 const groups = {
   Messages: PaperPlaneTiltIcon,
@@ -54,7 +53,7 @@ const scenarios: Scenario[] = [
   {
     group:"Reporting", title:"Combine branch sales", field:"Billing email", example:"sources",
     story:"Finance combines branch IDs and totals. Each branch keeps complete records in its own database. Only its billing service needs access to that branch’s key.",
-    terms:"multi tenant sqlite postgres postgresql multiple data sources independent keys key management key distribution analytics export invoices"
+    terms:"multi tenant sqlite postgres postgresql multiple distributed databases data sources independent keys key management key distribution analytics export invoices"
   },
   {
     group:"Messages", title:"Resend a receipt", field:"Email address", example:"billing",
@@ -163,9 +162,11 @@ export function CaseFinder() {
     input.current?.focus()
   }
   return <section id="when" aria-labelledby="cases-title">
-    <h2 id="cases-title">What do you need to protect?</h2>
-    <p>Support can retry a message by ID. Only the sender needs the phone number. Find out which values you can keep out of your queues, logs and exports.</p>
     <div className="case-layout">
+      <div>
+        <h2 id="cases-title">What do you need to protect?</h2>
+        <p>Search by task or field to see which values you can leave out of queues, logs and exports.</p>
+      </div>
       <div className="case-directory">
         <div role="search" aria-label="Use cases" className="case-search">
           <div>
@@ -210,7 +211,6 @@ export function CaseFinder() {
             requestAnimationFrame(()=>(expanded ? input : firstExtra).current?.focus())
           }}>{expanded?"Show fewer use cases":`Show all ${scenarios.length} use cases`} <CaretDownIcon aria-hidden="true"/></button>}
       </div>
-      <StoreKeys/>
     </div>
   </section>
 }

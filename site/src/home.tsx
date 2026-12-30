@@ -4,6 +4,7 @@ import { PageIndex } from "./home-index"
 import { ArrowDownIcon, ArrowUpIcon, ArrowUpRightIcon, BookOpenIcon, CursorClickIcon, DatabaseIcon } from "@phosphor-icons/react/ssr"
 import { MarshBank } from "./marsh"
 import { CaseFinder } from "./case-finder"
+import { StoreKeys } from "./store-keys"
 import { Ducks } from "./ducks"
 import { StorageFigure, type Mode } from "./storage-map"
 import { HomeDemo, useExample } from "./home-demo"
@@ -158,6 +159,7 @@ export function Home() {
         <PageIndex/>
         <div className="chapters-body">
           <FieldExample/>
+          <StoreKeys/>
           <CaseFinder/>
           <Limits/>
           <Start/>

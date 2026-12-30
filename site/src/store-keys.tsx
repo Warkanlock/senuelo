@@ -1,18 +1,24 @@
 import { useEffect, useState } from "react"
-import { ArrowRightIcon, DatabaseIcon, KeyIcon } from "@phosphor-icons/react/ssr"
+import { ArrowRightIcon, DatabaseIcon } from "@phosphor-icons/react/ssr"
 import { generateKey, openRowsV2, sealRowsV2 } from "./sdk"
+import { Snippet } from "./snippet"
 
-const branches = ["North","South"] as const
+declare const BRANCH_EXAMPLE: string
 
-// Run each combination once. Only the demonstration results go into React state.
+const branches = [
+  {name:"North", dollars:120, email:"billing@example.org"},
+  {name:"South", dollars:80, email:"accounts@example.org"}
+]
+const total = branches.reduce((sum,branch)=>sum+branch.dollars,0)
+const preview = BRANCH_EXAMPLE.split("\n\n").slice(1,3).join("\n\n")
+
 function compareStores() {
   const keys:Uint8Array[] = []
   try {
     for (const _ of branches) keys.push(generateKey())
     const decoys = ["orders@example.org","support@example.org","sales@example.org"]
-    return branches.map((branch,index)=>{
-      const field = "branch/"+branch.toLowerCase()+"/customer/42/billing-email"
-      const email = branch==="North" ? "billing@example.org" : "accounts@example.org"
+    return branches.map(({name,email},index)=>{
+      const field = "branch/"+name.toLowerCase()+"/customer/42/billing-email"
       const {reference,rows} = sealRowsV2(keys[index],field,email,decoys)
       const reads = keys.map((key,candidate)=>{
         try {
@@ -23,7 +29,7 @@ function compareStores() {
         }
       })
       if (reads.some((value,i)=>value!==(i===index ? email : null))) throw new Error("Unexpected read")
-      return {branch,reads}
+      return reads
     })
   } finally {
     for (const key of keys) key.fill(0)
@@ -31,7 +37,7 @@ function compareStores() {
 }
 
 export function StoreKeys() {
-  const [selected,choose] = useState(0)
+  const [selected,choose] = useState<number | null>(null)
   const [results,load] = useState<ReturnType<typeof compareStores> | null>()
   useEffect(()=>{
     try {
@@ -40,26 +46,40 @@ export function StoreKeys() {
       load(null)
     }
   },[])
-  return <aside id="store-keys" tabIndex={-1} aria-labelledby="keys-title">
-    <KeyIcon className="case-key" size={28} aria-hidden="true"/>
-    <h3 id="keys-title">A separate key for each database</h3>
-    <p>Each branch protects billing emails with its own key. Even with both database copies, someone with the North key can read only North’s email.</p>
-    <div className="key-demo">
-      <div role="group" aria-label="Choose a branch key">
-        {branches.map((branch,index)=><button key={branch} type="button" aria-pressed={selected===index}
-          disabled={!results} onClick={()=>choose(index)}>{branch} key</button>)}
+  return <section id="store-keys" tabIndex={-1} aria-labelledby="keys-title">
+    <h2 id="keys-title">One report across two databases</h2>
+    <p>North and South each have a billing database and a key. Finance can add up the invoices without either key. Each branch can read only its own billing email.</p>
+    <div className="branch-example">
+      <div>
+        <div className="key-demo">
+          <div role="group" aria-label="Choose a branch key">
+            <button type="button" aria-pressed={selected===null} onClick={()=>choose(null)}>No key</button>
+            {branches.map(({name},index)=><button key={name} type="button" aria-pressed={selected===index}
+              disabled={!results} onClick={()=>choose(index)}>{name} key</button>)}
+          </div>
+          <div role="status" aria-atomic="true">
+            <span className="sr-only">{selected===null ? "No key" : branches[selected].name+" key"}</span>
+            {branches.map(({name,dollars},i)=><div className="store-result" key={name}>
+              <span><DatabaseIcon aria-hidden="true" size={16}/>{name}</span>
+              <span>${dollars}</span>
+              <code>{selected===null ? "Locked" : results?.[i][selected] ?? "Locked"}</code>
+            </div>)}
+            <div className="store-total"><strong>Invoice total</strong><strong>${total}</strong></div>
+          </div>
+          {results===null ? <p>Unable to run the example. Download the SQLite program to try it locally.</p> :
+            <p>Choose a key to see which email that branch can read. The total stays visible.</p>}
+        </div>
+        <h3>Why add decoys?</h3>
+        <p>Separate keys limit access by branch. That works without decoys. But a single encrypted row tells anyone with a database copy where the email is stored.</p>
+        <p>Señuelo v2 requires at least one decoy to hide that position. Here each branch encrypts one email and three decoys. None of the four rows identifies the real address.</p>
+        <a href="./guides.html#independent-stores">Plan access for each branch <ArrowRightIcon aria-hidden="true" size={16}/></a>
       </div>
-      <div role="status" aria-atomic="true">
-        {results===null ? <p>Unable to run the example. Try the SQLite program below.</p> :
-          results && <><span className="sr-only">{branches[selected]} key</span>
-          {results.map(({branch,reads})=><div className="store-result" key={branch}>
-            <span><DatabaseIcon aria-hidden="true" size={16}/>{branch}</span>
-            <code>{reads[selected] ?? "Locked"}</code>
-          </div>)}</>}
+      <div className="start-here">
+        <Snippet label="branches.mjs" language="javascript" code={BRANCH_EXAMPLE} preview={preview}/>
+        <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./branches.mjs" download>branches.mjs</a> together. Run <code>node branches.mjs</code> with Node.js 24 or later.</p>
+        <p>The browser simulates both branches. The program creates two temporary SQLite databases. It prints the total and both fictional emails, then checks that swapping keys fails.</p>
+        <p>Give each billing service its own key outside the database. Send only the totals to Finance.</p>
       </div>
-      {results && <p>Switch keys to compare access. Both examples run in your browser.</p>}
     </div>
-    <p>Keep each key outside its database. Your app controls access. Señuelo doesn’t split a key across stores.</p>
-    <a href="./guides.html#independent-stores">Try two SQLite databases <ArrowRightIcon aria-hidden="true" size={16}/></a>
-  </aside>
+  </section>
 }

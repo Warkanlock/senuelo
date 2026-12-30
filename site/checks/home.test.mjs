@@ -100,7 +100,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
   await t.test("The section index follows navigation and footer links lead back into the page", async ()=>{
     await page.setViewportSize({width:1440,height:900})
     const index = page.getByRole("navigation",{name:"On this page"})
-    for (const section of ["how","demo","when","limits","start"]) {
+    for (const section of ["how","demo","store-keys","when","limits","start"]) {
       await index.locator('a[href="#'+section+'"]').click()
       await page.waitForURL(base+"#"+section)
       await index.locator('a[aria-current="location"][href="#'+section+'"]').waitFor()
@@ -136,6 +136,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await text.locator("#case-results summary").last().click()
     await text.locator("#case-results details[open] a").waitFor()
     assert.equal(await text.locator("#start code.language-javascript").textContent(),read("phone.mjs").trim())
+    assert.equal(await text.locator('#store-keys a[download][href="./branches.mjs"]').count(),1)
   })
 
   await t.test("Search public use cases, compare the two keys and open the selected workflow", async t=>{
@@ -147,7 +148,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
     const search = finder.getByRole("searchbox",{name:"Search use cases"})
     const filter = finder.getByRole("combobox",{name:"Filter by task"})
     const results = finder.locator("#case-results summary:visible")
-    const reads = finder.locator("#store-keys code")
+    const stores = finder.locator("#store-keys")
+    const reads = stores.locator(".store-result code")
     for (const width of [1440,390,320]) {
       await finder.setViewportSize({width,height:800})
       await finder.goto(base)
@@ -172,16 +174,35 @@ test("Visitors can try a value locally, compare the database copy and run the in
       assert.equal(await results.count(),0)
       await search.press("Escape")
       assert.equal(await filter.inputValue(),"")
-      for (const query of ["SMS","phone numbers","SQLite","multiple data sources"]) {
+      for (const query of ["SMS","phone numbers","SQLite","distributed databases","multiple data sources"]) {
         await search.fill(query)
         assert.ok(await results.count()>0,query)
       }
       await results.first().press("Enter")
       await finder.getByRole("link",{name:"Try separate keys"}).press("Enter")
       await finder.waitForURL(base+"#store-keys")
+      assert.deepEqual(await reads.allTextContents(),["Locked","Locked"])
+      await stores.getByText("$200",{exact:true}).waitFor()
+      await stores.getByRole("button",{name:"North key"}).press("Enter")
       assert.deepEqual(await reads.allTextContents(),["billing@example.org","Locked"])
       await finder.getByRole("button",{name:"South key"}).press("Enter")
       assert.deepEqual(await reads.allTextContents(),["Locked","accounts@example.org"])
+      await stores.getByRole("button",{name:"No key"}).press("Enter")
+      assert.deepEqual(await reads.allTextContents(),["Locked","Locked"])
+      await stores.getByText("$200",{exact:true}).waitFor()
+      const preview = await stores.locator("pre code").textContent()
+      assert.match(preview,/total\(north\) \+ total\(south\)/)
+      assert.match(preview,/readEmail\(north, northKey\)/)
+      assert.match(preview,/readEmail\(south, southKey\)/)
+      await stores.getByRole("button",{name:"Show full program"}).press("Enter")
+      await stores.locator("pre:focus").waitFor()
+      const source = await stores.locator("pre code").textContent()
+      assert.ok(source.includes(preview))
+      assert.equal(source,read("branches.mjs").trim())
+      if (width===1440) {
+        const output = execFileSync(process.execPath,["--input-type=module"],{cwd:root,input:source,encoding:"utf8"})
+        assert.equal(output,"Total (USD) 200\nbilling@example.org\naccounts@example.org\n")
+      }
       assert.ok(await finder.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
       await search.fill("API tokens")
       await results.filter({hasText:"Retry a deployment"}).press("Enter")
@@ -263,6 +284,10 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.ok(await brand.evaluate(link=>link===document.activeElement))
     await page.keyboard.press("Escape")
     assert.ok(await toggle.evaluate(button=>button===document.activeElement))
+    await toggle.click()
+    await dialog.getByRole("link",{name:"Two databases"}).click()
+    await page.waitForURL(base+"#store-keys")
+    await dialog.waitFor({state:"hidden"})
     await toggle.click()
     await dialog.getByRole("link",{name:"Limits and FAQ"}).click()
     await page.waitForURL(base+"#limits")
