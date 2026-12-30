@@ -152,7 +152,8 @@ All functions are synchronous. Keys, references, lookup tokens and records are `
 ## Limits
 
 Never embed a persistent master key in a web page. Code running in the same page can access secrets used by that page.
-The [homepage demo](https://blog.ignaciobrasca.com/senuelo/#demo) uses v1 for one free-text field. It shows a shortened reference and four encrypted entries. The [v2 explorer](https://blog.ignaciobrasca.com/senuelo/explorer.html#storage) lets you choose 1 to 255 decoys before saving. Only the explorer keeps the writer's placement in memory to display it after a successful read.
+The [homepage demo](https://blog.ignaciobrasca.com/senuelo/#key-lookup) uses the v2 separate rows profile. Two contacts each contribute one value and three decoys to a shared table. **Key lookup** traces four rows through a successful read. **Database copy** shows the same eight rows without the annotations.
+The [v2 explorer](https://blog.ignaciobrasca.com/senuelo/explorer.html#storage) lets you choose 1 to 255 decoys before saving. Both demos remember the writer's placement in memory to illustrate the result after verification. Never store this mapping.
 The downloadable module returns no placement information.
 
 The client uses `@noble/ciphers` and `@noble/hashes`. It scans every frame.

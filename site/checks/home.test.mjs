@@ -36,14 +36,15 @@ test("Visitors can try a value locally, compare the database copy and run the in
   page.on("pageerror", error=>errors.push(error.message))
   page.on("console", message=>{if(message.type()==="error") errors.push(message.text())})
   page.setDefaultTimeout(6000)
-  await page.route("**/*", route=>{
+  const serve = route=>{
     const url = new URL(route.request().url())
     if (url.origin!==origin || !url.pathname.startsWith("/senuelo/")) {
       errors.push(url.href)
       return route.abort()
     }
     return route.fulfill({path:join(root,url.pathname.slice(9)||"index.html")})
-  })
+  }
+  await page.route("**/*",serve)
   if (shots) mkdirSync(shots,{recursive:true})
   const demo = page.locator("#demo")
   const input = demo.getByRole("textbox",{name:"Try a value"})
@@ -51,10 +52,14 @@ test("Visitors can try a value locally, compare the database copy and run the in
   const copy = demo.getByRole("region",{name:"A copied database"})
   const how = page.locator("#how")
   const graph = how.locator(".storage-graph")
-  const canvas = graph.locator(".react-flow")
+  const canvas = graph.locator(".dag")
   const control = name => how.getByRole("button",{name,exact:true})
-  const node = id => canvas.locator('.react-flow__node[data-id="'+id+'"]')
+  const node = id => canvas.locator('.dag-node[data-id="'+id+'"]')
+  const paths = () => canvas.locator("path.dag-edge").evaluateAll(edges=>edges.map(e=>e.getAttribute("d")))
   const ids = ["input","decoys","seal","reference","record","open"]
+  const lookupIds = ["reference","key","record","open"]
+  const rows = node("record").locator(".trace-row")
+  const results = node("open").locator(".trace-result")
   const preview = /^[0-9a-f]{8}…[0-9a-f]{8}$/
   const phone = "+12025550142"
 
@@ -66,8 +71,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
     const reference = text.match(/Reference\s+([0-9a-f…]+)/i)?.[1]
     assert.match(reference, preview)
     const entries = await copy.getByRole("listitem").allInnerTexts()
-    assert.equal(entries.length,4)
-    assert.equal(new Set(entries).size,4)
+    assert.equal(entries.length,8)
+    assert.equal(new Set(entries).size,8)
     for (const entry of entries) assert.match(entry,preview)
     return reference
   }
@@ -138,10 +143,13 @@ test("Visitors can try a value locally, compare the database copy and run the in
 
   async function checkLayout(expected) {
     await canvas.waitFor()
-    // React Flow measures the nodes before fitting them to the canvas.
     await page.waitForFunction(ids=>{
-      const frame = document.querySelector("#how .react-flow").getBoundingClientRect()
-      const nodes = [...document.querySelectorAll("#how .react-flow__node")].filter(el=>el.checkVisibility({visibilityProperty:true}))
+      const dag = document.querySelector("#how .dag")
+      const frame = dag.getBoundingClientRect()
+      const nodes = [...dag.querySelectorAll(".dag-node")].filter(el=>el.checkVisibility({visibilityProperty:true}))
+      const edges = [...dag.querySelectorAll("path.dag-edge")]
+      const count = ids.includes("key") ? (frame.width<720 ? 6 : 9) : ids.includes("input") ? 6 : 0
+      if (edges.length!==count || !edges.every(edge=>edge.getTotalLength()>0)) return false
       return nodes.length===ids.length && nodes.every(el=>{
         const box = el.getBoundingClientRect()
         return ids.includes(el.dataset.id) && box.width>0 && box.height>0 &&
@@ -151,11 +159,50 @@ test("Visitors can try a value locally, compare the database copy and run the in
     },expected)
   }
 
-  await t.test("The app and database views describe the same encrypted field", async ()=>{
+  async function sharedTable() {
+    const table = await rows.evaluateAll(nodes=>nodes.map(({dataset:{id,entry}})=>({id,entry})))
+    assert.equal(table.length,8)
+    assert.equal(new Set(table.map(row=>row.id)).size,8)
+    for (const row of table) {
+      assert.match(row.id,preview)
+      assert.match(row.entry,preview)
+    }
+    const entries = await copy.getByRole("listitem").allInnerTexts()
+    assert.deepEqual(new Set(table.map(row=>row.entry)),new Set(entries))
+    return table
+  }
+
+  async function checkLookup(value) {
+    await checkLayout(lookupIds)
+    const table = await sharedTable()
+    const matched = await rows.evaluateAll(nodes=>nodes.filter(row=>row.dataset.matched==="true").map(row=>row.dataset.id))
+    assert.equal(matched.length,4)
+    assert.equal(await results.count(),4)
+    assert.deepEqual(new Set(await results.evaluateAll(nodes=>nodes.map(row=>row.dataset.id))),new Set(matched))
+    // Compare in screen coordinates. Each encrypted row must lead to its own result,
+    // including after a new write changes which rows are selected.
+    await page.waitForFunction(()=>{
+      const center = el=>{const box=el.getBoundingClientRect(); return box.y+box.height/2}
+      const paths = [...document.querySelectorAll("#how path.dag-edge")].map(path=>{
+        const point = length=>path.getPointAtLength(length).matrixTransform(path.getScreenCTM())
+        return [point(0),point(path.getTotalLength())]
+      })
+      return [...document.querySelectorAll("#how .trace-result")].every(result=>{
+        const row = document.querySelector('#how .trace-row[data-id="'+result.dataset.id+'"]')
+        return paths.some(([from,to])=>Math.abs(from.y-center(row))<3 && Math.abs(to.y-center(result))<3)
+      })
+    })
+    assert.equal(await results.filter({hasText:"Original"}).count(),1)
+    assert.equal(await results.filter({hasText:"Decoy"}).count(),3)
+    assert.ok((await node("open").innerText()).includes(value))
+    return table
+  }
+
+  await t.test("The key finds four rows in a shared table. A database copy omits the matches and roles", async ()=>{
     await page.goto(base+"#how")
     await checkLayout(ids)
     const inspector = graph.locator('.flow-inspector[role="status"]')
-    const labels = ["Input value","Decoys","Señuelo","Customer table","Separate table","Service"]
+    const labels = ["Input value","Decoys","Señuelo","Customer table","Shared table","Service"]
     for (const [i,id] of ids.entries()) {
       await node(id).getByRole("button",{name:labels[i],exact:true}).waitFor()
     }
@@ -170,32 +217,94 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.equal(await editor.getAttribute("aria-invalid"),"true")
     assert.ok(await control("Encrypt again").isDisabled())
     assert.ok(!(await graph.innerText()).includes("Fictional 508"))
-    await node("record").locator("button").press("Space")
-    assert.notEqual(await inspector.innerText(),before)
-
+    await control("Key lookup").click()
+    assert.equal(await results.count(),0)
+    assert.doesNotMatch(await graph.innerText(),/Verified|Fictional 508|Find 0 rows/)
+    await graph.getByRole("link",{name:"Edit the value"}).click()
+    await page.waitForURL(base+"#demo")
+    await control("App flow").click()
+    await checkLayout(ids)
     const value = "Private delivery note"
     await input.fill(value)
     const reference = await compare(value)
+    await node("record").locator("button").press("Space")
+    const table = await checkLookup(value)
+    assert.equal(await control("Key lookup").getAttribute("aria-pressed"),"true")
+    assert.notEqual(await inspector.innerText(),before)
+    const original = await results.filter({hasText:"Original"}).getAttribute("data-id")
+    const decoy = results.filter({hasText:"Decoy"}).first()
+    await decoy.click()
+    assert.equal(await decoy.getAttribute("aria-pressed"),"true")
+    assert.match(await inspector.innerText(),/\+120255501(73|26|91)/)
+    assert.equal(await inspector.getByRole("link",{name:"Try a missing row"}).getAttribute("href"),"./explorer.html#value-rows")
+    const unrelated = await node("record").locator('button.trace-row:not([data-matched="true"])').first().getAttribute("data-id")
+    for (const id of [unrelated,original]) {
+      const row = node("record").locator('button.trace-row[data-id="'+id+'"]')
+      await row.press("Enter")
+      assert.equal(await row.getAttribute("aria-pressed"),"true")
+      assert.ok((await inspector.innerText()).includes(id))
+      assert.ok(await row.evaluate(el=>el===document.activeElement))
+    }
+    assert.ok((await inspector.innerText()).includes(value))
+
     await control("Database copy").click()
     assert.equal(await control("Database copy").getAttribute("aria-pressed"),"true")
     await checkLayout(["reference","record"])
-    assert.equal(await canvas.locator(".react-flow__edge").count(),0)
+    assert.deepEqual(await paths(),[])
+    assert.deepEqual(await sharedTable(),table)
+    assert.equal(await node("record").locator("[data-matched]").count(),0)
+    assert.equal(await canvas.locator(".trace-result").count(),0)
+    assert.doesNotMatch(await node("record").innerHTML(),/\b(original|decoy|matched)\b/i)
     const visible = await graph.innerText()
-    for (const secret of [value,phone]) assert.ok(!visible.includes(secret))
-    const entries = await copy.getByRole("listitem").allInnerTexts()
-    const hex = visible.match(/[0-9a-f]{8}…[0-9a-f]{8}/g)
-    assert.deepEqual(new Set(hex),new Set([reference,...entries]))
+    assert.ok(visible.includes(reference))
+    assert.ok(!visible.includes(value))
+    assert.doesNotMatch(visible,/\+1\d{10}/)
     assert.doesNotMatch(visible,/\b[a-f0-9]{64}\b/i)
 
+    await control("Key lookup").click()
+    assert.deepEqual(await checkLookup(value),table)
+    assert.equal(await results.filter({hasText:"Original"}).getAttribute("data-id"),original)
+    await control("Encrypt again").click()
+    const next = await compare(value)
+    assert.notEqual(next,reference)
+    const refreshed = await checkLookup(value)
+    assert.ok(refreshed.every(row=>table.every(old=>old.id!==row.id && old.entry!==row.entry)))
+    assert.ok(!(await inspector.innerText()).includes(original))
+    await page.setViewportSize({width:390,height:844})
+    assert.deepEqual(await checkLookup(value),refreshed)
+    await page.setViewportSize({width:1280,height:800})
+    assert.deepEqual(await checkLookup(value),refreshed)
     await control("App flow").click()
     await checkLayout(ids)
     assert.equal(await control("Database copy").getAttribute("aria-pressed"),"false")
-    assert.equal(await compare(value),reference)
-    await control("Encrypt again").click()
-    assert.notEqual(await compare(value),reference)
+    assert.equal(await compare(value),next)
   })
 
-  await t.test("Visitors can drag a node, zoom and restore the overview without changing the record", async ()=>{
+  await t.test("Touch users can select rows without trapping vertical scroll", async t=>{
+    const mobile = await browser.newPage({offline:true,hasTouch:true,isMobile:true,reducedMotion:"reduce",
+      viewport:{width:390,height:844}})
+    t.after(()=>mobile.close())
+    await mobile.route("**/*",serve)
+    await mobile.goto(base+"#key-lookup")
+    const row = mobile.locator("button.trace-row").first()
+    await row.tap()
+    assert.equal(await row.getAttribute("aria-pressed"),"true")
+    const touchAction = await row.evaluate(el=>getComputedStyle(el.closest(".dag-node")).touchAction)
+    assert.equal(touchAction,"pan-y")
+    const client = await mobile.context().newCDPSession(mobile)
+    const {x,y,width,height} = await row.boundingBox()
+    const initial = await mobile.evaluate(()=>scrollY)
+    const finger = offset=>[{x:x+width/2,y:y+height/2-offset}]
+    await client.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:finger(0)})
+    for (const dy of [30,60,90,120]) {
+      await client.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:finger(dy)})
+    }
+    await client.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]})
+    await mobile.waitForFunction(y=>scrollY>y+30,initial,{timeout:3000})
+    assert.equal(await row.getAttribute("aria-pressed"),"true")
+  })
+
+  await t.test("Drag, pan and zoom keep the graph connected and preserve the record", async ()=>{
     await page.goto(base)
     await checkLayout(ids)
     const reference = await compare(phone)
@@ -213,16 +322,42 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await canvas.evaluate(el=>el.scrollIntoView({block:"center"}))
     const start = await node("input").boundingBox()
     const neighbor = await node("decoys").boundingBox()
-    const x = start.x+start.width/2
-    const y = start.y+start.height/2
-    await page.mouse.move(x,y)
-    await page.mouse.down()
-    await page.mouse.move(x+32,y+20,{steps:8})
-    await page.mouse.up()
-    // Panning moves both nodes, dragging changes their distance.
-    const gap = (await node("decoys").boundingBox()).x-(await node("input").boundingBox()).x
-    assert.ok(gap<neighbor.x-start.x-5,"Dragging should move only the selected node")
+    const before = await paths()
+    async function drag(x,y) {
+      await page.mouse.move(x,y)
+      await page.mouse.down()
+      await page.mouse.move(x+32,y+20,{steps:8})
+      await page.mouse.up()
+    }
+    await drag(start.x+start.width/2,start.y+start.height/2)
+    const moved = await node("input").boundingBox()
+    assert.ok(moved.x>start.x+5)
+    assert.equal((await node("decoys").boundingBox()).x,neighbor.x)
+    assert.equal((await paths()).filter(d=>!before.includes(d)).length,1,"Only the input edge moves")
 
+    const frame = await canvas.boundingBox()
+    // A new gesture that starts outside the graph cannot resume the last drag.
+    await page.mouse.move(frame.x-12,frame.y+40)
+    await page.mouse.down()
+    await page.mouse.move(frame.x+40,frame.y+105,{steps:5})
+    await page.mouse.up()
+    assert.equal((await node("input").boundingBox()).x,moved.x)
+    await drag(frame.x+10,frame.y+frame.height/2)
+    const pan = (await node("input").boundingBox()).x-moved.x
+    assert.ok(pan>5)
+    assert.ok(Math.abs((await node("decoys").boundingBox()).x-neighbor.x-pan)<1)
+    await control("Reset view").click()
+    await checkLayout(ids)
+    assert.deepEqual(await paths(),before)
+    assert.ok(Math.abs((await node("input").boundingBox()).x-start.x)<1)
+
+    await control("Zoom in").click()
+    await control("Zoom in").click()
+    await control("Zoom in").press("Shift+Tab")
+    await node("open").locator("button:focus-visible").waitFor()
+    const focused = await node("open").boundingBox()
+    assert.ok(focused.x>=frame.x && focused.x+focused.width<=frame.x+frame.width,
+      "Keyboard focus on the service must stay inside the zoomed graph")
     assert.equal(await compare(phone),reference)
   })
 
@@ -231,7 +366,6 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await page.goto(base)
     await page.evaluate(()=>document.fonts.ready)
     await checkLayout(ids)
-    await page.waitForFunction(()=>document.querySelectorAll("#how .react-flow__edge-path").length===6)
     const clipped = await canvas.locator(".flow-step code,.flow-step strong").evaluateAll(nodes=>
       nodes.filter(el=>el.clientHeight<el.scrollHeight || el.clientWidth<el.scrollWidth).map(el=>el.textContent))
     assert.deepEqual(clipped,[],"Clipped graph text at "+width+"px")
@@ -241,6 +375,15 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.ok((await start.boundingBox()).y < page.viewportSize().height)
     assert.equal(await page.getByRole("link",{name:"Read the spec",exact:true}).getAttribute("href"), "./spec/")
     if (shots) await page.screenshot({path:join(shots,"home-"+width+".png"), fullPage:true})
+    await control("Key lookup").click()
+    const table = await checkLookup(phone)
+    if (shots) await graph.screenshot({path:join(shots,"lookup-"+width+".png")})
+    await control("Database copy").click()
+    await checkLayout(["reference","record"])
+    assert.deepEqual(await sharedTable(),table)
+    if (shots) await graph.screenshot({path:join(shots,"database-"+width+".png")})
+    await control("App flow").click()
+    await checkLayout(ids)
     await start.click()
     await page.waitForURL(base+"#demo")
     assert.equal(await input.inputValue(),phone)

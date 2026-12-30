@@ -1,13 +1,19 @@
 import { useEffect, useState } from "react"
 import { DatabaseIcon, KeyIcon } from "@phosphor-icons/react/ssr"
-import { fields, short } from "./demo"
-import { decodeRecord } from "./fixture"
-import { generateKey, open, seal } from "./sdk"
+import { describeValues, fields, short } from "./demo"
+import { hex } from "./fixture"
+import { generateKey, openRowsV2, rowIdsV2, sealRowsV2 } from "./sdk"
+import { sealDemo } from "./sdk/demo"
+import { splitRowsV2 } from "./sdk/rows"
 
 const phone = fields[0]
 const field = "tenant/7/contact/15/text"
 
-type Preview = { recovered:string, reference:string, entries:string[] } | { error:string }
+type RowPreview = {id:string, entry:string}
+export type CheckedRow = {id:string, input:string, original:boolean}
+type Preview = {
+  recovered:string, reference:string, rows:RowPreview[], checked:CheckedRow[]
+} | { error:string }
 
 function compare(value:string):Preview {
   if (!value.trim()) return {error:"Enter a value to compare."}
@@ -17,10 +23,31 @@ function compare(value:string):Preview {
   let key
   try {
     key = generateKey()
-    const saved = seal(key, field, value, phone.decoys)
-    const recovered = open(key, field, saved.reference, saved.record)
-    const {code, slots} = decodeRecord(saved,1)
-    return {recovered, reference:short(code), entries:slots.map(slot=>short(slot.ciphertext))}
+    const count = phone.decoys.length
+    const {reference,record,position} = sealDemo(key,field,value,phone.decoys)
+    const primary = splitRowsV2(key,field,reference,record)
+    const other = sealRowsV2(key,"tenant/7/contact/16/text","+12025550112",
+      ["+12025550156","+12025550129","+12025550181"])
+    const table = [...primary,...other.rows].map(row=>({id:hex(row.id),row}))
+      .sort((a,b)=>a.id.localeCompare(b.id))
+    if (hex(reference)===hex(other.reference) || new Set(table.map(item=>item.id)).size!==table.length) throw Error()
+
+    // Simulate one query against the shared table with full IDs in database order.
+    const ids = rowIdsV2(key,field,reference,count).map(hex)
+    const requested = new Set(ids)
+    const found = table.filter(item=>requested.has(item.id))
+    const recovered = openRowsV2(key,field,reference,count,found.map(item=>item.row))
+    if (recovered!==value) throw Error()
+
+    // Only the teaching view remembers placement. The rows contain no role or group.
+    const rows = table.map(({id,row})=>({id:short(id),entry:short(hex(row.slot))}))
+    if (new Set(rows.map(row=>row.id)).size!==rows.length) throw Error()
+    const inputs = describeValues(phone.decoys,value,position)
+    const checked = found.map(({id})=>{
+      const index = ids.indexOf(id)
+      return {id:short(id),input:inputs[index].text,original:index===position}
+    })
+    return {recovered,reference:short(hex(reference)),rows,checked}
   } catch {
     return {error:"Your browser couldn't run the demo. Reload the page to try again."}
   } finally {
@@ -61,9 +88,9 @@ export function HomeDemo({value,ready,result,error,update}:Example) {
         <dl>
           <dt>Reference</dt>
           <dd><code>{result?.reference}</code></dd>
-          <dt>Encrypted record</dt>
+          <dt>Eight encrypted rows for two contacts</dt>
           <dd className="encrypted">
-            <ol>{result?.entries.map((entry,i)=><li key={i}><code>{entry}</code></li>)}</ol>
+            <ol>{result?.rows.map(({id,entry})=><li key={id}><code>{entry}</code></li>)}</ol>
           </dd>
         </dl>
       </div>
