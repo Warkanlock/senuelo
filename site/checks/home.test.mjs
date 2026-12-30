@@ -77,6 +77,59 @@ test("Visitors can try a value locally, compare the database copy and run the in
     return reference
   }
 
+  await t.test("The headline scans four forms without moving or changing its text", async t=>{
+    const reader = await browser.newPage({offline:true,reducedMotion:"no-preference"})
+    t.after(()=>reader.close())
+    await reader.route("**/*",serve)
+    reader.setDefaultTimeout(5000)
+    const title = "Give attackers decoys, not data."
+    const heading = reader.getByRole("heading",{level:1,name:title,exact:true})
+    const word = heading.locator(".hero-word")
+    const action = reader.locator("#storage").getByRole("link",{name:"Try it in your browser"})
+    const stop = reader.getByRole("button",{name:"Stop headline animation"})
+    const play = reader.getByRole("button",{name:"Play headline animation"})
+    const variants = ["数据","100  97\n116  97","0x6461\n0x7461","db 'da'\ndb 'ta'"]
+    for (const width of [1440,320]) {
+      await reader.setViewportSize({width,height:844})
+      await reader.goto(base)
+      await reader.evaluate(()=>document.fonts.ready)
+      await reader.waitForFunction(()=>document.querySelector(".hero-word")?.getAnimations().length)
+      const bounds = await action.boundingBox()
+      const original = await word.boundingBox()
+      for (const [index,expected] of variants.entries()) {
+        // Seek each held frame using the real CSS timeline.
+        await word.evaluate((node,index)=>{
+          const [animation] = node.getAnimations()
+          animation.pause()
+          animation.currentTime = (index+.7)*animation.effect.getTiming().duration
+        },index)
+        await reader.waitForFunction(text=>{
+          const form = document.querySelector(".word-form")
+          return form.dataset.text===text && getComputedStyle(form).getPropertyValue("--word-scan")==="100%"
+        },expected)
+        const copied = await heading.evaluate(h=>{
+          const range = document.createRange()
+          range.selectNodeContents(h)
+          getSelection().removeAllRanges()
+          getSelection().addRange(range)
+          return getSelection().toString()
+        })
+        assert.equal(copied.replace(/\s+/g," "),title)
+        assert.deepEqual(await word.boundingBox(),original)
+        assert.deepEqual(await action.boundingBox(),bounds)
+      }
+      await stop.press("Enter")
+      assert.equal(await word.evaluate(el=>el.getAnimations().length),0)
+      assert.equal(await word.innerText(),"data")
+      assert.deepEqual(await action.boundingBox(),bounds)
+      await play.press("Space")
+      await stop.waitFor()
+    }
+    await reader.emulateMedia({reducedMotion:"reduce"})
+    await stop.waitFor({state:"hidden"})
+    assert.equal(await word.evaluate(el=>el.getAnimations().length),0)
+  })
+
   await t.test("One duck quacks and the saved reference stays unchanged", async ()=>{
     await page.goto(base)
     const reference = await compare(phone)
@@ -122,6 +175,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
     t.after(()=>text.close())
     await text.route("**/*",serve)
     await text.goto(base)
+    assert.equal(await text.locator(".hero-title button:visible").count(),0)
+    assert.equal(await text.locator(".hero-word").innerText(),"data")
     const steps = text.locator("#how ol")
     assert.equal(await steps.getByRole("listitem").count(),3)
     assert.match(await steps.innerText(),/reference/i)

@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Navigation } from "./navigation"
+import { HeroTitle } from "./hero-title"
 import { PageIndex } from "./home-index"
 import { ArrowDownIcon, ArrowUpIcon, ArrowUpRightIcon, BookOpenIcon, CursorClickIcon, DatabaseIcon } from "@phosphor-icons/react/ssr"
 import { MarshBank } from "./marsh"
@@ -14,7 +15,7 @@ function Intro() {
   return <section className="hero first-look" id="storage">
     <div>
       <span className="purpose"><DatabaseIcon size={18} aria-hidden="true"/>Database field encryption</span>
-      <h1>Give attackers <br/>decoys, not data.</h1>
+      <HeroTitle/>
       <p>Keep phone numbers, emails and API tokens out of shared tables and queues. Pass a random reference instead. Only a service with the key can recover the value encrypted among decoys.</p>
       <div className="hero-action">
         <a className="primary-link" href="#demo">Try it in your browser <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
