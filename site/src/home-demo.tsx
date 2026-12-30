@@ -7,7 +7,7 @@ import { sealDemo } from "./sdk/demo"
 import { splitRowsV2 } from "./sdk/rows"
 
 const phone = fields[0]
-const field = "tenant/7/contact/15/text"
+const field = "shop/15/phone"
 
 type RowPreview = {id:string, entry:string}
 export type CheckedRow = {id:string, input:string, original:boolean}
@@ -26,7 +26,7 @@ function compare(value:string):Preview {
     const count = phone.decoys.length
     const {reference,record,position} = sealDemo(key,field,value,phone.decoys)
     const primary = splitRowsV2(key,field,reference,record)
-    const other = sealRowsV2(key,"tenant/7/contact/16/text","+12025550112",
+    const other = sealRowsV2(key,"shop/16/phone","+12025550112",
       ["+12025550156","+12025550129","+12025550181"])
     const table = [...primary,...other.rows].map(row=>({id:hex(row.id),row}))
       .sort((a,b)=>a.id.localeCompare(b.id))
@@ -71,6 +71,8 @@ export function useExample() {
 export type Example = ReturnType<typeof useExample>
 
 export function HomeDemo({value,ready,result,error,update}:Example) {
+  // Show the four rows verified for this field, in the shared table's display order.
+  const fieldRows = result?.rows.filter(row=>result.checked.some(match=>match.id===row.id))
   return <div className="home-demo">
     <div className="demo-input">
       <label htmlFor="demo-value">Try a value</label>
@@ -79,7 +81,7 @@ export function HomeDemo({value,ready,result,error,update}:Example) {
         aria-describedby="demo-status demo-privacy" onChange={e=>update(e.target.value)}/>
       <p className="demo-privacy" id="demo-privacy">Your value stays in this tab.</p>
       <p className="demo-status" id="demo-status" role="status">{error}</p>
-      <noscript>The interactive demo needs JavaScript. The service can recover the original after checking all four entries. A database copy shows a reference and encrypted rows. <a href="./guides.html#why-decoys">Read the walkthrough</a>.</noscript>
+      <noscript>The demo needs JavaScript. The service checks all four rows before returning your value. <a href="./guides.html#why-decoys">Read the walkthrough</a>.</noscript>
     </div>
     <div className="demo-panels">
       <div className="app-view" role="region" aria-labelledby="demo-app">
@@ -92,11 +94,12 @@ export function HomeDemo({value,ready,result,error,update}:Example) {
         <dl>
           <dt>Reference</dt>
           <dd><code>{result?.reference}</code></dd>
-          <dt>Eight encrypted rows for two contacts</dt>
+          <dt>Four encrypted rows. One is yours.</dt>
           <dd className="encrypted">
-            <ol>{result?.rows.map(({id,entry})=><li key={id}><code>{entry}</code></li>)}</ol>
+            <ol>{fieldRows?.map(({id,entry})=><li key={id}><code>{entry}</code></li>)}</ol>
           </dd>
         </dl>
+        <small>One field shown. The reference and rows are shortened.</small>
       </div>
     </div>
   </div>

@@ -14,9 +14,9 @@ Choose decoys when you want the original to be one of several encrypted candidat
 
 ## Follow one field
 
-Open [Key lookup](https://blog.ignaciobrasca.com/senuelo/#key-lookup) in the browser demo. Two contacts share a table of eight encrypted rows. Each contact contributes one phone number and three decoys.
+Try a value in the [demo](https://blog.ignaciobrasca.com/senuelo/#demo). The database panel shows four encrypted rows for that field. Open [Key lookup](https://blog.ignaciobrasca.com/senuelo/#key-lookup) in the browser demo. Two contacts share a table of eight encrypted rows. Each contact contributes one phone number and three decoys.
 
-1. Select **Original** or **Decoy**. The demo remembers the inputs so you can inspect each row. The service uses its key, the reference and the field settings to locate four rows for this contact. It checks all four and returns only the original.
+1. Select **Real value** or **Decoy**. The demo remembers the inputs so you can inspect each row. The service uses its key, the reference and the field settings to locate four rows for this contact. It checks all four and returns only the real value.
 2. Choose **Database copy**. The same eight rows remain. The demo removes its labels and the links it drew for the service. The database stores no list of rows for the contact.
 3. Choose **Encrypt again** and return to **Key lookup**. The reference and row IDs change. The recovered number stays the same.
 
@@ -62,8 +62,8 @@ This example uses packed v1 with exactly three decoys. The [CLI prerelease](http
 
 ## Choose a task
 
-- [Find a use case](https://blog.ignaciobrasca.com/senuelo/#when) by task or field. Try “shipping”, “invoice” or “recovery”.
-- [Compare two branch keys](https://blog.ignaciobrasca.com/senuelo/#store-keys) and [run the local example](Use-cases.md#report-across-two-databases).
+- [Find a use case](https://blog.ignaciobrasca.com/senuelo/guides.html#when) by task or field. Try “shipping”, “invoice” or “recovery”.
+- [Compare two branch keys](https://blog.ignaciobrasca.com/senuelo/guides.html#store-keys) and [run the local example](Use-cases.md#report-across-two-databases).
 - [Prepare for key loss](Key-management.md#recover-a-lost-master-key) or [test two-of-three recovery](Integration-checks.md#check-key-recovery).
 - [Choose a decoy count](Choosing-decoys.md) and [compare time and storage](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs).
 - [Configure database transactions](Storage.md) or [upgrade a field to v2](Storage.md#upgrade-a-field-to-v2).

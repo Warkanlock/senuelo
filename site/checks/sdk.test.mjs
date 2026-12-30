@@ -34,11 +34,16 @@ function flip(a, i) {
   return copy
 }
 
-test("The SDK matches all four v1 records, tokens, positions and plaintexts", t => {
+test("The SDK exports encrypt and recover as aliases for separate v2 rows", () => {
   assert.deepEqual(Object.keys(sdk).sort(), [
-    "generateKey", "lookup", "lookupV2", "open", "openAny", "openRowsV2", "openV2",
-    "rowIdsV2", "seal", "sealRowsV2", "sealV2"
+    "encrypt", "generateKey", "lookup", "lookupV2", "open", "openAny", "openRowsV2", "openV2",
+    "recover", "rowIdsV2", "seal", "sealRowsV2", "sealV2"
   ])
+  assert.equal(sdk.encrypt, sdk.sealRowsV2)
+  assert.equal(sdk.recover, sdk.openRowsV2)
+})
+
+test("The SDK matches all four v1 records, tokens, positions and plaintexts", t => {
   assert.equal(vectors.cases.length, 4)
   for (const v of vectors.cases) {
     const key = bytes(v.key), context = bytes(v.context), reference = bytes(v.code)

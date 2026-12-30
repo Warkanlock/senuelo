@@ -2,7 +2,7 @@
 
 Use Señuelo when a service must recover a value later and other systems can work with an ID or a reference. If nobody needs the original, consider leaving it out of storage entirely.
 
-[Search use cases by task or field](https://blog.ignaciobrasca.com/senuelo/#when) or jump to the [runnable examples](#run-an-example).
+[Search use cases by task or field](https://blog.ignaciobrasca.com/senuelo/guides.html#when) or jump to the [runnable examples](#run-an-example).
 
 ## Decide who needs the value
 
@@ -28,9 +28,9 @@ Keep the [master key](Key-management.md) in an external key manager. Your applic
 
 ## Report across two databases
 
-Finance needs the combined invoice total. Each branch needs its own billing email. In the [two-branch demo](https://blog.ignaciobrasca.com/senuelo/#store-keys), start with **No key**. The report shows $120 for North and $80 for South. Choose **North key** or **South key** to reveal only that branch’s email. The total stays at $200.
+Finance needs the combined invoice total. Each branch needs its own billing email. In the [two-branch demo](https://blog.ignaciobrasca.com/senuelo/guides.html#store-keys), start with **No key**. The report shows $120 for North and $80 for South. Choose **North key** or **South key** to reveal only that branch’s email. The total stays at $200.
 
-To run the same report with two in-memory SQLite databases, save [`branches.mjs`](https://blog.ignaciobrasca.com/senuelo/branches.mjs) and [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) together. Use Node.js 24 or later.
+To run the same report with two in-memory SQLite databases, save [`branches.mjs`](https://blog.ignaciobrasca.com/senuelo/branches.mjs) and [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) together. Use Node.js 22.13 or later for built-in SQLite support.
 
 ```sh
 node branches.mjs

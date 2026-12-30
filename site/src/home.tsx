@@ -1,85 +1,107 @@
-import { useState } from "react"
+import {
+  ArrowDownIcon, ArrowUpIcon, ArrowUpRightIcon, BookOpenIcon, DatabaseIcon,
+  EnvelopeIcon, GithubLogoIcon, IdentificationCardIcon, PackageIcon, PhoneIcon,
+  StarIcon, TerminalWindowIcon
+} from "@phosphor-icons/react/ssr"
+import { repo } from "./commands"
 import { Navigation } from "./navigation"
-import { HeroTitle } from "./hero-title"
-import { PageIndex } from "./home-index"
-import { ArrowDownIcon, ArrowUpIcon, ArrowUpRightIcon, BookOpenIcon, CursorClickIcon, DatabaseIcon } from "@phosphor-icons/react/ssr"
 import { MarshBank } from "./marsh"
-import { CaseFinder } from "./case-finder"
-import { StoreKeys } from "./store-keys"
 import { Ducks } from "./ducks"
-import { StorageFigure, type Mode } from "./storage-map"
+import { StorageFigure } from "./storage-map"
 import { HomeDemo, useExample } from "./home-demo"
 import { Install } from "./install"
 
+declare const REPO_INFO: { stars:number|null, license:string, version:string }
+
 function Intro() {
+  const {stars, license, version} = REPO_INFO
   return <section className="hero first-look" id="storage">
     <div>
-      <span className="purpose"><DatabaseIcon size={18} aria-hidden="true"/>Database field encryption</span>
-      <HeroTitle/>
-      <p>Keep customer data out of shared tables, queues and logs. Pass a random reference between services. Señuelo encrypts the real value among decoys, and only a service with the key can recover it.</p>
+      <span className="purpose"><DatabaseIcon size={18} aria-hidden="true"/>Database field encryption <span>Alpha</span></span>
+      <h1>Give attackers <br/>decoys, not data.</h1>
+      <p>Your tables, queues and logs can carry a random reference. The real value sits encrypted among decoys, and only a service with the key can recover it.</p>
       <div className="hero-action">
         <a className="primary-link" href="#demo">Try it in your browser <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
         <a className="read-spec" href="./spec/"><BookOpenIcon size={20} aria-hidden="true"/>Read the spec</a>
       </div>
+      <a className="repository" href={repo}>
+        <span><GithubLogoIcon size={18} weight="fill" aria-hidden="true"/> GitHub</span>
+        {stars!==null && <span><StarIcon size={15} aria-hidden="true"/>{stars} {stars===1 ? "star" : "stars"}</span>}
+        <span>{license}</span>
+        <span>Latest {version}</span>
+      </a>
     </div>
-    <figure className="habitat">
-      <Ducks/>
-      <figcaption><CursorClickIcon size={18} aria-hidden="true"/>Can you find the real duck?</figcaption>
-    </figure>
+    <figure className="habitat"><Ducks/></figure>
   </section>
 }
 
 function FieldExample() {
   const example = useExample()
-  const [mode,setMode] = useState<Mode>("flow")
   return <>
     <section id="how" className="how" aria-labelledby="how-title">
       <h2 id="how-title">How it works</h2>
-      <p>Support needs to resend a delivery text. Only the messaging service needs the customer’s number.</p>
+      <p>Attackers know where to look. A column named <code>phone</code> points straight to customer numbers. With Señuelo, a copy of that column gives them only random references.</p>
       <ol className="field-steps">
-        <li><h3>Keep a reference</h3>The customer table holds a random reference. Support requests a text by customer ID.</li>
-        <li><h3>Mix in decoys</h3>Your app adds fictional numbers. Señuelo places the real one at random, then encrypts each number with its label.</li>
-        <li><h3>Recover the number</h3>After authorization, the service uses its key and the reference to check every entry. It gets back only the real number.</li>
+        <li><h3>Keep a reference</h3>Your app saves a random reference in place of the sensitive value.</li>
+        <li><h3>Mix in decoys</h3>Señuelo encrypts the real value alongside fictional ones in a separate table. No row says which value is real.</li>
+        <li><h3>Recover the value</h3>A service uses the reference and its key to recover the real value. The key stays outside the database.</li>
       </ol>
-      <h3>Why decoys?</h3>
-      <p>One encrypted entry tells you where the number is. Decoys give it several possible positions. Even if someone copies the entire record, no visible label identifies the original. Encryption protects the contents either way.</p>
-      <p id="graph-intro">Here, two customers share a table of eight encrypted rows. <span>Choose <strong>Key lookup</strong> to follow one number and its three decoys. Switch to <strong>Database copy</strong> to see the same rows without the key.</span></p>
-      <a className="skip skip-graph" href="#demo">Skip the graph and try a value</a>
-      <StorageFigure example={example} mode={mode} setMode={setMode}/>
     </section>
     <section id="demo" tabIndex={-1} aria-labelledby="try-title">
-      <h2 id="try-title">Try your own value.</h2>
-      <p>Enter a fictional value. Each edit creates a fresh key and reference. Compare the two views. References and encrypted values are shortened here.</p>
+      <h2 id="try-title">Try your own value</h2>
+      <p>Type any made-up value and compare the two views.</p>
       <HomeDemo {...example}/>
-      <div className="hero-action">
-        <a className="primary-link" href="#start">Install Señuelo <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
-        {example.result && <a href="#key-lookup" onClick={()=>setMode("lookup")}>Trace your value in the graph</a>}
-      </div>
+      <a className="primary-link" href="#start">Install Señuelo <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
+      <details className="graph-detail">
+        <summary>See how the key finds your rows</summary>
+        <p id="graph-intro">The four rows above share a table with four from another customer. <span>Choose <strong>Key lookup</strong> to follow your value. Switch to <strong>Database copy</strong> to see all eight rows without the key.</span></p>
+        <StorageFigure example={example}/>
+      </details>
     </section>
   </>
+}
+
+const tasks = [
+  [PhoneIcon, "Retry a text", "Support queues an order ID. Only the messaging service needs the phone number."],
+  [PackageIcon, "Print a shipping label", "The warehouse gets a packing list. The printer service looks up the address when the parcel is ready."],
+  [EnvelopeIcon, "Send a receipt", "A payment event carries a reference. The mail service recovers the billing email."],
+  [IdentificationCardIcon, "Check membership", "A kiosk sends a reference. The service checks the member ID and returns an access decision."],
+  [TerminalWindowIcon, "Run a deployment", "The job queue carries a reference. The deployment worker retrieves the API token at run time."],
+  [DatabaseIcon, "Report across two databases", <>Finance sees the combined total. Each <a href="./guides.html#store-keys">branch key</a> opens only that branch’s billing emails.</>]
+] as const
+
+function UseCases() {
+  return <section id="when" aria-labelledby="when-title">
+    <div className="section-head">
+      <h2 id="when-title">What do you need to protect?</h2>
+      <a className="text-link" href="./guides.html#when">Browse all 21 use cases <ArrowUpRightIcon aria-hidden="true" size={16}/></a>
+    </div>
+    <ul className="case-cards">
+      {tasks.map(([Icon,title,body])=><li key={title}>
+        <Icon size={24} aria-hidden="true"/>
+        <h3>{title}</h3>
+        <p>{body}</p>
+      </li>)}
+    </ul>
+  </section>
 }
 
 function Limits() {
   return <section id="limits" className="spread">
     <div>
-      <h2>What stays visible?</h2>
-      <p>A database copy shows row counts, sizes and any fields you leave in plain text. Assume someone can group a customer’s rows. The encrypted labels hide which one is real.</p>
-      <p>Decoys cost space and time. We have no evidence they keep a value more private than encrypting it once. <a href="./guides.html#why-decoys">Read the trade-offs</a>.</p>
+      <h2>Limits and FAQ</h2>
+      <p>Decoys hide where the real value sits among the rows. Encryption protects what it is. We claim no extra confidentiality from decoys.</p>
+      <p>A database copy still shows row counts, sizes and fields you leave in plain text. Assume someone can group each customer’s rows.</p>
       <p>The <a href="./spec/#84-limits">alpha specification</a> is open for independent review.</p>
     </div>
     <div className="objections">
       <details>
-        <summary>If the value is encrypted, what do decoys add?</summary>
-        <p>They hide the original’s position among equal-size entries. A copied database shows encrypted entries, even if the reader knows every fictional number. A wrong key returns an error. Nobody gets a fake number as a fallback.</p>
-      </details>
-      <details>
         <summary>Would encrypting one column be enough?</summary>
-        <p>Often, yes. A single encrypted column can protect a database copy. Choose a reference when the value and its encrypted record should both stay out of the rows you share. <a href="./guides.html#alternatives">Compare alternatives</a>.</p>
+        <p>Often, yes. Use a reference when even the encrypted value should stay out of shared tables and queues. <a href="./guides.html#alternatives">Compare alternatives</a>.</p>
       </details>
       <details>
         <summary>What if someone takes the key?</summary>
-        <p>Treat all records protected by that key as exposed, including backups. A new key can protect future writes. It can’t protect copies someone already took.</p>
-        <p>If you lose access to a key, two custodians can <a href="./guides.html#recovery">restore it from a backup</a> you prepared in advance.</p>
+        <p>Treat every value protected by that key as exposed, including backups. A new key can protect future writes. It can’t protect copies someone already took.</p>
       </details>
       <details>
         <summary>Can I search by the protected value?</summary>
@@ -87,7 +109,7 @@ function Limits() {
       </details>
       <details>
         <summary>How much does one field cost?</summary>
-        <p>Each decoy adds one encrypted entry to store and check. Even a missing decoy stops the read. The demo uses three decoys per number. <a href="./guides.html#cost">Compare costs for other counts</a>.</p>
+        <p>In this layout, every decoy adds one encrypted row to store and check. The demo uses three decoys. <a href="./guides.html#cost">Compare costs for other counts</a>.</p>
       </details>
     </div>
   </section>
@@ -103,7 +125,7 @@ function Footer() {
       <nav id="access" aria-label="Resources">
         <div>
           <h3>Build</h3>
-          <a href="#start">Install</a>
+          <a href="#when">Use cases</a>
           <a href="./guides.html">Guides</a>
           <a href="./explorer.html">Compare storage layouts</a>
         </div>
@@ -139,14 +161,10 @@ export function Home() {
     <main id="main" tabIndex={-1}>
       <Intro/>
       <div className="chapters">
-        <PageIndex/>
-        <div className="chapters-body">
-          <FieldExample/>
-          <StoreKeys/>
-          <CaseFinder/>
-          <Limits/>
-          <Install/>
-        </div>
+        <FieldExample/>
+        <UseCases/>
+        <Limits/>
+        <Install/>
       </div>
     </main>
     <Footer/>

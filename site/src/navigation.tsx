@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react"
-import { ArrowDownIcon, ArrowUpRightIcon, GithubLogoIcon } from "@phosphor-icons/react/ssr"
+import { ArrowDownIcon, ArrowUpRightIcon } from "@phosphor-icons/react/ssr"
 
 export function Navigation({home = false}:{home?:boolean}) {
   const [open, setOpen] = useState(false)
@@ -48,14 +48,8 @@ export function Navigation({home = false}:{home?:boolean}) {
         {home ? <>
           <a href="#how" onClick={close}>How it works</a>
           <a href="#demo" onClick={close}>Demo</a>
-          <a className="mobile" href="#store-keys" onClick={close}>Two databases</a>
-          <a href="#when" onClick={close}>Use cases</a>
-          <a className="mobile" href="#limits" onClick={close}>Limits and FAQ</a>
-          <a href="./explorer.html" onClick={close}>Compare layouts</a>
+          <a href="#limits" onClick={close}>Limits and FAQ</a>
           <a href="./guides.html" onClick={close}>Guides</a>
-          <a href="https://github.com/Warkanlock/senuelo" onClick={close}>
-            <GithubLogoIcon size={18} weight="fill" aria-hidden="true"/> GitHub
-          </a>
           <a className="manual" ref={manual} href="#start" onClick={close}>
             Install <ArrowDownIcon size={16} aria-hidden="true"/>
           </a>

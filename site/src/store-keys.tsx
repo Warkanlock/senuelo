@@ -66,19 +66,16 @@ export function StoreKeys() {
             </div>)}
             <div className="store-total"><strong>Invoice total</strong><strong>${total}</strong></div>
           </div>
-          {results===null ? <p>Unable to run the example. Download the SQLite program to try it locally.</p> :
+          {results===null ? <p role="alert">The browser could not run the example. Download both files to try it locally.</p> :
             <p>Choose a key to see which email that branch can read. The total stays visible.</p>}
         </div>
-        <h3>Why add decoys?</h3>
-        <p>Separate keys limit access by branch. That works without decoys. But a single encrypted row tells anyone with a database copy where the email is stored.</p>
-        <p>Señuelo v2 requires at least one decoy to hide that position. Here each branch encrypts one email and three decoys. None of the four rows identifies the real address.</p>
-        <a href="./guides.html#independent-stores">Plan access for each branch <ArrowRightIcon aria-hidden="true" size={16}/></a>
+        <p>Separate keys limit access by branch. Each branch encrypts its billing email and three decoys in separate rows. Nothing in those rows marks which address is real.</p>
+        <a href="#independent-stores">Plan access for each branch <ArrowRightIcon aria-hidden="true" size={16}/></a>
       </div>
-      <div className="start-here">
+      <div>
         <Snippet label="branches.mjs" language="javascript" code={BRANCH_EXAMPLE} preview={preview}/>
-        <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./branches.mjs" download>branches.mjs</a> together. Run <code>node branches.mjs</code> with Node.js 24 or later.</p>
-        <p>The browser simulates both branches. The program creates two temporary SQLite databases. It prints the total and both fictional emails, then checks that swapping keys fails.</p>
-        <p>Give each billing service its own key outside the database. Send only the totals to Finance.</p>
+        <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./branches.mjs" download>branches.mjs</a> together. Run <code>node branches.mjs</code> with Node.js 22.13 or later for built-in SQLite support.</p>
+        <p>The browser simulates both branches. The downloaded program creates two temporary SQLite databases. It prints the total and both fictional emails, then checks that swapping keys fails.</p>
       </div>
     </div>
   </section>

@@ -6,7 +6,7 @@
 
 **Store secrets by reference.**
 
-[Install Señuelo](https://blog.ignaciobrasca.com/senuelo/#start) · [Try the demo](https://blog.ignaciobrasca.com/senuelo/#demo) · [Find a use case](https://blog.ignaciobrasca.com/senuelo/#when) · [Guides](https://blog.ignaciobrasca.com/senuelo/guides.html#uses) · [Specification](https://blog.ignaciobrasca.com/senuelo/spec/) · [Wiki](https://github.com/Warkanlock/senuelo/wiki)
+[Install Señuelo](https://blog.ignaciobrasca.com/senuelo/#start) · [Try the demo](https://blog.ignaciobrasca.com/senuelo/#demo) · [Find a use case](https://blog.ignaciobrasca.com/senuelo/guides.html#when) · [Guides](https://blog.ignaciobrasca.com/senuelo/guides.html#uses) · [Specification](https://blog.ignaciobrasca.com/senuelo/spec/) · [Wiki](https://github.com/Warkanlock/senuelo/wiki)
 
 </div>
 
@@ -426,7 +426,7 @@ An earlier value can pass verification after a snapshot restore.
 | Store a field in SQL | [SQLite](crates/senuelo-sqlite/) or [PostgreSQL](crates/senuelo-postgres/) |
 | Use Python 3.11 or later | [Python binding](bindings/python/) and [pickup example](bindings/python/pickup.py) |
 | Link from C or another runtime | [C ABI](crates/senuelo-ffi/) and [pickup example](crates/senuelo-ffi/examples/pickup.c) |
-| Keep branch data separate | [Try two keys](https://blog.ignaciobrasca.com/senuelo/#store-keys) and [run the SQLite example](https://blog.ignaciobrasca.com/senuelo/guides.html#independent-stores) |
+| Keep branch data separate | [Try two keys](https://blog.ignaciobrasca.com/senuelo/guides.html#store-keys) and [run the SQLite example](https://blog.ignaciobrasca.com/senuelo/guides.html#independent-stores) |
 | Back up a master key | [Run the two-of-three drill](#recover-a-lost-key) or [check the R1 fixture](https://blog.ignaciobrasca.com/senuelo/spec/recovery.json) |
 | Implement the protocol independently | [Offline kit](https://blog.ignaciobrasca.com/senuelo/spec/senuelo-v1.zip), [conformance checklist](https://blog.ignaciobrasca.com/senuelo/spec/#94-conformance-checklist) and [v1](vectors/v1.json) and [v2](vectors/v2.json) vectors |
 
@@ -562,11 +562,11 @@ cargo run --locked -p senuelo --example in_place
 
 ## Applications
 
-[Search use cases](https://blog.ignaciobrasca.com/senuelo/#when) by task or field. A warehouse can export a packing list with shipment IDs and items. The label service recovers the delivery address only when it prints a label. A retry carries just the shipment ID.
+[Search use cases](https://blog.ignaciobrasca.com/senuelo/guides.html#when) by task or field. A warehouse can export a packing list with shipment IDs and items. The label service recovers the delivery address only when it prints a label. A retry carries just the shipment ID.
 
 Share IDs or references with systems that only need to track work. Keep each [master key](docs/wiki/Key-management.md) in an external key manager and grant access only to authorized writers and readers. With [SQLite or PostgreSQL](docs/wiki/Storage.md), commit the reference and all encrypted entries in one database transaction.
 
-[Try the two-branch report](https://blog.ignaciobrasca.com/senuelo/#store-keys). Finance sees a $200 total. The North key opens only the North billing email. Switch to the South key and the total stays the same.
+[Try the two-branch report](https://blog.ignaciobrasca.com/senuelo/guides.html#store-keys). Finance sees a $200 total. The North key opens only the North billing email. Switch to the South key and the total stays the same.
 
 For separate data sources, your app can assign [a different key to each store](crates/senuelo-sqlite/examples/independent_stores.rs). Each store holds complete records. Use [two-of-three recovery](#recover-a-lost-key) to back up each branch key independently.
 

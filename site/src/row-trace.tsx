@@ -92,7 +92,7 @@ function TraceStep({part,...trace}:Trace & {part:TracePart,compact:boolean}) {
     {rows.map(({id,original})=><button type="button" key={id} className="trace-result" data-anchor={"verified-"+id} data-id={id} data-original={original}
       aria-pressed={selected===id} onClick={()=>select(id)}>
       <code>{id.slice(0,7)}</code>
-      <span>{original ? "Original" : "Decoy"}</span>
+      <span>{original ? "Real value" : "Decoy"}</span>
     </button>)}
     <div className="trace-output">
       <span>Returned value</span>
@@ -107,16 +107,16 @@ export function TraceInspector({result,copy,selected}:Trace) {
   return <div className="flow-inspector">
     <div role="status" aria-atomic="true">
       {copy ? <>
-        <strong>The database gets row IDs. The service keeps the key.</strong>
-        <p>Each row holds an ID and an encrypted value. No column links it to a customer or labels it as a decoy. Query logs can still reveal which rows belong together.</p>
+        <strong>The service keeps its key outside the database.</strong>
+        <p>Each row shows an ID and an encrypted value. No column marks the decoys or links rows to customers. Query logs can still reveal which rows belong together.</p>
       </> : row ? <>
         <strong>Row <code>{row.id}</code></strong>
-        <p>{!checked ? "This row belongs to the other customer. The service only requested the four IDs for your number." :
-          checked.original ? <>The demo placed your value <code dir="auto">{checked.input}</code> here. The service verified all four rows before returning it.</> :
-          <>The demo placed the decoy <code>{checked.input}</code> here. If this row is missing or changed, the service returns nothing.</>}</p>
+        <p>{!checked ? "The service skipped this row because it belongs to another customer." :
+          checked.original ? <>Señuelo encrypted your value <code dir="auto">{checked.input}</code> in this row. The service checked all four rows before returning it.</> :
+          <>Señuelo encrypted the decoy <code>{checked.input}</code> in this row. If the row changes or goes missing, the service returns nothing.</>}</p>
       </> : <>
-        <strong>How does the service know which row to use?</strong>
-        <p>It calculates four IDs from its key, the reference and the field settings. It checks all four rows and returns only the original. Select a row to see its role. The demo remembers those labels separately.</p>
+        <strong>How does the service find your rows?</strong>
+        <p>It calculates the row IDs from its key, the reference and the field settings. It checks all four rows and returns only your value. The demo saves labels separately so you can inspect each row.</p>
       </>}
     </div>
     {checked && !checked.original ? <a href="./explorer.html#value-rows">Try a missing row</a> :

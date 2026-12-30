@@ -74,6 +74,18 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
+      - name: Read public repository details for the landing page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if info=$(gh api "repos/$GITHUB_REPOSITORY" --jq '[.stargazers_count, .license.spdx_id] | @tsv'); then
+            read -r stars license <<< "$info"
+            printf 'SENUELO_STARS=%s\nSENUELO_LICENSE=%s\n' "$stars" "$license" >> "$GITHUB_ENV"
+          fi
+          if version=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name') &&
+              [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            printf 'SENUELO_VERSION=%s\n' "$version" >> "$GITHUB_ENV"
+          fi
       - name: Stage only the public files
         run: |
           npm ci --prefix site --ignore-scripts

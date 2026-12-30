@@ -1,8 +1,10 @@
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
 import { Benchmark } from "./benchmark"
+import { CaseFinder } from "./case-finder"
 import { Examples } from "./examples"
 import { QuestionTabs } from "./questions"
 import { Snippet, RustProgram, programs } from "./snippet"
+import { StoreKeys } from "./store-keys"
 import { addCrate, cloneSource, installCLI, repo, runC } from "./commands"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 
@@ -182,7 +184,7 @@ export function Guides() {
         <a href="#storage">Storage</a>
         <a href="#start">Install</a>
         <a href="#javascript">JavaScript</a>
-        <a href="#uses">Use cases</a>
+        <a href="#when">Use cases</a>
         <a href="./spec/">Specification</a>
       </nav>
     </header>
@@ -198,8 +200,9 @@ export function Guides() {
           <a href="#alternatives">Alternatives</a>
           <a href="#configurable">Decoy count</a>
           <a href="#separate-rows">Separate rows</a>
+          <a href="#store-keys">Try branch keys</a>
           <a href="#independent-stores">Independent databases</a>
-          <a href="./#when">Search use cases</a>
+          <a href="#uses">Workflow diagrams</a>
           <a href="#recovery">Key recovery</a>
           <a href="#cost">Cost per field</a>
           <a href="#benchmarks">Benchmarks</a>
@@ -236,13 +239,13 @@ export function Guides() {
         </div>
         <Snippet language="javascript" label="rows.mjs" code={ROW_EXAMPLE}/>
       </section>
+      <StoreKeys/>
       <section className="spread" id="independent-stores">
         <div>
           <h2>Give each database its own key</h2>
-          <p>Two branches both have a customer with local ID 42. Each branch sends invoices. A central report can show amounts by branch without either billing email.</p>
           <p>Give each branch worker access to its own key in an external key manager. Your application authorizes the request and selects the database, field context and key. The worker loads one complete key for normal reads. It can also use a <a href="#recovery">separate backup for that key</a>.</p>
           <p>Keep the reference and every encrypted entry for one field in the same database. SQLite and PostgreSQL each support local transactions. The adapters cannot commit one field across databases.</p>
-          <p><a href="./spec/#implementation-guide-independent-data-sources">Plan access, rotation and recovery</a> or <a href="./#store-keys">try the two keys in your browser</a>.</p>
+          <p><a href="./spec/#implementation-guide-independent-data-sources">Plan access, rotation and recovery</a> or <a href="#store-keys">try the two keys in your browser</a>.</p>
         </div>
         <div>
           <h3>Run the two-store check</h3>
@@ -265,6 +268,7 @@ export function Guides() {
           <RustProgram name="stores"/>
         </div>
       </section>
+      <CaseFinder/>
       <Examples/>
       <Alternatives/>
       <Benchmark/>

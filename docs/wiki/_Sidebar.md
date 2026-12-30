@@ -9,7 +9,7 @@
 **Try it**
 
 - [Browser demo](https://blog.ignaciobrasca.com/senuelo/#demo)
-- [Search use cases](https://blog.ignaciobrasca.com/senuelo/#when)
+- [Search use cases](https://blog.ignaciobrasca.com/senuelo/guides.html#when)
 - [Choose an interface](https://blog.ignaciobrasca.com/senuelo/#start)
 - [Install the CLI](Command-line.md#install-the-cli)
 - [Read and write files](Command-line.md#write-and-read-one-field)

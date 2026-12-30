@@ -4,6 +4,7 @@ import { joinRowsV2, splitRowsV2, type RowV2 } from "./rows"
 import { encode, operation, write } from "./text"
 
 export { rowIdsV2, type RowV2 } from "./rows"
+export { sealRowsV2 as encrypt, openRowsV2 as recover }
 
 export function generateKey() {
   return operation(() => random(32))

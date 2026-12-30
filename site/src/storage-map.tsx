@@ -11,26 +11,26 @@ import { RowTrace, TraceInspector } from "./row-trace"
 const parts = {
   input: {
     name:"Input value", icon:PhoneIcon,
-    detail:"Edit the number to see the reference and encrypted rows change. The demo runs in your browser."
+    detail:"Edit the value to generate a fresh reference and new encrypted rows."
   },
   decoys: {
     name:"Decoys", icon:StackIcon,
-    detail:"These fictional numbers are decoys. Each gets its own encrypted row. None becomes a customer or receives a text."
+    detail:"The app supplies fictional values as decoys. Each gets its own encrypted row."
   },
   seal: {
     name:"Señuelo", icon:LockKeyIcon,
-    detail:"The customer row gets a reference. This example stores each number in a separate row. The service keeps its key outside the database."
+    detail:"The customer table keeps a random reference. The shared table holds one encrypted row for your value and one for each decoy."
   },
   reference: {
     name:"Customer table", icon:TableIcon,
-    detail:"The reference lets you pass a customer record between systems without copying the phone number. It contains no list of row IDs."
+    detail:"Other services can pass the reference along without seeing your value. The reference contains no row IDs."
   },
   record: {
     name:"Shared table", icon:DatabaseIcon, detail:""
   },
   open: {
     name:"Service", icon:KeyIcon,
-    detail:"The service uses its key, the reference and field settings to find every row for this number. It checks them all before returning the number."
+    detail:"The service uses its key, the reference and the field settings to find all four rows. It checks each row before returning your value."
   }
 }
 type Part = keyof typeof parts
@@ -60,7 +60,7 @@ function StepNode({part,result,current,select}:AppView & {part:Part}) {
 const views = [
   ["flow","App flow",GraphIcon],["lookup","Key lookup",KeyIcon],["copy","Database copy",DatabaseIcon]
 ] as const
-export type Mode = typeof views[number][0]
+type Mode = typeof views[number][0]
 
 function AppFlow({width,linear,...view}:AppView & GraphSize) {
   const vertical = width<760
@@ -121,11 +121,10 @@ function Inspector({value,error,update,ready,current,result,select}:Example & Ap
   </div>
 }
 
-type FigureProps = {example:Example,mode:Mode,setMode:(mode:Mode)=>void}
-
-export function StorageFigure({example,mode,setMode}:FigureProps) {
+export function StorageFigure({example}:{example:Example}) {
   const {result, update} = example
   const canvas = useRef<HTMLDivElement>(null)
+  const [mode,setMode] = useState<Mode>("flow")
   const [size,setSize] = useState<GraphSize>({width:0,linear:false})
   const [row,setRow] = useState<string>()
   const [refreshed,setRefreshed] = useState<string>()
@@ -133,8 +132,12 @@ export function StorageFigure({example,mode,setMode}:FigureProps) {
   const [current,select] = useState<Part>("seal")
   useEffect(()=>{
     function followLookup() {
-      if (location.hash==="#key-lookup") show("lookup")
-      if (location.hash==="#how") show("flow")
+      if (location.hash!=="#key-lookup") return
+      const graph = document.getElementById("key-lookup")!
+      const details = graph.closest("details")
+      if (details) details.open = true
+      show("lookup")
+      graph.scrollIntoView()
     }
     followLookup()
     window.addEventListener("hashchange",followLookup)

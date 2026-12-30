@@ -17,11 +17,11 @@ const examples = {
   email: ["Try the email workflow", "./explorer.html#workflow-alert"],
   member: ["Try the member check", "./explorer.html#workflow-member"],
   token: ["Try the deployment workflow", "./explorer.html#workflow-deploy"],
-  locker: ["Run the locker example", "./guides.html#separate-rows"],
-  billing: ["See the billing example", "./guides.html#uses"],
-  field: ["Store a field by reference", "./guides.html#storage"],
+  locker: ["Run the locker example", "#separate-rows"],
+  billing: ["See the billing example", "#uses"],
+  field: ["Store a field by reference", "#storage"],
   sources: ["Try separate keys", "#store-keys"],
-  recovery: ["Restore with two custodians", "./guides.html#recovery"]
+  recovery: ["Restore with two custodians", "#recovery"]
 }
 
 type Scenario = {
@@ -144,34 +144,28 @@ function normalize(value:string) {
     .replace(/addresses/g,"address").replace(/[^\p{L}\p{N}]+/gu," ").trim()
 }
 
-const previewSize = 5
 const directory = scenarios.map(item=>({
   ...item, description:normalize([item.group,item.title,item.field,item.story,item.terms].join(" "))
 }))
 
 export function CaseFinder() {
   const input = useRef<HTMLInputElement>(null)
-  const firstExtra = useRef<HTMLElement>(null)
   const [query,setQuery] = useState("")
   const [group,setGroup] = useState("")
-  const [expanded,expand] = useState(false)
   const words = normalize(query).split(" ").filter(Boolean)
   const matches = directory.filter(item=>
     (!group || item.group===group) && words.every(word=>item.description.includes(word))
   )
-  const browsing = !group && !words.length
-  const limited = browsing && !expanded
   function clear() {
     setQuery("")
     setGroup("")
-    expand(false)
     input.current?.focus()
   }
-  return <section id="when" aria-labelledby="cases-title">
+  return <section id="when" tabIndex={-1} aria-labelledby="cases-title">
     <div className="case-layout">
       <div>
         <h2 id="cases-title">What do you need to protect?</h2>
-        <p>Search by task or field to see which values you can leave out of queues, logs and exports.</p>
+        <p>Choose a task to see which service needs the value and what you can leave out of queues, logs and exports.</p>
       </div>
       <div className="case-directory">
         <div role="search" aria-label="Use cases" className="case-search">
@@ -179,27 +173,26 @@ export function CaseFinder() {
             <MagnifyingGlassIcon size={21} aria-hidden="true"/>
             <input ref={input} type="search" autoComplete="off" spellCheck={false}
               aria-label="Search use cases" placeholder="Search by task or field"
-              value={query} onChange={e=>{setQuery(e.target.value);expand(false)}}
+              value={query} onChange={e=>setQuery(e.target.value)}
               onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();clear()}}}/>
             {query && <button type="button" aria-label="Clear search" onClick={()=>{setQuery("");input.current?.focus()}}>
               <XIcon size={18} aria-hidden="true"/>
             </button>}
           </div>
-          <select aria-label="Filter by task" value={group} onChange={e=>{setGroup(e.target.value);expand(false)}}>
+          <select aria-label="Filter by task" value={group} onChange={e=>setGroup(e.target.value)}>
             <option value="">All tasks</option>
             {Object.keys(groups).map(name=><option key={name}>{name}</option>)}
           </select>
         </div>
         <p className="case-count" role="status" aria-atomic="true">
-          {limited ? `Showing ${previewSize} of ${scenarios.length} use cases` :
-            matches.length===1 ? "1 use case" : matches.length+" use cases"}
+          {matches.length===1 ? "1 use case" : matches.length+" use cases"}
         </p>
-        <div id="case-results" className="case-results" data-preview={limited || undefined}>
-          {matches.map(({group,title,field,story,example},index)=>{
+        <div id="case-results" className="case-results">
+          {matches.map(({group,title,field,story,example})=>{
             const Icon = groups[group]
             const [action,href] = examples[example]
-            return <details key={title} data-extra={index>=previewSize || undefined}>
-              <summary ref={index===previewSize ? firstExtra : undefined}>
+            return <details key={title}>
+              <summary>
                 <Icon aria-hidden="true"/><strong>{title}</strong><span>{field}</span><CaretDownIcon aria-hidden="true"/>
               </summary>
               <p>{story}</p>
@@ -211,11 +204,6 @@ export function CaseFinder() {
             <button type="button" onClick={clear}>Reset search and filters</button>
           </div>}
         </div>
-        {browsing && <button type="button" className="case-more" aria-expanded={expanded} aria-controls="case-results"
-          onClick={()=>{
-            expand(!expanded)
-            requestAnimationFrame(()=>(expanded ? input : firstExtra).current?.focus())
-          }}>{expanded?"Show fewer use cases":`Show all ${scenarios.length} use cases`} <CaretDownIcon aria-hidden="true"/></button>}
       </div>
     </div>
   </section>

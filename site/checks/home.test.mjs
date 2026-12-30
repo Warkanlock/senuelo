@@ -50,10 +50,10 @@ test("Visitors can try a value locally, compare the database copy and run the in
   const input = demo.getByRole("textbox",{name:"Try a value"})
   const app = demo.getByRole("region",{name:"Your app"})
   const copy = demo.getByRole("region",{name:"A copied database"})
-  const how = page.locator("#how")
-  const graph = how.locator(".storage-graph")
+  const expand = page.locator(".graph-detail summary")
+  const graph = page.locator(".storage-graph")
   const canvas = graph.locator(".dag")
-  const control = name => how.getByRole("button",{name,exact:true})
+  const control = name => graph.getByRole("button",{name,exact:true})
   const node = id => canvas.locator('.dag-node[data-id="'+id+'"]')
   const paths = () => canvas.locator("path.dag-edge").evaluateAll(edges=>edges.map(e=>e.getAttribute("d")))
   const ids = ["input","decoys","seal","reference","record","open"]
@@ -71,102 +71,73 @@ test("Visitors can try a value locally, compare the database copy and run the in
     const reference = text.match(/Reference\s+([0-9a-f…]+)/i)?.[1]
     assert.match(reference, preview)
     const entries = await copy.getByRole("listitem").allInnerTexts()
-    assert.equal(entries.length,8)
-    assert.equal(new Set(entries).size,8)
+    assert.equal(entries.length,4)
+    assert.equal(new Set(entries).size,4)
     for (const entry of entries) assert.match(entry,preview)
     return reference
   }
 
-  await t.test("The headline shows four forms once and settles on data without a playback button", async t=>{
-    const reader = await browser.newPage({offline:true,reducedMotion:"no-preference"})
-    t.after(()=>reader.close())
-    await reader.route("**/*",serve)
-    reader.setDefaultTimeout(5000)
-    const title = "Give attackers decoys, not data."
-    const heading = reader.getByRole("heading",{level:1,name:title,exact:true})
-    const word = heading.locator(".hero-word")
-    const action = reader.locator("#storage").getByRole("link",{name:"Try it in your browser"})
-    const variants = ["数据","100  97\n116  97","0x6461\n0x7461","db 'da'\ndb 'ta'"]
-    for (const width of [1440,320]) {
-      await reader.setViewportSize({width,height:844})
-      await reader.goto(base)
-      await reader.evaluate(()=>document.fonts.ready)
-      assert.equal(await reader.locator("#storage > div button").count(),0)
-      const duration = await word.evaluate(node=>{
-        const [animation] = node.getAnimations()
-        animation.pause()
-        return animation.effect.getComputedTiming().endTime
-      })
-      assert.ok(duration>0 && duration<=5000)
-      const bounds = await action.boundingBox()
-      const original = await word.boundingBox()
-      for (const [index,expected] of variants.entries()) {
-        // Sample the row actually visible inside the clipped word.
-        const visible = await word.evaluate((node,time)=>{
-          node.getAnimations()[0].currentTime = time
-          const top = node.getBoundingClientRect().top
-          return [...node.querySelectorAll("[data-text]")]
-            .filter(row=>Math.abs(row.getBoundingClientRect().top-top)<1)
-            .map(row=>row.dataset.text)
-        },duration * [.29,.47,.65,.83][index])
-        assert.deepEqual(visible,[expected])
-        assert.equal(await word.evaluate(el=>getComputedStyle(el).getPropertyValue("--word-scan")),"100%")
-        const copied = await heading.evaluate(h=>{
-          const range = document.createRange()
-          range.selectNodeContents(h)
-          getSelection().removeAllRanges()
-          getSelection().addRange(range)
-          return getSelection().toString()
-        })
-        assert.equal(copied.replace(/\s+/g," "),title)
-        assert.deepEqual(await word.boundingBox(),original)
-        assert.deepEqual(await action.boundingBox(),bounds)
-      }
-      await word.evaluate(el=>el.getAnimations()[0].finish())
-      assert.equal(await word.evaluate(el=>el.getAnimations().length),0)
-      assert.equal(await word.evaluate(el=>getComputedStyle(el).getPropertyValue("--word-scan")),"0%")
-      assert.equal(await word.innerText(),"data")
-      assert.deepEqual(await action.boundingBox(),bounds)
+  await t.test("The promise stays legible with motion enabled and reduced", async ()=>{
+    for (const [width, reducedMotion] of [[390,"no-preference"],[1440,"reduce"]]) {
+      await page.setViewportSize({width,height:844})
+      await page.emulateMedia({reducedMotion})
+      await page.goto(base)
+      const heading = page.getByRole("heading",{level:1})
+      assert.equal((await heading.innerText()).replace(/\s+/g," "),"Give attackers decoys, not data.")
+      assert.equal(await heading.evaluate(el=>el.getAnimations({subtree:true}).length),0)
+      assert.equal(await page.locator("#storage > div button").count(),0)
+      assert.match(await page.locator(".purpose").innerText(),/Alpha/)
+      const metadata = await page.locator(".repository").innerText()
+      assert.match(metadata,/MIT/)
+      assert.match(metadata,/Latest v[0-9]/)
+      if (process.env.SENUELO_STARS) assert.ok(metadata.includes(process.env.SENUELO_STARS+" star"))
+      assert.equal(await page.locator("#how + #demo").count(),1)
+      assert.equal(await graph.isVisible(),false)
     }
-    await reader.emulateMedia({reducedMotion:"reduce"})
-    await reader.reload()
-    assert.equal(await word.locator(".word-forms").isVisible(),false)
-    assert.equal(await word.evaluate(el=>el.getAnimations().length),0)
   })
 
-  await t.test("One duck quacks and the saved reference stays unchanged", async ()=>{
-    await page.goto(base)
+  await t.test("Every duck gives the same answer until the key reveals one", async ()=>{
     const reference = await compare(phone)
     const pond = page.getByRole("group",{name:"Find the real duck"})
     const ducks = pond.getByRole("button",{name:/^Duck [1-4]$/})
-    const status = pond.getByRole("status",{includeHidden:true})
+    const status = pond.getByRole("status")
     assert.equal(await ducks.count(),4)
-    assert.equal(await status.textContent(),"")
-    const replies = []
+    assert.equal(await status.innerText(),"Can you spot the real duck?")
     for (const duck of await ducks.all()) {
       await duck.hover()
-      replies.push(await status.innerText())
+      await duck.click()
+      assert.equal(await status.innerText(),"You can’t tell without the key.")
+      assert.equal(await pond.locator(".alive").count(),0)
     }
-    assert.deepEqual([...replies].sort(),["Decoy","Decoy","Decoy","Quack!"])
-    await page.locator("#storage").getByRole("link",{name:"Try it in your browser"}).hover()
-    await ducks.nth(replies.indexOf("Quack!")).press("Enter")
-    assert.equal(await status.innerText(),"Quack!")
+    await ducks.first().press("Enter")
+    assert.equal(await status.innerText(),"You can’t tell without the key.")
+    await pond.getByRole("button",{name:"Use the key"}).press("Enter")
+    const revealed = await pond.locator(".alive").getAttribute("aria-label")
+    assert.equal(await status.innerText(),revealed+" is the real one.")
+    assert.equal(await pond.locator(".pond button:disabled").count(),4)
+    await pond.getByRole("button",{name:"Reset"}).click()
+    await pond.locator(".pond button:focus").waitFor()
+    assert.equal(await pond.locator(".alive").count(),0)
     assert.equal(await compare(phone),reference)
   })
 
-  await t.test("The section index follows navigation and footer links lead back into the page", async ()=>{
-    await page.setViewportSize({width:1440,height:900})
-    const index = page.getByRole("navigation",{name:"On this page"})
-    for (const section of ["how","demo","store-keys","when","limits","start"]) {
-      await index.locator('a[href="#'+section+'"]').click()
-      await page.waitForURL(base+"#"+section)
-      await index.locator('a[aria-current="location"][href="#'+section+'"]').waitFor()
-      const header = await page.getByRole("banner").boundingBox()
-      const target = await page.locator("#"+section+" h2").boundingBox()
-      assert.ok(target.y>=header.y+header.height && target.y<900,section+" heading is out of view")
-    }
-    assert.equal(await page.locator("#when h2").evaluate(el=>getComputedStyle(el).opacity),"1")
+  await t.test("Section links keep headings below the sticky header", async ()=>{
+    const nav = page.locator("#mast-links")
     const footer = page.getByRole("contentinfo")
+    assert.deepEqual(await nav.getByRole("link").allInnerTexts(),["How it works","Demo","Limits and FAQ","Guides","Install"])
+    assert.equal(await page.getByRole("navigation",{name:"On this page"}).count(),0)
+    for (const width of [1440,850,390,320]) {
+      await page.setViewportSize({width,height:900})
+      for (const section of ["how","demo","when","limits","start"]) {
+        if (width<800 && section!=="when") await page.getByRole("button",{name:"Open menu"}).click()
+        await (section==="when" ? footer : nav).locator('a[href="#'+section+'"]').click()
+        await page.waitForURL(base+"#"+section)
+        const header = await page.getByRole("banner").boundingBox()
+        const target = await page.locator("#"+section+" h2").boundingBox()
+        assert.ok(target.y>=header.y+header.height && target.y<900,section+" heading is out of view at "+width)
+      }
+    }
+    await page.setViewportSize({width:1440,height:900})
     await footer.getByRole("link",{name:"Try it in your browser"}).click()
     await page.waitForURL(base+"#demo")
     await footer.getByRole("link",{name:"Back to top"}).click()
@@ -179,24 +150,27 @@ test("Visitors can try a value locally, compare the database copy and run the in
     t.after(()=>text.close())
     await text.route("**/*",serve)
     await text.goto(base)
-    assert.equal(await text.locator(".word-forms").isVisible(),false)
-    assert.equal(await text.locator(".hero-word").innerText(),"data")
+    assert.match(await text.locator("h1").innerText(),/decoys, not data\./)
     const steps = text.locator("#how ol")
     assert.equal(await steps.getByRole("listitem").count(),3)
     assert.match(await steps.innerText(),/reference/i)
     assert.match(await steps.innerText(),/decoys/i)
     assert.match(await steps.innerText(),/key/i)
-    await text.getByRole("heading",{name:"Why decoys?"}).waitFor()
+    await text.locator(".graph-detail summary").click()
     await text.getByRole("img",{name:/customer table holds a reference/i}).waitFor()
     await text.getByRole("link",{name:"Read the walkthrough"}).waitFor()
     assert.equal(await text.locator("#key-lookup button:visible,#demo input:visible").count(),0)
     assert.equal(await text.locator("#when input:visible,#when button:visible").count(),0)
-    assert.equal(await text.locator("#case-results summary:visible").count(),21)
-    await text.locator("#case-results summary").last().click()
-    await text.locator("#case-results details[open] a").waitFor()
+    assert.equal(await text.locator("#when li").count(),6)
+    assert.equal(await text.locator('#when a[href="./guides.html#store-keys"]').count(),1)
     assert.equal(await text.locator("#start [role=tab]:visible").count(),0)
     await text.getByRole("link",{name:/View all seven examples/}).waitFor()
     assert.equal(await text.locator("#start code.language-javascript").textContent(),read("phone.mjs").trim())
+    await text.getByRole("link",{name:"Browse all 21 use cases"}).click()
+    await text.waitForURL(base+"guides.html#when")
+    assert.equal(await text.locator("#case-results summary:visible").count(),21)
+    await text.locator("#case-results summary").last().click()
+    await text.locator("#case-results details[open] a").waitFor()
     assert.equal(await text.locator('#store-keys a[download][href="./branches.mjs"]').count(),1)
   })
 
@@ -216,7 +190,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await tab("Python").press("Home")
     await panel("JavaScript").waitFor()
     const cases = [
-      ["JavaScript","javascript","curl -fsSLO","sealRowsV2",phone],
+      ["JavaScript","javascript","curl -fsSLO","encrypt(",phone],
       ["Python","python","python3 -B bindings/python/pickup.py","from senuelo import Senuelo",phone],
       ["Rust","rust","cargo add --git","MasterKey::generate",phone],
       ["CLI","bash","gh release download","senuelo open",phone],
@@ -266,17 +240,10 @@ test("Visitors can try a value locally, compare the database copy and run the in
     for (const width of [1440,390,320]) {
       await finder.setViewportSize({width,height:800})
       await finder.goto(base)
+      await finder.getByRole("link",{name:"Browse all 21 use cases"}).click()
+      await finder.waitForURL(base+"guides.html#when")
       await reads.first().waitFor()
-      if (width<800) await finder.getByRole("button",{name:"Open menu"}).click()
-      await finder.getByRole("banner").getByRole("link",{name:"Use cases"}).click()
-      await finder.waitForURL(base+"#when")
-      assert.equal(await results.count(),5)
-      await finder.getByRole("button",{name:"Show all 21 use cases"}).press("Enter")
-      await finder.locator("#case-results summary:focus").waitFor()
       assert.equal(await results.count(),21)
-      assert.ok(await results.nth(5).evaluate(el=>el===document.activeElement))
-      await finder.getByRole("button",{name:"Show fewer use cases"}).press("Enter")
-      await finder.locator("#when input:focus").waitFor()
       await filter.selectOption("Messages")
       assert.equal(await results.count(),4)
       await search.fill("E-mail")
@@ -293,7 +260,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
       }
       await results.first().press("Enter")
       await finder.getByRole("link",{name:"Try separate keys"}).press("Enter")
-      await finder.waitForURL(base+"#store-keys")
+      await finder.waitForURL(base+"guides.html#store-keys")
       assert.deepEqual(await reads.allTextContents(),["Locked","Locked"])
       await stores.getByText("$200",{exact:true}).waitFor()
       await stores.getByRole("button",{name:"North key"}).press("Enter")
@@ -320,7 +287,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
       await search.fill("Shamir recovery")
       await results.getByText("Restore a lost branch key").waitFor()
       await results.first().press("Enter")
-      assert.equal(await finder.getByRole("link",{name:"Restore with two custodians"}).getAttribute("href"),"./guides.html#recovery")
+      assert.equal(await finder.getByRole("link",{name:"Restore with two custodians"}).getAttribute("href"),"#recovery")
       await search.fill("API tokens")
       await results.filter({hasText:"Retry a deployment"}).press("Enter")
       await finder.getByRole("link",{name:"Try the deployment workflow"}).press("Enter")
@@ -330,20 +297,20 @@ test("Visitors can try a value locally, compare the database copy and run the in
     }
   })
 
-  await t.test("Keyboard users can skip navigation and the graph, then trace the value they entered", async ()=>{
+  await t.test("Keyboard users can try a value before expanding the graph", async ()=>{
     await page.goto(base)
     await page.keyboard.press("Tab")
     await page.locator(".skip:focus").waitFor()
     await page.keyboard.press("Enter")
     await page.locator("main:focus").waitFor()
-    await how.getByRole("link",{name:"Skip the graph and try a value"}).press("Enter")
+    await page.locator("#storage").getByRole("link",{name:"Try it in your browser"}).press("Enter")
     await page.waitForURL(base+"#demo")
     await page.keyboard.press("Tab")
     assert.ok(await input.evaluate(el=>el===document.activeElement))
     await input.fill("Fictional contact")
     const ref = await compare("Fictional contact")
-    await demo.getByRole("link",{name:"Trace your value in the graph"}).press("Enter")
-    await page.waitForURL(base+"#key-lookup")
+    await expand.press("Enter")
+    await control("Key lookup").press("Enter")
     await checkLookup("Fictional contact")
     assert.ok((await node("reference").innerText()).includes(ref))
     assert.equal(await graph.evaluate(el=>el.getAnimations({subtree:true}).length),0)
@@ -351,9 +318,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
     const next = await compare("Fictional contact")
     assert.notEqual(next,ref)
     assert.ok((await graph.getByRole("status").filter({hasText:"Encrypted again"}).innerText()).includes(next.slice(0,5)))
-    // Reusing the same fragment does not fire another hashchange.
     await control("Database copy").press("Enter")
-    await demo.getByRole("link",{name:"Trace your value in the graph"}).press("Enter")
+    await page.goto(base+"#key-lookup")
     await checkLookup("Fictional contact")
     assert.ok((await node("reference").innerText()).includes(next))
   })
@@ -367,6 +333,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await large.goto(base)
     await large.addStyleTag({content:":root { font-size:200% }"})
     assert.equal(await large.evaluate(()=>getComputedStyle(document.documentElement).fontSize),"32px")
+    await large.locator(".graph-detail summary").press("Enter")
     const field = large.getByRole("region",{name:"Field storage graph"})
     const list = field.getByRole("list")
     await list.getByRole("button",{name:/Shared table.*Trace 4 rows/}).press("Enter")
@@ -376,7 +343,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.equal(values.length,8)
     await field.getByRole("button",{name:"Database copy"}).press("Enter")
     assert.deepEqual(await list.locator(".trace-row").evaluateAll(rows=>rows.map(row=>row.dataset.entry)),values)
-    assert.doesNotMatch(await list.ariaSnapshot(),/Fetched row|Skipped row|Original|Decoy|\+1202555/)
+    assert.doesNotMatch(await list.ariaSnapshot(),/Fetched row|Skipped row|Real value|Decoy|\+1202555/)
     assert.ok(await large.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     assert.ok(await field.locator(".flow-toolbar,.trace-row,.trace-card").evaluateAll(nodes=>
       nodes.every(node=>node.scrollWidth<=node.clientWidth+1 && node.scrollHeight<=node.clientHeight+1)))
@@ -402,8 +369,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await page.keyboard.press("Escape")
     assert.ok(await toggle.evaluate(button=>button===document.activeElement))
     await toggle.click()
-    await dialog.getByRole("link",{name:"Two databases"}).click()
-    await page.waitForURL(base+"#store-keys")
+    await dialog.getByRole("link",{name:"How it works"}).click()
+    await page.waitForURL(base+"#how")
     await dialog.waitFor({state:"hidden"})
     await toggle.click()
     await dialog.getByRole("link",{name:"Limits and FAQ"}).click()
@@ -419,7 +386,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
   async function checkLayout(expected) {
     await canvas.waitFor()
     await page.waitForFunction(ids=>{
-      const dag = document.querySelector("#how .dag")
+      const dag = document.querySelector("#key-lookup .dag")
       const frame = dag.getBoundingClientRect()
       const nodes = [...dag.querySelectorAll(".dag-node")].filter(el=>el.checkVisibility({visibilityProperty:true}))
       const edges = [...dag.querySelectorAll("path.dag-edge")]
@@ -443,7 +410,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
       assert.match(row.entry,preview)
     }
     const entries = await copy.getByRole("listitem").allInnerTexts()
-    assert.deepEqual(new Set(table.map(row=>row.entry)),new Set(entries))
+    assert.equal(entries.length,4)
+    assert.ok(entries.every(entry=>table.some(row=>row.entry===entry)))
     return table
   }
 
@@ -452,29 +420,32 @@ test("Visitors can try a value locally, compare the database copy and run the in
     const table = await sharedTable()
     const matched = await rows.evaluateAll(nodes=>nodes.filter(row=>row.dataset.matched==="true").map(row=>row.dataset.id))
     assert.equal(matched.length,4)
+    assert.deepEqual(await copy.getByRole("listitem").allInnerTexts(),
+      table.filter(row=>matched.includes(row.id)).map(row=>row.entry))
     assert.equal(await results.count(),4)
     assert.deepEqual(new Set(await results.evaluateAll(nodes=>nodes.map(row=>row.dataset.id))),new Set(matched))
     // Compare in screen coordinates. Each encrypted row must lead to its own result,
     // including after a new write changes which rows are selected.
     await page.waitForFunction(()=>{
       const center = el=>{const box=el.getBoundingClientRect(); return box.y+box.height/2}
-      const paths = [...document.querySelectorAll("#how path.dag-edge")].map(path=>{
+      const paths = [...document.querySelectorAll("#key-lookup path.dag-edge")].map(path=>{
         const point = length=>path.getPointAtLength(length).matrixTransform(path.getScreenCTM())
         return [point(0),point(path.getTotalLength())]
       })
-      return [...document.querySelectorAll("#how .trace-result")].every(result=>{
-        const row = document.querySelector('#how .trace-row[data-id="'+result.dataset.id+'"]')
+      return [...document.querySelectorAll("#key-lookup .trace-result")].every(result=>{
+        const row = document.querySelector('#key-lookup .trace-row[data-id="'+result.dataset.id+'"]')
         return paths.some(([from,to])=>Math.abs(from.y-center(row))<3 && Math.abs(to.y-center(result))<3)
       })
     })
-    assert.equal(await results.filter({hasText:"Original"}).count(),1)
+    assert.equal(await results.filter({hasText:"Real value"}).count(),1)
     assert.equal(await results.filter({hasText:"Decoy"}).count(),3)
     assert.ok((await node("open").innerText()).includes(value))
     return table
   }
 
   await t.test("The key finds four rows in a shared table. A database copy omits the matches and roles", async ()=>{
-    await page.goto(base+"#how")
+    await page.goto(base)
+    await expand.click()
     await checkLayout(ids)
     const inspector = graph.locator(".flow-inspector")
     const labels = ["Input value","Decoys","Señuelo","Customer table","Shared table","Service"]
@@ -513,10 +484,10 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.equal(await graph.getByRole("button",{name:/^Fetched row /}).count(),4)
     assert.equal(await graph.getByRole("button",{name:/^Skipped row /}).count(),4)
     assert.equal(await graph.getByRole("button",{name:/ Decoy$/}).count(),3)
-    assert.equal(await graph.getByRole("button",{name:/ Original$/}).count(),1)
+    assert.equal(await graph.getByRole("button",{name:/ Real value$/}).count(),1)
     assert.equal(await control("Key lookup").getAttribute("aria-pressed"),"true")
     assert.notEqual(await inspector.innerText(),before)
-    const original = await results.filter({hasText:"Original"}).getAttribute("data-id")
+    const original = await results.filter({hasText:"Real value"}).getAttribute("data-id")
     const decoy = results.filter({hasText:"Decoy"}).first()
     await decoy.click()
     assert.equal(await decoy.getAttribute("aria-pressed"),"true")
@@ -540,7 +511,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.equal(await node("record").locator("[data-matched]").count(),0)
     assert.equal(await canvas.locator(".trace-result").count(),0)
     assert.doesNotMatch(await node("record").innerHTML(),/\b(original|decoy|matched)\b/i)
-    assert.doesNotMatch(await canvas.ariaSnapshot(),/Fetched row|Skipped row|Original|Decoy|Private delivery note/)
+    assert.doesNotMatch(await canvas.ariaSnapshot(),/Fetched row|Skipped row|Real value|Decoy|Private delivery note/)
     const visible = await graph.innerText()
     assert.ok(visible.includes(reference))
     assert.ok(!visible.includes(value))
@@ -549,7 +520,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
 
     await control("Key lookup").click()
     assert.deepEqual(await checkLookup(value),table)
-    assert.equal(await results.filter({hasText:"Original"}).getAttribute("data-id"),original)
+    assert.equal(await results.filter({hasText:"Real value"}).getAttribute("data-id"),original)
     await control("Encrypt again").click()
     const next = await compare(value)
     assert.notEqual(next,reference)
@@ -592,6 +563,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
 
   await t.test("Drag, pan and zoom keep the graph connected and preserve the record", async ()=>{
     await page.goto(base)
+    await expand.click()
     await checkLayout(ids)
     const reference = await compare(phone)
     const original = await node("input").boundingBox()
@@ -651,6 +623,11 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await page.setViewportSize({width,height:width>800 ? 950 : 844})
     await page.goto(base)
     await page.evaluate(()=>document.fonts.ready)
+    if (shots) {
+      await page.screenshot({path:join(shots,"hero-"+width+".png")})
+      await page.screenshot({path:join(shots,"home-"+width+".png"), fullPage:true})
+    }
+    await expand.click()
     await checkLayout(ids)
     const clipped = await canvas.locator(".flow-step code,.flow-step strong").evaluateAll(nodes=>
       nodes.filter(el=>el.clientHeight<el.scrollHeight || el.clientWidth<el.scrollWidth).map(el=>el.textContent))
@@ -660,7 +637,6 @@ test("Visitors can try a value locally, compare the database copy and run the in
     const start = page.locator("#storage").getByRole("link",{name:"Try it in your browser"})
     assert.ok((await start.boundingBox()).y < page.viewportSize().height)
     assert.equal(await page.getByRole("link",{name:"Read the spec",exact:true}).getAttribute("href"), "./spec/")
-    if (shots) await page.screenshot({path:join(shots,"home-"+width+".png"), fullPage:true})
     await control("Key lookup").click()
     const table = await checkLookup(phone)
     if (shots) await graph.screenshot({path:join(shots,"lookup-"+width+".png")})
@@ -670,6 +646,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     if (shots) await graph.screenshot({path:join(shots,"database-"+width+".png")})
     await control("App flow").click()
     await checkLayout(ids)
+    await expand.click()
     await start.click()
     await page.waitForURL(base+"#demo")
     assert.equal(await input.inputValue(),phone)
@@ -696,7 +673,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await demo.getByRole("link",{name:/install/i}).click()
     await page.waitForURL(base+"#start")
     const questions = page.locator("#limits details")
-    assert.equal(await questions.count(),5)
+    assert.equal(await questions.count(),4)
     for (const question of await questions.all()) {
       if (await question.getAttribute("open")===null) await question.locator("summary").click()
     }
@@ -708,6 +685,9 @@ test("Visitors can try a value locally, compare the database copy and run the in
   const sample = await page.locator("#start code.language-javascript").textContent()
   assert.equal(sample, read("phone.mjs").trim())
   assert.equal(execFileSync(process.execPath,["--input-type=module"],{cwd:root,input:sample,encoding:"utf8"}).trim(),phone)
+  await page.goto(base+"#store-keys")
+  await page.waitForURL(base+"guides.html#store-keys")
+  await page.locator("#store-keys h2").waitFor()
   for (const fragment of ["use-cases","flow","slots","bytes"]) {
     await page.goto(base+"#"+fragment)
     await page.waitForURL(base+"explorer.html#"+fragment)

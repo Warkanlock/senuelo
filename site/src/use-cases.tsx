@@ -30,7 +30,7 @@ export function UseCases({field,changeField,sample,slotCount,result,error,attemp
       <h2 id="uses-title">Try a different ID</h2>
       <a className="text-link" href="./guides.html#storage">Database guide <ArrowRightIcon size={16}/></a>
     </div>
-    <p className="use-lead">Change the ID in the queue message. The same reference only works with the original ID. Switching workflows resets the example. <a href="./#when">Search more use cases</a>.</p>
+    <p className="use-lead">Change the ID in the queue message. The same reference only works with the original ID. Switching workflows resets the example. <a href="./guides.html#when">Search more use cases</a>.</p>
     <Tabs value={row} onValueChange={value=>changeField(fields.findIndex(item=>item.row===value))}>
       <TabsList aria-label="Choose a workflow">
         {fields.map(item=><TabsTrigger key={item.row} value={item.row}><span id={"workflow-"+item.row}>{item.scenario}</span></TabsTrigger>)}

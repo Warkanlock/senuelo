@@ -32,11 +32,26 @@ const press = key => {
 
 test("Cloudflare leaves the example addresses intact before React loads", () => {
   const example = /[a-z]+@example\.org/g
+  assert.ok(page.match(example)?.includes("billing@example.org"))
   for (const html of [page,source(join(root,"index.html"))]) {
-    assert.ok(html.match(example)?.includes("billing@example.org"))
     const exposed = html.replace(/<!--email_off-->[\s\S]*?<!--\/email_off-->/g, "")
     assert.doesNotMatch(exposed, example)
   }
+})
+
+test("All use cases and both branch downloads are available before hydration", () => {
+  assert.equal(element("#when").querySelectorAll("details summary").length,21)
+  for (const link of document.querySelectorAll('#when a[href^="#"],#store-keys a[href^="#"]')) {
+    assert.ok(document.getElementById(link.hash.slice(1)), "Missing guide section " + link.hash)
+  }
+  assert.equal(element('#when a[href="#store-keys"]').textContent.trim(),"Try separate keys")
+  for (const name of ["branches.mjs","senuelo.mjs"]) {
+    assert.equal(element(`#store-keys a[download][href="./${name}"]`).textContent,name)
+  }
+  assert.match(element("#store-keys").textContent,/Node\.js 22\.13 or later/)
+  const program = source("branches.mjs")
+  assert.equal(source(join(root,"branches.mjs")),program)
+  assert.ok(program.includes(element("#store-keys pre code").textContent))
 })
 
 test("The static guides link to the public example and identify the source checkout", () => {

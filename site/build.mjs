@@ -48,11 +48,19 @@ function diagram(name) {
 
 const diagrams = Object.fromEntries(["write", "read", "open"].map(diagram))
 const examples = programs()
+// Share one build-time snapshot between the static page and the hydrated hero.
+const stars = Number(process.env.SENUELO_STARS || NaN)
+const license = process.env.SENUELO_LICENSE
 const settings = {
   bundle: true, minify: true, jsx: "automatic", target: "es2022", legalComments: "eof",
   define: {
     "process.env.NODE_ENV": '"production"',
     TAG: JSON.stringify(tag),
+    REPO_INFO: JSON.stringify({
+      stars: Number.isSafeInteger(stars) && stars >= 0 ? stars : null,
+      license: license && license !== "NOASSERTION" ? license : "MIT",
+      version: process.env.SENUELO_VERSION || tag
+    }),
     EXAMPLE: JSON.stringify(text("example.mjs")),
     PHONE_EXAMPLE: JSON.stringify(text("phone.mjs")),
     BRANCH_EXAMPLE: JSON.stringify(text("branches.mjs")),

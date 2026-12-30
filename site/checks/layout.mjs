@@ -439,7 +439,11 @@ try {
     await page.locator('#javascript a[download][href="./lookup.mjs"]').waitFor()
     await assertFits()
     await follow("#storage")
-    await follow("#uses")
+    await follow("#when")
+    await assertFits()
+    await follow("#store-keys", '.guide-topics a[href="#store-keys"]')
+    await assertFits()
+    await follow("#uses", '.guide-topics a[href="#uses"]')
     for (const name of ["Billing email", "Pickup phone", "Seat draw"]) {
       const example = await select(name)
       for (const mode of ["Write", "Read"]) {

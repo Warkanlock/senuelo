@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import { ArrowCounterClockwiseIcon, CursorClickIcon, KeyIcon } from "@phosphor-icons/react/ssr"
 import { Marsh } from "./marsh"
 
 const ducks = [[247,51],[109,156],[340,213],[171,317]]
@@ -41,31 +42,48 @@ function Pond() {
   </svg>
 }
 
+// Pick once per round. The illustration is independent of the field demo and its key.
+function pickDuck() {
+  return crypto.getRandomValues(new Uint8Array(1))[0] % ducks.length
+}
+
 export function Ducks() {
-  const [ready,enable] = useState(false)
-  useEffect(()=>enable(true),[])
-  const [real, choose] = useState<number>()
-  const [active, show] = useState<number | null>(null)
-  function reveal(i:number) {
-    if (real===undefined) choose(crypto.getRandomValues(new Uint8Array(1))[0] % ducks.length)
-    show(i)
+  const first = useRef<HTMLButtonElement>(null)
+  const [attempts,tryDuck] = useState(0)
+  const [chosen,choose] = useState<number | null>(null)
+  const [revealed,reveal] = useState(false)
+  useEffect(()=>choose(pickDuck()),[])
+  const ready = chosen!==null
+  const real = revealed ? chosen : null
+  function reset() {
+    choose(pickDuck())
+    reveal(false)
+    tryDuck(0)
+    requestAnimationFrame(()=>first.current?.focus())
   }
-  const position = (i:number) => ({left:ducks[i][0]/640*100+"%", top:ducks[i][1]/490*100+"%"})
-  return <div className="pond" role="group" aria-label="Find the real duck">
-    <Pond/>
-    {ducks.map((_,i)=><button type="button" key={i} disabled={!ready} aria-label={"Duck "+(i+1)}
-      style={position(i)} className={active===i ? (i===real ? "alive" : "wooden") : ""}
-      onPointerEnter={e=>{if(e.pointerType==="mouse") reveal(i)}}
-      onPointerLeave={e=>{if(e.pointerType==="mouse") show(null)}}
-      onClick={()=>reveal(i)} onFocus={()=>reveal(i)} onBlur={()=>show(null)}
-      onKeyDown={e=>{if(e.key==="Escape") show(null)}}>
-      <svg viewBox="0 0 200 120" aria-hidden="true">
-        <use href="#duck"/>
-        <use href="#wing"/>
-      </svg>
-    </button>)}
-    <span role="status" style={active===null ? undefined : position(active)}>
-      {active!==null && (active===real ? "Quack!" : "Decoy")}
-    </span>
+  return <div role={ready ? "group" : "img"} aria-label={ready ? "Find the real duck" : "Four identical ducks on a pond"}>
+    <div className="pond">
+      <Pond/>
+      {ducks.map(([x,y],i)=><button type="button" key={i} ref={i===0 ? first : undefined}
+        aria-label={"Duck "+(i+1)} disabled={!ready || real!==null} onClick={()=>tryDuck(n=>n+1)}
+        style={{left:x/640*100+"%", top:y/490*100+"%"}} className={i===real ? "alive" : undefined}>
+        <svg viewBox="0 0 200 120" aria-hidden="true">
+          <use href="#duck"/>
+          <use href="#wing"/>
+        </svg>
+        {i===real && <span aria-hidden="true">Quack!</span>}
+      </button>)}
+    </div>
+    <div className="duck-prompt">
+      {attempts===0 && <CursorClickIcon size={18} aria-hidden="true"/>}
+      <span role="status" aria-atomic="true">
+        <span key={attempts}>{real!==null ? `Duck ${real+1} is the real one.` :
+          attempts ? "You can’t tell without the key." : "Can you spot the real duck?"}</span>
+      </span>
+      {attempts>0 && <button type="button" onClick={revealed ? reset : ()=>reveal(true)}>
+        {real===null ? <><KeyIcon size={18} aria-hidden="true"/>Use the key</> :
+          <><ArrowCounterClockwiseIcon size={18} aria-hidden="true"/>Reset</>}
+      </button>}
+    </div>
   </div>
 }

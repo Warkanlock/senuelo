@@ -18,6 +18,10 @@ node phone.mjs
 
 The [homepage example](../../phone.mjs) prints `+12025550142`. It creates a temporary key and four encrypted v2 rows in memory for one contact. No text messages are sent. See [how to retrieve those rows](#store-each-v2-slot-in-a-separate-row) from a shared table.
 
+The field label `shop/15/phone` binds the value to the shop app, contact 15 and the phone field. Build this label from trusted identifiers and use the same label when reading. Keep the key outside the database.
+
+The example uses `encrypt` and `recover`, short names for `sealRowsV2` and `openRowsV2`. They always use separate v2 rows. Pass the configured number of decoys to `recover`, even if the database returns fewer rows than expected.
+
 For the packed v1 equivalent, save [`example.mjs`](https://blog.ignaciobrasca.com/senuelo/example.mjs) alongside the module and run `node example.mjs`. It recovers the same fictional number for order 84 from a single record. The [explorer examples](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) show this pickup workflow in other languages.
 
 ## Find the pickup number by order ID
@@ -138,6 +142,8 @@ All functions are synchronous. Keys, references, lookup tokens and records are `
 | Call | Result |
 | --- | --- |
 | `generateKey()` | A fresh 32-byte master key from `crypto.getRandomValues`. |
+| `encrypt(key, field, value, decoys)` | Alias of `sealRowsV2`. Returns a reference and one encrypted row per value, including decoys. |
+| `recover(key, field, reference, count, rows)` | Alias of `openRowsV2`. Verifies all rows and returns the real value. |
 | `seal(key, field, value, decoys)` | An object containing a fresh 32-byte `reference`, a 32-byte lookup `token` and a 1,188-byte encrypted `record`. |
 | `lookup(key, field, reference)` | The lookup token. Your application fetches one complete record using this token. |
 | `open(key, field, reference, record)` | The original string after all four slots authenticate and pass validation. |

@@ -17,10 +17,10 @@ function Setup({example}:{example:typeof options[number]}) {
   switch (id) {
     case "javascript":
       return <>
-        <h3>Use Node.js 22 or later</h3>
+        <h3>One file. Runs on Node.js 22 or later.</h3>
         <p>Download <a href="./senuelo.mjs" download>senuelo.mjs</a> or run this command in an empty folder.</p>
         <Snippet language="bash" label="Download the module" code={command}/>
-        <p>Save <a href="./phone.mjs" download>phone.mjs</a> in the same folder and run <code>node phone.mjs</code>. The example uses a temporary key to encrypt four numbers in separate rows and recover the original.</p>
+        <p>Save <a href="./phone.mjs" download>phone.mjs</a> beside the module and run <code>node phone.mjs</code>. The example encrypts a value and three decoys in separate rows, then recovers the value with a temporary key.</p>
       </>
     case "shell":
       return <>
