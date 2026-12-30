@@ -1,11 +1,27 @@
 import { useEffect, useMemo, useState } from "react"
 import { GetStarted } from "./start"
-import { Navigation } from "./navigation"
+import { GuideHeader, useChapter } from "./guide-index"
+import { ValueRows } from "./value-rows"
 import { inputs } from "./fixture"
 import { add, describeValues, fields, sampleDecoys, type Attempt, type Stored } from "./demo"
 import { Walkthrough } from "./walkthrough"
 import { Trace } from "./trace"
 import { UseCases } from "./use-cases"
+
+const topics = [
+  ["storage","Sample"],
+  ["flow","Decoys"],
+  ["value-rows","Tables"],
+  ["use-cases","Lookup"],
+  ["start","Code"]
+]
+
+function StorageNav() {
+  const current = useChapter()
+  return <nav id="storage-nav" aria-label="Storage guide">
+    {topics.map(([id,name])=><a key={id} href={"#"+id} aria-current={current===id ? "page" : undefined}>{name}</a>)}
+  </nav>
+}
 
 export function App() {
   const [field, setField] = useState(0)
@@ -28,7 +44,6 @@ export function App() {
       const index = fields.findIndex(item=>location.hash==="#workflow-"+item.row)
       if (index<0) return
       reset(index)
-      document.getElementById("use-cases")?.scrollIntoView()
     }
     followWorkflow()
     window.addEventListener("hashchange",followWorkflow)
@@ -37,7 +52,7 @@ export function App() {
   // Direct links to either storage view need a sealed sample before scrolling.
   useEffect(()=>{
     const target = location.hash.slice(1)
-    if (target!=="bytes" && target!=="value-rows") return
+    if (target!=="bytes" && target!=="value-rows" && target!=="row-costs") return
     run("save")
     requestAnimationFrame(()=>document.getElementById(target)?.scrollIntoView())
   },[])
@@ -92,38 +107,29 @@ export function App() {
   const advance = ()=>run(saved && !opened ? "match" : "save")
   const candidates = saved ? opened?.candidates : describeValues(decoys,draft,0)
   const selection = {...focus, inspect, sample:saved?.sample ?? preview, candidates}
-  return <>
-    <a href="#main" className="skip">Skip to demo</a>
-    <Navigation/>
-    <main id="main" tabIndex={-1}>
+  return <div className="guides storage-guide">
+    <GuideHeader storage/>
+    <StorageNav/>
+    <main id="main" className="guide-reader" tabIndex={-1}>
       <Walkthrough {...selection} field={field} changeField={reset} changeCount={changeCount} draft={draft}
         edit={text=>{edit(text);report("")}} opened={opened} error={error}
         advance={opened ? ()=>reset(field) : advance} stage={stage}/>
-      <Trace {...selection} example={saved?.example} opened={opened} stage={stage}
+      <Trace {...selection} opened={opened} stage={stage}
         error={error} advance={advance} viewStored={viewStored}/>
+      <ValueRows count={count} example={saved?.example} save={advance} error={error}/>
       <UseCases slotCount={selection.sample.slots.length} field={field} changeField={reset} sample={saved?.sample} result={result}
         error={error} attempt={run} viewStored={viewStored}/>
       <GetStarted/>
     </main>
-    <footer id="access">
-      <a className="brand" href="#top"><img alt="" width="28" height="28" src="./senuelo.svg"/>Señuelo</a>
-      <nav aria-label="Build with Señuelo">
-        <a id="limits" href="./guides.html#faq">FAQ</a>
-        <a id="decoy-costs" href="./guides.html#decoy-costs">Decoy costs</a>
-        <a id="benchmarks" href="./guides.html#benchmarks">Benchmarks</a>
-        <a id="workloads" href="./guides.html#workloads">Direct encryption</a>
-        <a href="./guides.html">Guides</a>
-        <a href="./spec/">Specification</a><a href="./spec/#threat-model">Threat model</a>
-        <a href="./spec/#fixtures">Test vectors</a>
+    <footer>
+      <nav aria-label="Related guides">
+        <a href="./guides.html#separate-rows">Separate rows</a>
+        <a href="./guides.html#faq">FAQ</a>
+        <a href="./guides.html#decoy-costs">Decoy costs</a>
+        <a href="./guides.html#benchmarks">Benchmarks</a>
+        <a href="./guides.html#workloads">Direct encryption</a>
       </nav>
-      <nav aria-label="Project">
-        <a href="https://github.com/Warkanlock/senuelo">GitHub</a>
-        <a href="./licenses.txt">Licenses</a>
-      </nav>
-      <div className="notices">
-        <p>The <a href="./spec/#84-limits">alpha specification</a> awaits independent review. This demo runs in your browser.</p>
-        <details><summary>Demo privacy</summary><p>The example runs in this tab. It keeps the key and records in memory and sends no field data to a server. Reload to reset the demo. GitHub Pages hosts the site under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s privacy policy</a>.</p></details>
-      </div>
+      <p className="hint">Runs in this tab. Reload to clear the sample. <a href="./spec/#84-limits">Alpha specification</a></p>
     </footer>
-  </>
+  </div>
 }

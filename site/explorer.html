@@ -3,20 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Compare one packed record with separate rows. Change the decoy count, see the storage cost and try recovering a field with a missing row.">
+  <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#f9faff">
-  <link rel="canonical" href="https://blog.ignaciobrasca.com/senuelo/explorer.html">
-  <meta property="og:title" content="Señuelo | Compare storage layouts">
-  <title>Señuelo | Compare storage layouts</title>
-  <link rel="icon" href="./senuelo.svg" type="image/svg+xml">
-  <link rel="preload" href="./manrope.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="./geist-mono.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./style.css">
-  <script src="./site.js" defer></script>
+  <link rel="canonical" href="https://blog.ignaciobrasca.com/senuelo/guides.html#separate-rows">
+  <title>Señuelo | Storage guide</title>
+  <script>
+    // Keep old links to a specific exercise. Other visitors start with the guide.
+    const {hash} = location
+    let destination = "./guides.html#separate-rows"
+    if (/^#(?:storage|flow|slots|value-rows|row-costs|bytes|use-cases|workflow-(?:order|deploy|alert|member)|start(?:-(?:javascript|python|rust|shell|c|sqlite|postgresql))?)$/.test(hash)) {
+      destination = "./storage.html" + hash
+    } else if (/^#(?:limits|benchmarks|decoy-costs|workloads)$/.test(hash)) {
+      destination = "./guides.html" + (hash === "#limits" ? "#faq" : hash)
+    }
+    location.replace(destination)
+  </script>
+  <noscript><meta http-equiv="refresh" content="0;url=./guides.html#separate-rows"></noscript>
 </head>
-<body id="top">
-  <div id="root"><!--guide--></div>
-  <noscript>Enable JavaScript to change the example or <a href="./guides.html#separate-rows">read the storage guide</a>.</noscript>
-</body>
+<body><a href="./guides.html#separate-rows">Read the storage guide</a></body>
 </html>

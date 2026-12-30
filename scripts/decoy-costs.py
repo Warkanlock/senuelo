@@ -84,7 +84,7 @@ def markdown(results):
 
 
 def row_costs(path):
-    """Validate each matched run and keep observed ranges for the explorer."""
+    """Validate each matched run and keep observed ranges for the storage guide."""
     counts = [1, 3, 7, 31, 255]
     samples = {(d, layout): [] for d in counts for layout in ("packed", "rows")}
     with path.open(encoding="utf-8", newline="") as source:

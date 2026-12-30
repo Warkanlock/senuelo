@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from "react"
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
 import { Placement, SlotWindow, visibleSlots } from "./placement"
-import type { Opened, RowsExample } from "./demo"
-import { ValueRows } from "./value-rows"
+import type { Opened } from "./demo"
 import type { StackProps } from "./stack"
 
 type Props = StackProps & {
-  example?:RowsExample, opened:Opened | null, advance:()=>void, viewStored:()=>void, error:string
+  opened:Opened | null, advance:()=>void, viewStored:()=>void, error:string
 }
 
 // A single selectable hexagon for each of the 256 ciphertext bytes.
@@ -100,40 +99,42 @@ export function Trace(props:Props) {
       <h2>Where did the original go?</h2>
       <a className="text-link" href="./spec/#101-public-header-and-size">Record format <ArrowRightIcon size={16}/></a>
     </div>
-    <p>One original and {count-1} {count===2?"decoy":"decoys"} fill {count} equal-sized entries called slots. The packed record takes {sample.recordBytes.toLocaleString("en-US")} bytes before the reference and lookup token. The count is public. More decoys add possible positions for the original, with <a href="./spec/#105-scope-and-limits">no proven gain in confidentiality</a>.</p>
+    <p>One value and {count-1} {count===2?"decoy":"decoys"} fill {count} equal-sized slots. The packed record takes {sample.recordBytes.toLocaleString("en-US")} bytes before the reference and lookup token.</p>
     <Placement {...props}/>
-    <ValueRows key={stage} count={count-1} example={props.example} save={props.advance} error={props.error}/>
-    {stage!=="field" &&
-    <div id="bytes" className="hive spread">
-      <Thread index={index} cell={cell}/>
-      <div>
-        <h3>{opened?"Trace a byte to its slot":"Inspect the encrypted slots"}</h3>
-        <p>{opened?"Select a slot, then hover over a cell, tap it or use the arrow keys. Each hexagon is one encrypted byte.":
-          "Select a slot to explore its encrypted bytes. Hover over a cell, tap it or use the arrow keys."}</p>
-        <SlotWindow {...props}/>
-        <div className="slot-picks" onPointerLeave={()=>point(null)}>
-          {slots.map(({index:i})=><button key={i} type="button" data-slot-index={i} aria-pressed={selected===i}
-            data-active={index===i} onPointerEnter={e=>{if(e.pointerType==="mouse") point(i)}}
-            onFocus={()=>point(null)} onClick={()=>{point(null);inspect(i,27)}}>
-            <small>Slot {i}</small>
-            <b>{opened?.candidates[i].role ?? "Encrypted"}</b>
-            <code>{opened?.candidates[i].text ?? "296 bytes"}</code>
-          </button>)}
+    <details id="bytes" hidden={stage==="field"}>
+      <summary>Inspect the encrypted bytes</summary>
+      {stage!=="field" && <div className="hive spread">
+        <Thread index={index} cell={cell}/>
+        <div>
+          <h3>{opened?"Trace a byte to its slot":"Inspect the encrypted slots"}</h3>
+          <p>{opened?"Select a slot, then hover over a cell, tap it or use the arrow keys. Each hexagon is one encrypted byte.":
+            "Select a slot to explore its encrypted bytes. Hover over a cell, tap it or use the arrow keys."}</p>
+          <SlotWindow {...props}/>
+          <div className="slot-picks" onPointerLeave={()=>point(null)}>
+            {slots.map(({index:i})=><button key={i} type="button" data-slot-index={i} aria-pressed={selected===i}
+              data-active={index===i} onPointerEnter={e=>{if(e.pointerType==="mouse") point(i)}}
+              onFocus={()=>point(null)} onClick={()=>{point(null);inspect(i,27)}}>
+              <small>Slot {i}</small>
+              <b>{opened?.candidates[i].role ?? "Encrypted"}</b>
+              <code>{opened?.candidates[i].text ?? "296 bytes"}</code>
+            </button>)}
+          </div>
+          <p className="hint">{opened?
+            <>The demo remembers the input order and the secret’s position. Your app gets only the secret from <code>openV2()</code>.</> :
+            "Each slot contains a 24-byte nonce, 256 bytes of ciphertext and a 16-byte authentication tag."}</p>
         </div>
-        <p className="hint">{opened?
-          <>The demo remembers the input order and the secret’s position. Your app gets only the secret from <code>openV2()</code>.</> :
-          "Each slot contains a 24-byte nonce, 256 bytes of ciphertext and a 16-byte authentication tag."}</p>
-      </div>
-      <div className="tracer">
-        <HexMap slot={slot} cell={cell} choose={i=>inspect(index,i+24)}/>
-        <div className="byte-path">
-          <span>Byte {offset} <code>0x{slot.ciphertext.slice(cell*2,cell*2+2)}</code></span>
-          <span>Slot {index} · {candidate?.role ?? "Encrypted"}</span>
-          {candidate && <code>{candidate.text}</code>}
+        <div className="tracer">
+          <HexMap slot={slot} cell={cell} choose={i=>inspect(index,i+24)}/>
+          <div className="byte-path">
+            <span>Byte {offset} <code>0x{slot.ciphertext.slice(cell*2,cell*2+2)}</code></span>
+            <span>Slot {index} · {candidate?.role ?? "Encrypted"}</span>
+            {candidate && <code>{candidate.text}</code>}
+          </div>
+          <p className="hint">{candidate ? meaning(candidate.text,cell) :
+            "Each hexagon shows one encrypted byte. Select Recover above to trace it back to an input."}</p>
         </div>
-        <p className="hint">{candidate ? meaning(candidate.text,cell) :
-          "Each hexagon shows one encrypted byte. Select Recover above to trace it back to an input."}</p>
-      </div>
-    </div>}
+      </div>}
+    </details>
+    <p className="hint">The count is public. Extra decoys add possible positions for the original, with <a href="./spec/#105-scope-and-limits">no proven gain in confidentiality</a>.</p>
   </section>
 }

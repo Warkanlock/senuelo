@@ -33,7 +33,7 @@ const press = key => {
 test("Cloudflare leaves the example addresses intact before React loads", () => {
   const example = /[a-z]+@example\.org/g
   assert.ok(page.match(example)?.includes("billing@example.org"))
-  for (const html of [page,source(join(root,"index.html"))]) {
+  for (const html of [page,source(join(root,"index.html")),source(join(root,"storage.html"))]) {
     const exposed = html.replace(/<!--email_off-->[\s\S]*?<!--\/email_off-->/g, "")
     assert.doesNotMatch(exposed, example)
   }
@@ -69,7 +69,9 @@ test("The static guides link to the public example and identify the source check
   assert.ok(source("src/sdk/README.md").includes(source("lookup.mjs")))
   assert.match(element("#javascript").textContent, /order 84/)
   assert.match(element("#javascript").textContent, /\+12025550142/)
-  assert.ok(element('a[href="./explorer.html#start"]').textContent.includes("example"))
+  assert.equal(document.querySelector('a[href*="explorer.html"]'),null)
+  assert.ok(element('a[href="./storage.html#start"]').textContent.includes("example"))
+  assert.ok(element('#separate-rows a[href="./storage.html#value-rows"]'))
   assert.match(element("#start").textContent, /source repository/)
   const rows = source("rows.mjs")
   assert.equal(element("#separate-rows pre code").textContent, rows)

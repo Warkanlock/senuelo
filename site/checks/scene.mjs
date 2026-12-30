@@ -6,6 +6,7 @@ import { chromium } from "playwright-core"
 
 const root = resolve(process.env.GUIDE_PATH || "dist")
 const shots = resolve(process.env.SCREENSHOT_PATH || "screenshots")
+const storageURL = "https://example.invalid/senuelo/storage.html"
 const files = new Map((await readdir(root, {recursive:true})).map(name => ["/senuelo/"+name, join(root,name)]))
 const browser = await chromium.launch({
   channel:"chrome", args:["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
@@ -26,7 +27,7 @@ try {
   })
   context.setDefaultTimeout(12000)
   const page = await context.newPage()
-  await page.goto("https://example.invalid/senuelo/explorer.html")
+  await page.goto(storageURL)
   await page.evaluate(() => document.fonts.ready)
   const canvas = page.locator('.stack[data-renderer="webgl"] > canvas')
   await canvas.waitFor()
@@ -70,6 +71,15 @@ try {
   await advance.click()
   const stored = await frame()
   assert.ok(!stored.equals(input), "Writing must collapse the stack")
+  const reference = await page.locator("#storage #result").textContent()
+  await page.goto(storageURL+"#slots")
+  await page.locator("#slots .snapshot-values").waitFor()
+  assert.equal(await canvas.isVisible(),false)
+  assert.equal(await page.locator("#slots .snapshot-values code").first().textContent(),reference)
+  await page.goto(storageURL+"#storage")
+  await canvas.waitFor()
+  assert.ok(await canvas.evaluate((el,original)=>el===original,originalCanvas))
+  assert.ok(stored.equals(await frame()), "Returning to the stack must preserve the encrypted sample")
   await advance.click()
   assert.ok(!(await frame()).equals(stored), "Reading must separate the layers")
   await advance.click()

@@ -26,10 +26,26 @@ const groups = [
   ]],
 ] as const
 
-export function GuideIndex() {
+export function GuideHeader({storage=false}:{storage?:boolean}) {
+  return <>
+    <a href="#main" className="skip" onClick={event=>{
+      event.preventDefault()
+      document.getElementById("main")?.focus()
+    }}>Skip to guide</a>
+    <header>
+      <a className="brand" href="./"><img alt="" width="32" height="32" src="./senuelo.svg"/>Señuelo</a>
+      <h1>{storage ? <><a href="./guides.html">Guides</a><span> / Storage</span></> : "Guides"}</h1>
+      <nav aria-label="Resources">
+        <a href="./#demo">Try the demo</a>
+        <a href="./spec/">Specification</a>
+      </nav>
+    </header>
+  </>
+}
+
+// Both guide pages use a real fragment per topic, including nested bookmarks.
+export function useChapter(collapse?:(expanded:boolean)=>void) {
   const [current, select] = useState<string>()
-  const [expanded, expand] = useState(false)
-  const button = useRef<HTMLButtonElement>(null)
   useEffect(()=>{
     function follow() {
       const target = document.querySelector<HTMLElement>(".guide-reader :target")
@@ -37,17 +53,27 @@ export function GuideIndex() {
       const active = chapter ?? document.getElementById("storage")
       select(active?.id)
       document.title = (active?.querySelector("h2")?.textContent || "Integration") + " | Señuelo guides"
-      expand(false)
+      collapse?.(false)
       if (target) {
-        target.tabIndex = -1
-        target.focus({preventScroll:true})
-        target.scrollIntoView({block:"start"})
+        if (target.matches("details")) target.setAttribute("open","")
+        const focus = target.closest('[role="tab"]') ? active : target
+        if (!focus) return
+        focus.tabIndex = -1
+        focus.focus({preventScroll:true})
+        focus.scrollIntoView({block:"start"})
       }
     }
     follow()
     window.addEventListener("hashchange",follow)
     return ()=>window.removeEventListener("hashchange",follow)
-  },[])
+  },[collapse])
+  return current
+}
+
+export function GuideIndex() {
+  const [expanded, expand] = useState(false)
+  const current = useChapter(expand)
+  const button = useRef<HTMLButtonElement>(null)
   return <div className="chapter-list" onKeyDown={e=>{
     if (expanded && e.key==="Escape") {
       expand(false)

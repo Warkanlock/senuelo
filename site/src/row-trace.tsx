@@ -119,7 +119,6 @@ export function TraceInspector({result,copy,selected}:Trace) {
         <p>The service checks all four rows and returns only your value. The demo keeps the labels in memory so you can inspect each row. The database stores those labels encrypted.</p>
       </>}
     </div>
-    {checked && !checked.original ? <a href="./explorer.html#value-rows">Try a missing row</a> :
-      <a href="./guides.html#separate-rows">See the code</a>}
+    <a href="./guides.html#separate-rows">How separate rows work</a>
   </div>
 }

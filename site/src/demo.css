@@ -58,7 +58,7 @@
   .storage-sizes dl > div { grid-template-columns:1fr 5em 5.75em; }
   .storage-sizes dd { font:var(--data); }
 }
-.quick-link { width:fit-content; text-decoration:none; font:var(--button-sm); margin-top:1.25rem; padding:.375rem 0; }
+.quick-link { color:var(--accent); width:fit-content; text-decoration:none; font:var(--button-sm); margin-top:1.25rem; padding:.375rem 0; }
 .quick-link:hover,.try-heading a:hover { text-decoration:underline; }
 .stack[data-stage=field] [data-face] { cursor:pointer; }
 .stack figcaption { gap:.25rem 1rem; }

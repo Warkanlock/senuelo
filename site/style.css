@@ -154,10 +154,6 @@ code,samp,dd { overflow-wrap:anywhere; }
 .hero { padding:4rem 0 5rem; }
 .walkthrough { display:grid; grid-template-columns:45fr 55fr; gap:2.5rem; align-items:center; }
 .intro { min-width:0; }
-.intro h1 { margin-bottom:1rem; }
-@supports (background-clip:text) {
-  .intro h1 { background:linear-gradient(to right,#000,#666); background-clip:text; color:transparent; }
-}
 .summary { text-wrap:balance; font:var(--title-2); font-weight:400; letter-spacing:-.016em; }
 .chooser { position:absolute; top:0; right:0; color:var(--accent); }
 .chooser select {
@@ -236,7 +232,6 @@ code,samp,dd { overflow-wrap:anywhere; }
 @media (max-width:72rem) {
   :root { --gutter:2rem; --section:4rem; }
   .walkthrough { gap:1rem; grid-template-columns:1fr 1.1fr; }
-  .intro h1 { font:var(--heading-2); }
   .summary { font:var(--body-3); }
   .stack figcaption { margin-inline:.5rem; }
 }
@@ -254,14 +249,12 @@ code,samp,dd { overflow-wrap:anywhere; }
 }
 @media (max-width:30rem) {
   :root { --gutter:1rem; --section:2.5rem; }
-  .intro h1 { font:var(--heading-3); }
   .hero { padding-top:2rem; }
   .callout { font-size:1.5rem; }
   .stack figcaption { margin-inline:0; }
   .stack figcaption a { font:var(--caption-1); }
 }
 @media (max-width:22rem) {
-  .intro h1 { font:var(--heading-4); }
   .advance svg { display:none; }
   .chooser select { font-size:.75rem; padding-inline:.5rem 1.5rem; }
   .stack figcaption a { font:var(--data); }
@@ -345,11 +338,6 @@ caption { text-align:left; }
 table+p { margin-top:1rem; }
 footer { padding:2rem 0; }
 #access { display:grid; align-items:start; gap:2rem; grid-template-columns:2fr 1fr 1fr 1fr; }
-#access nav,.notices { display:grid; gap:.75rem; }
-#access nav a,.notices { font:var(--title-4); color:var(--copy); }
-.notices summary { padding:0; }
-#access span,.notices p { color:var(--muted); font:var(--body-6); }
-.notices p { margin-top:.75rem; }
 footer a { text-decoration:none; }
 footer a:hover { text-decoration:underline; }
 .manual-page header,.manual-page nav,.manual-page footer { display:flex; gap:1.5rem; align-items:center; justify-content:space-between; }
@@ -389,7 +377,6 @@ footer a:hover { text-decoration:underline; }
   table { font-size:.75rem; }
   th,td { padding-inline:.125rem; overflow-wrap:anywhere; }
   #access { gap:1.5rem 1rem; }
-  #access .brand,.notices { grid-column:1/-1; }
   .manual-page header nav a { font-size:.75rem; }
 }
 @media (max-width:22rem) {

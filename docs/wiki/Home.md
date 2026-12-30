@@ -43,7 +43,7 @@ Try a fictional phone number in the [demo](https://blog.ignaciobrasca.com/senuel
 2. Choose **Database copy**. The same eight rows remain. The demo removes the labels and links it drew for the service. The database stores no list of rows for the customer.
 3. Choose **Encrypt again** and return to **Key lookup**. The reference and row IDs change. The recovered number stays the same.
 
-The demo uses [separate value rows](Storage.md#separate-value-rows). You can also pack every encrypted value for one field into one record. Both layouts support [1 to 255 decoys](Choosing-decoys.md#choose-a-count). [Compare the layouts](https://blog.ignaciobrasca.com/senuelo/explorer.html#value-rows).
+The demo uses [separate value rows](Storage.md#separate-value-rows). You can also pack every encrypted value for one field into one record. Both layouts support [1 to 255 decoys](Choosing-decoys.md#choose-a-count). [Compare the layouts](https://blog.ignaciobrasca.com/senuelo/storage.html#value-rows).
 
 ## Where the design fits
 

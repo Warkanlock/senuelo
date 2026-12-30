@@ -63,7 +63,7 @@ export function Placement(props:Props) {
         <p>Señuelo marks each value as real or a decoy. It adds padding so all values take up the same space, then encrypts each value with its label. No label stays visible in storage.</p>
       </li>
       <li>
-        <h3>Store one record by default</h3>
+        <h3>Group the encrypted values</h3>
         <p>Your app puts a random reference in the original row. A second table holds all {count} slots in one row. You can also <a href="#value-rows">store each slot separately</a>. Keep the key outside the database.</p>
       </li>
       <li>
@@ -111,7 +111,7 @@ export function Placement(props:Props) {
           {opened ? <ArrowClockwiseIcon size={16}/> : <ArrowRightIcon size={16}/>}
         </Button>
         {opened ? <button className="show-copy" type="button" onClick={viewStored}>Show database copy</button> :
-          <a href="#storage">{input?"Change sample":"See reference"} ↑</a>}
+          <a href="#storage">{input?"Change sample":"See reference"} →</a>}
       </div>
     </div>
   </div>

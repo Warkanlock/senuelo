@@ -65,6 +65,7 @@ def check_bundle(output):
         "home.js",
         "home.css",
         "explorer.html",
+        "storage.html",
         "guides.html",
         "guides.js",
         "guides.css",
@@ -215,10 +216,14 @@ def stage_assets(output):
     (output / "licenses.txt").write_bytes(b"\n\n".join(notices))
 
     # Keep the rendered HTML and its browser code in sync across CDN updates.
-    for page, script in (("index.html", "home"), ("guides.html", "guides")):
+    for page, style, script in (
+        ("index.html", "home.css", "home.js"),
+        ("guides.html", "guides.css", "guides.js"),
+        ("storage.html", "guides.css", "site.js"),
+    ):
         path = output / page
         html = path.read_text(encoding="utf-8")
-        for name in ("style.css", f"{script}.css", f"{script}.js"):
+        for name in ("style.css", style, script):
             digest = hashlib.sha256(public_bytes(output / name)).hexdigest()[:16]
             html = html.replace(f'"./{name}"', f'"./{name}?v={digest}"')
         path.write_text(html, encoding="utf-8")
@@ -233,7 +238,7 @@ def stage(output):
         output.mkdir()
         reference(output, build)
         for name in (
-            "index.html", "home.js", "explorer.html", "site.js", "style.css", "locations.svg", "write.svg", "read.svg", "open.svg",
+            "index.html", "home.js", "explorer.html", "storage.html", "site.js", "style.css", "locations.svg", "write.svg", "read.svg", "open.svg",
             "guides.html", "guides.js", "senuelo.mjs", "example.mjs", "phone.mjs", "branches.mjs", "lookup.mjs", "configurable.mjs", "rows.mjs",
         ):
             (output / name).write_bytes(public_bytes(build / name))

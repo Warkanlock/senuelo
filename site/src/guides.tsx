@@ -1,4 +1,4 @@
-import { GuideIndex } from "./guide-index"
+import { GuideHeader, GuideIndex } from "./guide-index"
 import { GuideFlock } from "./guide-flock"
 import { Benchmark } from "./benchmark"
 import { CaseFinder } from "./case-finder"
@@ -49,7 +49,7 @@ function Storage() {
       <ol className="steps">
         <li><h3>Identify the field</h3><p>Build a stable field name from trusted tenant, order and field details. Use the same name, such as <code>tenant/7/order/84/pickup-phone</code>, on every read.</p></li>
         <li><h3>Commit the write together</h3><p>Store the 32-byte reference on the order. In the same transaction, save all <a href="#separate-rows">encrypted rows</a> or one <a href="#javascript">packed record</a>. Enforce unique references and lookup IDs. Roll back on any error.</p></li>
-        <li><h3>Check every entry</h3><p>Authorize the request. Use the key, field name, reference and count to find the rows in one consistent database snapshot. With packed records, calculate one lookup token instead. <a href="./spec/#41-primitives">Authenticated encryption</a> binds the entries to this field. A <a href="./explorer.html#value-rows">missing row</a> or <a href="./explorer.html#use-cases">wrong order</a> stops the read.</p></li>
+        <li><h3>Check every entry</h3><p>Authorize the request. Use the key, field name, reference and count to find the rows in one consistent database snapshot. With packed records, calculate one lookup token instead. <a href="./spec/#41-primitives">Authenticated encryption</a> binds the entries to this field. A <a href="./storage.html#value-rows">missing row</a> or <a href="./storage.html#use-cases">wrong order</a> stops the read.</p></li>
       </ol>
       <p>See the table definitions for <a href="./spec/#implementation-guide-sqlite">SQLite</a> and <a href="./spec/#implementation-guide-postgresql">PostgreSQL</a>.</p>
     </details>
@@ -90,7 +90,7 @@ function Quickstart() {
         <p>Install Git and <a href="https://rustup.rs/">Rust with Cargo</a>. Run the commands for your interface from the repository root.</p>
         <Snippet language="bash" label="Clone the source" code={cloneSource}/>
       </details>
-      <p className="hint">Compare <a href="./explorer.html#start">all seven examples</a> or read the <a href="./spec/#104-read-and-migration">migration rules</a> for existing fixed-count data.</p>
+      <p className="hint">Compare <a href="./storage.html#start">all seven examples</a> or read the <a href="./spec/#104-read-and-migration">migration rules</a> for existing fixed-count data.</p>
     </div>
     <div id="examples">
       <Tabs defaultValue="cli">
@@ -192,18 +192,7 @@ function Alternatives() {
 
 export function Guides() {
   return <div className="guides">
-    <a href="#main" className="skip" onClick={event=>{
-      event.preventDefault()
-      document.getElementById("main")?.focus()
-    }}>Skip to guide</a>
-    <header>
-      <a className="brand" href="./"><img alt="" width="32" height="32" src="./senuelo.svg"/>Señuelo</a>
-      <h1>Guides</h1>
-      <nav aria-label="Resources">
-        <a href="./#demo">Try the demo</a>
-        <a href="./spec/">Specification</a>
-      </nav>
-    </header>
+    <GuideHeader/>
     <div className="guide-book">
       <GuideIndex/>
       <main className="guide-reader" id="main" tabIndex={-1}>
@@ -215,6 +204,7 @@ export function Guides() {
           <h2>Choose a decoy count</h2>
           <h3 id="automatic-decoys">Generate decoys from one input</h3>
           <p>The <a href="./#start">phone example</a> calls <code>encryptAuto</code> with one value and a phone profile. For a packed record, use <code>sealAutoV2</code> with the same arguments. Both default to three decoys. Set <code>count</code> to change it.</p>
+          <p><a href="./storage.html#storage">Try a count from 1 to 255</a> to see how much space each layout takes.</p>
           <p>Choose <code>phone</code> for fictional US numbers, <code>email</code> for addresses ending in <code>@example.invalid</code> or the default <code>opaque</code> for 32 hexadecimal characters. The <a href="./spec/#25-automatic-decoys">generator</a> draws independently of the input. Repeats are possible. Supply your own list for stricter rules or realistic local distributions.</p>
           <h3>Supply your own decoys</h3>
           <p>Pass 1 to 255 invented values to <code>sealV2</code>. Here two decoys give the pickup number three possible positions. The reference stays 32 bytes. The packed record takes 893 bytes.</p>
@@ -232,12 +222,15 @@ export function Guides() {
       <section className="spread" id="separate-rows">
         <div>
           <h2>Keep each value in its own row</h2>
+          <p className="guide-intro">A packed record groups the real value and its decoys. Separate rows give each one its own ID. Only the service with the key can calculate which rows to fetch.</p>
+          <div className="guide-actions"><a href="./storage.html#value-rows">Compare both layouts</a></div>
+          <h3>Save and read separate rows</h3>
           <p>The <a href="./#start">JavaScript quickstart</a> uses <code>encryptAuto</code> to generate decoys and <code>recover</code> to read the field. Here <code>sealRowsV2</code> takes explicit decoys and <code>openRowsV2</code> reads the same layout.</p>
           <p>A warehouse stores one assigned locker and two fictional codes in a shared table. Each row contains a 32-byte ID and a 296-byte slot. No group ID connects the rows.</p>
           <p>Keep the key with the worker, outside the database. After authorization, the worker uses the key, field details, reference and decoy count to calculate all three IDs. It checks the complete set before returning the assigned locker. A missing decoy fails the read.</p>
           <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./rows.mjs" download>rows.mjs</a> together. Run <code>node rows.mjs</code> with Node.js 22 or later. The example reverses the results to show that row order can change. The worker recovers <code>C01</code>.</p>
           <p>The field policy fixes two decoys here. Retain that policy for future reads. In SQL, enforce unique IDs, commit all rows together and read in one snapshot. Assume someone can still group the rows from a query log or their physical location.</p>
-          <p><a href="./explorer.html#value-rows">Try a missing row</a>, <a href="./spec/#109-sqlite-layout-measurements">compare SQLite timings</a> or read the <a href="./spec/#108-separate-value-rows">storage rules</a>.</p>
+          <p><a href="./spec/#109-sqlite-layout-measurements">Compare SQLite timings</a> or read the <a href="./spec/#108-separate-value-rows">storage rules</a>.</p>
         </div>
         <Snippet language="javascript" label="rows.mjs" code={ROW_EXAMPLE}/>
       </section>

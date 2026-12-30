@@ -14,6 +14,7 @@ const spec = await readFile(join(root,"spec/index.html"),"utf8")
 const missingPage = await readFile(join(root, "404.html"), "utf8")
 assert.match(missingPage, /<a\b[^>]*href="https:\/\/blog\.ignaciobrasca\.com\/senuelo\/"/)
 const guidesURL = "https://example.invalid/senuelo/guides.html"
+const storageURL = "https://example.invalid/senuelo/storage.html"
 async function assertOnlyGuide(page, hash) {
   await page.locator(hash).waitFor()
   const visible = await page.locator(".guide-reader > section:visible").evaluateAll(sections =>
@@ -46,25 +47,28 @@ try {
       const actual = await page.evaluate(() => document.documentElement.scrollWidth)
       assert.ok(actual <= width, `At ${width}px the page needs ${actual}px`)
     }
-    const menu = page.locator(".mast-toggle")
-    const openNavigation = async () => {
-      if (!await menu.isVisible()) return
-      await menu.click()
-      await page.locator('.mast [role="dialog"] nav').waitFor()
-      assert.equal(await menu.getAttribute("aria-expanded"), "true")
-    }
-    const follow = async (target, link) => {
-      if (!link) {
-        await openNavigation()
-        link = `header nav a[href="${target}"]`
-      }
+    const follow = async (target, link = `header nav a[href="${target}"]`) => {
       await page.locator(link).click()
       await page.waitForURL(url => url.hash === target)
-      if (await menu.isVisible()) assert.equal(await menu.getAttribute("aria-expanded"), "false")
+      await page.locator(target).waitFor()
       assert.ok(await page.locator(target).evaluate(el => {
         const rect = el.getBoundingClientRect()
         return rect.top < innerHeight && rect.bottom > 0
       }), `${link} did not scroll to ${target} at ${width}px`)
+    }
+    const checkStorage = async section => {
+      await page.locator(`#storage-nav a[href="${section}"][aria-current="page"]`).waitFor()
+      await assertOnlyGuide(page,section)
+      await assertFits()
+    }
+    // A fragment change keeps the draft, saved reference and selected slot in the same document.
+    const visitStorage = async (hash, section = hash) => {
+      await page.goto(storageURL+hash)
+      await checkStorage(section)
+    }
+    const chooseStorage = async hash => {
+      await follow(hash,`#storage-nav a[href="${hash}"]`)
+      await checkStorage(hash)
     }
     const select = async name => {
       await page.getByRole("tab", {name, exact:true}).click()
@@ -74,12 +78,13 @@ try {
       return panel
     }
     await page.setViewportSize({width, height: width < 768 ? 844 : 960})
-    await page.goto("https://example.invalid/senuelo/explorer.html")
+    await page.goto(storageURL)
     await page.evaluate(() => document.fonts.ready)
     const trace = page.locator(".walkthrough")
-    await page.locator('#use-cases [role="tablist"][tabindex="0"]').waitFor()
-    await page.screenshot({path: join(shots, `guide-${width}.png`), fullPage: true})
-    await assertFits()
+    const flow = page.locator("#flow")
+    const byteDetails = flow.locator("details#bytes")
+    await checkStorage("#storage")
+    await page.screenshot({path: join(shots, `storage-${width}.png`), fullPage: true})
     if (width === 390) {
       const action = await trace.locator(".advance").boundingBox()
       assert.ok(action && action.x >= 0 && action.y >= 0 &&
@@ -89,15 +94,10 @@ try {
     await page.keyboard.press("Tab")
     await page.locator(".skip:focus").waitFor()
     await page.keyboard.press("Enter")
-    await page.waitForURL(url => url.hash === "#main")
-    await follow("#top", "footer .brand")
-    assert.equal(await menu.isVisible(), width <= 800)
-    if (width <= 800) {
-      await openNavigation()
-      await page.keyboard.press("Escape")
-      await page.locator(".mast-toggle:focus").waitFor()
-      assert.equal(await menu.getAttribute("aria-expanded"), "false")
-    }
+    await page.locator("#main:focus").waitFor()
+    assert.equal(page.url(),storageURL)
+    await chooseStorage("#value-rows")
+    await page.locator("#value-rows [data-save]").waitFor()
     const rowCosts=page.locator("#row-costs")
     await rowCosts.locator("summary").click()
     await rowCosts.getByRole("radio",{name:"3",exact:true}).check()
@@ -106,10 +106,13 @@ try {
     assert.match(await rowCosts.locator("tbody tr").first().textContent(), /304.88 µs.*530.21 µs/)
     await assertFits()
     await rowCosts.locator("summary").click()
+    await chooseStorage("#storage")
     const picker = trace.getByRole("combobox", {name:"Sample field"})
     const input = trace.locator("#secret")
     const original = await input.inputValue()
     await picker.selectOption({label:"Email"})
+    await follow("#flow",'.stack a[href="#flow"]')
+    await checkStorage("#flow")
     const values = page.locator(".input-values")
     assert.deepEqual(await values.locator("dt").allTextContents(),["Real value","Decoy 1","Decoy 2","Decoy 3"])
     assert.equal(await values.locator("code").first().textContent(),await input.inputValue())
@@ -117,6 +120,7 @@ try {
     if(width===390 || width===1440) {
       await page.locator("#flow").screenshot({path:join(shots, "inputs-"+width+".png")})
     }
+    await visitStorage("#storage")
     await picker.selectOption({label:"Member ID"})
     assert.notEqual(await input.inputValue(), original)
     await picker.selectOption({label:"API token"})
@@ -168,6 +172,7 @@ try {
         const stores=page.locator("#use-cases .stores")
         assert.ok((await stores.textContent()).includes((n+1)+" encrypted slots"))
         assert.equal(await page.locator("#slots [data-real]").count(),0)
+        await visitStorage("#value-rows")
         const comparison=page.locator("#value-rows")
         assert.equal(await comparison.locator('[data-layout="rows"]').getAttribute("aria-pressed"),"true")
         assert.equal(await comparison.locator("tbody tr").first().locator("code").count(),2)
@@ -187,6 +192,7 @@ try {
         await comparison.locator('[data-outcome="verified"]').waitFor()
         assert.equal(await comparison.locator("tr[data-fetched]").count(),1)
         if(n===255) {
+          await visitStorage("#bytes","#flow")
           const window=page.locator("#bytes .slot-window select")
           await window.selectOption("252")
           await page.locator('.slot-picks button[data-slot-index="255"]').click()
@@ -194,16 +200,19 @@ try {
           await lastCell.press("End")
           assert.equal(await lastCell.getAttribute("aria-valuenow"),String(5+296*255+24+255))
           assert.equal(await trace.locator('[data-layer="255"]').getAttribute("aria-pressed"),"true")
+          await byteDetails.locator("summary").click()
         }
+        await visitStorage("#storage")
         await save.click()
         assert.equal(await trace.locator("#result").textContent(),"sample-84")
+        await visitStorage("#slots","#flow")
         assert.equal(await page.locator('#slots [data-real="true"] code').textContent(),"sample-84")
         if (n===255) {
           await page.locator("#slots .slot-window select").selectOption("0")
           await page.locator("#slots .show-position").press("Enter")
           assert.equal(await page.locator('#slots [data-real="true"] code').textContent(),"sample-84")
         }
-        await assertFits()
+        await visitStorage("#storage")
         await save.click()
         assert.equal(await count.inputValue(),String(n))
       }
@@ -211,8 +220,10 @@ try {
     }
     await input.fill("compare-this-field")
     await follow("#value-rows", '.demo-links a[href="#value-rows"]')
+    await checkStorage("#value-rows")
     await page.locator("#value-rows .rows-reference").waitFor()
     assert.equal(await page.locator("#value-rows .rows-reference").textContent(),await trace.locator("#result").textContent())
+    await visitStorage("#storage")
     await trace.getByRole("button",{name:"Recover"}).click()
     assert.equal(await trace.locator("#result").textContent(),"compare-this-field")
     await trace.getByRole("button",{name:"Start over"}).click()
@@ -234,8 +245,9 @@ try {
     await trace.getByRole("button", {name:"Recover"}).waitFor()
     const reference = await result.textContent()
     assert.match(reference, /^[0-9a-f]{8}…[0-9a-f]{8}$/i)
-    await follow("#value-rows")
+    await chooseStorage("#value-rows")
     assert.equal(await page.locator("#value-rows .rows-reference").textContent(),reference)
+    await visitStorage("#storage")
     for (const stage of ["stored", "opened"]) {
       if (stage === "opened") {
         await action.click()
@@ -252,15 +264,23 @@ try {
       if (width === 390 || width === 1440) {
         await trace.screenshot({path:join(shots, stage+"-"+width+".png")})
       }
-      if (stage === "stored") await follow("#flow")
-      else await follow("#bytes", '.stack a[href="#bytes"]')
-      const flow = page.locator("#flow")
+      if (stage === "stored") {
+        await chooseStorage("#flow")
+        await byteDetails.locator("summary").click()
+      } else {
+        await follow("#bytes", '.stack a[href="#bytes"]')
+        await checkStorage("#flow")
+      }
       await flow.locator(".hive").first().waitFor()
       await flow.locator(".hex-map").first().waitFor()
+      assert.ok(await byteDetails.evaluate(el => el.open))
       await assertFits()
       if (width === 390 || width === 1440) {
         await flow.screenshot({path:join(shots, "flow-"+stage+"-"+width+".png")})
       }
+      await byteDetails.locator("summary").click()
+      await flow.locator(".hex-map").waitFor({state:"hidden"})
+      await visitStorage("#storage")
     }
 
     // On open, any slot can be selected. Focus the top plate first, then
@@ -286,14 +306,19 @@ try {
     await trace.locator("figcaption").getByText(/Byte 29\b/).waitFor()
     await topLayer.press("ArrowRight")
     await trace.locator("figcaption").getByText(/Byte 30\b/).waitFor()
+    await visitStorage("#bytes","#flow")
     const map = page.locator("#flow .hex-map")
+    await map.waitFor()
+    assert.equal(await map.getAttribute("aria-valuenow"),"30")
     await map.press("ArrowRight")
+    await visitStorage("#storage")
     await trace.locator("figcaption").getByText(/Byte 31\b/).waitFor()
     const layer = trace.locator('[data-layer="2"]')
     await layer.press("Enter")
     assert.equal(await layer.getAttribute("aria-pressed"), "true")
     await assertFits()
     await follow("#slots", '.try-heading a[href="#slots"]')
+    await checkStorage("#flow")
     const slotDemo = page.locator("#slots")
     await slotDemo.getByRole("button", {name:"Save again"}).click()
     await slotDemo.locator(".stripe").first().waitFor()
@@ -302,11 +327,12 @@ try {
     await slotDemo.getByRole("button", {name:"Recover"}).click()
     assert.equal(await slotDemo.locator('[data-real="true"] code').textContent(),secret)
     assert.equal(await result.textContent(),secret)
+    await visitStorage("#storage")
     await action.click()
     await input.waitFor()
     assert.equal(await result.count(), 0)
 
-    await follow("#use-cases")
+    await chooseStorage("#use-cases")
     const cases=page.locator("#use-cases")
     for (const [scenario,field,key,id] of [
       ["Pickup alerts","Pickup phone","order_id",84],
@@ -316,9 +342,12 @@ try {
     ]) {
       const panel=await select(scenario)
       await panel.locator('[data-outcome="idle"]').waitFor()
+      await visitStorage("#storage")
       assert.equal(await picker.locator("option:checked").textContent(),field)
       if (scenario==="Pickup alerts") await input.fill(secret)
       const expected=await input.inputValue()
+      await visitStorage("#use-cases")
+      await panel.waitFor()
       const queued = async () => JSON.parse(await panel.locator(".queue-payload").textContent())
       assert.deepEqual(await queued(), {[key]:id})
       for (const attempt of ["other","match"]) {
@@ -346,6 +375,7 @@ try {
 
     const storedReference=await cases.locator(".stores dd").first().textContent()
     await follow("#slots", '#use-cases a[href="#slots"]')
+    await checkStorage("#flow")
     assert.equal(await slotDemo.locator(".snapshot-values code").first().textContent(),storedReference)
     assert.equal(await slotDemo.locator("[data-real]").count(),0)
     await slotDemo.getByRole("button",{name:"Recover"}).click()
@@ -353,7 +383,7 @@ try {
     await slotDemo.getByRole("button",{name:"Show database copy"}).click()
     assert.equal(await result.textContent(),storedReference)
 
-    await follow("#start")
+    await chooseStorage("#start")
     for (const file of ["senuelo.mjs","example.mjs"]) {
       await page.locator(`#start a[download][href="./${file}"]`).waitFor()
     }
@@ -384,8 +414,11 @@ try {
     await start.getByRole("tab",{name:"JavaScript"}).press("ArrowLeft")
     await start.getByRole("tabpanel",{name:"PostgreSQL"}).waitFor()
     await assertFits()
-    await openNavigation()
-    await page.locator('header nav a[href="./guides.html"]').click()
+    await visitStorage("#start-python","#start")
+    await start.getByRole("tabpanel",{name:"Python"}).waitFor()
+    await visitStorage("#workflow-deploy","#use-cases")
+    await cases.getByRole("tab",{name:"Deployments",selected:true}).waitFor()
+    await page.locator('header a[href="./guides.html"]').click()
     await page.waitForURL("**/guides.html")
     await page.evaluate(() => document.fonts.ready)
     await page.locator('#examples [role="tablist"][tabindex="0"]').waitFor({state:"attached"})
@@ -543,10 +576,26 @@ try {
     }
     await page.goto(guidesURL+"#unknown-guide")
     await checkGuide("#storage")
-    await page.goto("https://example.invalid/senuelo/explorer.html")
-    await page.locator('#use-cases [role="tablist"][tabindex="0"]').waitFor()
-    await openNavigation()
-    await page.locator("header .manual").click()
+    // A fresh visit to a saved view starts with an encrypted sample.
+    if (width < 768) {
+      await visitStorage("#bytes","#flow")
+      await flow.locator(".hex-map").waitFor()
+    } else if (width === 768) {
+      await visitStorage("#row-costs","#value-rows")
+      await rowCosts.locator("table").waitFor()
+    } else {
+      await openGuide("#separate-rows")
+      await page.locator('#separate-rows a[href="./storage.html#value-rows"]').click()
+      await page.waitForURL(storageURL+"#value-rows")
+      await checkStorage("#value-rows")
+      await page.locator("#value-rows .rows-reference").waitFor()
+    }
+    await visitStorage("#storage")
+    await trace.getByRole("button",{name:"Recover"}).waitFor()
+    await trace.getByRole("button",{name:"Reset sample"}).click()
+    await trace.locator("#secret").waitFor()
+    assert.equal(await trace.locator("#result").count(),0)
+    await page.locator('header a[href="./spec/"]').click()
     await page.waitForURL("**/spec/")
     await page.evaluate(() => document.fonts.ready)
     await assertFits()

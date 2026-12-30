@@ -119,9 +119,9 @@ flowchart TB
 
 The [Rust row module](../crates/senuelo/src/v2/rows.rs) owns addresses, count bounds and ordering. The [SQLite](../crates/senuelo-sqlite/src/rows.rs) and [PostgreSQL](../crates/senuelo-postgres/src/rows.rs) adapters own a bounded batch query, uniqueness checks and mutations inside the caller's transaction. Both use the same verifier. A custom store passes one fetch to `Policy::resolve_with` and returns the complete set in any order. Never deduplicate results before validation.
 
-The [JavaScript implementation](../site/src/sdk/rows.ts) and Rust use the same [address vectors](../vectors/rows-v2.json). The explorer keeps both layouts in memory for comparison. Persisting both would let someone match the identical slot bytes.
+The [JavaScript implementation](../site/src/sdk/rows.ts) and Rust use the same [address vectors](../vectors/rows-v2.json). The storage guide keeps both layouts in memory for comparison. Persisting both would let someone match the identical slot bytes.
 
-In the [layout comparison](https://blog.ignaciobrasca.com/senuelo/explorer.html#value-rows), choose **Save and compare** and then **Read field**. Switch between layouts to see which rows the worker fetches. In **Separate rows**, choose **Try a missing row**. The worker returns no value.
+In the [layout comparison](https://blog.ignaciobrasca.com/senuelo/storage.html#value-rows), choose **Read field** in each layout to see which rows the worker fetches. In **Separate rows**, choose **Try a missing row**. The worker returns no value.
 
 ## One write
 

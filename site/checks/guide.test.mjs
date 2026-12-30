@@ -8,11 +8,11 @@ import { Window } from "happy-dom"
 
 const root = resolve(process.env.GUIDE_PATH || "dist")
 const source = path => readFileSync(path, "utf8").trim()
-const page = source(join(root, "explorer.html"))
+const page = source(join(root, "storage.html"))
 const fixture = JSON.parse(source("verify-email/src/email.json"))
 const samples = [...JSON.parse(source("samples.json")), fixture]
 const sdk = await import(pathToFileURL(join(root, "senuelo.mjs")))
-const win = new Window({url: "https://example.invalid/senuelo/", settings: {
+const win = new Window({url: "https://example.invalid/senuelo/storage.html", settings: {
   disableJavaScriptFileLoading: true, disableCSSFileLoading: true, disableIframePageLoading: true
 }})
 const {document} = win
@@ -58,7 +58,7 @@ test("JavaScript opens the reference implementation’s saved records", () => {
   }
 })
 
-test("the record explorer and bundle omit all sample master keys", () => {
+test("The storage guide and bundle omit all sample master keys", () => {
   const bundle = source(join(root, "site.js"))
   for (const sample of samples) {
     assert.equal(page.includes(sample.key), false)
@@ -66,7 +66,7 @@ test("the record explorer and bundle omit all sample master keys", () => {
   }
 })
 
-test("The explorer supplies the exact runnable example without an account", () => {
+test("The storage guide supplies the exact runnable example without an account", () => {
   assert.equal(element("#start .sample-source pre code").textContent,source("example.mjs"))
   assert.ok(element("#start .language-javascript .hljs-keyword"))
   assert.equal(source(join(root,"example.mjs")),source("example.mjs"))
@@ -86,14 +86,13 @@ test("The decoy walkthrough explains placement and storage before scripts run", 
   assert.equal(element(".placement-demo").dataset.stage, "field")
 })
 
-test("The explorer shows both layouts and links to the guides for FAQs and measurements", () => {
+test("The storage guide shows both layouts and links to the FAQs and measurements", () => {
   assert.equal(element("#storage [data-size=packed]").textContent,"1,253 B")
   assert.equal(element("#storage [data-size=rows]").textContent,"1,344 B")
   assert.equal(document.querySelector(".questions, #benchmarks table"),null)
   const guide = new win.DOMParser().parseFromString(source(join(root,"guides.html")), "text/html")
-  for (const id of ["limits","decoy-costs","benchmarks","workloads"]) {
-    const target=id==="limits"?"faq":id
-    assert.equal(element("a#"+id).getAttribute("href"),"./guides.html#"+target)
+  for (const target of ["faq","decoy-costs","benchmarks","workloads"]) {
+    assert.ok(element('a[href="./guides.html#'+target+'"]'))
     assert.ok(guide.getElementById(target))
   }
   const topics=guide.querySelectorAll('#faq [role=tabpanel]')
@@ -119,7 +118,7 @@ test("The guides lead readers to the interactive comparison and the editable dem
   const demo = guide.querySelector('#faq a[href$="#storage"]')
   assert.ok(demo, "Missing decoy count demo")
   const url = new URL(demo.getAttribute("href"), "https://example.invalid/senuelo/guides.html")
-  assert.equal(url.pathname, "/senuelo/explorer.html")
+  assert.equal(url.pathname, "/senuelo/storage.html")
   assert.ok(element(url.hash).querySelector("form.try"))
 })
 

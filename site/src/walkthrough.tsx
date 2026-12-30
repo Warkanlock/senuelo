@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { MinusIcon, PlusIcon, ArrowDownIcon, ArrowRightIcon, ArrowCounterClockwiseIcon, CaretDownIcon,
+import { MinusIcon, PlusIcon, ArrowRightIcon, ArrowCounterClockwiseIcon, CaretDownIcon,
   CheckCircleIcon, DatabaseIcon, KeyIcon } from "@phosphor-icons/react/ssr"
 import { Button } from "./ui/button"
 import { Stack, type StackProps } from "./stack"
@@ -55,8 +55,9 @@ export function Walkthrough({field,changeField,changeCount,draft,edit,opened,err
   return <section id="storage" className="hero">
     <div className="walkthrough">
       <div className="intro">
-        <h1>One record or separate rows?</h1>
-        <p className="summary">Señuelo encrypts your value and each decoy separately. A packed record groups them in one row. Separate rows give each entry its own ID.</p>
+        <h2>How much space does one value take?</h2>
+        <p className="summary">{input ? "Change the decoy count to compare the space each layout needs." :
+          `One value and ${sample.slots.length-1} ${sample.slots.length===2?"decoy":"decoys"} fit in one packed record or ${sample.slots.length} separate rows.`}</p>
         <form className="try" onSubmit={e=>{e.preventDefault();advance()}} autoComplete="off">
           <div className="try-heading">
             {input ? <>
@@ -69,7 +70,7 @@ export function Walkthrough({field,changeField,changeCount,draft,edit,opened,err
               <DecoyCount count={sample.slots.length-1} changeCount={changeCount}/>
             </> : <>
               <label htmlFor="result">{opened?"Recovered value":"Saved reference"}</label>
-              <a href="#slots">{opened?"See placement":"See stored values"} ↓</a>
+              <a href="#slots">{opened?"See placement":"See stored values"} →</a>
             </>}
           </div>
           <div className="try-value">
@@ -83,14 +84,15 @@ export function Walkthrough({field,changeField,changeCount,draft,edit,opened,err
             </Button>
           </div>
           <p id="demo-help" className="hint" role="status">{error || (input ?
-            "Each layer represents one value. Change the decoy count to compare storage costs." : opened ?
+            "Each layer represents one value. Encrypt the sample to see what the database keeps." : opened ?
             `The service recovered the value from slot ${opened.position}. Only this demo tracks where each decoy went.` :
             "Your table keeps this reference. The service needs the key to recover the original.")}</p>
         </form>
         <StorageSizes slots={sample.slots.length}/>
         <div className="demo-links">
-          <a className="quick-link" href="#value-rows" onClick={input ? advance : undefined}>Compare tables <ArrowDownIcon size={16}/></a>
-          <a className="quick-link" href="./guides.html#configurable">Choose a decoy count <ArrowRightIcon size={16}/></a>
+          <a className="quick-link" href="#value-rows" onClick={input ? advance : undefined}>Compare tables <ArrowRightIcon size={16}/></a>
+          {input ? <a className="quick-link" href="./guides.html#configurable">How to choose decoys <ArrowRightIcon size={16}/></a> :
+            !opened && <button type="button" className="quick-link" onClick={()=>changeField(field)}>Reset sample <ArrowCounterClockwiseIcon size={16}/></button>}
         </div>
       </div>
       <Stack {...stack}/>

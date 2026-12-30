@@ -196,7 +196,7 @@ Both totals include the reference and exclude database overhead. Neither layout 
 The service keeps its key outside the database. It calculates all four row IDs from the key, the reference, the field context and the decoy count.
 Only after every row passes verification does it return the original value. The demo remembers the original position to illustrate the read. The database stores no such pointer.
 
-[Compare the layouts](https://blog.ignaciobrasca.com/senuelo/explorer.html#value-rows). Choose **Read field** to highlight the rows the worker fetched, then **Try a missing row**. The worker needs every row, including the decoys.
+[Compare the layouts](https://blog.ignaciobrasca.com/senuelo/storage.html#value-rows). Choose **Read field** to highlight the rows the worker fetched, then **Try a missing row**. The worker needs every row, including the decoys.
 
 A packed record includes the public count in its header. For separate rows, set one public count per [field policy](GLOSSARY.md) so the worker knows how many rows to fetch. [Compare SQLite measurements](docs/benchmarks.md#separate-value-rows-in-sqlite) before choosing.
 

@@ -65,8 +65,8 @@ function DatabaseCopy({example,layout,fetched,start,page,reset}:CopyProps) {
         onClick={()=>page(start+pageSize)}><CaretRightIcon size={16}/></button>
     </div>}
     <p className="hint">{separate ?
-      "The table has no group ID and no column marking the original. Physical storage and query logs can still reveal which rows belong together." :
-      "The five-byte header gives the version and decoy count. The record groups all the slots without marking the original."}</p>
+      "No label connects the rows. Query logs and physical storage can still reveal which rows belong together." :
+      "The record reveals the decoy count. It hides which entry holds the original."}</p>
   </div>
 }
 
@@ -95,8 +95,8 @@ function Comparison({example,slots}:{example:RowsExample,slots:number}) {
   }
   return <div className="rows-compare" ref={view}>
     <div className="rows-choice">
-      <p>{separate ? "Two fields share a table. Which rows belong to your reference?" :
-        "A single record groups all the slots for your field."} Select <strong>Read field</strong> to see what the worker fetches.</p>
+      <p>{separate ? "Two fields share a table. Which rows belong to this reference?" :
+        "One row holds the value and all its decoys."} Select <strong>Read field</strong> to highlight the rows the service retrieves.</p>
       <div role="group" aria-label="Storage per field" className="rows-switch">
         <button type="button" data-layout="packed" aria-pressed={!separate} onClick={()=>change("packed")}>
           Packed record <span>{bytes(sizes.packed)}</span>
@@ -105,14 +105,13 @@ function Comparison({example,slots}:{example:RowsExample,slots:number}) {
           Separate rows <span>{bytes(sizes.rows)}</span>
         </button>
       </div>
-      <p className="hint">Sizes include the reference and lookup IDs, before database overhead. This demo shows the same bytes in both layouts. Store only one layout so a reader cannot match the copies.</p>
+      <p className="hint">Sizes include the reference and IDs, before database overhead.</p>
     </div>
-    <DatabaseCopy example={example} layout={layout} fetched={fetched} start={start} page={page} reset={()=>mark(undefined)}/>
     <div className="rows-read">
-      <h4>Authorized read</h4>
+      <h3>What the service reads</h3>
       <p>{separate ?
-        `The worker uses its key, the reference, field details and the policy’s decoy count to calculate ${slots} row IDs. It fetches every matching row and restores the slot order locally.` :
-        "The app uses its key, the reference and field details to calculate one lookup token. It fetches the whole record."}</p>
+        `The service uses its key to find ${slots} rows. One holds your value. ${slots===2?"The other holds a decoy.":"The other "+(slots-1)+" hold decoys."}` :
+        "The service uses its key to find one row, then checks every value inside it."}</p>
       <div className="rows-actions">
         <Button type="button" data-read="complete" onClick={()=>read(false)}>Read field</Button>
         <Button type="button" data-read="omit" variant="outline" onClick={()=>read(true)}>
@@ -120,19 +119,20 @@ function Comparison({example,slots}:{example:RowsExample,slots:number}) {
         </Button>
       </div>
       <p role="status" className="hint" data-outcome={outcome}>
-        {outcome==="verified" ? <><CheckCircleIcon size={18} aria-hidden="true"/>The worker checked all {slots} slots and recovered one value. The marks show everything it fetched.</> :
+        {outcome==="verified" ? <><CheckCircleIcon size={18} aria-hidden="true"/>The service checked all {slots} encrypted values and recovered the original.</> :
           outcome==="failed" ? <><XCircleIcon size={18} aria-hidden="true"/>Incomplete record. No value returned. Every entry is required, including the decoys.</> :
-          "Both layouts require every slot. Separating the rows doesn’t guarantee more privacy."}
+          "Both layouts need every encrypted value, including the decoys."}
       </p>
     </div>
+    <DatabaseCopy example={example} layout={layout} fetched={fetched} start={start} page={page} reset={()=>mark(undefined)}/>
   </div>
 }
 
 export function ValueRows({count,example,save,error}:Props) {
   return <section id="value-rows" aria-labelledby="rows-title">
     <div className="rows-heading">
-      <h3 id="rows-title">What does the database store?</h3>
-      <a href="./guides.html#separate-rows">Run the example</a>
+      <h2 id="rows-title">One record or separate rows?</h2>
+      <a href="./guides.html#separate-rows">See the code for separate rows</a>
     </div>
     {example ? <Comparison key={example.reference} example={example} slots={count+1}/> :
       <div className="rows-start">
@@ -142,6 +142,7 @@ export function ValueRows({count,example,save,error}:Props) {
           {error && <p role="alert">{error} <a href="#storage">Edit sample</a></p>}
         </div>
       </div>}
+    <p className="hint layout-note">This guide shows the same encrypted data in two layouts. Store just one in your app. Keeping both lets someone match the copies.</p>
     <RowCosts key={count} count={count}/>
   </section>
 }

@@ -16,6 +16,7 @@ test("The public page links to the project and omits sample keys", () => {
   const page = read("index.html")
   assert.match(page, /independent review/i)
   assert.ok(!page.includes('href="https://github.com/Warkanlock"'))
+  assert.doesNotMatch(page, /href="[^"]*(?:explorer|storage)\.html/)
   for (const path of ["./guides.html","./spec/","./licenses.txt","https://github.com/Warkanlock/senuelo"]) {
     assert.ok(page.includes('href="'+path+'"'),"Missing link to "+path)
   }
@@ -25,10 +26,14 @@ test("The public page links to the project and omits sample keys", () => {
 })
 
 test("The landing page and guides request the current styles and scripts", () => {
-  for (const [page,script] of [["index.html","home"],["guides.html","guides"]]) {
-    for (const asset of ["style.css",script+".css",script+".js"]) {
+  for (const [page,style,script] of [
+    ["index.html","home.css","home.js"],
+    ["guides.html","guides.css","guides.js"],
+    ["storage.html","guides.css","site.js"]
+  ]) {
+    for (const asset of ["style.css",style,script]) {
       const digest = createHash("sha256").update(read(asset)).digest("hex").slice(0,16)
-      assert.ok(read(page).includes('"./'+asset+'?v='+digest+'"'),asset)
+      assert.ok(read(page).includes('"./'+asset+'?v='+digest+'"'),page+" should version "+asset)
     }
   }
 })
@@ -342,6 +347,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
       await search.fill("API tokens")
       await results.filter({hasText:"Retry a deployment"}).press("Enter")
       await finder.getByRole("link",{name:"Try the deployment workflow"}).press("Enter")
+      await finder.waitForURL(base+"storage.html#workflow-deploy")
       await finder.getByRole("tab",{name:"Deployments",selected:true}).waitFor()
       await finder.getByRole("button",{name:"Open for deployment 16"}).click()
       await finder.locator("#use-cases").getByText("deploy_7mQ2kL",{exact:true}).waitFor()
@@ -556,7 +562,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
       traced.push((await inspector.innerText()).match(/\+120255501\d{2}/)?.[0])
     }
     assert.deepEqual(traced.sort(),generated.sort())
-    assert.equal(await inspector.getByRole("link",{name:"Try a missing row"}).getAttribute("href"),"./explorer.html#value-rows")
+    assert.equal(await inspector.getByRole("link",{name:"How separate rows work"}).getAttribute("href"),"./guides.html#separate-rows")
     const unrelated = await node("record").locator('button.trace-row:not([data-matched="true"])').first().getAttribute("data-id")
     for (const id of [unrelated,original]) {
       const row = node("record").locator('button.trace-row[data-id="'+id+'"]')
@@ -751,21 +757,41 @@ test("Visitors can try a value locally, compare the database copy and run the in
   const sample = await page.locator("#start code.language-javascript").textContent()
   assert.equal(sample, read("phone.mjs").trim())
   assert.equal(execFileSync(process.execPath,["--input-type=module"],{cwd:root,input:sample,encoding:"utf8"}).trim(),phone)
-  await page.goto(base+"#store-keys")
-  await page.waitForURL(base+"guides.html#store-keys")
-  await page.locator("#store-keys h2").waitFor()
-  for (const fragment of ["use-cases","flow","slots","bytes"]) {
-    await page.goto(base+"#"+fragment)
-    await page.waitForURL(base+"explorer.html#"+fragment)
-    await page.locator("#"+fragment).waitFor()
-  }
-  for (const fragment of ["benchmarks","workloads","decoy-costs","limits"]) {
-    const target=fragment==="limits" ? "faq" : fragment
-    for (const from of fragment==="limits" ? ["explorer.html"] : ["","explorer.html"]) {
-      await page.goto(base+from+"#"+fragment)
-      await page.waitForURL(base+"guides.html#"+target)
-      await page.locator("#"+target).waitFor()
+  await t.test("Old bookmarks open the requested guide or storage example", async ()=>{
+    async function follow(from,to) {
+      await page.goto(base+from,{waitUntil:"commit"})
+      await page.waitForURL(base+to)
     }
-  }
+    for (const from of ["explorer.html","explorer.html#unknown"]) {
+      await follow(from,"guides.html#separate-rows")
+      await page.locator("#separate-rows").waitFor()
+    }
+    await follow("#store-keys","guides.html#store-keys")
+    await page.locator("#store-keys h2").waitFor()
+    for (const fragment of ["benchmarks","workloads","decoy-costs","limits"]) {
+      const target=fragment==="limits" ? "faq" : fragment
+      for (const from of fragment==="limits" ? ["explorer.html"] : ["","explorer.html"]) {
+        await follow(from+"#"+fragment,"guides.html#"+target)
+        await page.locator("#"+target).waitFor()
+      }
+    }
+    const shared = ["use-cases","flow","slots","bytes"]
+    for (const [from,fragments] of [
+      ["",shared],
+      ["explorer.html",[...shared,"storage","start","row-costs"]]
+    ]) {
+      for (const fragment of fragments) {
+        await follow(from+"#"+fragment,"storage.html#"+fragment)
+        await page.locator("#"+fragment).waitFor()
+      }
+    }
+    await follow("explorer.html#value-rows","storage.html#value-rows")
+    await page.getByRole("button",{name:"Try a missing row"}).click()
+    await page.getByText(/Incomplete record\. No value returned/).waitFor()
+    await follow("explorer.html#workflow-deploy","storage.html#workflow-deploy")
+    await page.getByRole("tab",{name:"Deployments",selected:true}).waitFor()
+    await follow("explorer.html#start-rust","storage.html#start-rust")
+    await page.getByRole("tabpanel",{name:"Rust",exact:true}).waitFor()
+  })
   assert.deepEqual(errors,[])
 })

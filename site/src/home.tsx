@@ -125,7 +125,6 @@ function Footer() {
           <h3>Build</h3>
           <a href="#when">Use cases</a>
           <a href="./guides.html">Guides</a>
-          <a href="./explorer.html">Compare storage layouts</a>
         </div>
         <div>
           <h3>Protocol</h3>
@@ -154,7 +153,7 @@ function Footer() {
 export function Home() {
   return <div className="home">
     <a href="#main" className="skip">Skip to content</a>
-    <Navigation home/>
+    <Navigation/>
     <main id="main" tabIndex={-1}>
       <Intro/>
       <div className="chapters">

@@ -83,7 +83,7 @@ export function GetStarted() {
     <Tabs value={examples[current].id} onValueChange={id=>{play(false);move(examples.findIndex(e=>e.id===id))}}>
       <TabsList aria-label="Language or database" onFocus={()=>play(false)}>
         {examples.map(e=><TabsTrigger key={e.id} value={e.id}>
-          {e.output && <DatabaseIcon size={16} aria-hidden="true"/>}{e.name}
+          {e.output && <DatabaseIcon size={16} aria-hidden="true"/>}<span id={"start-"+e.id}>{e.name}</span>
         </TabsTrigger>)}
       </TabsList>
       {examples.map(e=><TabsContent key={e.id} value={e.id} className="spread" onFocus={()=>play(false)}
