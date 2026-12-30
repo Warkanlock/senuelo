@@ -418,10 +418,8 @@
 .marsh-bank svg { display:block; }
 .credits {
   display:flex; align-items:center; flex-wrap:wrap; gap:1rem 1.5rem; grid-column:1/-1;
-  color:#e4ebff; border-top:1px solid #718df4; padding-top:1.5rem; margin-top:2rem;
+  font:var(--title-4); color:#e4ebff; border-top:1px solid #718df4; padding-top:1.5rem; margin-top:2rem;
 }
-.credits,.credits p { font:var(--title-4); }
-.credits p { display:flex; gap:.25rem; color:inherit; margin-right:auto; }
 .credits > a:last-child { color:white; margin-left:auto; }
 @media (prefers-reduced-motion:no-preference) {
   .home a:active,.home button:active { transform:scale(.98); }
@@ -471,7 +469,6 @@
   .shore #access { grid-area:auto; margin-top:2rem; gap:1rem; }
   .marsh-bank { margin:2rem auto 0; width:min(32rem,100%); }
   .credits { gap:1rem; }
-  .credits p { width:100%; }
 }
 @media (max-width:30rem) {
   .first-look { padding:2.5rem 0; }
@@ -484,7 +481,6 @@
   .shore #access div:last-child { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:0 1.5rem; }
   .shore #access h3 { width:100%; margin-bottom:.5rem; }
   .credits { display:grid; grid-template-columns:1fr 1fr; }
-  .credits p { grid-column:1/-1; }
   .credits > a:last-child { margin-left:0; }
 }
 @media (max-width:22rem) {

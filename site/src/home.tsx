@@ -144,7 +144,6 @@ function Footer() {
       </nav>
       <div className="marsh-bank"><MarshBank/></div>
       <div className="credits">
-        <p>By <a href="https://github.com/Warkanlock">Ignacio Brasca</a></p>
         <a href="./licenses.txt">Licenses</a>
         <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">Hosting privacy</a>
         <a href="https://docs.github.com/en/site-policy/github-terms/github-terms-of-service">Hosting terms</a>

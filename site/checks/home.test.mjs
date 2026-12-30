@@ -14,7 +14,8 @@ const read = name => readFileSync(join(root,name), "utf8")
 test("The public page links to the project, shares its own card and omits sample keys", () => {
   const page = read("index.html")
   assert.match(page, /independent review/i)
-  for (const path of ["./guides.html","./spec/","https://github.com/Warkanlock","https://github.com/Warkanlock/senuelo"]) {
+  assert.ok(!page.includes('href="https://github.com/Warkanlock"'))
+  for (const path of ["./guides.html","./spec/","./licenses.txt","https://github.com/Warkanlock/senuelo"]) {
     assert.ok(page.includes('href="'+path+'"'),"Missing link to "+path)
   }
   const image = readFileSync(join(root,"share.png"))
