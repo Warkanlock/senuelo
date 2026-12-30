@@ -38,6 +38,8 @@ def main():
                 fixtures.append("rows-v2.json")
             for fixture in fixtures:
                 files["tests/" + fixture] = ROOT / "vectors" / fixture
+        if name == "senuelo-recovery":
+            files["tests/recovery.json"] = ROOT / "vectors/recovery.json"
         for relative, source in files.items():
             target = package / relative
             if target.is_symlink() or target.read_bytes() != source.read_bytes():

@@ -10,6 +10,8 @@ use std::{
 use subtle::ConstantTimeEq;
 use zeroize::Zeroizing;
 
+mod recovery;
+
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 const USAGE: &str = "Usage:
@@ -18,6 +20,9 @@ const USAGE: &str = "Usage:
   senuelo seal KEYFILE CONTEXT DIR DECOY1 DECOY2 DECOY3 < VALUE
   senuelo seal-v2 KEYFILE CONTEXT DIR DECOY [DECOY ...] < VALUE
   senuelo open KEYFILE CONTEXT DIR
+  senuelo backup KEYFILE SCOPE DECOYS DIR KEY1 KEY2 KEY3
+  senuelo release KEYFILE SCOPE MANIFEST HOLDER PACKAGE OUTPUT
+  senuelo restore SCOPE MANIFEST RELEASE1 RELEASE2 KEYFILE
 
 Options:
   -V, --version  Print the CLI version
@@ -26,7 +31,12 @@ Options:
 Run 'senuelo demo' to seal and open a sample token in memory without writing files.
 Use 'seal' for v1 (three decoy files) or 'seal-v2' for v2 (1 to 255 files).
 'open' reads either format. The v2 decoy count is public.
-Use synthetic fields only. DIR links the code word to the encrypted record.";
+Use synthetic fields only. DIR links the code word to the encrypted record.
+
+For recovery, choose a SCOPE per key generation and 1 to 255 DECOYS per holder.
+Give each holder a separate key and package. Pin the manifest independently.
+'release' takes a holder number (1, 2 or 3) and its key. Keep the output secret.
+'restore' needs two different holders' releases and a new key file path.";
 
 pub fn run() -> Result<()> {
     let args: Vec<_> = env::args_os().skip(1).collect();
@@ -40,6 +50,18 @@ pub fn run() -> Result<()> {
             let mut bytes = Zeroizing::new([0; 32]);
             getrandom::fill(bytes.as_mut()).map_err(|_| Error)?;
             create(key, bytes.as_ref())?;
+        }
+        [cmd, key, scope, count, dir, a, b, c] if cmd == "backup" => {
+            recovery::backup(key, scope, count, dir, [a, b, c])?;
+        }
+        [cmd, key, scope, manifest, holder, package, out] if cmd == "release" => {
+            recovery::release(key, scope, manifest, holder, package, out)?;
+        }
+        [cmd, scope, manifest, a, b, out] if cmd == "restore" => {
+            recovery::restore(scope, manifest, a, b, out)?;
+        }
+        [cmd, ..] if cmd == "backup" || cmd == "release" || cmd == "restore" => {
+            return Err(Error.into());
         }
         [cmd, key, context, dir, a, b, c] if cmd == "seal" => {
             let key = load_key(key)?;
@@ -129,22 +151,30 @@ fn demo() -> Result<()> {
 }
 
 fn create(path: impl AsRef<Path>, data: &[u8]) -> io::Result<()> {
+    let path = path.as_ref();
     let mut file = OpenOptions::new()
         .create_new(true)
         .write(true)
         .mode(0o600)
         .open(path)?;
-    file.write_all(data)?;
-    file.sync_all()
+    let result = file.write_all(data).and_then(|()| file.sync_all());
+    if result.is_err() {
+        let _ = std::fs::remove_file(path);
+    }
+    result
 }
 
 fn load_key(path: &OsStr) -> Result<MasterKey> {
+    Ok(MasterKey::new(*private_bytes(path)?))
+}
+
+fn private_bytes<const N: usize>(path: &OsStr) -> Result<Zeroizing<[u8; N]>> {
     let file = File::open(path)?;
     let meta = file.metadata()?;
     if !meta.is_file() || meta.permissions().mode() & 0o077 != 0 {
         return Err(Error.into());
     }
-    Ok(MasterKey::new(*fixed(file)?))
+    fixed(file)
 }
 
 fn fixed<const N: usize>(mut file: File) -> Result<Zeroizing<[u8; N]>> {

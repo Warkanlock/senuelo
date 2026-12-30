@@ -95,3 +95,45 @@ The command creates files with mode `0600` and the field directory with mode `07
 | `field-v2/record` | 597 to 75,781 | v2 header and one encrypted slot per candidate |
 
 An existing key path or output directory stops creation. On failure, check the nonzero exit status and discard any incomplete output. File writes are separate operations.
+
+## Recover a key with two custodians
+
+The source CLI implements [R1](../../protocol/recovery.md). The downloadable v1 binary predates these commands. Build the checkout and rehearse with temporary keys on a Unix filesystem that supports hard links.
+
+```sh
+cargo build --locked -p senuelo-cli
+PATH="$PWD/target/debug:$PATH" sh cmd/senuelo/examples/recovery.sh
+```
+
+The [script](examples/recovery.sh) prints `B3`. It deletes its temporary master key and the first holder's package before reading a seat assignment with the other two holders. It simulates all roles in one private directory.
+
+### Back up one key generation
+
+Use three new, independent wrapping keys from `senuelo keygen`. Use an existing random 32-byte field key as `master`. Choose a public scope that identifies the tenant, store and key epoch. Supply the same 1 to 1,024 UTF-8 bytes on every command.
+
+```sh
+senuelo backup master north/epoch/7 3 set a b c
+```
+
+The number `3` sets the decoy count per holder. Values from 1 to 255 are valid. The restore threshold stays at two. Pin an authenticated copy of `set/manifest` as `pinned` outside all three stores. Protect it against rollback. Send each `holder-N` package to the corresponding custodian. Deliver the wrapping keys separately through a protected channel. The dealer sees all four keys during provisioning. Retire its wrapping key copies after checking delivery.
+
+### Release two shares
+
+Each custodian authorizes the request independently and uses their own key and copy of the pinned manifest. The commands below run at holders 2 and 3 respectively.
+
+```sh
+senuelo release b north/epoch/7 pinned 2 set/holder-2 two
+senuelo release c north/epoch/7 pinned 3 set/holder-3 three
+```
+
+`two` and `three` are **secret files**. Send them to the authorized combiner over confidential, authenticated channels. Never attach releases to a ticket or store them with the manifest. A pair can recover the key again.
+
+### Restore and verify
+
+```sh
+senuelo restore north/epoch/7 pinned two three restored
+```
+
+The command verifies the releases and the recovered key before creating `restored`. Check a known encrypted field, import the key into the intended epoch and remove the temporary files. Use fresh output paths in a trusted private directory. New files use mode `0600`. An interruption can leave an incomplete set or a private `.senuelo-*` staging file. Inspect and discard incomplete output before retrying. Deleting files does not erase backups or snapshots.
+
+Anyone holding the restored key can read every field it protects. The two approvals apply only to recovery. Use [rotation](../../SPEC.md#74-rotation) to replace an exposed key.

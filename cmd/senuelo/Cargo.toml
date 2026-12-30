@@ -19,6 +19,7 @@ workspace = true
 [dependencies]
 getrandom.workspace = true
 senuelo.workspace = true
+senuelo-recovery = { path = "../../crates/senuelo-recovery" }
 subtle = "2.6.1"
 zeroize.workspace = true
 

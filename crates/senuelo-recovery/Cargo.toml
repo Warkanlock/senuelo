@@ -1,0 +1,24 @@
+[package]
+name = "senuelo-recovery"
+version = "0.1.0-alpha.1"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Two-of-three backup and restore for Señuelo master keys"
+
+[lints]
+workspace = true
+
+[dependencies]
+getrandom.workspace = true
+rand = { version = "0.10.5", default-features = false, features = ["std_rng"] }
+senuelo.workspace = true
+sha2 = "0.11.3"
+subtle = "2.6.1"
+vsss-rs = { version = "=6.0.1", default-features = false, features = ["alloc", "zeroize"] }
+zeroize.workspace = true
+
+[dev-dependencies]
+hex = "0.4.3"
+rusqlite = { version = "0.41.1", features = ["bundled"] }
+serde_json = "1"

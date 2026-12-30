@@ -79,6 +79,7 @@ jobs:
       - name: Test Rust, binary fixtures, SQLite dump and documentation
         run: |
           cargo test --workspace --locked
+          cargo run --locked -p senuelo-recovery --example stores
           python3 scripts/check-wiki-examples.py
       - name: Check the billing example, PostgreSQL transactions and dump
         env:
@@ -134,9 +135,10 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Check record and slot codecs
+      - name: Check field and recovery codecs
         run: |
           rustup toolchain install nightly-2026-02-12 --profile minimal
           cargo install cargo-fuzz --version 0.13.2 --locked
           cargo +nightly-2026-02-12 fuzz run record -- -runs=1000 -max_len=75782 -len_control=0
           cargo +nightly-2026-02-12 fuzz run slots -- -runs=1000 -max_len=1024 -len_control=0
+          cargo +nightly-2026-02-12 fuzz run recovery -- -runs=1000 -max_len=84000 -len_control=0
