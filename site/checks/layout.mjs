@@ -106,6 +106,7 @@ try {
     await page.evaluate(() => document.fonts.ready)
     const trace = page.locator("#sample")
     const flow = page.locator("#flow")
+    const resetSample = page.getByRole("button",{name:"Reset sample",exact:true})
     const byteDetails = flow.locator("details#bytes")
     await checkGuide("#storage")
     await page.keyboard.press("Tab")
@@ -163,7 +164,7 @@ try {
     await page.locator("#value-rows [data-save]").click()
     await page.locator("#value-rows .rows-reference").waitFor()
     await sample()
-    await trace.getByRole("button",{name:"Reset sample"}).click()
+    await resetSample.click()
     const picker = trace.getByRole("combobox", {name:"Sample field"})
     const input = trace.locator("#secret")
     const original = await input.inputValue()
@@ -550,6 +551,84 @@ try {
       await openGuide("#configurable")
       assert.equal(await result.innerText(),"+12025550176")
       console.log("Verified the same sample across all five exercises, Back and Forward at "+width+"px")
+
+      // A refresh must recover the same write, including its random reference.
+      const chapters = ["#configurable","#storage","#separate-rows","#uses","#start"]
+      const email = "sample-"+width+"@example.invalid"
+      await resetSample.click()
+      await picker.selectOption({label:"Email"})
+      await count.fill("2")
+      await input.fill(email)
+      await page.reload()
+      await checkGuide("#configurable")
+      assert.equal(await picker.locator("option:checked").textContent(),"Email")
+      assert.equal(await input.inputValue(),email)
+      assert.equal(await count.inputValue(),"2")
+      await action.click()
+      const sealed = await result.innerText()
+      assert.match(sealed,/^[0-9a-f]{8}…[0-9a-f]{8}$/i)
+      // An independently opened tab in the same browser must not inherit it.
+      const otherTab = await context.newPage()
+      await otherTab.goto(guidesURL+"#configurable")
+      await otherTab.locator('.guide-topics a[href="#configurable"][aria-current]').waitFor({state:"attached"})
+      assert.equal(await otherTab.locator("#secret").inputValue(),original)
+      await otherTab.close()
+      for (const chapter of chapters) {
+        if (chapter!=="#configurable") await openGuide(chapter)
+        await page.reload()
+        await checkGuide(chapter)
+        await resetSample.waitFor()
+        assert.equal(await rowReference.textContent(),sealed,"Changed reference on reload of "+chapter)
+        if (chapter==="#storage") await reveal(page.locator(chapter),"#slots")
+        if (chapter==="#uses") {
+          await reveal(page.locator(chapter),"#use-cases")
+          await cases.getByRole("tab",{name:"Email delivery",selected:true}).waitFor()
+        }
+        if (chapter==="#start") await reveal(page.locator(chapter),"#packed-examples")
+      }
+      await openGuide("#configurable")
+      assert.equal(await result.innerText(),sealed)
+      await assertSizes(2)
+      await trace.getByRole("button",{name:"Recover"}).click()
+      assert.equal(await result.innerText(),email)
+      await page.reload()
+      await checkGuide("#configurable")
+      assert.equal(await result.innerText(),email)
+      await follow("#slots",'#sample a[href="#slots"]')
+      await slotDemo.getByRole("button",{name:"Show database copy"}).click()
+      await exercise("#bytes","#storage")
+      await page.reload()
+      await checkGuide("#storage")
+      await flow.locator(".hex-map").waitFor()
+      assert.equal(await slotDemo.locator(".snapshot-values code").first().innerText(),sealed)
+      await resetSample.click()
+      await page.reload()
+      await checkGuide("#storage")
+      assert.equal(await rowReference.count(),0,"Refreshing a reset bookmark must not recreate a record")
+      await openGuide("#configurable")
+      await action.click()
+      await result.waitFor()
+
+      // Each chapter must clear the shared sample, including its reload state.
+      for (const chapter of chapters) {
+        if (chapter!=="#configurable") {
+          await picker.selectOption({label:"Email"})
+          await count.fill("2")
+          await action.click()
+          await result.waitFor()
+          await openGuide(chapter)
+        }
+        await resetSample.click()
+        await input.waitFor({state:"attached"})
+        await page.reload()
+        await checkGuide(chapter)
+        if (chapter!=="#configurable") await openGuide("#configurable")
+        assert.equal(await input.inputValue(),original)
+        assert.equal(await picker.locator("option:checked").textContent(),"Pickup phone")
+        assert.equal(await count.inputValue(),"3")
+        assert.equal(await rowReference.count(),0)
+      }
+      console.log("Verified draft, encrypted sample and reset across all five guide reloads at "+width+"px")
     }
     await openGuide("#faq")
     for (const name of ["Decoys","Other tools","Access and cost"]) {
@@ -665,7 +744,7 @@ try {
     }
     await sample()
     await trace.getByRole("button",{name:"Recover"}).waitFor()
-    await trace.getByRole("button",{name:"Reset sample"}).click()
+    await resetSample.click()
     await trace.locator("#secret").waitFor()
     assert.equal(await trace.locator("#result").count(),0)
     for (const [fragment,guide] of [["#cost","#configurable"],["#security","#storage"],

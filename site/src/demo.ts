@@ -1,6 +1,6 @@
 import { generateKey, lookupV2, openV2, openRowsV2, rowIdsV2, sealV2 } from "./sdk"
 import { splitRowsV2 } from "./sdk/rows"
-import { sealDemo } from "./sdk/demo"
+import { sealDemo, verifiedPosition } from "./sdk/demo"
 import { decodeRecord, hex } from "./fixture"
 
 // The pickup example uses the same test data and field identity as pickup.rs.
@@ -61,11 +61,11 @@ export function describeValues(decoys:readonly string[], value:string, position:
 
 // Compare the same sealed bytes in memory. A deployment chooses one layout.
 // A second field under the same policy gives the shared table more than one group.
+type Sealed = ReturnType<typeof sealV2>
 function comparison(key:Uint8Array, field:Field, decoys:readonly string[],
-                    first:ReturnType<typeof sealV2>, records:Map<string,Uint8Array>) {
+                    first:Sealed, second:Sealed, records:Map<string,Uint8Array>) {
   const context = contextFor(field,field.id)
   const other = contextFor(field,field.id+2)
-  const second = sealV2(key,other,field.extra(299),decoys)
   const {reference,token,record} = first
   if (hex(reference)===hex(second.reference) || records.has(hex(second.token))) throw Error()
   records.set(hex(second.token),second.record)
@@ -104,33 +104,50 @@ function comparison(key:Uint8Array, field:Field, decoys:readonly string[],
 
 export type RowsExample = ReturnType<typeof comparison>
 
-// The two stored objects mirror the application row and the token index.
-// The demo keeps annotations separately so it can explain the write after a read.
 export function add(field:Field, input:string, decoys:readonly string[]) {
   const key = generateKey()
   try {
-    const context = contextFor(field,field.id)
-    const sealed = sealDemo(key,context,input,decoys)
-    const {reference,record,position} = sealed
-    const row = {reference}
-    const sample = decodeRecord(sealed,2)
-    const records = new Map([[sample.token,record]])
-    const example = comparison(key,field,decoys,sealed,records)
-    return {
-      sample, example,
-      read(id=field.id) {
-        const requested = contextFor(field,id)
-        const token = hex(lookupV2(key,requested,row.reference))
-        const found = records.get(token)
-        if (!found) return {id,token,context:requested,opened:null}
-        const value = openV2(key,requested,row.reference,found)
-        return {id,token,context:requested,opened:{value,position,candidates:describeValues(decoys,value,position)}}
-      },
-      clear() { key.fill(0); records.clear(); example.clear() }
-    }
+    const first = sealDemo(key,contextFor(field,field.id),input,decoys)
+    const second = sealV2(key,contextFor(field,field.id+2),field.extra(299),decoys)
+    return stored(key,field,decoys,first,second,first.position)
   } catch (error) {
     key.fill(0)
     throw error
+  }
+}
+
+// The comparison table needs both records to keep the same rows after a refresh.
+type RecordCopy = Pick<Sealed,"reference"|"record">
+export function restore(key:Uint8Array,field:Field,decoys:readonly string[],first:RecordCopy,second:RecordCopy) {
+  const context = contextFor(field,field.id)
+  const other = contextFor(field,field.id+2)
+  const position = verifiedPosition(key,context,first.reference,first.record)
+  if (openV2(key,other,second.reference,second.record)!==field.extra(299)) throw Error()
+  return stored(key,field,decoys,
+    {...first,token:lookupV2(key,context,first.reference)},
+    {...second,token:lookupV2(key,other,second.reference)},position)
+}
+
+function stored(key:Uint8Array,field:Field,decoys:readonly string[],sealed:Sealed,second:Sealed,position:number) {
+  const {reference,record} = sealed
+  const row = {reference}
+  const sample = decodeRecord(sealed,2)
+  const records = new Map([[sample.token,record]])
+  const example = comparison(key,field,decoys,sealed,second,records)
+  return {
+    sample, example,
+    snapshot() {
+      return {key:hex(key), first:[sample.code,example.record], second:[hex(second.reference),hex(second.record)]}
+    },
+    read(id=field.id) {
+      const requested = contextFor(field,id)
+      const token = hex(lookupV2(key,requested,row.reference))
+      const found = records.get(token)
+      if (!found) return {id,token,context:requested,opened:null}
+      const value = openV2(key,requested,row.reference,found)
+      return {id,token,context:requested,opened:{value,position,candidates:describeValues(decoys,value,position)}}
+    },
+    clear() { key.fill(0); records.clear(); example.clear() }
   }
 }
 

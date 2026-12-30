@@ -1,3 +1,4 @@
+import { SampleControls } from "./guide-sample"
 import { useState, type CSSProperties } from "react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 import { UseCases } from "./use-cases"
@@ -65,6 +66,7 @@ export function Examples() {
   const [read, setRead] = useState(true)
   return <section id="uses">
     <h2>Trace a field from write to read</h2>
+    <SampleControls/>
     <details className="practice">
       <summary>Test a queue message</summary>
       <UseCases/>

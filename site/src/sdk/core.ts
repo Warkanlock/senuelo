@@ -204,7 +204,7 @@ export function parseRecord(record: Uint8Array, expected: Version | "any"): {
 }
 
 export function openBytes(key: Uint8Array, context: Uint8Array, reference: Uint8Array, record: Uint8Array,
-                          expected: Version | "any" = 1) {
+                          expected: Version | "any" = 1, onPosition?: (index:number)=>void) {
   validate(key, context)
   const {version, header, slots} = parseRecord(record, expected)
   return withKeys(version, key, context, reference, (token, slotsKey) => {
@@ -224,7 +224,10 @@ export function openBytes(key: Uint8Array, context: Uint8Array, reference: Uint8
           frames.push(new Uint8Array(256))
         }
       }
-      return selectFrame(frames, distinct(nonces) && authenticated)
+      const value = selectFrame(frames, distinct(nonces) && authenticated)
+      // Only the guide requests this annotation. Inspect roles after full verification.
+      onPosition?.(frames.reduce((index,frame,i)=>index+i*frame[0],0))
+      return value
     } finally {
       for (const bytes of frames) bytes.fill(0)
     }

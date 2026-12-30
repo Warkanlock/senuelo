@@ -783,6 +783,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
       await follow(from+"#unknown","separate-rows")
       await follow(from+"#limits","faq")
       await follow(from+"#storage","sample","configurable")
+      // Earlier bookmarks may have sealed the tab's sample. Return to the editor.
+      await page.getByRole("button",{name:"Reset sample",exact:true}).click()
       await page.locator("#sample").getByRole("spinbutton",{name:"Decoy count"}).waitFor()
       await follow(from+"#start","packed-examples","start")
       await page.locator("#packed-examples").getByRole("tabpanel",{name:"JavaScript",exact:true}).waitFor()

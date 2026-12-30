@@ -1,10 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { inputs, type Stage } from "./fixture"
 import { add, describeValues, fields, sampleDecoys, type Attempt, type Stored } from "./demo"
+import { clearSession, loadSession, saveSession } from "./guide-session"
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/ssr"
 
 const SampleContext = createContext<ReturnType<typeof useSampleState> | null>(null)
 
-// Keep one in-memory example across lessons without putting values or keys in URLs.
+// All five lessons share one example. Values and keys stay out of URLs.
 export function GuideSample({children}:{children:ReactNode}) {
   const sample = useSampleState()
   return <SampleContext.Provider value={sample}>{children}</SampleContext.Provider>
@@ -16,7 +18,22 @@ export function useGuideSample() {
   return sample
 }
 
+export function SampleControls() {
+  const {field,count,resetSample,notice,ready} = useGuideSample()
+  return <div className="sample-controls">
+    <span role="status" aria-label="Sample in this tab">{notice || <>
+      <strong>{fields[field].name}</strong> · {count}&nbsp;{count===1?"decoy":"decoys"}
+    </>}</span>
+    <button type="button" disabled={!ready} onClick={resetSample}>
+      <ArrowCounterClockwiseIcon aria-hidden="true" size={16}/>Reset sample
+    </button>
+  </div>
+}
+
 function useSampleState() {
+  const [ready, setReady] = useState(false)
+  const [message,notify] = useState("")
+  const [persistent,persist] = useState(true)
   const [field, setField] = useState(0)
   const [count, setCount] = useState(3)
   const decoys = useMemo(()=>sampleDecoys(fields[field],count),[field,count])
@@ -31,14 +48,58 @@ function useSampleState() {
   const stage:Stage = opened ? "lookup" : saved ? "stored" : "field"
 
   useEffect(()=>()=>saved?.clear(),[saved])
-  // Direct links to either storage view need a sealed sample before scrolling.
+  // Restore after hydration, before enabling writes or seeding a direct link.
   useEffect(()=>{
     const target = location.hash.slice(1)
-    if (target!=="bytes" && target!=="value-rows" && target!=="row-costs") return
-    run("save")
-    requestAnimationFrame(()=>document.getElementById(target)?.scrollIntoView())
+    const workflow = fields.findIndex(item=>target==="workflow-"+item.row)
+    try {
+      const previous = loadSession()
+      if (previous && (workflow<0 || workflow===previous.field)) {
+        setField(previous.field)
+        setCount(previous.count)
+        edit(previous.draft)
+        save(previous.saved)
+        show(previous.result)
+        inspect(previous.result?.opened?.position ?? 0)
+      } else {
+        previous?.saved?.clear()
+      }
+    } catch {
+      if (clearSession()) notify("The saved sample was invalid. The pickup example is ready.")
+      else persist(false)
+    }
+    setReady(true)
   },[])
+  // An old bookmark can request the encrypted view of a draft. Wait for the
+  // chosen field and count, and never overwrite an existing encrypted record.
+  useEffect(()=>{
+    if (!ready) return
+    const target = location.hash.slice(1)
+    if (!["bytes","value-rows","row-costs"].includes(target)) return
+    if (!saved && draft && !message) run("save")
+    requestAnimationFrame(()=>{
+      const section = document.getElementById(target)
+      if (section?.hidden) document.getElementById("slots")?.scrollIntoView()
+      else section?.scrollIntoView()
+    })
+  },[ready])
+  useEffect(()=>{
+    if (ready) persist(saveSession({field,count,draft,saved,result}))
+  },[ready,field,count,draft,saved,result])
+
+  function resetSample() {
+    // Avoid recreating a record or selecting the old workflow on the next refresh.
+    const hash = location.hash
+    const chapter = hash.startsWith("#workflow-") ? "#use-cases" :
+      hash==="#bytes" ? "#flow" : hash==="#value-rows" || hash==="#row-costs" ? "#separate-rows" : null
+    if (chapter) window.history.replaceState(window.history.state,"",chapter)
+    reset(0)
+    setCount(3)
+    persist(clearSession())
+    notify("Pickup sample restored.")
+  }
   function reset(index:number) {
+    notify("")
     save(null)
     show(null)
     report("")
@@ -48,6 +109,7 @@ function useSampleState() {
   }
   function changeCount(next:number) {
     if (saved || !Number.isInteger(next) || next<1 || next>255 || next===count) return
+    notify("")
     setCount(next)
     inspect(0)
   }
@@ -55,6 +117,7 @@ function useSampleState() {
   function run(action:"save"|"match"|"other") {
     const current = fields[field]
     let record = saved
+    notify("")
     report("")
     try {
       if (!record || action==="save") {
@@ -90,8 +153,9 @@ function useSampleState() {
   const candidates = saved ? opened?.candidates : describeValues(decoys,draft,0)
   const selection = {...focus, inspect, sample:saved?.sample ?? preview, candidates}
   return {
-    field, count, draft, saved, opened, result, error, stage, selection,
+    field, count, draft, saved, opened, result, error, stage, selection, ready, resetSample,
+    notice:persistent ? message : "This tab couldn’t save changes. Refreshing may lose your sample.",
     changeField:reset, changeCount, advance, run, viewStored,
-    edit(text:string) { edit(text); report("") }
+    edit(text:string) { edit(text); report(""); notify("") }
   }
 }

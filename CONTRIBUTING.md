@@ -88,6 +88,8 @@ Edit [phone.mjs](site/phone.mjs) to update the JavaScript example. The [browser 
 
 The [Guides page](site/src/guides.tsx) embeds the exercises in their chapters. Keep direct links working for the decoy count (`#sample`), slot inspection (`#flow`, `#slots`, `#bytes`), layout comparison (`#value-rows`), order lookup (`#use-cases`) and language examples (`#packed-examples` and `#start-*`).
 
+The [guide sample](site/src/guide-sample.tsx) survives a refresh in the same tab. Check that the draft or saved reference, workflow and decoy count survive navigation and reload. The Install snippets keep their fixed inputs. **Reset sample** in any of the five chapters must remove only the guide's `sessionStorage` entry and restore the pickup example with three decoys.
+
 The browser writes and reads a packed record locally with the selected decoy count. The [JavaScript module](site/src/sdk/README.md) also supports separate rows and fixed-count records. The build bundles the module with its dependencies and licenses, then runs [the lookup example](site/lookup.mjs), [the configurable example](site/configurable.mjs) and [the packed phone example](site/example.mjs) against that exact file. The [SDK tests](site/checks/sdk.test.mjs) compare records with both fixture sets, exercise the rejection manifest and run a browser round trip. Keep fixed random inputs in tests.
 
 The [demo](site/src/demo.ts) stores a reference and an in-memory index. The teaching view retains the placement separately and labels the slots only after a successful read. Never add the placement, key or plaintext to a stored row or to the public write result. The [page tests](site/checks/guide.test.mjs) check every placement, the reference, lookup token, ciphertext cells and decoded values.

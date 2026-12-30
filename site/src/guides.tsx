@@ -1,5 +1,5 @@
 import { GuideHeader, GuideIndex } from "./guide-index"
-import { GuideSample } from "./guide-sample"
+import { GuideSample, SampleControls } from "./guide-sample"
 import { Walkthrough } from "./walkthrough"
 import { GetStarted } from "./start"
 import { ValueRows } from "./value-rows"
@@ -40,6 +40,7 @@ function JavaScript() {
 function Storage() {
   return <section id="storage">
     <h2>Protect a phone number</h2>
+    <SampleControls/>
     <p className="guide-intro">Support can resend a pickup text with just an order ID. The order stores a random reference. Only the messaging service needs the number.</p>
     <GuideFlock/>
     <h3 id="why-decoys">Why add decoys?</h3>
@@ -93,6 +94,7 @@ function Quickstart() {
   return <section id="start" className="spread">
     <div>
       <h2>Install Señuelo</h2>
+      <SampleControls/>
       <p>Start with the <a href="#javascript">JavaScript module</a> or clone the <a href={repo}>source repository</a> for the CLI, native libraries and database adapters.</p>
       <details open>
         <summary>Set up the examples</summary>
@@ -216,6 +218,7 @@ export function Guides() {
       <section className="spread" id="configurable">
         <div>
           <h2>Choose a decoy count</h2>
+          <SampleControls/>
           <Walkthrough/>
           <h3 id="automatic-decoys">Generate decoys from one input</h3>
           <p>The <a href="./#start">phone example</a> calls <code>encryptAuto</code> with one value and a phone profile. For a packed record, use <code>sealAutoV2</code> with the same arguments. Both default to three decoys. Set <code>count</code> to change it.</p>
@@ -236,6 +239,7 @@ export function Guides() {
       <section className="spread" id="separate-rows">
         <div>
           <h2>Keep each value in its own row</h2>
+          <SampleControls/>
           <p className="guide-intro">A packed record groups the real value and its decoys. Separate rows give each one its own ID. Only the service with the key can calculate which rows to fetch.</p>
           <ValueRows/>
           <h3 id="row-example">Save and read separate rows</h3>

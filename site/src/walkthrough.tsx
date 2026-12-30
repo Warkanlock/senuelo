@@ -79,15 +79,14 @@ export function Walkthrough() {
             </Button>
           </div>
           <p id="demo-help" className="hint" role="status">{error || (input ?
-            "Each layer represents one value. Encrypt the sample to see what the database keeps." : opened ?
+            "Use a fictional value. This tab keeps your sample and its temporary key across refreshes." : opened ?
             `The service recovered the value from slot ${opened.position}. Only this demo tracks where each decoy went.` :
             "Your table keeps this reference. The service needs the key to recover the original.")}</p>
         </form>
         <StorageSizes slots={sample.slots.length}/>
         <div className="demo-links">
           <a className="quick-link" href="#value-rows" onClick={input ? advance : undefined}>Compare tables <ArrowRightIcon size={16}/></a>
-          {input ? <a className="quick-link" href="#automatic-decoys">Generate decoys <ArrowRightIcon size={16}/></a> :
-            !opened && <button type="button" className="quick-link" onClick={()=>changeField(field)}>Reset sample <ArrowCounterClockwiseIcon size={16}/></button>}
+          {input && <a className="quick-link" href="#automatic-decoys">Generate decoys <ArrowRightIcon size={16}/></a>}
         </div>
       </div>
       <Stack {...selection} stage={stage}/>
