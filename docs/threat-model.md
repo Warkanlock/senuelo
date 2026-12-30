@@ -1,6 +1,6 @@
 # Threat model
 
-Señuelo aims to protect a field when someone obtains every table, including the table holding the protected values. For a conservative analysis, give the reader the association between each reference and its group of encrypted entries. The intended secrets are which entry the application uses, which value belongs to which reference, and the contents of the field.
+Assume someone has one complete database copy and no application key. They know the schema and obtain every table, including the encrypted records. Give them the mapping from each reference to its group of entries as well. The goals are to protect the contents of a field, the association between its reference and its value, and the position of the entry the application uses.
 
 The specification gives the [conditional argument for v1](../SPEC.md#8-security-argument-and-limits) and describes the [scope and limits for v2](../SPEC.md#105-scope-and-limits). Neither format claims more confidentiality than one padded, authenticated ciphertext. The [SQLite tests](../crates/senuelo-sqlite/tests/storage.rs) and [PostgreSQL tests](../crates/senuelo-postgres/tests/database.rs) examine specific stored representations. Storage engine behavior beyond those tests remains an assumption.
 
@@ -17,6 +17,8 @@ The application verifies every slot and selects the field by its encrypted role.
 The observer knows the schema and can have auxiliary information, including likely values, public records and known examples. They receive one copy made after honest operation and may perform computationally bounded offline analysis. They have no master key, application memory, decryption service, interactive queries, write access or live telemetry. Access to public information before the copy is unrestricted.
 
 ## What a copy reveals
+
+In the [billing example](implementation-guide.md#share-a-table-of-encrypted-values), two customers share eight encrypted rows. Suppose a reader already knows which four belong to the first customer. This model still asks whether the reader can identify the billing address or tell which of those four rows holds it. The authorized service verifies all four entries and returns only the address.
 
 The **view** is everything the observer receives. **Leakage** is the information the design expressly allows that view to reveal. These differ even when a file contains every stored byte. Exposure of encrypted bytes does not license exposure of their plaintext.
 

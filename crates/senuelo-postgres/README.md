@@ -1,6 +1,6 @@
 # Señuelo for PostgreSQL
 
-The `senuelo-postgres` adapter stores encrypted records by token using synchronous PostgreSQL clients and transactions. Use the [alpha specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) with synthetic data for interoperability testing.
+Keep a random reference on a customer row. The `senuelo-postgres` adapter uses a synchronous PostgreSQL client or transaction to fetch the encrypted billing address and its [decoys](../../docs/decoys.md) together. A successful read returns only the address. Use the [alpha specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) with synthetic data for interoperability testing.
 
 ## Try a billing email
 
@@ -28,7 +28,9 @@ Add an application version column with a default of 1 for existing rows. Select 
 
 ## Store v2 slots in separate rows
 
-The optional [separate rows profile](../../SPEC.md#108-separate-value-rows) uses `senuelo_postgres::rows`. Call `rows::init` once per schema. Each value, including each decoy, adds one row to `field_values`. Its 32-byte `id` and 296-byte `slot` take 328 bytes before database overhead. Writes require an immediate unique index on `id` alone.
+Use the optional [separate rows profile](../../SPEC.md#108-separate-value-rows) when a logical export should omit an explicit grouping of entries by customer. With three decoys per address, the worker fetches four encrypted rows per customer. Missing even one prevents delivery.
+
+Call `senuelo_postgres::rows::init` once per schema. Each value, including each decoy, adds one row to `field_values`. Its 32-byte `id` and 296-byte `slot` take 328 bytes before database overhead. Writes require an immediate unique index on `id` alone.
 
 Choose the layout, key epoch and decoy count from trusted field policy. Use `senuelo::v2::rows::Policy::new(count)` with 1 through 255 decoys. The following operations borrow a mutable PostgreSQL transaction.
 

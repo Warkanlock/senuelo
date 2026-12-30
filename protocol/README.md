@@ -5,12 +5,18 @@
 **Use synthetic data only.** All keys in this kit are public. Use them only
 to reproduce the examples and tests. Never use them to protect application data.
 
-A v1 write produces a 32-byte code word, a 32-byte lookup token and a 1,188-byte
-record. The code word is the public reference on the application row. The record
-holds the real value and three application-supplied decoys. Each slot encrypts
-one value together with its role. To read, the application derives the token
-from the reference, master key and original field context. It fetches one
-record and verifies all four slots before releasing the value with the real role.
+Start with the [billing workflow](../docs/implementation-guide.md#decide-whether-this-fits).
+An invoice job carries a customer ID. The billing row keeps a random reference.
+The authorized worker uses a key held outside the database to recover the address.
+Decoys give the address several possible positions. A [database copy](../docs/threat-model.md#what-a-copy-reveals)
+contains the encrypted alternatives without a visible marker for the real one.
+
+A v1 write produces a 32-byte code word (the reference), a 32-byte lookup
+token and a 1,188-byte record. Each slot encrypts one value with its role.
+On read, the worker derives the token from the reference, master key and
+original field context. It fetches one record and verifies all four slots
+before releasing the billing address. Damage to any slot, including a decoy,
+causes the read to fail.
 
 This guide is informative. The [specification](../SPEC.md) defines the bytes,
 validation rules and failure behavior. The wire version identifies the record
@@ -75,9 +81,9 @@ these examples.
 Follow the [billing example](../docs/implementation-guide.md) through a
 restart and key rotation.
 Use the [storage and lifecycle rules](../SPEC.md#7-storage-and-lifecycle) to
-commit the application reference and the token-indexed record atomically.
-Read both in one consistent snapshot. Check rollback, duplicate references,
-duplicate tokens and interrupted key rotation. The database can observe
+commit the reference and all encrypted data atomically. Read them in one
+consistent snapshot. Check rollback, duplicate references, duplicate tokens
+or row IDs, missing entries and interrupted key rotation. The database can observe
 repeated lookups. See [what a copy reveals](../docs/threat-model.md#what-a-copy-reveals)
 when choosing a storage profile.
 

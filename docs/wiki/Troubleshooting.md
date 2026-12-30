@@ -40,13 +40,14 @@ cargo add --git https://github.com/Warkanlock/senuelo.git --tag v1.0.0 senuelo s
 
 ## A write returns `field operation failed`
 
-Señuelo returns the same public error for every failed operation. If either insert fails, roll back the entire transaction. Check the inputs and schema in a local test.
+Señuelo returns the same public error for every failed field operation. If any write fails, roll back the entire transaction. Check the inputs and schema in a local test.
 
 1. Count the encoded bytes in the original value and each decoy separately. The limit is 253 bytes per value. A UTF-8 character can occupy several bytes.
 2. Check that the context contains 1 to 65,535 bytes. Use a stable encoding for the tenant, record, and field.
 3. Call `init` for the chosen layout during setup. Compare any existing tables with the [storage guide](Storage.md). The adapter leaves existing tables unchanged.
 4. Check the primary key. Packed records use `token` alone. [Separate rows](Storage.md#separate-value-rows) use `id` alone. A partial unique index or a unique key on `(token, record)` can allow duplicate tokens. On PostgreSQL, check that the constraint is nondeferrable and that no child table uses `INHERITS`.
 5. Check that the application stores the 32-byte code word as binary data. A hexadecimal string has a different type and length.
+6. Check the [decoy count](Choosing-decoys.md#choose-a-count). V1 requires exactly three. Packed v2 accepts 1 to 255. Separate rows require exactly the count in the field policy.
 
 After fixing the cause, seal the field again with fresh randomness. Never overwrite a conflicting token or row ID.
 
@@ -59,5 +60,11 @@ After fixing the cause, seal the field again with fresh randomness. Never overwr
 5. If the failure coincides with a rotation, check that both queries use [one snapshot](Storage.md#read-one-version-of-a-field) and that the previous key remains available to active readers.
 
 If verification still fails, preserve all rows for recovery. Return the same error to the caller and release no plaintext.
+
+## A separate row is missing
+
+With three decoys, you need all four encrypted rows. Each row must match one of the IDs the service derived for this field. Check for missing, unexpected or duplicate IDs in a synthetic test. [Reproduce the failure in the browser](Integration-checks.md#check-separate-rows).
+
+Never replace a missing row with a new decoy. Restore the reference and all rows together from a consistent backup. A complete older version can still pass verification. Check the restore point against an independent record of changes.
 
 [Home](Home.md) · [How it works](How-it-works.md) · [Storage](Storage.md)

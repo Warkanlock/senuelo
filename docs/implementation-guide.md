@@ -1,8 +1,16 @@
 # Implementation guide
 
-Follow a billing email from a write through a restart, a read and a key rotation. The service knows the tenant and customer IDs before it needs the address. It can count invoices without opening any email records. Searching by email would require a separate index and a new assessment of what that index reveals.
+An invoice job needs a customer ID to schedule delivery. Only the mail worker needs the address. Put the ID on the queue, a random reference on the customer’s billing row and the encrypted address in a separate table. The reporting service can count invoices without the key.
 
-Use synthetic data while evaluating the [alpha specification](../SPEC.md#1-scope). The worked SQL uses v1. For v2, follow the [migration steps](#migrate-to-v2).
+This guide follows one billing email through a write, a restart, a read and a key rotation. The SQL uses v1 and synthetic data for the [alpha specification](../SPEC.md#1-scope). For v2, see [packed records](#migrate-to-v2) and [separate value rows](#share-a-table-of-encrypted-values).
+
+## Decide whether this fits
+
+Choose this workflow when you can find the customer by ID and want to keep a recoverable field out of routine queries and messages. Searching by email would require a separate index and a new assessment of what that index reveals.
+
+**Why decoys?** With one encrypted address, anyone who finds the record knows exactly which entry the worker uses. With three decoys, there are four possible positions. Señuelo picks one at random and encrypts the role with each address. The worker verifies all four and releases only the billing address. A [database copy](threat-model.md#what-a-copy-reveals) can reveal which record belongs to the customer without marking the real entry.
+
+If one padded, authenticated ciphertext meets your needs, use it. The extra entries cost space and work. The [security model](../SPEC.md#8-security-argument-and-limits) claims no additional plaintext confidentiality. Anyone with the key and the same inputs as the worker can recover the address.
 
 ## Divide the work
 
@@ -34,7 +42,7 @@ The service reconstructs the same bytes on every read. Never accept an arbitrary
 
 The [input limits](../SPEC.md#2-inputs-and-domain) count bytes after encoding. Context occupies 1 to 65,535 bytes. Each candidate occupies 0 to 253 bytes. Reject oversized inputs before writing. Truncating a UTF-8 address can change its meaning. Empty and repeated values work at the protocol level. An address validator can impose stricter rules on all four candidates.
 
-Only the billing address is the intended recipient. The app invents the other three addresses and never sends mail to them. The shared domain is a convenience for this test. An app that accepts addresses across domains can also supply decoys across domains.
+Only the billing address is the intended recipient. The other addresses are fixed so that anyone can reproduce the fixture. They never create customers or mail jobs. Anyone reading the example can recognize its decoys. A public generator can instead draw fresh alternatives at write time. Keep the actual draws and their roles out of logs.
 
 For a different field, identify the population, the public information that constrains it and how often values repeat. Sample three alternatives under that policy with operating system randomness. A valid address format alone establishes no probability that a person would choose that address. See the [threat model](threat-model.md) for the separate question of plaintext plausibility.
 
@@ -206,7 +214,7 @@ For example, a v2 record with two decoys contains three slots and occupies 893 b
 
 ## Share a table of encrypted values
 
-The [optional separate layout](../SPEC.md#108-separate-value-rows) fits a system where an export should contain a collection of encrypted values without an explicit group column. Imagine two customers, each with an email reference. Under a policy of three decoys per email, there are two customer rows and eight value rows. Decoys have no customer ID or billing job.
+The [optional separate layout](../SPEC.md#108-separate-value-rows) lets multiple fields share a table without a group column. Two customers with three decoys per email produce two billing rows and eight encrypted value rows. The worker derives four row IDs for the first customer. None of the IDs identifies the role. The worker must verify the complete set before using the address.
 
 | Data | Packed v2 | Separate v2 |
 | --- | --- | --- |
@@ -229,7 +237,9 @@ In PostgreSQL use `BYTEA` for each column, `octet_length` for both bounds and an
 
 1. Authorize the field and seal with exactly the policy count. In one transaction insert the unique code word on the application row and insert every ID and slot pair. Roll back on a conflict. Never persist a second list of IDs with the reference.
 2. Read the reference in a consistent snapshot. The worker uses the key, context, reference and policy to derive all four IDs. Query for all four in one batch. Keep every match, including duplicates. Bound returned slot sizes and reject a fifth row.
-3. Require the exact expected set. Rebuild the v2 header from the policy and append the slots in derived order. Only a successful whole-record verification releases the original field. A missing row invalidates the read.
+3. Require one correctly sized slot per expected ID. Reject missing, duplicate and unexpected rows. Rebuild the v2 header from the policy and append the slots in derived order. A successful verification releases only the billing address. Even a missing decoy prevents delivery. Return the same error for every failure.
 4. For rotation or a change of layout, authenticate the old value, seal afresh, guard the reference change and retire the old data atomically. Roll back if any expected row is missing. Restore a backup with the corresponding policy and key.
 
-Use [the measured comparison](../SPEC.md#109-sqlite-layout-measurements) to size a trial. Choose packed rows when the explicit grouping is acceptable and you want a single indexed row. Separate rows change what an export states directly. Small datasets, file layout and observed queries can still give away membership.
+**Check the integration.** Return the four rows in reverse order and verify that the worker recovers the same address. Then remove one row from the result and repeat. Expect no address and no mail. Repeat with one row from the other customer in its place.
+
+Choose packed records when explicit grouping is acceptable and you want a single indexed row. Separate rows change what an export states directly. Small datasets, file layout and observed queries can still reveal membership. Use [the measured comparison](../SPEC.md#109-sqlite-layout-measurements) to size a trial.

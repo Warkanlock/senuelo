@@ -2,6 +2,8 @@
 
 The [alpha specification](../SPEC.md) defines wire formats v1 and v2. The tagged release is v1.0.0. Additions on `main` are marked below. Replace package hyphens with underscores in Rust imports.
 
+Start with a field you can locate by ID. The [billing example](implementation-guide.md) explains why the application keeps a random reference and how the worker recovers a single value from a record with [decoys](decoys.md).
+
 ## Core
 
 Wire format v1 fixes the decoy count at three. The Rust type expresses that count at compile time. Use [v2](../SPEC.md#10-wire-format-v2) on `main` to choose the count at runtime.
@@ -113,4 +115,6 @@ Use `senuelo_sqlite::v2` or `senuelo_postgres::v2` for packed v2 storage. The [S
 
 ### Separate value rows
 
-Use [`senuelo::v2::rows::Policy`](../crates/senuelo/src/v2/rows.rs) with one public decoy count per field policy. `Policy::seal` returns a reference and one row per candidate. `Policy::resolve_with` requests every expected ID and verifies the complete field. Use `senuelo_sqlite::rows` or `senuelo_postgres::rows` for this layout. The [SQLite example](../crates/senuelo-sqlite/examples/separate_rows.rs) shows the transaction boundaries.
+Use [`senuelo::v2::rows::Policy`](../crates/senuelo/src/v2/rows.rs) with one public decoy count per field policy. `Policy::seal` returns a reference and one row per candidate. `Policy::resolve_with` requests all expected IDs in a single callback. Return the rows in any order. Preserve duplicates so the reader can [reject ambiguous or incomplete sets](../crates/senuelo/tests/rows.rs). A successful call returns only the original value.
+
+For SQL, use `senuelo_sqlite::rows` or `senuelo_postgres::rows`. The [SQLite example](../crates/senuelo-sqlite/examples/separate_rows.rs) shows the transaction boundaries.

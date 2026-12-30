@@ -1,6 +1,6 @@
 # Señuelo for SQLite
 
-The `senuelo-sqlite` adapter stores encrypted records by token on a borrowed SQLite connection. Use the [alpha specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) with synthetic data for interoperability testing.
+Keep a random reference on a customer row. The `senuelo-sqlite` adapter uses a borrowed SQLite connection to fetch the encrypted address and its [decoys](../../docs/decoys.md) together. A successful read returns only the address. Use the [alpha specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) with synthetic data for interoperability testing.
 
 ## Try an in-memory database
 
@@ -42,5 +42,7 @@ The [separate rows example](examples/separate_rows.rs) stores two customer refer
 cargo run --locked -p senuelo-sqlite --example separate_rows
 cargo bench --locked -p senuelo-sqlite --bench rows
 ```
+
+The example reads one email. With three decoys, `rows::resolve` derives all four IDs for that customer and fetches four rows in one query. It returns no address if any row is missing. [Compare the cost](../../docs/benchmarks.md#separate-value-rows-in-sqlite) with one indexed record per address.
 
 Choose `senuelo::v2::rows::Policy` from trusted application settings before lookup. Keep the policy with the corresponding key epoch available for older records and backups. Use one transaction for the reference and all slots. On failure, roll back without trying another count or layout. For replacement, guard the reference update with its previous value and policy. Call `rows::remove` in the same transaction to verify and retire the old slots. [Changing layouts](../../SPEC.md#108-separate-value-rows) requires a fresh seal.

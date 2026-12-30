@@ -61,6 +61,8 @@ For a CLI prerelease, collect all four binaries from the same successful run. Ch
 
 ### Documentation
 
+Start with the action an application needs to take and who may see the original. Explain the three jobs separately. A reference keeps a value out of shared rows. Encryption protects the contents. Decoys conceal the original’s position among the encrypted entries. Tie security claims to the [observer](SPEC.md#81-observer) and [limits](SPEC.md#84-limits). Keep the difference between packed records and optional separate rows visible in each example.
+
 Edit the guides in `docs/wiki/`. Use relative Markdown links between pages. To stage a preview with GitHub wiki URLs, run `python3 scripts/wiki.py --output /tmp/senuelo-guides` with an unused output path.
 
 The owner can save a first `Home` page in the GitHub wiki to trigger initial publication. The [Wiki workflow](.github/workflows/wiki.yml) checks for a single initial commit and a single `Home.md`. For later updates, review any wiki edits and run the workflow manually from `main`. It replaces matching guide pages and leaves unrelated files in place.
@@ -70,6 +72,8 @@ The [Pages workflow](.github/workflows/pages.yml) builds the guide from TypeScri
 When changing a [record explorer example](site/src/start.tsx), edit the runnable file first. Copy its source and run command into the [README](README.md) and [wiki](docs/wiki/Examples.md). The [browser test](site/checks/showcase.test.mjs) checks both Markdown copies, syntax highlighting and clipboard text for every tab.
 
 Edit the [storage graph](site/src/storage-map.tsx) and [row lookup](site/src/row-trace.tsx) together. The site draws the connections with SVG. Keep the app flow in sync with the [static graph](site/src/storage-static.tsx), which the build renders as `locations.svg` for visitors without JavaScript.
+
+Check the landing with keyboard navigation, reduced motion and doubled text size. At larger sizes the graph presents the same controls in reading order. Verify that **Database copy** omits the roles and matches from both the screen and the accessibility tree. With JavaScript disabled, check that the three steps, diagram and installation instructions still work. The [landing tests](site/checks/home.test.mjs) exercise these paths offline.
 
 Edit the write, database read and in-memory open diagrams in `site/src/*.mmd`. The build renders Mermaid locally and uses node positions for buttons on these diagrams. Keep the node explanations in [examples.tsx](site/src/examples.tsx) in sync. Run `node site/checks/mermaid.mjs` to render the diagrams in the README, architecture guide and wiki.
 

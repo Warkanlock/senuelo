@@ -1,12 +1,28 @@
 # Store and retrieve a protected field
 
-For v1, store customer 42's billing email by writing the reference and public [key epoch](Key-management.md) to `customers`. Write the token and encrypted record to `senuelo_records`. Use one transaction for both writes in [SQLite](#sqlite) or [PostgreSQL](#postgresql). V2 supports a [packed record](#upgrade-a-field-to-v2) or [separate value rows](#separate-value-rows).
+Store a random reference in `customers.email_ref`. Keep the [master key](Key-management.md) outside the database. Choose how to store the encrypted email and decoys in a second table. In [SQLite](#sqlite) and [PostgreSQL](#postgresql), commit the reference and all encrypted entries together.
+
+## Choose a layout
+
+These examples use three decoys. Sizes include the reference and lookup IDs, before database and policy metadata.
+
+| Layout | Protected table | What one read fetches after the reference | Bytes per field |
+| --- | --- | --- | ---: |
+| [Packed v1](#plan-the-two-writes) | `senuelo_records` | One record with four entries | 1,252 |
+| [Packed v2](#upgrade-a-field-to-v2) | `senuelo_records_v2` | One record with four entries | 1,253 |
+| [Separate v2](#separate-value-rows) | `field_values` | Four rows in one query | 1,344 |
+
+Packed storage keeps each group together. Separate rows let many fields share a table without an explicit group column. The service must verify the entire group in either layout. V1 fixes the decoy count at three. Both v2 layouts allow [1 to 255 decoys](Choosing-decoys.md#choose-a-count).
+
+In the [in-memory SQLite comparison](https://blog.ignaciobrasca.com/senuelo/spec/#109-sqlite-layout-measurements) with three decoys, median reads took 6.89 µs for packed v2 and 9.84 µs for separate rows. Those times include fetching the reference and verifying the field. They exclude network and disk access.
 
 ## Separate value rows
 
-**Does the name `senuelo_records` give away the real value?** It tells the reader you use Señuelo. In the default layout it also puts all slots for one field in view together. The role of each slot stays encrypted. Changing the table name leaves that grouping visible.
+**Does the table name matter?** The [threat model](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) assumes the reader knows your schema and which entries belong together. Every entry has an encrypted role. Renaming a table changes neither property.
 
-The optional [v2 storage profile](https://blog.ignaciobrasca.com/senuelo/spec/#108-separate-value-rows) puts a single encrypted value in each row of `field_values`. Two billing emails with three decoys each create eight value rows. The customer table still has two customers. Your invoice job can count and select customers as usual.
+The optional [v2 storage profile](https://blog.ignaciobrasca.com/senuelo/spec/#108-separate-value-rows) puts a single encrypted entry, called a slot, in each row of `field_values`. Two billing emails with three decoys each create eight value rows. The customer table still has two customers. Your invoice job can count and select customers as usual.
+
+The reference contains no list of IDs. The service derives one ID per slot, including every decoy. [Trace a lookup](Home.md#follow-one-field) in the browser or [run the JavaScript example](https://blog.ignaciobrasca.com/senuelo/guides.html#separate-rows).
 
 ```mermaid
 sequenceDiagram
@@ -27,13 +43,19 @@ sequenceDiagram
 4. Read the reference and call `rows::resolve` within a single snapshot. Use a SQLite transaction or PostgreSQL repeatable read. A missing or damaged row stops the read, even if it held a decoy.
 5. To change layouts, authorize and open the old value. Seal it afresh, guard the update with the prior reference and policy and retire the old storage in the same transaction. For separate rows use `rows::remove`. Roll back on any mismatch.
 
-[Run the example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-sqlite/examples/separate_rows.rs) or [compare copies](https://blog.ignaciobrasca.com/senuelo/explorer.html#value-rows). **Read field** marks only the rows the worker fetched. **Show database copy** clears those highlights. Logs, timing and physical placement can still group the rows. The [SQLite timings](https://blog.ignaciobrasca.com/senuelo/spec/#109-sqlite-layout-measurements) include that extra lookup work.
+Run the [SQLite example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-sqlite/examples/separate_rows.rs) from [a checkout of `main`](Examples.md#native-setup).
+
+```sh
+cargo run --locked -p senuelo-sqlite --example separate_rows
+```
+
+Expect `Verified one billing email from 8 value rows shared by two customers.` Logs, timing and physical placement can still group the rows. Choose one layout per field. Keeping the same encrypted entries in both layouts lets a reader match the bytes.
 
 The following examples use packed v1 records until the [v2 migration](#upgrade-a-field-to-v2).
 
 ## Plan the two writes
 
-Create `customers` in your application migration. These examples add an `epoch` column beside the [quickstart](Getting-started.md) reference. The adapter's `init` creates `senuelo_records` if it's missing. Check the schema of any existing tables because neither adapter migrates them.
+Create `customers` in your application migration. These examples add a public [key epoch](Key-management.md) beside the [quickstart](Getting-started.md) reference. The adapter's `init` creates `senuelo_records` if it's missing. Check the schema of any existing tables because neither adapter migrates them.
 
 ```mermaid
 sequenceDiagram

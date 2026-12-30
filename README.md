@@ -10,25 +10,30 @@
 
 </div>
 
-Señuelo replaces a sensitive field with a random 32-byte **reference**, also called a code word.
-Your app supplies the original value and synthetic alternatives called **decoys**.
-Señuelo chooses a random position for the original and encrypts each value together with its role.
-By default, a separate table holds the encrypted record.
-
-For example, support can retry a pickup text using an order ID.
-The order holds the reference. An authorized worker uses the key, reference and field context
-to find the record, verify every entry and recover the phone number.
-
-**What does a database copy reveal?** Even if a reader can match the order to its record,
-the entries are the same size and have no visible label identifying the original.
-The [security model](SPEC.md#81-observer) assumes the reader lacks the key.
-There is [no established confidentiality gain](SPEC.md#84-limits) over one padded, authenticated ciphertext.
-
-Wire format v1 requires three decoys. [V2](#choose-a-decoy-count) supports 1 to 255.
-[Try the browser demo](https://blog.ignaciobrasca.com/senuelo/#demo) or [change the count in the v2 explorer](https://blog.ignaciobrasca.com/senuelo/explorer.html#storage).
+Señuelo lets one service recover a sensitive value while the rest of your application works with a **reference**.
+For example, support can retry a pickup text by order ID. The phone number stays out of the order, the support dashboard and the retry queue.
 
 > [!WARNING]
 > Señuelo is still under development and is not ready for production use.
+
+## How it works
+
+1. **Protect the number.** At checkout your app supplies the number and fictional alternatives called **decoys**. Señuelo chooses a random position for the original and encrypts each number together with its role. Every entry has the same size.
+2. **Save a reference.** The order gets a random 32-byte reference, also called a code word. Store the encrypted record separately. Commit both writes together.
+3. **Read by order ID.** After authorization, the worker uses the reference, its key and the order’s [field context](SPEC.md#23-field-context) to fetch and verify every entry. Only the original goes to the messaging service. A missing or altered entry fails the read, even if it held a decoy.
+
+## Why decoys?
+
+With one encrypted number, anyone who finds the record knows which entry the worker uses.
+With decoys, [a database copy without the key](SPEC.md#81-observer) shows several entries with no visible label identifying the original.
+The design assumes a reader can know the fictional numbers. A wrong key returns an error. The worker never sends a text to a decoy.
+
+Use a reference to keep the value out of shared rows. Choose decoys if you also want to conceal the original’s position.
+For confidentiality alone, one padded, authenticated ciphertext is simpler. There is [no established confidentiality gain](SPEC.md#84-limits) from adding decoys. Each one costs [space and another check](docs/benchmarks.md#decoy-counts).
+
+**Try it in a minute.** In [Key lookup](https://blog.ignaciobrasca.com/senuelo/#key-lookup), select a decoy. Switch to **Database copy** and look for the same row ID. The encrypted row remains. Its label and the links to the service disappear.
+This demo uses [separate rows in v2](#choose-how-to-store-a-field). The default layout stores one packed record per field.
+[V1 requires three decoys](SPEC.md#1-scope). [V2 allows 1 to 255](#choose-a-decoy-count).
 
 ## Getting started
 
@@ -385,7 +390,7 @@ read.commit()?;
 
 ### Limits
 
-**Can someone copy the decoys from my code?** Yes. Anyone can read all four fictional numbers in these examples.
+**Can someone copy the decoys from my code?** Yes. Anyone can read the fictional numbers in these examples.
 The [snapshot model](SPEC.md#81-observer) allows known examples. A reader still needs the key to open the record.
 See how the [worker example](https://blog.ignaciobrasca.com/senuelo/guides.html#javascript) generates decoys at runtime. Keep [values, slot positions and keys](SPEC.md#1-scope) out of source and logs.
 
