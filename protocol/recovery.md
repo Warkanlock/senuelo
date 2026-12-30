@@ -33,7 +33,7 @@ A file package groups one holder's rows. A database MAY keep the code word on it
 
 1. Each custodian checks authorization and the expected scope, manifest and holder identity independently. Use the manifest policy and holder context to open the entire v2 record with the local wrapping key in one consistent snapshot. Verify the authenticated value is exactly 33 bytes and begins with x. Prefix B. Check the release digest against the pinned manifest before sending that release over a confidential, authenticated channel.
 2. The combiner MUST receive exactly two releases from distinct authorized holders. Validate each length, set ID, holder and digest against the trusted manifest. Do not accept caller-selected thresholds, substitute synthetic entries or search combinations.
-3. Combine only the two verified `x || Y` values with the same Shamir library to recover the 32 bytes at coordinate zero. Recompute T with the expected S, d and B. Compare digests and key checks in constant time. Return K only after the match. All failures return the same field error with no key or partial share output.
+3. Combine only the two verified `x || Y` values with a Shamir library compatible with the specified field and encoding to recover the 32 bytes at coordinate zero. Recompute T with the expected S, d and B. Compare digests and key checks in constant time. Return K only after the match. All failures return the same field error with no key or partial share output.
 4. Import K into the authorized key manager for the expected epoch. Verify an existing field and retire temporary release files and key copies. Clear transient secret buffers where possible. File removal cannot guarantee erasure of backups, snapshots or storage media.
 
 ## Guarantees and limits
@@ -41,3 +41,7 @@ A file package groups one holder's rows. A database MAY keep the code word on it
 The polynomial supplies recovery with one missing custodian. Decoys conceal the genuine share's position within a holder's encrypted record under the [snapshot assumptions](../SPEC.md#81-observer). They contribute no votes, repair capability or claim of extra confidentiality. One damaged row makes that holder unavailable. A second unavailable holder prevents restore. Retain a complete package per holder.
 
 The combiner sees K. Recovery authorization does not govern ordinary reads. Replacing a manifest cannot revoke an old pair of releases. After exposure, [rotate the master key](../SPEC.md#74-rotation), migrate the fields, provision a fresh set and handle backups under the retention policy. Public metadata includes the count, sizes and set membership. No multi-store anonymity or additional security from the number of decoys is claimed.
+
+## Conformance
+
+The [R1 vector](../vectors/recovery.json) uses a public synthetic key, two decoys per custodian and fixed coefficients for reproducibility. All binary fields are lower-case hexadecimal. Each holder's package occupies 1,016 bytes. A reader MUST reproduce the three releases exactly and recover the listed key from each of the three distinct pairs in either order. It MUST reject duplicated releases, a changed scope, a release from another set, an incorrect key check and a package missing any row. A writer MUST draw new randomness on every operation. Never use the fixture inputs for live custody.

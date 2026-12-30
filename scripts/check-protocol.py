@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_V1_SHA256 = "8dc05633415b4adb787cf7bd2988fb5d00950ba750cfc709e2741ff5a536bf66"
 PUBLIC_V2_SHA256 = "077f5620d1ef1f6f00ae90400e66171a1dd021d7be04d689cb05a88d575c122b"
 PUBLIC_ROWS_SHA256 = "f8948e5004e14af2a382753cd1ad17f41ac25b6cc404976f2197b5016b2789d9"
+PUBLIC_RECOVERY_SHA256 = "dcccd4c05dcef2062326af9e5ebf68bfcd66be0e568b94c0400f05a1f123d264"
 SOURCES = (
     "protocol/README.md",
     "protocol/recovery.md",
@@ -20,6 +21,7 @@ SOURCES = (
     "vectors/v1.json",
     "vectors/v2.json",
     "vectors/rows-v2.json",
+    "vectors/recovery.json",
     "docs/implementation-guide.md",
     "docs/threat-model.md",
     "docs/prior-art.md",
@@ -233,6 +235,11 @@ def check_row_vectors(data):
         raise SystemExit("The separate row IDs differ from the reviewed public test vectors")
 
 
+def check_recovery_vector(data):
+    if hashlib.sha256(data).hexdigest() != PUBLIC_RECOVERY_SHA256:
+        raise SystemExit("The R1 fixture differs from the reviewed public test vector")
+
+
 def write_kit(output, files):
     with ZipFile(output, "w") as archive:
         for name, data in files.items():
@@ -253,7 +260,8 @@ def main():
     count = check_public_vectors(files["vectors/v1.json"])
     v2_count = check_v2_vectors(files["vectors/v2.json"])
     check_row_vectors(files["vectors/rows-v2.json"])
-    print(f"Checked {count} v1 and {v2_count} v2 fixture layouts and local links")
+    check_recovery_vector(files["vectors/recovery.json"])
+    print(f"Checked {count} v1 and {v2_count} v2 layouts, R1 fixture and local links")
     if output:
         if output.suffix != ".zip" or output.is_symlink():
             parser.error("--output must name a .zip file")

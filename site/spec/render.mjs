@@ -10,7 +10,8 @@ const sources = new Map([
   ["SPEC.md", ""],
   ["docs/implementation-guide.md", "implementation-guide"],
   ["docs/threat-model.md", "threat-model"],
-  ["docs/prior-art.md", "prior-art"]
+  ["docs/prior-art.md", "prior-art"],
+  ["protocol/recovery.md", "recovery"]
 ])
 const escape = value => value.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;")
 const slug = text => text.toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu, "").replaceAll(" ", "-")
@@ -24,7 +25,7 @@ function link(file, href) {
   if (href.startsWith("https://")) return href
   const [path, anchor] = href.split("#")
   const name = path ? posix.join(posix.dirname(file), path) : file
-  if (["vectors/v1.json", "vectors/v2.json", "vectors/rows-v2.json"].includes(name)) return "./" + posix.basename(name)
+  if (["vectors/v1.json", "vectors/v2.json", "vectors/rows-v2.json", "vectors/recovery.json"].includes(name)) return "./" + posix.basename(name)
   if (!sources.has(name)) throw Error("Unpublished link: " + href)
   return "#" + ([sources.get(name), anchor].filter(Boolean).join("-") || "introduction")
 }
@@ -76,7 +77,8 @@ function render(file, prefix) {
   return article.innerHTML
 }
 
-const [spec, ...guides] = Array.from(sources, ([file, prefix]) => render(file, prefix))
+const [spec, implementation, threatModel, priorArt, recovery] =
+  Array.from(sources, ([file, prefix]) => render(file, prefix))
 function vectors(version) {
   const cases = JSON.parse(read(`vectors/v${version}.json`)).cases
   return cases.map(test => {
@@ -126,7 +128,9 @@ const html = `<!doctype html>
     <div class="edition">${edition[0]} <span>${edition[1]}</span></div>
     <article>${spec}</article>
     <div class="edition">Companion documents <span>Informative</span></div>
-    ${guides.map(guide => `<article>${guide}</article>`).join("")}
+    ${[implementation, threatModel, priorArt].map(guide => `<article>${guide}</article>`).join("")}
+    <div class="edition">Optional profile <span>Alpha specification R1</span></div>
+    <article>${recovery}</article>
     <article>
       <h2 id="fixtures" tabindex="-1">Vector explorer<a href="#fixtures" class="permalink" aria-label="Link to vector explorer">#</a></h2>
       <p>Each case lists the fixed inputs and the expected token and record. The keys, nonces and real slot positions are public test data. Never use these keys or nonces to protect application data.</p>
@@ -135,6 +139,7 @@ const html = `<!doctype html>
       <p><a href="./v2.json" download>V2 cases with 1, 2, 3 and 7 decoys (JSON)</a></p>
       <p><a href="./rows-v2.json" download>Separate value row IDs for each v2 case (JSON)</a></p>
       ${vectors(2)}
+      <p><a href="./recovery.json" download>R1 key recovery packages and releases (JSON)</a></p>
     </article>
     <footer><a href="#introduction">Back to the specification</a><a href="../">Señuelo home</a></footer>
   </main>

@@ -87,6 +87,7 @@ def check_bundle(output):
         "spec/v1.json",
         "spec/v2.json",
         "spec/rows-v2.json",
+        "spec/recovery.json",
         "spec/senuelo-v1.zip",
     }
     staged = set()
@@ -125,7 +126,8 @@ def reference(output, build):
     # Feed the renderer the same bytes as the download. Do not copy a tree
     # from the checkout to Pages.
     names = ("README.md", "SPEC.md", "vectors/v1.json", "vectors/v2.json",
-             "vectors/rows-v2.json", "docs/implementation-guide.md",
+             "vectors/rows-v2.json", "vectors/recovery.json",
+             "protocol/recovery.md", "docs/implementation-guide.md",
              "docs/threat-model.md", "docs/prior-art.md", "LICENSE")
     with ZipFile(archive) as kit:
         approved = ["senuelo-v1/" + name for name in names]
@@ -134,7 +136,7 @@ def reference(output, build):
         for name in approved:
             kit.extract(name, build)
     source = build / "senuelo-v1"
-    for name in ("v1.json", "v2.json", "rows-v2.json"):
+    for name in ("v1.json", "v2.json", "rows-v2.json", "recovery.json"):
         (manual / name).write_bytes(public_bytes(source / "vectors" / name))
     subprocess.run(["node", "spec/render.mjs", source, manual], cwd=site, check=True)
     (manual / "reader.css").write_bytes(public_bytes(site / "spec/reader.css"))

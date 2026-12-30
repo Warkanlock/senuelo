@@ -173,6 +173,8 @@ class OfflineKit(unittest.TestCase):
                         "vectors/v1.json",
                         "vectors/v2.json",
                         "vectors/rows-v2.json",
+                        "vectors/recovery.json",
+                        "protocol/recovery.md",
                         "docs/implementation-guide.md",
                         "docs/threat-model.md",
                         "docs/prior-art.md",
@@ -185,6 +187,8 @@ class OfflineKit(unittest.TestCase):
                 "vectors/v1.json",
                 "vectors/v2.json",
                 "vectors/rows-v2.json",
+                "vectors/recovery.json",
+                "protocol/recovery.md",
                 "docs/implementation-guide.md",
                 "docs/prior-art.md",
                 "LICENSE",
@@ -193,7 +197,13 @@ class OfflineKit(unittest.TestCase):
             protocol.check_links(files)
 
 
-class V2Fixtures(unittest.TestCase):
+class PublicFixtures(unittest.TestCase):
+    def test_r1_fixture_is_pinned(self):
+        data = (protocol.ROOT / "vectors/recovery.json").read_bytes()
+        protocol.check_recovery_vector(data)
+        with self.assertRaises(SystemExit):
+            protocol.check_recovery_vector(data + b" ")
+
     def test_row_ids_are_pinned(self):
         data = (protocol.ROOT / "vectors/rows-v2.json").read_bytes()
         protocol.check_row_vectors(data)

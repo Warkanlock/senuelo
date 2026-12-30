@@ -17,12 +17,19 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from nacl.bindings import crypto_aead_xchacha20poly1305_ietf_encrypt as encrypt
 
 
-def case(name, value, decoys, draws):
+def lookup(key, code, context):
+    derived = HKDF(hashes.SHA256(), 32, code, b"senuelo/v2/lookup").derive(key)
+    message = b"SNL\x02" + code + len(context).to_bytes(2, "big") + context
+    return hmac.digest(derived, message, "sha256")
+
+
+def case(name, value, decoys, draws, *, context=None):
     def data(label, size=32):
         return hashlib.sha256(f"senuelo fixture {name} {label}".encode()).digest()[:size]
 
     key, code = data("key"), data("code")
-    context = f"shipping/{name}/pickup".encode()
+    if context is None:
+        context = f"shipping/{name}/pickup".encode()
     prefix = b"SNL\x02"
     header = prefix + bytes([len(decoys)])
     count = len(decoys) + 1
@@ -33,9 +40,7 @@ def case(name, value, decoys, draws):
     def derive(label):
         return HKDF(hashes.SHA256(), 32, code, b"senuelo/v2/" + label).derive(key)
 
-    token = hmac.digest(
-        derive(b"lookup"), prefix + code + len(context).to_bytes(2, "big") + context, "sha256"
-    )
+    token = lookup(key, code, context)
     slots_key = derive(b"slots")
     candidates = [(0, decoy) for decoy in decoys]
     candidates.insert(position, (1, value))

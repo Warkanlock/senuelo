@@ -5,6 +5,8 @@
 **Use synthetic data only.** All keys in this kit are public. Use them only
 to reproduce the examples and tests. Never use them to protect application data.
 
+The optional [two of three key recovery profile](../protocol/recovery.md) has a separate [R1 fixture](../vectors/recovery.json). A field reader can implement v1 or v2 without a backup system.
+
 Start with the [billing workflow](../docs/implementation-guide.md#decide-whether-this-fits).
 An invoice job carries a customer ID. The billing row keeps a random reference.
 The authorized worker uses a key held outside the database to recover the address.

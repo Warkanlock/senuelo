@@ -70,6 +70,13 @@ test("the worked example publishes only the expected long hex values from the pu
   }
 })
 
+test("the recovery profile links to the exact public custody fixture", () => {
+  const link = document.querySelector('article a[href="#recovery"]')
+  assert.ok(document.querySelector(link.hash))
+  const fixture = document.querySelector('a[href="./recovery.json"][download]')
+  assert.equal(read(join(root, fixture.getAttribute("href"))), read("../vectors/recovery.json"))
+})
+
 test("the public download and expanded vectors match the v1 fixtures", () => {
   const original = read("../vectors/v1.json")
   assert.equal(read(join(root, "v1.json")), original)
