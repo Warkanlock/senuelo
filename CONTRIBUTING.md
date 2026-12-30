@@ -90,7 +90,7 @@ The [Guides page](site/src/guides.tsx) embeds the exercises in their chapters. K
 
 Choose **Continue in guides** below the demo. Check that the [guide sample](site/src/guide-sample.tsx) keeps customer 15's reference, generated decoys and all eight encrypted rows across the five chapters and a same-tab refresh. Keep the value and temporary key out of URLs. Install snippets must keep their fixed inputs.
 
-Check that guide drafts, saved references, workflow and decoy count also survive navigation and reload. **Reset sample** in any chapter must remove only the guide's `sessionStorage` entry and restore the pickup example with three decoys.
+Change the guide sample and decoy count. After **Encrypt**, return via **Try the demo** or the browser's Back button. Check that the field, value, decoys, reference and encrypted rows survive the return and a refresh. A valid draft gets its first reference when the demo opens. **Reset sample** in any chapter must remove only the guide's `sessionStorage` entry and restore the pickup example with three decoys.
 
 The browser writes and reads a packed record locally with the selected decoy count. The [JavaScript module](site/src/sdk/README.md) also supports separate rows and fixed-count records. The build bundles the module with its dependencies and licenses, then runs [the lookup example](site/lookup.mjs), [the configurable example](site/configurable.mjs) and [the packed phone example](site/example.mjs) against that exact file. The [SDK tests](site/checks/sdk.test.mjs) compare records with both fixture sets, exercise the rejection manifest and run a browser round trip. Keep fixed random inputs in tests.
 

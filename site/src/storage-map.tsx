@@ -2,26 +2,27 @@ import { useEffect, useRef, useState } from "react"
 import { Dag, type Card, type Link, type GraphSize } from "./dag"
 import {
   ArrowRightIcon, ArrowsClockwiseIcon, DatabaseIcon, GraphIcon, KeyIcon,
-  LockKeyIcon, PhoneIcon, StackIcon, TableIcon
+  LockKeyIcon, PhoneIcon, StackIcon, TableIcon, TextTIcon
 } from "@phosphor-icons/react/ssr"
+import { rowName, type Field } from "./demo"
 import type { Example } from "./home-demo"
-import { RowTrace, TraceInspector } from "./row-trace"
+import { RowTrace, tracePage, TracePages, TraceInspector } from "./row-trace"
 
-const parts = {
+const graphParts = (field:Field)=>({
   input: {
-    name:"Input value", icon:PhoneIcon,
+    name:"Input value", icon:field.field.endsWith("phone") ? PhoneIcon : TextTIcon,
     detail:"Edit the value to generate a fresh reference and new encrypted rows."
   },
   decoys: {
     name:"Decoys", icon:StackIcon,
-    detail:"Señuelo generates three fictional phone numbers on each write. Each gets its own encrypted row."
+    detail:"Each fictional value gets its own encrypted row, just like your value."
   },
   seal: {
     name:"Señuelo", icon:LockKeyIcon,
-    detail:"The customer table keeps a random reference. The shared table holds one encrypted row for your value and one for each decoy."
+    detail:`The ${rowName(field).toLowerCase()} table keeps a random reference. The shared table holds one encrypted row for your value and one for each decoy.`
   },
   reference: {
-    name:"Customer table", icon:TableIcon,
+    name:rowName(field)+" table", icon:TableIcon,
     detail:"Other services can pass the reference along without seeing your value. The reference contains no row IDs."
   },
   record: {
@@ -29,19 +30,19 @@ const parts = {
   },
   open: {
     name:"Service", icon:KeyIcon,
-    detail:"Your app authorizes the request. The messaging service uses its key to find and check all four rows before sending the text."
+    detail:`Your app authorizes the request. The ${field.worker.toLowerCase()} uses its key to find and check every matching row before returning your value.`
   }
-}
-type Part = keyof typeof parts
-type AppView = {result:Example["result"], current:Part, select:(part:Part)=>void}
+})
+type Part = keyof ReturnType<typeof graphParts>
+type AppView = {parts:ReturnType<typeof graphParts>, result:Example["result"], current:Part, select:(part:Part)=>void}
 
-function StepNode({part,result,current,select}:AppView & {part:Part}) {
+function StepNode({part,parts,result,current,select}:AppView & {part:Part}) {
   const {name,icon:Icon} = parts[part]
   const value = result?.recovered ?? "No value"
   const code = result?.reference
   const contents = {
     input:<code dir="auto">{value}</code>,
-    decoys:<span>{result ? result.checked.length - 1 : 0} fictional values</span>,
+    decoys:<span>{result ? result.checked.length - 1 : 0} fictional {result?.checked.length===2?"value":"values"}</span>,
     seal:<span>Encrypt with key</span>,
     reference:<><span>Random reference</span><code>{code && code.slice(0,5)+"…"+code.slice(-5)}</code></>,
     record:<>
@@ -94,7 +95,7 @@ function layout(width:number,vertical:boolean,step:(id:Part,x:number,y:number,wi
   ]
 }
 
-function Inspector({value,error,update,ready,current,result,select}:Example & AppView) {
+function Inspector({value,error,update,ready,current,result,select,parts}:Example & AppView) {
   const part = parts[current]
   const data = {
     input:[],decoys:result?.checked.filter(row=>!row.original).map(row=>row.input),seal:[],
@@ -114,7 +115,7 @@ function Inspector({value,error,update,ready,current,result,select}:Example & Ap
     </div>}
     {current==="seal" && <button type="button" className="primary-link"
       onClick={()=>select("record")}>Trace the lookup <ArrowRightIcon aria-hidden="true" size={18}/></button>}
-    {!!data?.length && <div className="inspected-values">
+    {!!data?.length && <div className="inspected-values" tabIndex={data.length>4?0:undefined}>
       {data.map((entry,i)=><code key={i} dir="auto">{entry}</code>)}
     </div>}
   </div>
@@ -122,10 +123,12 @@ function Inspector({value,error,update,ready,current,result,select}:Example & Ap
 
 export function StorageFigure({example}:{example:Example}) {
   const {result, update} = example
+  const parts = graphParts(example.field)
   const canvas = useRef<HTMLDivElement>(null)
   const [mode,setMode] = useState<Mode>("flow")
   const [size,setSize] = useState<GraphSize>({width:0,linear:false})
   const [row,setRow] = useState<string>()
+  const [offset,setOffset] = useState(0)
   const [refreshed,setRefreshed] = useState<string>()
   const lookupButton = useRef<HTMLButtonElement>(null)
   const [current,select] = useState<Part>("seal")
@@ -164,7 +167,7 @@ export function StorageFigure({example}:{example:Example}) {
     show("lookup")
     lookupButton.current?.focus()
   }
-  const trace = result && {result,copy,selected,select:(id:string)=>setRow(id===selected ? undefined : id)}
+  const trace = result && {...tracePage(result,offset),copy,selected,select:(id:string)=>setRow(id===selected ? undefined : id)}
   return <div id="key-lookup" tabIndex={-1} className="storage-graph" role="region" aria-label="Field storage graph" aria-describedby="graph-intro">
     <div className="flow-toolbar">
       <div role="group" aria-label="View">
@@ -178,14 +181,15 @@ export function StorageFigure({example}:{example:Example}) {
         <ArrowsClockwiseIcon aria-hidden="true"/><span>Encrypt again</span>
       </button>
     </div>
+    {mode!=="flow" && trace && <TracePages {...trace} show={(start,id)=>{setOffset(start); setRow(id)}}/>}
     <span className="sr-only" role="status">{result && refreshed===result.reference &&
       "Encrypted again. The new reference starts with "+result.reference.slice(0,5)+"."}</span>
     <div className="flow-canvas" ref={canvas} data-view={mode} data-linear={size.linear || undefined}>
-      {!size.width ? <img src="./locations.svg" alt="A customer table holds a reference. A shared table holds a separate encrypted row for each value and decoy. The service needs its key to recover the value."/> :
-        mode==="flow" ? <AppFlow key={size.width} {...size} current={current} select={inspect} result={result}/> :
+      {!size.width ? <img src="./locations.svg" alt={`The ${parts.reference.name.toLowerCase()} holds a reference. A shared table holds a separate encrypted row for each value and decoy. The service needs its key to recover the value.`}/> :
+        mode==="flow" ? <AppFlow key={size.width} {...size} parts={parts} current={current} select={inspect} result={result}/> :
         trace ? <RowTrace key={size.width+mode} {...size} {...trace}/> :
         <div className="flow-empty" role="status">{example.error} <a href="#demo">Edit the value</a></div>}
     </div>
-    {mode==="flow" ? <Inspector {...example} current={current} select={inspect}/> : trace && <TraceInspector {...trace}/>}
+    {mode==="flow" ? <Inspector {...example} parts={parts} current={current} select={inspect}/> : trace && <TraceInspector {...trace}/>}
   </div>
 }

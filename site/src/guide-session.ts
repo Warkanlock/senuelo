@@ -19,16 +19,6 @@ export function clearSession() {
   }
 }
 
-// A landing page restored from the back/forward cache can predate a reset.
-export function stillSaved(saved:Stored) {
-  try {
-    const raw = window.sessionStorage.getItem(name)
-    return raw!==null && JSON.parse(raw).first[0]===saved.sample.code
-  } catch {
-    return false
-  }
-}
-
 // A draft has no record yet. Use a separate key and a small fixed-size record
 // so editing a draft never rewrites the sample or scales with the decoy count.
 function draftContext(field:number,count:number) {
@@ -54,7 +44,6 @@ export function storeSample(saved:Stored, result:Attempt|null=null) {
 }
 
 export function saveSession({field,count,draft,saved,result}:SampleState) {
-  if (!saved && field===0 && count===3 && draft===fields[0].value) return clearSession()
   try {
     if (saved) storeSample(saved,result)
     else window.sessionStorage.setItem(name,JSON.stringify({
@@ -85,7 +74,7 @@ export function loadSession():SampleState|null {
   const {count,stage} = data
   // An imported customer takes the phone workflow until the reader starts over.
   const customer = data.field===customerPhone.row
-  if (customer) check(stage!=="draft" && count===3)
+  if (customer) check(stage!=="draft")
   const field = customer ? 0 : fields.findIndex(f=>f.row===data.field)
   check(field>=0)
   checkCountV2(count)

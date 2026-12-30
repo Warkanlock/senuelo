@@ -9,6 +9,7 @@ import { MarshBank } from "./marsh"
 import { Ducks } from "./ducks"
 import { StorageFigure } from "./storage-map"
 import { HomeDemo, useExample } from "./home-demo"
+import { customerPhone, rowName } from "./demo"
 import { Install } from "./install"
 
 declare const REPO_INFO: { stars:number|null, license:string, version:string }
@@ -37,23 +38,27 @@ function Intro() {
 
 function FieldExample() {
   const example = useExample()
+  const {field,count} = example
+  const customer = field===customerPhone
+  const row = rowName(field).toLowerCase()
   return <>
     <section id="how" className="how" aria-labelledby="how-title">
       <h2 id="how-title">How it works</h2>
-      <p>Support needs to resend a text. If the phone number sits on the customer record, every export can carry it too.</p>
+      <p>{customer ? "Support needs to resend a text. If the phone number sits on the customer record, every export can carry it too." : field.use}</p>
       <ol className="field-steps">
-        <li><h3>Keep a reference</h3>Señuelo replaces the number on the customer record with a random reference.</li>
-        <li><h3>Add decoys</h3>Señuelo encrypts the real number and fictional ones in separate rows. No visible label identifies the real one.</li>
-        <li><h3>Send the text</h3>Once your app approves the request, the messaging service uses its key to recover only the real number.</li>
+        <li><h3>Keep a reference</h3>Señuelo replaces the value on the {row} record with a random reference.</li>
+        <li><h3>Add decoys</h3>Señuelo encrypts the real value and its decoys in separate rows. No visible label identifies the real one.</li>
+        <li><h3>{customer ? "Send the text" : "Recover the value"}</h3>Once your app approves the request, the {field.worker.toLowerCase()} uses its key to recover only the real value.</li>
       </ol>
     </section>
     <section id="demo" tabIndex={-1} aria-labelledby="try-title">
-      <h2 id="try-title">Who can see the number?</h2>
-      <p>Type a made-up value and compare the three views.</p>
+      <h2 id="try-title">{customer ? "Who can see the number?" : "Who can see the value?"}</h2>
+      <p>{customer ? "Type a made-up value and compare the three views." :
+        <>{field.name} · {count} {count===1?"decoy":"decoys"}. Editing the value creates a new reference.</>}</p>
       <HomeDemo {...example}/>
       <details className="graph-detail">
         <summary>Trace the encrypted rows</summary>
-        <p id="graph-intro">Two customers share this table. Each has one number and three decoys. <span>Choose <strong>Key lookup</strong> to see which four rows the service checks.</span></p>
+        <p id="graph-intro">Two {row}s share this table. Each has one value and {count} {count===1?"decoy":"decoys"}. <span>Choose <strong>Key lookup</strong> to see which {count+1} rows the service checks.</span></p>
         <StorageFigure example={example}/>
       </details>
       <div className="demo-links">

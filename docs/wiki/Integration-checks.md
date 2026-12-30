@@ -33,11 +33,15 @@ Even with three decoys, the configurable and fixed-count formats have different 
 
 ## Check separate rows
 
-Enter a fictional value in the [landing demo](https://blog.ignaciobrasca.com/senuelo/#demo). Note customer 15's reference and the eight encrypted rows under **A copied database**, then select **Continue in guides**. The tab's `sessionStorage` holds the encrypted sample and its temporary key. Scripts from the same origin can read both. The URL contains neither the value nor the key.
+In a fresh tab, enter a fictional value in the [landing demo](https://blog.ignaciobrasca.com/senuelo/#demo). Note customer 15's reference and the eight encrypted rows under **A copied database**, then select **Continue in guides**. The tab's `sessionStorage` holds the encrypted sample and its temporary key. Scripts from the same origin can read both. The URL contains neither the value nor the key.
 
-Open the [storage comparison](https://blog.ignaciobrasca.com/senuelo/guides.html#value-rows) in the same tab and refresh. Check that the reference and all eight encrypted rows match the demo. All five interactive guides share the same value and three generated decoys. **Reset sample** in any guide clears the saved sample and restores the pickup example with three decoys.
+Open the [storage comparison](https://blog.ignaciobrasca.com/senuelo/guides.html#value-rows) in the same tab and refresh. Check that the reference and all eight encrypted rows match the demo. All five interactive guides share the same value and three generated decoys.
 
 Choose **Save and compare** if prompted. Select **Separate rows** and then **Read field**. With three decoys, the service fetches four of eight rows and returns one value. Choose **Show database copy** to remove the service annotations. Then select **Try a missing row**. Expect `Incomplete record. No value returned.`
+
+In [Choose decoys](https://blog.ignaciobrasca.com/senuelo/guides.html#sample), select **Change decoy count** and increase the count to five. The guide keeps the value and the first three decoys, adds two more and writes a new reference. Select **Try the demo** in the same tab. Check that the new reference matches and the two records share a table of 12 encrypted rows. In **Trace the encrypted rows**, select **Decoys** to compare all five values.
+
+To switch fields, select **Reset sample** in any interactive guide. Choose **API token**, enter a fictional value and select **Encrypt**. Return to the demo and check the reference again. If you return with a valid draft before selecting **Encrypt**, the demo creates its first reference.
 
 Repeat the test in your integration. Read the [reference and rows in one snapshot](Storage.md#separate-value-rows). Omit a decoy from a synthetic example and require the same public failure as for a missing original. Keep all stored rows intact.
 

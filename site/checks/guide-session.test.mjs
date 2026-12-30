@@ -7,7 +7,7 @@ const {outputFiles} = buildSync({
   stdin:{contents:'export * from "./src/guide-session"; export * from "./src/demo"',resolveDir:resolve(".")},
   target:"es2022",format:"esm",bundle:true,write:false
 })
-const {add,customerPhone,fields,sampleDecoys,loadSession,saveSession,clearSession,storeSample,stillSaved} =
+const {add,customerPhone,fields,sampleDecoys,resizeSample,loadSession,saveSession,clearSession,storeSample} =
   await import("data:text/javascript;base64,"+Buffer.from(outputFiles[0].contents).toString("base64"))
 
 const draft = {field:3,count:2,draft:"fictional+雪@example.invalid",saved:null,result:null}
@@ -64,14 +64,13 @@ test("Imported customer rows retain their exact labels even when generated value
   assert.equal(copy.saved.read().context,"shop/15/phone")
   assert.equal(copy.saved.read(16).opened,null)
   assert.deepEqual(copy.saved.snapshot(),saved.snapshot())
-  assert.ok(stillSaved(saved))
   for (const text of decoys) assert.ok(!raw.includes(text))
   for (const change of [{stage:"draft"},{field:"order"},{count:2}]) {
     data.set(key,JSON.stringify({...JSON.parse(raw),...change}))
     assert.throws(loadSession)
   }
   clearSession()
-  assert.ok(!stillSaved(saved))
+  assert.equal(loadSession(),null)
 })
 
 test("A damaged primary or comparison record cannot become a restored guide sample",t=>{
@@ -94,6 +93,30 @@ test("A damaged primary or comparison record cannot become a restored guide samp
   for (const count of [0,1.5,3,256]) {
     data.set(name,JSON.stringify({...JSON.parse(raw),count}))
     assert.throws(loadSession)
+  }
+})
+
+test("A changed count retains the value, field and surviving decoys across a fresh write",t=>{
+  tab(t)
+  for (const field of [customerPhone,...fields]) {
+    const original = add(field,"fictional Ａ",["fictional Ａ","B","C"])
+    const larger = resizeSample(original,7)
+    assert.equal(larger.decoys.length,7)
+    assert.deepEqual(larger.decoys.slice(0,3),original.decoys)
+    assert.notEqual(larger.sample.code,original.sample.code)
+    const smaller = resizeSample(larger,1)
+    assert.deepEqual(smaller.decoys,["fictional Ａ"])
+    for (const saved of [larger,smaller]) {
+      storeSample(saved)
+      const restored = loadSession().saved
+      assert.equal(restored.field,field)
+      assert.equal(restored.read().opened.value,"fictional Ａ")
+      assert.deepEqual(restored.decoys,saved.decoys)
+      assert.deepEqual(restored.snapshot(),saved.snapshot())
+      restored.clear()
+      saved.clear()
+    }
+    original.clear()
   }
 })
 

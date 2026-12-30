@@ -41,13 +41,13 @@ function JavaScript() {
 function Storage() {
   const {current} = useGuideSample()
   return <section id="storage">
-    <h2>Protect a phone number</h2>
+    <h2>Protect a field</h2>
     <SampleControls/>
-    <p className="guide-intro">Support can request another text using an ID. The app stores a random reference. Only the messaging service needs the number.</p>
+    <p className="guide-intro">{current.use}</p>
     <GuideFlock/>
     <h3 id="why-decoys">Why add decoys?</h3>
     <p>Each duck represents an encrypted row in a separate table. Señuelo places the real value at random among fictional values you supply or generate. It encrypts each value together with its label.</p>
-    <p>The messaging service checks every row for this reference. Even if someone guesses the right row, they still need the key to read it. <a href="#configurable">Choose your decoys</a> or <a href="./#demo">try a value in the demo</a>.</p>
+    <p>The {current.worker.toLowerCase()} checks every row for this reference. Even if someone guesses the right row, they still need the key to read it. <a href="#configurable">Choose your decoys</a> or <a href="./#demo">open the demo</a>.</p>
     <details className="practice">
       <summary>See how each decoy is stored</summary>
       <Trace/>
@@ -56,8 +56,8 @@ function Storage() {
     <p>The <a href="./spec/#81-observer">security goal</a> covers a single database copy without the key. Customer IDs, row counts and sizes remain visible. Watching live queries can reveal which rows belong together. A stolen key and the corresponding records expose the values.</p>
     <p>Señuelo is in alpha and awaits independent review. Decoys have <a href="./spec/#84-limits">no proven advantage for confidentiality</a> over encrypting one padded value. <a href="#alternatives">Compare alternatives</a>.</p>
     <details className="implementation">
-      <summary>How the service finds the number</summary>
-      <p>The original proposal called the random reference a <a href="https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation">code word</a>. It grants no permission to read the number.</p>
+      <summary>How the service finds the value</summary>
+      <p>The original proposal called the random reference a <a href="https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation">code word</a>. It grants no permission to read the value.</p>
       <ol className="steps">
         <li><h3>Identify the field</h3><p>Build a stable field name from a trusted ID and field details. Use the same name on every read. This sample uses <code>{contextFor(current,current.id)}</code>.</p></li>
         <li><h3>Commit the write together</h3><p>Store the 32-byte reference in <code>{current.column}</code>. In the same transaction, save all <a href="#separate-rows">encrypted rows</a> or one <a href="#javascript">packed record</a>. Enforce unique references and lookup IDs. Roll back on any error.</p></li>

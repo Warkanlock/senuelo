@@ -48,6 +48,10 @@ export const customerPhone:Field = {
   use:"Support queues a retry with the customer ID. The messaging service reads the reference from the customer table and recovers the number just before sending the text."
 }
 
+export function rowName(field:Field) {
+  return field.row==="deploy" ? "Deployment" : field.row[0].toUpperCase()+field.row.slice(1)
+}
+
 export function contextFor(field:Field, id:number) {
   if (field===customerPhone) return `shop/${id}/phone`
   return `tenant/7/${field.row}/${id}/${field.field}`
@@ -65,6 +69,21 @@ export const short = (id:string) => id.slice(0,8)+"…"+id.slice(-8)
 // Only the SDK chooses the real slot, using fresh randomness on every write.
 export function sampleDecoys(field:Field, count:number) {
   return Array.from({length:count},(_,i)=>field.decoys[i] ?? field.extra(i-field.decoys.length))
+}
+
+// A count change is a new write. Keep the surviving decoys in input order.
+export function resizeSample(saved:Stored, count:number, decoys=saved.decoys) {
+  const {field} = saved
+  const next = decoys.slice(0,count)
+  if (count>decoys.length) {
+    const extra = field===customerPhone
+      ? spawnDecoys({profile:"phone",count:count-decoys.length})
+      : sampleDecoys(field,count).slice(decoys.length)
+    next.push(...extra)
+  }
+  const opened = saved.read().opened
+  if (!opened) throw Error()
+  return add(field,opened.value,next)
 }
 
 // Show the writer's input order before saving and its remembered placement after opening.

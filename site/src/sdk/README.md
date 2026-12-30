@@ -204,11 +204,13 @@ Use these calls for older packed records with exactly three decoys.
 ## Limits
 
 Never embed a persistent master key in a web page. Code running in the same page can access secrets used by that page.
-The [homepage demo](https://blog.ignaciobrasca.com/senuelo/#key-lookup) uses the separate rows profile. Two contacts each contribute one value and three decoys to a shared table. **Key lookup** traces four rows through a successful read. **Database copy** shows the same eight rows without the annotations.
+The [homepage demo](https://blog.ignaciobrasca.com/senuelo/#key-lookup) uses the separate rows profile. By default, two contacts each contribute one value and three decoys to a shared table. **Key lookup** traces four rows through a successful read. **Database copy** shows the same eight rows without the annotations.
 
 Use a fictional value in the [demo](https://blog.ignaciobrasca.com/senuelo/#demo) and select **Continue in guides**. All five interactive guides keep the same reference, decoys and encrypted rows across refreshes in that tab. The browser stores the encrypted sample and temporary key in `sessionStorage`. **Reset sample** clears the saved data and restores the pickup example.
 
-In [Choose decoys](https://blog.ignaciobrasca.com/senuelo/guides.html#sample), try 1 to 255 decoys and compare how much space each layout takes.
+In [Choose decoys](https://blog.ignaciobrasca.com/senuelo/guides.html#sample), choose a field and 1 to 255 decoys. Select **Encrypt**, then **Try the demo** in the same tab. The demo reuses the value, decoys, reference and encrypted rows. If you return with a valid draft, the demo creates its first reference.
+
+For a saved sample, select **Change decoy count**. Increasing the count adds decoys and decreasing it drops the last ones. Each change creates a new reference. Following a link or refreshing the page keeps that reference.
 
 Both demos illustrate placement after verification. The downloadable module returns no placement information. Never store this mapping in your application.
 

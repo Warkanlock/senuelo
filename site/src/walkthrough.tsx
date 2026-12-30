@@ -44,6 +44,26 @@ function DecoyCount({count,changeCount}:CountProps) {
   </div>
 }
 
+function SavedCount() {
+  const {count,changeCount,saved} = useGuideSample()
+  const [retained,keep] = useState<readonly string[]|null>(null)
+  if (!saved) return null
+  return <>
+    <button type="button" className="quick-link" aria-expanded={!!retained} onClick={()=>keep(retained ? null : saved.decoys)}>
+      {retained ? "Done" : "Change decoy count"}
+    </button>
+    {retained && <div className="saved-count">
+      <DecoyCount count={count} changeCount={next=>{
+        // Typing 10 passes through 1. Keep the original inputs through that edit.
+        const pool = saved.decoys.length>retained.length ? saved.decoys : retained
+        keep(pool)
+        changeCount(next,pool)
+      }}/>
+      <p className="hint">Each change keeps your value and creates a new reference.</p>
+    </div>}
+  </>
+}
+
 export function Walkthrough() {
   const {field,changeField,changeCount,draft,edit,opened,error,advance,stage,selection} = useGuideSample()
   const {sample} = selection
@@ -86,6 +106,7 @@ export function Walkthrough() {
         <StorageSizes slots={sample.slots.length}/>
         <div className="demo-links">
           <a className="quick-link" href="#value-rows" onClick={input ? advance : undefined}>Compare tables <ArrowRightIcon size={16}/></a>
+          {!input && <SavedCount/>}
           {input && <a className="quick-link" href="#automatic-decoys">Generate decoys <ArrowRightIcon size={16}/></a>}
         </div>
       </div>

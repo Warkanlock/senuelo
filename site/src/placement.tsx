@@ -75,7 +75,7 @@ export function Placement(props:Props) {
     </ol>
     <div className="placement-demo" id="slots" data-stage={stage}>
       <h3>{input?"Before encryption":opened?"Where each value landed":"Database copy of a packed record"}</h3>
-      {current===customerPhone && <p>These are customer {current.id}’s four encrypted rows from the demo, shown as one record. <a href="#value-rows">Compare all eight rows</a>.</p>}
+      {current===customerPhone && <p>Here are customer {current.id}’s {count} encrypted rows as one record. <a href="#value-rows">Compare all {2*count} rows</a>.</p>}
       <SlotWindow {...props}/>
       {stage==="stored" && <dl className="snapshot-values">
         <div><dt>Reference</dt><dd><code>{short(sample.code)}</code></dd></div>

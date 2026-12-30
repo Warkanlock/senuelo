@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { inputs, type Stage } from "./fixture"
-import { add, describeValues, fields, sampleDecoys, short, type Attempt, type Stored } from "./demo"
+import { add, describeValues, fields, resizeSample, sampleDecoys, short, type Attempt, type Stored } from "./demo"
 import { clearSession, loadSession, saveSession } from "./guide-session"
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/ssr"
 
@@ -39,6 +39,7 @@ function useSampleState() {
   const [count, setCount] = useState(3)
   const preview = useMemo(()=>inputs(count+1),[count])
   const [draft, edit] = useState(fields[0].value)
+  const [draftActive, setDraftActive] = useState(false)
   const [saved, save] = useState<Stored | null>(null)
   const current = saved?.field ?? fields[field]
   const decoys = useMemo(()=>saved?.decoys ?? sampleDecoys(current,count),[saved,current,count])
@@ -86,8 +87,10 @@ function useSampleState() {
     })
   },[ready])
   useEffect(()=>{
-    if (ready) persist(saveSession({field,count,draft,saved,result}))
-  },[ready,field,count,draft,saved,result])
+    // Choosing the pickup example explicitly can produce the same text and
+    // count as a reset. Only the former should follow the reader to the demo.
+    if (ready && (saved || draftActive)) persist(saveSession({field,count,draft,saved,result}))
+  },[ready,field,count,draft,saved,result,draftActive])
 
   function resetSample() {
     // Avoid recreating a record or selecting the old workflow on the next refresh.
@@ -95,13 +98,14 @@ function useSampleState() {
     const chapter = hash.startsWith("#workflow-") ? "#use-cases" :
       hash==="#bytes" ? "#flow" : hash==="#value-rows" || hash==="#row-costs" ? "#separate-rows" : null
     if (chapter) window.history.replaceState(window.history.state,"",chapter)
-    reset(0)
+    reset(0,false)
     setCount(3)
     persist(clearSession())
     notify("Pickup sample restored.")
   }
-  function reset(index:number) {
+  function reset(index:number,active=true) {
     notify("")
+    setDraftActive(active)
     save(null)
     show(null)
     report("")
@@ -109,8 +113,18 @@ function useSampleState() {
     setField(index)
     edit(fields[index].value)
   }
-  function changeCount(next:number) {
-    if (saved || !Number.isInteger(next) || next<1 || next>255 || next===count) return
+  function changeCount(next:number,retained?:readonly string[]) {
+    if (!Number.isInteger(next) || next<1 || next>255 || next===count) return
+    if (saved) {
+      try {
+        save(resizeSample(saved,next,retained))
+        show(null)
+      } catch {
+        report("The count couldn’t change. Your saved sample is unchanged.")
+        return
+      }
+    } else setDraftActive(true)
+    report("")
     notify("")
     setCount(next)
     inspect(0)
@@ -157,6 +171,6 @@ function useSampleState() {
     field, current, count, draft, saved, opened, result, error, stage, selection, ready, resetSample,
     notice:persistent ? message : "This tab couldn’t save changes. Refreshing may lose your sample.",
     changeField:reset, changeCount, advance, run, viewStored,
-    edit(text:string) { edit(text); report(""); notify("") }
+    edit(text:string) { edit(text); setDraftActive(true); report(""); notify("") }
   }
 }

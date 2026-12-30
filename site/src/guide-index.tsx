@@ -37,7 +37,7 @@ export function GuideHeader() {
       <h1>Guides</h1>
       <nav aria-label="Resources">
         <a href="./#demo">Try the demo</a>
-        <a href="./spec/">Specification</a>
+        <a href="./spec/">Spec<span>ification</span></a>
       </nav>
     </header>
   </>
