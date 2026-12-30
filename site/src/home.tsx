@@ -16,7 +16,7 @@ function Intro() {
     <div>
       <span className="purpose"><DatabaseIcon size={18} aria-hidden="true"/>Database field encryption</span>
       <h1>Give attackers <br/>decoys, not data.</h1>
-      <p>Your table keeps a random reference. Señuelo encrypts the real value alongside decoys in a separate record. A service with the key can recover it.</p>
+      <p>Your table keeps a random reference. Señuelo encrypts the real value and its decoys separately. A service with the key can recover the original.</p>
       <div className="hero-action">
         <a className="primary-link" href="#demo">Try it in your browser <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
         <a className="read-spec" href="./spec/"><BookOpenIcon size={20} aria-hidden="true"/>Read the spec</a>
@@ -34,12 +34,12 @@ function FieldExample() {
   return <>
     <section id="how" className="how">
       <h2>Where does the number go?</h2>
-      <p>Store a reference in the customer table and you can share that table without the phone number. Choose a step to inspect it, or switch to the database copy to see what stays behind.</p>
+      <p>Señuelo can store each value in its own row. Here, two phone numbers and six decoys share a table. Choose <strong>Key lookup</strong> to follow one number, then compare the <strong>Database copy</strong>.</p>
       <StorageFigure {...example}/>
     </section>
     <section id="demo" aria-labelledby="try-title">
       <h2 id="try-title">Try your own value.</h2>
-      <p>Enter a fictional number or a short message. The graph above and both views below use the same record. The reference and encrypted entries are shortened for display.</p>
+      <p>Enter a fictional value. Each edit rebuilds the example for both customers with a fresh temporary key. The graph and panels show shortened IDs and encrypted values.</p>
       <HomeDemo {...example}/>
       <a className="primary-link" href="#start">Install the module <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
     </section>
@@ -100,7 +100,7 @@ function Limits() {
   return <section id="limits" className="spread">
     <div>
       <h2>What stays visible?</h2>
-      <p>A database copy shows record counts, sizes and any fields you leave in plain text. Assume someone can match the customer to the record. Without the key, no visible label identifies the real entry.</p>
+      <p>A database copy shows row counts, sizes and any fields you leave in plain text. Assume someone can group the rows for a customer. The label that identifies the original is encrypted.</p>
       <p>The <a href="./spec/#84-limits">alpha specification</a> is open for independent review.</p>
     </div>
     <div className="objections">
@@ -122,7 +122,7 @@ function Limits() {
       </details>
       <details>
         <summary>How much does one field cost?</summary>
-        <p>Each decoy adds another encrypted entry to store and check. Your service reads the whole record to recover one value. <a href="./guides.html#cost">See storage costs and timings</a>.</p>
+        <p>Each decoy adds another encrypted entry to store and check. Your service checks every entry for the field to recover one value. <a href="./guides.html#cost">See storage costs and timings</a>.</p>
       </details>
     </div>
   </section>
@@ -139,7 +139,7 @@ function Start() {
     </div>
     <div>
       <Snippet language="javascript" label="phone.mjs" code={PHONE_EXAMPLE}/>
-      <p>This example creates a temporary key and keeps the record in memory.</p>
+      <p>This example keeps one customer’s rows in memory with a temporary key. <a href="./guides.html#separate-rows">Find the rows in a shared table</a>.</p>
     </div>
   </section>
 }

@@ -221,6 +221,7 @@ export function Guides() {
         <div>
           <h2>Keep each value in its own row</h2>
           <p>A warehouse needs the assigned locker for a pickup. The three encrypted values can share a table with other assignments. Each row contains a 32-byte ID and a 296-byte slot. The assignment holds a reference. It has no list of row IDs.</p>
+          <p>Keep the key with the worker, outside the database. After authorization, the worker uses the key, field details, reference and decoy count to calculate all three IDs. It checks the complete set before returning the assigned locker. A missing decoy fails the read.</p>
           <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./rows.mjs" download>rows.mjs</a> together. Run <code>node rows.mjs</code> with Node.js 22 or later. The example reverses the results to show that row order can change. The worker recovers <code>C01</code>.</p>
           <p>The field policy fixes two decoys here. Keep it available with the key for future reads. In SQL, enforce unique IDs, commit all rows together and read in one snapshot. A query log may still group the rows.</p>
           <p><a href="./explorer.html#value-rows">Try a missing row</a>, <a href="./spec/#109-sqlite-layout-measurements">compare SQLite timings</a> or read the <a href="./spec/#108-separate-value-rows">storage rules</a>.</p>

@@ -1,4 +1,4 @@
-const description = "The customer table holds a random reference. A separate table holds the encrypted record with the value and its decoys. A service with the key uses both tables to recover the value."
+const description = "The customer table holds a random reference. Each value and decoy has its own encrypted row in a shared table. The service keeps its key outside the database and checks all four rows before returning one value."
 const blue = "#244adc"
 
 function Node({x, y, title, detail, keyed = false}:{
@@ -35,7 +35,7 @@ export function StorageFallback() {
     <Node x={260} y={4} title="Decoys" detail="Fictional numbers"/>
     <Node x={172} y={100} title="Señuelo" detail="Encrypt with key" keyed/>
     <Node x={84} y={196} title="Customer table" detail="Random reference"/>
-    <Node x={260} y={196} title="Separate table" detail="Encrypted record"/>
+    <Node x={260} y={196} title="Shared table" detail="Encrypted rows"/>
     <Node x={172} y={292} title="Service" detail="Recover with key" keyed/>
   </svg>
 }
