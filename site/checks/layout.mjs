@@ -494,6 +494,63 @@ try {
     await closeExercise("#use-cases")
     await exercise("#workflow-deploy","#uses")
     await cases.getByRole("tab",{name:"Deployments",selected:true}).waitFor()
+    if (width===1440 || width===390) {
+      // A reader can change workflows after following a bookmarked example.
+      // Follow the same custom value through every chapter, then revisit that bookmark.
+      if (width===1440) {
+        await select("Pickup alerts",cases)
+        await page.waitForURL(guidesURL+"#workflow-order")
+      }
+      await openGuide("#configurable")
+      if (width===390) await picker.selectOption({label:"Pickup phone"})
+      await input.fill("+12025550176")
+      await count.fill("2")
+      await action.click()
+      await result.waitFor()
+      const shared = await result.innerText()
+      assert.match(shared,/^[0-9a-f]{8}…[0-9a-f]{8}$/i)
+      await follow("#slots",'#sample a[href="#slots"]')
+      assert.equal(await slotDemo.locator(".snapshot-values code").first().innerText(),shared)
+      await slotDemo.getByRole("button",{name:"Recover"}).click()
+      assert.equal(await slotDemo.locator('[data-real=true] code').innerText(),"+12025550176")
+      await slotDemo.getByRole("button",{name:"Show database copy"}).click()
+      await openGuide("#separate-rows")
+      assert.equal(await rowReference.innerText(),shared)
+      const rows = page.locator("#value-rows")
+      await rows.locator('[data-read="omit"]').click()
+      await rows.locator('[data-outcome="failed"]').waitFor()
+      await rows.locator('[data-read="complete"]').click()
+      await rows.locator('[data-outcome="verified"]').waitFor()
+      assert.equal(await rows.locator("tr[data-fetched]").count(),3)
+      await openGuide("#uses")
+      await reveal(page.locator("#uses"),"#use-cases")
+      const request = cases.getByRole("tabpanel",{name:"Pickup alerts"})
+      const ref = request.locator(".stores dd").first()
+      assert.equal(await ref.innerText(),shared)
+      await request.locator('[data-attempt="other"]').click()
+      assert.equal(await request.locator(".worker-value").innerText(),"No value returned")
+      await request.locator('[data-attempt="match"]').click()
+      assert.equal(await request.locator(".worker-value").innerText(),"+12025550176")
+      await openGuide("#start")
+      await reveal(page.locator("#start"),"#packed-examples")
+      await select("Rust",packed)
+      for (const chapter of ["#uses","#separate-rows","#storage","#configurable","#uses"]) {
+        await page.goBack()
+        await checkGuide(chapter)
+        assert.deepEqual(await rowReference.allTextContents(),[shared],"Lost the sample on Back to "+page.url())
+      }
+      await page.waitForURL(guidesURL+"#workflow-order")
+      assert.equal(await ref.innerText(),shared)
+      for (const chapter of ["#configurable","#storage","#separate-rows","#uses","#start"]) {
+        await page.goForward()
+        await checkGuide(chapter)
+        assert.equal(await rowReference.textContent(),shared)
+      }
+      await packed.getByRole("tabpanel",{name:"Rust",exact:true}).waitFor()
+      await openGuide("#configurable")
+      assert.equal(await result.innerText(),"+12025550176")
+      console.log("Verified the same sample across all five exercises, Back and Forward at "+width+"px")
+    }
     await openGuide("#faq")
     for (const name of ["Decoys","Other tools","Access and cost"]) {
       const panel=await select(name)

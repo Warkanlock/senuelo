@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { inputs, type Stage } from "./fixture"
 import { add, describeValues, fields, sampleDecoys, type Attempt, type Stored } from "./demo"
 
@@ -31,16 +31,6 @@ function useSampleState() {
   const stage:Stage = opened ? "lookup" : saved ? "stored" : "field"
 
   useEffect(()=>()=>saved?.clear(),[saved])
-  // Public workflow links select a built-in example. No field values come from the URL.
-  const followWorkflow = useEffectEvent(()=>{
-    const index = fields.findIndex(item=>location.hash==="#workflow-"+item.row)
-    if (index>=0 && index!==field) reset(index)
-  })
-  useEffect(()=>{
-    followWorkflow()
-    window.addEventListener("hashchange",followWorkflow)
-    return ()=>window.removeEventListener("hashchange",followWorkflow)
-  },[])
   // Direct links to either storage view need a sealed sample before scrolling.
   useEffect(()=>{
     const target = location.hash.slice(1)

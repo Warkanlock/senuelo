@@ -1,9 +1,16 @@
-import { useRef } from "react"
+import { useEffect, useEffectEvent, useRef } from "react"
 import { ArrowRightIcon, CheckCircleIcon, LockKeyIcon, QueueIcon, XCircleIcon } from "@phosphor-icons/react/ssr"
 import { contextFor, fields, short } from "./demo"
 import { useGuideSample } from "./guide-sample"
 import { Button } from "./ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
+
+// A fresh bookmark selects its workflow. Returning to the same history entry
+// should show the current sample, even if the reader changed fields elsewhere.
+function markWorkflow(row:string) {
+  const history = window.history
+  history.replaceState({...history.state,guideWorkflow:true},"","#workflow-"+row)
+}
 
 export function UseCases() {
   const {field, changeField, saved, count, result, error, viewStored, run:attempt} = useGuideSample()
@@ -17,6 +24,26 @@ export function UseCases() {
   const missed=result?.opened===null
   const outcome=opened ? "opened" : missed ? "miss" : sample ? "stored" : "idle"
   const output=useRef<HTMLDivElement>(null)
+  const followWorkflow = useEffectEvent((initial:boolean)=>{
+    const index = fields.findIndex(item=>location.hash==="#workflow-"+item.row)
+    if (index<0) return
+    if (!initial && window.history.state?.guideWorkflow) {
+      if (index!==field) markWorkflow(row)
+      return
+    }
+    markWorkflow(fields[index].row)
+    if (index!==field) changeField(index)
+  })
+  useEffect(()=>{
+    followWorkflow(true)
+    const follow = ()=>followWorkflow(false)
+    window.addEventListener("hashchange",follow)
+    return ()=>window.removeEventListener("hashchange",follow)
+  },[])
+  function chooseWorkflow(value:string) {
+    if (location.hash.startsWith("#workflow-")) markWorkflow(value)
+    changeField(fields.findIndex(item=>item.row===value))
+  }
   function run(action:"match"|"other") {
     attempt(action)
     // Reveal the result on narrow screens without moving focus from the action.
@@ -29,7 +56,7 @@ export function UseCases() {
       <a className="text-link" href="#storage">How it works <ArrowRightIcon size={16}/></a>
     </div>
     <p className="use-lead">Change the ID in the queue message. The same reference only works with the original ID. Switching workflows resets the example. <a href="#when">Search more use cases</a>.</p>
-    <Tabs value={row} onValueChange={value=>changeField(fields.findIndex(item=>item.row===value))}>
+    <Tabs value={row} onValueChange={chooseWorkflow}>
       <TabsList aria-label="Choose a workflow">
         {fields.map(item=><TabsTrigger key={item.row} value={item.row}><span id={"workflow-"+item.row}>{item.scenario}</span></TabsTrigger>)}
       </TabsList>
