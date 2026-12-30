@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import {execFileSync} from "node:child_process"
+import {createHash} from "node:crypto"
 import {readFileSync, mkdirSync} from "node:fs"
 import {join, resolve} from "node:path"
 import test from "node:test"
@@ -11,21 +12,29 @@ const origin = "https://example.invalid"
 const base = origin + "/senuelo/"
 const read = name => readFileSync(join(root,name), "utf8")
 
-test("The public page links to the project, shares its own card and omits sample keys", () => {
+test("The public page links to the project and omits sample keys", () => {
   const page = read("index.html")
   assert.match(page, /independent review/i)
   assert.ok(!page.includes('href="https://github.com/Warkanlock"'))
   for (const path of ["./guides.html","./spec/","./licenses.txt","https://github.com/Warkanlock/senuelo"]) {
     assert.ok(page.includes('href="'+path+'"'),"Missing link to "+path)
   }
-  const image = readFileSync(join(root,"share.png"))
-  assert.deepEqual([image.readUInt32BE(16),image.readUInt32BE(20)],[1200,630])
-  assert.ok(image.equals(readFileSync("share.png")))
-  for (const tag of ["og:image","twitter:image"]) {
-    assert.ok(page.includes('"'+tag+'" content="https://blog.ignaciobrasca.com/senuelo/share.png"'))
-  }
   for (const sample of [...JSON.parse(readFileSync("samples.json")), JSON.parse(readFileSync("verify-email/src/email.json"))]) {
     assert.ok(!page.includes(sample.key) && !read("home.js").includes(sample.key))
+  }
+})
+
+test("Open Graph and Twitter use the current image digest and keep the original download", () => {
+  const page = read("index.html")
+  const image = readFileSync("share.png")
+  assert.deepEqual([image.readUInt32BE(16),image.readUInt32BE(20)],[1200,630])
+  const digest = createHash("sha256").update(image).digest("hex").slice(0,16)
+  const card = "share-"+digest+".png"
+  const expected = ["https://blog.ignaciobrasca.com/senuelo/"+card]
+  assert.deepEqual([...page.matchAll(/<meta property="og:image" content="([^"]+)"/g)].map(m=>m[1]),expected)
+  assert.deepEqual([...page.matchAll(/<meta name="twitter:image" content="([^"]+)"/g)].map(m=>m[1]),expected)
+  for (const name of [card,"share.png"]) {
+    assert.ok(image.equals(readFileSync(join(root,name))),name)
   }
 })
 

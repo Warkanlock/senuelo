@@ -116,6 +116,8 @@ node checks/scene.mjs
 
 Regenerate the README animation with `uv run scripts/field-flow.py` after installing the fonts with npm. Keep the diagram consistent with the synthetic email fixture.
 
+To change the social preview, replace `site/share.png` with a 1200 × 630 PNG and update both image descriptions in `site/index.html`. Leave the template URLs ending in `/share.png`. The build adds the first 16 hexadecimal digits of the image's SHA-256 digest to the published filename for Open Graph and Twitter. Changing the image gives it a new cache key. The original URL remains available for existing links.
+
 Run `python3 scripts/check-docs.py --output /tmp/senuelo-site` with a fresh output path to inspect the exact bundle. If `npm run build` finds retired assets such as old fonts in `site/dist`, move that preview directory aside and rebuild. The build refuses to overwrite files outside the current manifest.
 
 The verifier must match the synthetic email case in the [fixed-count vectors](vectors/v1.json). Use synthetic examples throughout the repository, wiki, site and release archives. Keep application keys, logs and customer data out of every published file.
