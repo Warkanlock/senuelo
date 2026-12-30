@@ -71,6 +71,7 @@ export function StoreKeys() {
         </div>
         <p>Each branch keeps its key outside its database. Give Finance only the totals. After authorizing the resend, North’s worker uses the reference and its own key to find four encrypted rows in North’s database.</p>
         <p>Three rows hold fictional addresses. Nothing in the rows marks the real one. The worker checks all four and selects the address locally. The separate keys keep North from reading South’s address.</p>
+        <p>If North loses its key, <a href="#recovery">restore it with two custodians</a> and check the address before resuming billing.</p>
         <a href="#independent-stores">Plan access for each branch <ArrowRightIcon aria-hidden="true" size={16}/></a>
       </div>
       <div>

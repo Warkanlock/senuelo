@@ -4,6 +4,8 @@ Alpha profile R1. This optional provisioning protocol backs up one uniformly ran
 
 For [independent branch databases](../docs/implementation-guide.md#independent-data-sources), provision a separate backup for each branch key. Each custodian stores one genuine share among encrypted decoys. The share contributes to recovery. The decoys hide its position within that custodian’s record. A normal read still uses the complete branch key.
 
+**Design rationale.** R1 combines the idea of [storing recovery points separately](https://arxiv.org/abs/2409.07490) with [Shamir sharing](#provision). Each custodian holds one point. Two distinct verified points determine the key. Decoys conceal a point’s position within its package and never count toward the threshold. See [North’s billing example](../docs/implementation-guide.md#restore-a-branch-key).
+
 ## Trust and scope
 
 A trusted provisioning process has the master key K and three fresh, independent 32-byte wrapping keys. Reject equal keys among all four. Assign one wrapping key to each custodian, numbered 1, 2 and 3. Custodians keep their keys outside their stores, with separate access controls and backups. The dealer MUST relinquish the wrapping keys after distribution. An operator with two keys and both packages can recover K. A running service with K can still read fields by itself.

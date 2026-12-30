@@ -33,7 +33,7 @@ Before storing persistent data, write a synthetic field. Restart the application
 
 ## Recover a lost master key
 
-A branch can split a backup of its master key among three independent custodians. Each receives a different share. Any two can restore the original key if one store goes offline. This requires advance provisioning. Without an existing backup or working copy, the decoys cannot restore a lost key.
+Before a loss, use [Shamir secret sharing](https://blog.ignaciobrasca.com/senuelo/spec/#recovery-provision) to give three independent custodians one share each of a branch’s master key. Two verified shares let a trusted process reconstruct the key by polynomial interpolation. Each custodian encrypts its share among decoys to conceal its position. Adding decoys leaves the recovery threshold at two.
 
 ```mermaid
 flowchart LR
@@ -46,14 +46,12 @@ flowchart LR
     Combiner --> Key["Restored master key"]
 ```
 
-1. Back up the random master key under a scope such as `north/epoch/7`. Provision a separate wrapping key for each custodian. Pin the current manifest in trusted storage outside the three databases.
-2. Keep each wrapping key outside its custodian's database. Each share occupies one complete packed record. Even a missing decoy blocks release from that custodian.
-3. Two custodians authorize the request independently and send their secret releases through protected channels. Only the genuine shares enter reconstruction. Changing the decoy count cannot change the two-person threshold.
+1. Back up the random master key under a scope such as `tenant/7/store/north/epoch/1`. Provision a separate wrapping key for each custodian. Pin the current manifest in trusted storage outside the three databases.
+2. Keep each wrapping key outside its custodian’s database. Save the reference and all [encrypted value rows](Storage.md#separate-value-rows) together. Even a missing decoy blocks release from that custodian.
+3. Two custodians authorize the request independently. Each verifies its complete package and sends its secret release through a confidential, authenticated channel.
 4. The combiner verifies the releases and restores the key. Verify an existing field before resuming service. The combiner sees the full key. A running service that already has it needs no further approval to read records.
 
-Recovery is available in the Rust crate and the CLI built from `main`. [Check the recovery example](Integration-checks.md#check-key-recovery) or [follow it in the guides](https://blog.ignaciobrasca.com/senuelo/guides.html#recovery).
-
-Run the [source CLI drill](https://github.com/Warkanlock/senuelo/tree/main/cmd/senuelo#recover-a-key-with-two-custodians) or the [three-database example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-recovery/examples/stores.rs). Both simulate independent roles on one machine. See the [alpha recovery profile](https://blog.ignaciobrasca.com/senuelo/spec/#recovery) for the failure and rotation rules.
+Run the [North billing drill](Use-cases.md#restore-a-branch-key) or the [CLI walkthrough](https://github.com/Warkanlock/senuelo/tree/main/cmd/senuelo#recover-a-key-with-two-custodians) from `main`. Both simulate independent roles on one machine. See the [design rationale](https://github.com/Warkanlock/senuelo/blob/main/docs/adr/0012-threshold-recovery.md), [integration checks](Integration-checks.md#check-key-recovery) and [alpha recovery profile](https://blog.ignaciobrasca.com/senuelo/spec/#recovery) for the assumptions, failure and rotation rules.
 
 ## Prepare readers and writers
 

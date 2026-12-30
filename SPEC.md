@@ -10,6 +10,8 @@ Señuelo lets a service retrieve a field by reference. A customer table can hold
 
 **Implementers.** The [current vectors](#106-conformance) cover both layouts. The [billing guide](docs/implementation-guide.md#independent-data-sources) shows how to use independent branch keys. The [worked examples](#92-worked-example) also cover fixed-count compatibility. The alpha specification awaits independent review. The [wire identifier](#95-versioning) and software release are separate.
 
+**Design origins.** The [code word proposal](https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation) inspired the reference on the application row. Work on [recovering missing data across stores](https://arxiv.org/abs/2409.07490) informed the optional [key recovery profile](protocol/recovery.md). The [design foundations](docs/prior-art.md#design-foundations) distinguish those ideas from the algorithms specified here.
+
 **Contents**
 
 1. [Scope](#1-scope) covers the vocabulary, conformance language and operations.

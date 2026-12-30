@@ -60,13 +60,33 @@ accounts@example.org
 
 The script holds both keys and prints both addresses to verify the example. It checks that swapping the keys fails in both directions. Separate keys limit access by branch. Decoys give a reader of a database copy four encrypted candidates for each address, with no visible marker for the real one. Anyone who obtains the branch key and data can still recover its addresses.
 
-To prepare for key loss, [back up each key with three custodians](Key-management.md#recover-a-lost-master-key). The [SQLite and PostgreSQL adapters](Storage.md) each work within one database. Commit the reference and every encrypted entry together and read them in one consistent snapshot. Even [separate value rows](Storage.md#separate-value-rows) belong in the same transaction. The adapters cannot coordinate a write across independent databases.
+The [SQLite and PostgreSQL adapters](Storage.md) each work within one database. Commit the reference and every encrypted entry together and read them in one consistent snapshot. Even [separate value rows](Storage.md#separate-value-rows) belong in the same transaction. The adapters cannot coordinate a write across independent databases.
 
 The [Rust example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-sqlite/examples/independent_stores.rs) uses two SQLite databases with separate keys. [Follow the setup](https://blog.ignaciobrasca.com/senuelo/guides.html#independent-stores) or run it from a checkout of `main`.
 
 ```sh
 cargo run --locked -p senuelo-sqlite --example independent_stores
 ```
+
+## Restore a branch key
+
+North loses its billing key. Finance can still total the invoices, but North cannot resend its $120 invoice. South’s key cannot open a North address. Before a loss, [back up each branch key separately](Key-management.md#recover-a-lost-master-key).
+
+The [recovery drill](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-recovery/examples/stores.rs) applies the idea of [recovering missing data from redundant points](https://arxiv.org/abs/2409.07490) to key backups. Run it from the [repository root](Getting-started.md). It creates its own synthetic North billing record and three in-memory SQLite databases.
+
+```sh
+cargo run --locked -p senuelo-recovery --example stores
+```
+
+1. Each custodian stores one encrypted share of North’s key alongside three encrypted decoys. The program discards the original key.
+2. The program deletes one row from the first custodian’s database. That custodian can no longer verify the entire group, so it releases nothing.
+3. Custodians 2 and 3 each release one verified share. The program rejects two copies of custodian 2’s release. With both distinct releases it restores North’s key and verifies the original address, `billing@example.org`.
+
+```text
+Custodians 2 and 3 restored the key and verified the original field.
+```
+
+The drill simulates all three custodians in one process. Two distinct shares allow recovery. Decoys hide each share’s position and cannot replace a missing share. If North loses the encrypted billing record itself, it also needs a database backup.
 
 ## Run an example
 

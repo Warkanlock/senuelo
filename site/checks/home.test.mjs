@@ -287,6 +287,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
         assert.equal(output,"Total (USD) 200\nbilling@example.org\naccounts@example.org\n")
       }
       assert.ok(await finder.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+      await search.fill("polynomial interpolation")
+      await results.getByText("Restore a lost branch key").waitFor()
       await search.fill("Shamir recovery")
       await results.getByText("Restore a lost branch key").waitFor()
       await results.first().press("Enter")

@@ -38,6 +38,22 @@ Keep invoice amounts readable in each branch database. Sum them locally and send
 
 [Separate databases and keys](../SPEC.md#75-independent-databases) let each branch control access. Decoys hide which encrypted entry holds the address in a database copy without the key. The optional [R1 profile](../protocol/recovery.md) splits a backup of one key among three custodians. Normal reads still use a complete key. Replicas need the original key to recover values. Copying a reference can link the copies.
 
+## Restore a branch key
+
+North needs to resend its $120 invoice after losing the billing key. The original reference and encrypted email survived. Finance can still calculate $200. South cannot use its own key to help North read the address.
+
+1. **Before the outage**, back up North’s key with the [recovery profile](../protocol/recovery.md). Give each custodian an independently protected package. Pin the current manifest separately and protect it against rollback.
+2. **During recovery**, require each custodian to verify its complete package. A missing row makes the first package unusable, even if that row held a decoy. Two distinct releases from the remaining stores suffice.
+3. **Before resuming billing**, verify the restored key against the pinned manifest and open the existing address using North’s original context. A missing customer record still requires a database backup.
+
+Run the [SQLite drill](https://blog.ignaciobrasca.com/senuelo/guides.html#recovery) from the root of a [source checkout](https://github.com/Warkanlock/senuelo). The example uses one process and temporary keys. It checks that a repeated release fails before recovering the address with custodians 2 and 3. It sends no email.
+
+```sh
+cargo run --locked -p senuelo-recovery --example stores
+```
+
+The [idea behind this recovery plan](https://arxiv.org/abs/2409.07490) is to keep enough distinct points to reconstruct a missing value. In this application, Shamir shares provide those points. Every decoy remains inside its custodian’s encrypted package.
+
 ## Define the field
 
 Choose **1 to 255 decoys** per field policy. The count is public. A uniform count avoids distinguishing fields by this choice within a class. Each extra decoy adds one slot to authenticate. It costs 296 bytes in a packed record or 328 bytes with its ID in [separate value rows](#share-a-table-of-encrypted-values). [Compare the measured costs](../SPEC.md#107-measured-costs).

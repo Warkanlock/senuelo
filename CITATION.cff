@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "Cite the publication below for the idea of replacing a value with a code word. Cite the software revision and wire format for the current protocol."
+message: "Cite Señuelo with the Git revision you used. The references below credit the essays behind field references and key recovery."
 title: "Señuelo"
 type: software
 version: 1.0.0
@@ -7,20 +7,33 @@ authors:
   - family-names: Brasca
     given-names: Ignacio
 repository-code: "https://github.com/Warkanlock/senuelo"
-preferred-citation:
-  type: conference-paper
-  title: "Cifrado de información mediante generación de claves señuelos temporales"
-  authors:
-    - family-names: Brasca
-      given-names: Ignacio
-  conference:
-    name: "CoNaIISI 2018"
-    city: "Mar del Plata"
-    country: AR
-  year: 2019
-  start: 1778
-  end: 1784
-  publisher:
-    name: edUTecNe
-  isbn: "978-987-4998-15-6"
-  url: "https://hdl.handle.net/20.500.12272/3774"
+references:
+  - type: conference-paper
+    title: "Cifrado de información mediante generación de claves señuelos temporales"
+    authors:
+      - family-names: Brasca
+        given-names: Ignacio
+    conference:
+      name: "CoNaIISI 2018"
+      city: "Mar del Plata"
+      country: AR
+    year: 2019
+    start: 1778
+    end: 1784
+    publisher:
+      name: edUTecNe
+    isbn: "978-987-4998-15-6"
+    url: "https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation"
+    identifiers:
+      - type: url
+        value: "https://hdl.handle.net/20.500.12272/3774"
+        description: "Proceedings published in 2019. The author posted the paper on ResearchGate in October 2018."
+  - type: article
+    title: "Polynomial Methods for Ensuring Data Integrity in Financial Systems"
+    authors:
+      - family-names: Brasca
+        given-names: Ignacio
+    journal: arXiv
+    year: 2024
+    doi: "10.48550/arXiv.2409.07490"
+    url: "https://arxiv.org/abs/2409.07490"

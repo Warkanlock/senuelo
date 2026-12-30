@@ -6,7 +6,7 @@ When support retries a pickup text, the queue needs an order ID. The messaging s
 
 ## Why decoys?
 
-A reference keeps the phone number out of the order. What if someone can still tell which encrypted rows belong to that order?
+The order holds a random reference in place of the phone number. This follows the [code word idea](https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation) in Ignacio Brasca’s original proposal. What if someone can still tell which encrypted rows belong to that order?
 
 Your application supplies a few fictional numbers called **decoys**. Señuelo places the original at a random position and encrypts each number together with its role. The entries have the same size. Even if a reader can group the entries for one order, the copy has no visible label identifying the original. The [security goal](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) covers one database copy without the key.
 
@@ -69,7 +69,7 @@ The [examples by language](Examples.md) use three decoys and accept a configurab
 
 - [Find a use case](https://blog.ignaciobrasca.com/senuelo/guides.html#when) by task or field. Try “shipping”, “invoice” or “recovery”.
 - [Compare two branch keys](https://blog.ignaciobrasca.com/senuelo/guides.html#store-keys) and [run the local example](Use-cases.md#report-across-two-databases).
-- [Prepare for key loss](Key-management.md#recover-a-lost-master-key) or [test two-of-three recovery](Integration-checks.md#check-key-recovery).
+- [Restore a branch key with one store unavailable](Use-cases.md#restore-a-branch-key) or [prepare a backup](Key-management.md#recover-a-lost-master-key).
 - [Choose a decoy count](Choosing-decoys.md) and [compare time and storage](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs).
 - [Configure database transactions](Storage.md) or [migrate a fixed-count record](Storage.md#migrate-a-fixed-count-record).
 - [Rotate the key](Key-management.md#rotate-one-field) or [recover from an interrupted rotation](Key-management.md#resume-an-interrupted-rotation).

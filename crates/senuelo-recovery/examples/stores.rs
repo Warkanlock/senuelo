@@ -1,4 +1,6 @@
-//! One process simulates a trusted dealer and three independent custodians.
+//! North's billing service loses its key while one custodian is unavailable.
+//! Each custodian keeps one [recovery point in a separate store](https://arxiv.org/abs/2409.07490).
+//! Here each point is a Shamir share. One process simulates all roles.
 use rusqlite::{params_from_iter, Connection};
 use senuelo::{
     v2::rows::{Row, Sealed},
@@ -8,7 +10,7 @@ use senuelo_recovery::{backup, release_with, restore, Manifest, RELEASE_LEN};
 use zeroize::Zeroizing;
 
 const SCOPE: &[u8] = b"tenant/7/store/north/epoch/1";
-const FIELD: &[u8] = b"tenant/7/store/north/customer/42/billing-email";
+const FIELD: &[u8] = b"branch/north/customer/42/billing-email";
 
 fn store(package: &Sealed) -> rusqlite::Result<Connection> {
     let mut db = Connection::open_in_memory()?;
@@ -67,10 +69,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Ok(bytes)
     };
     let (master, a, b, c) = (key()?, key()?, key()?, key()?);
-    let field = MasterKey::new(*master).seal(
+    // Keep the original billing record intact throughout the outage.
+    let field = MasterKey::new(*master).seal_v2(
         FIELD,
         b"billing@example.org",
-        [
+        &[
             b"sales@example.org",
             b"orders@example.org",
             b"help@example.org",
@@ -94,9 +97,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert!(release_from(&mut first, &manifest, 1, &a).is_err());
 
     let two = release_from(&mut second, &manifest, 2, &b)?;
+    // Two copies from one custodian still represent a single point.
+    assert!(restore(&manifest, SCOPE, [&two[..], &two[..]]).is_err());
+
     let three = release_from(&mut third, &manifest, 3, &c)?;
     let recovered = restore(&manifest, SCOPE, [&two[..], &three[..]])?;
-    let email = MasterKey::new(*recovered).open(FIELD, &field.code, &field.record)?;
+    let email = MasterKey::new(*recovered).open_v2(FIELD, &field.code, &field.record)?;
     assert!(email == b"billing@example.org");
     println!("Custodians 2 and 3 restored the key and verified the original field.");
     Ok(())

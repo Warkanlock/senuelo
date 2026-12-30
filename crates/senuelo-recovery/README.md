@@ -10,7 +10,9 @@ From the repository root, run the example with Rust and Cargo.
 cargo run --locked -p senuelo-recovery --example stores
 ```
 
-The [example](examples/stores.rs) seals a billing address and creates three in-memory SQLite databases. It drops the original master key and removes one encrypted row from the first database. That custodian can no longer release a share. The other two restore the key and verify the existing billing field. One process simulates all roles.
+North must resend an invoice after losing its billing key. The [example](examples/stores.rs) keeps the encrypted address and backs up the key in three in-memory SQLite databases. It drops the key, deletes one row from the first database and checks that the first custodian cannot release a share.
+
+The drill applies [recovery from separately stored points](https://arxiv.org/abs/2409.07490) to the key backup. Two copies of custodian 2’s release fail. Custodians 2 and 3 supply distinct Shamir shares, so the service can restore the key and verify the original billing address. One process simulates all roles. The [design notes](https://github.com/Warkanlock/senuelo/blob/main/docs/prior-art.md#design-foundations) explain the two essays behind this example.
 
 ## Integrate with a key manager
 

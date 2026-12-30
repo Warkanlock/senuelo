@@ -42,6 +42,22 @@ test("the current format leads the explorer and older links still land on their 
   }
 })
 
+test("the published design notes connect both essays to their applications", () => {
+  const section = document.getElementById("prior-art-design-foundations")
+  const links = []
+  for (let block = section.nextElementSibling; block?.tagName === "P"; block = block.nextElementSibling) {
+    links.push(...Array.from(block.querySelectorAll("a"), link => link.getAttribute("href")))
+  }
+  for (const href of [
+    "https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation",
+    "https://arxiv.org/abs/2409.07490",
+    "https://arxiv.org/pdf/2409.07490#page=3",
+    "#11-terminology",
+    "#implementation-guide-restore-a-branch-key",
+    "#recovery-provision"
+  ]) assert.ok(links.includes(href), href)
+})
+
 test("algorithm listings and integration SQL preserve bytes and indentation", () => {
   const articles = document.querySelectorAll("article")
   for (const [i, path] of ["../SPEC.md", "../docs/implementation-guide.md"].entries()) {

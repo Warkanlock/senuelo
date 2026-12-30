@@ -4,6 +4,16 @@ An application stores a **code word** in place of a sensitive field. A **constel
 
 The literature gives these questions different definitions. A result about one observer applies only to the information that observer receives.
 
+## Design foundations
+
+Two essays by Ignacio Brasca inform different parts of the implementation.
+
+**Field references.** [Information Encryption Using Temporary Decoy Key Generation](https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation) (2018) describes a *palabra código* that stands in for a value in a relational table. In Señuelo, the [code word](../SPEC.md#11-terminology) is a fresh public reference. A [decoy](../SPEC.md#52-placement) is a separate, fictional value encrypted alongside the original. The protocol specifies its own randomness, key derivation and authenticated record format.
+
+**Recovery across stores.** [Polynomial Methods for Ensuring Data Integrity in Financial Systems](https://arxiv.org/abs/2409.07490) (2024, [sections 4 and 5](https://arxiv.org/pdf/2409.07490#page=3)) describes reconstructing missing observations from polynomial evaluations held elsewhere. The [billing use case](implementation-guide.md#restore-a-branch-key) applies that design principle to a lost key. The essay discusses Shamir sharing in section 2. The [recovery profile](../protocol/recovery.md#provision) uses [Shamir’s threshold scheme](https://doi.org/10.1145/359168.359176) over a finite field. It reconstructs key bytes from two verified shares. Invoice totals and lost customer records remain the application’s responsibility.
+
+The [Spanish original](https://ria.utn.edu.ar/server/api/core/bitstreams/ff65b40a-436d-4546-a900-5ebf13518125/content#page=1791) appeared in the [proceedings](https://hdl.handle.net/20.500.12272/3774) as *Cifrado de información mediante generación de claves señuelos temporales*, pp. 1778 to 1784. The author posted the paper on ResearchGate in October 2018. The proceedings date to 2019.
+
 ## What to borrow and what to reject
 
 | Source | Borrow | Reject and why |

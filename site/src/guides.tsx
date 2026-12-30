@@ -35,7 +35,7 @@ function Storage() {
   return <section id="storage" className="spread">
     <div>
       <h2>Store a field by reference</h2>
-      <p>Support can export the orders table without copying phone numbers. Each order holds a random reference. A separate table holds the encrypted value and decoys in one packed record or <a href="#separate-rows">separate rows</a>.</p>
+      <p>Support can export the orders table without copying phone numbers. Each order holds a random reference, the <a href="https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation">code word</a> from the original design. A separate table holds the encrypted value and decoys in one packed record or <a href="#separate-rows">separate rows</a>.</p>
       <dl className="locations">
         <div><dt>Order row</dt><dd>32-byte reference</dd></div>
         <div><dt>Packed with three decoys</dt><dd>32-byte lookup token<br/>1,189-byte record</dd></div>
@@ -260,15 +260,16 @@ export function Guides() {
       <section className="spread" id="recovery">
         <div>
           <h2>Recover a key when one store is offline</h2>
-          <p>Before a branch loses its key, it can split a backup among three custodians. Any two can restore the original key. The branch can then read its existing records.</p>
-          <p>Each custodian keeps one encrypted share among decoys in a separate database. Decoys hide the share’s position. Only the genuine share counts toward recovery. Each custodian keeps their own key outside the database.</p>
-          <p>In this example, one row disappears from the first SQLite database. That custodian can no longer release a share. The other two restore the key and verify the original billing address.</p>
-          <p>One process simulates the three custodians. In a deployment, keep their permissions separate and protect the current manifest against replacement. A service that already has the key can still read fields on its own.</p>
+          <p>North needs to resend its $120 invoice. Its database still holds the encrypted address, but the billing worker has lost its key. South’s key cannot open it.</p>
+          <p>Before the loss, North kept <a href="https://arxiv.org/abs/2409.07490">recovery points in separate stores</a>. Each of three custodians holds one Shamir share encrypted among three decoys. Only the genuine share contributes to recovery.</p>
+          <p>The drill removes a row from the first store. That custodian can no longer verify its package. Two copies of the second custodian’s release fail. With releases from custodians 2 and 3, North restores the key and verifies the original email.</p>
+          <p>In deployment, keep each custodian’s key outside its database and pin the current manifest separately. The worker uses the full key for ordinary reads.</p>
+
           <p><a href="./spec/#recovery">Read the alpha recovery profile</a> or <a href={repo + "/tree/main/cmd/senuelo#recover-a-key-with-two-custodians"}>run the CLI drill</a>.</p>
         </div>
         <div>
           <h3>Try three SQLite databases</h3>
-          <p>Use a source checkout with Rust and Cargo. The example creates temporary keys and keeps all data in memory.</p>
+          <p>Run from a source checkout with Rust and Cargo. One process simulates the three custodians with temporary keys and in-memory databases.</p>
           <RustProgram name="stores"/>
         </div>
       </section>

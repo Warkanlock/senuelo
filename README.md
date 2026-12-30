@@ -548,15 +548,21 @@ to keep the reference separate from the record.
 
 ## Recover a lost key
 
-Before a branch loses its master key, split a backup among three independent custodians. Any two can restore it. Each custodian holds one encrypted share among decoys. The decoys hide the share's position in a database copy. Only genuine shares count toward recovery.
+North needs to resend its $120 invoice. The billing database is intact, but the worker has lost its key. South’s key cannot open North’s email.
 
-Run the [SQLite example](crates/senuelo-recovery/examples/stores.rs) from a [checkout of `main`](#install). It removes one row from the first store. The two remaining custodians restore the key and read the original billing address.
+The [recovery drill](crates/senuelo-recovery/examples/stores.rs) starts before the outage. It backs up North’s key across three independent custodians. Each keeps one genuine share among three encrypted decoys. If a row disappears, that custodian cannot release a share. The other two can still restore the key.
+
+Run from a [checkout of `main`](#install).
 
 ```sh
 cargo run --locked -p senuelo-recovery --example stores
 ```
 
-The example prints `Custodians 2 and 3 restored the key and verified the original field.` One process simulates all three custodians.
+```text
+Custodians 2 and 3 restored the key and verified the original field.
+```
+
+The drill rejects two copies of the same release. [Shamir sharing](protocol/recovery.md#release-and-restore) requires two distinct shares here. Decoys hide each share’s position. A lost billing record still needs a database backup. One process simulates all three custodians.
 
 The [source CLI](cmd/senuelo/#recover-a-key-with-two-custodians) also supports `backup`, `release` and `restore`. The [alpha recovery profile](protocol/recovery.md) requires a trusted manifest and separate wrapping keys. Ordinary reads still use one master key.
 
@@ -632,7 +638,7 @@ cargo run --locked -p senuelo --example in_place
 
 Share IDs or references with systems that only need to track work. Keep each [master key](docs/wiki/Key-management.md) in an external key manager and grant access only to authorized writers and readers. With [SQLite or PostgreSQL](docs/wiki/Storage.md), commit the reference and all encrypted entries in one database transaction.
 
-For [independent databases](#one-report-across-two-databases), compare the [Rust example](crates/senuelo-sqlite/examples/independent_stores.rs) with the [two-branch guide](https://blog.ignaciobrasca.com/senuelo/guides.html#store-keys).
+For [independent databases](#one-report-across-two-databases), try the [two-branch report](https://blog.ignaciobrasca.com/senuelo/guides.html#store-keys) and [check branch isolation in Rust](crates/senuelo-sqlite/examples/independent_stores.rs). Then [restore North’s billing key](#recover-a-lost-key) with one custodian unavailable.
 
 Try a [worked example](docs/wiki/Use-cases.md) from a checkout of `main`.
 
@@ -640,10 +646,11 @@ Try a [worked example](docs/wiki/Use-cases.md) from a checkout of `main`.
 | --- | --- |
 | [Read a billing email by customer ID](crates/senuelo-sqlite/examples/quickstart.rs) | `cargo run --locked -p senuelo-sqlite --example quickstart` |
 | [Queue an order ID and look up its pickup phone later](crates/senuelo-sqlite/examples/pickup.rs) | `cargo run --locked -p senuelo-sqlite --example pickup` |
+| [Restore a branch key after a storage failure](crates/senuelo-recovery/examples/stores.rs) | `cargo run --locked -p senuelo-recovery --example stores` |
 | [Check a seat drawn from 64 labels](crates/senuelo/examples/seat.rs) | `cargo run --locked -p senuelo --example seat` |
 
 For PostgreSQL, [start a disposable server](CONTRIBUTING.md#postgresql) and run the [billing example](crates/senuelo-postgres/examples/billing.rs).
-The [interactive guide](https://blog.ignaciobrasca.com/senuelo/guides.html#uses) shows the source and output for each example in the table.
+The guides show the source and output for the [field examples](https://blog.ignaciobrasca.com/senuelo/guides.html#uses) and the [key recovery drill](https://blog.ignaciobrasca.com/senuelo/guides.html#recovery).
 
 ## Time and storage per field
 
@@ -653,10 +660,13 @@ The [interactive guide](https://blog.ignaciobrasca.com/senuelo/guides.html#uses)
 The timings exclude SQL, key setup and decoy generation. See [database benchmarks](docs/benchmarks.md#database-reads)
 for adapter costs.
 
-## Reference
+## References
 
-The [original proposal, §2](https://ria.utn.edu.ar/server/api/core/bitstreams/ff65b40a-436d-4546-a900-5ebf13518125/content#page=1791) calls the stand-in for a value a *palabra código*.
-Señuelo keeps that idea as the **reference** and generates it with [fresh randomness](SPEC.md#24-randomness).
-In this protocol, a **decoy** is a synthetic value encrypted alongside the original. [Citation details](CITATION.cff).
+Two essays by Ignacio Brasca shaped Señuelo’s design.
+
+- [Information Encryption Using Temporary Decoy Key Generation](https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation) (2018) introduced the *palabra código*. Señuelo implements that idea as the [random reference](SPEC.md#24-randomness) a service can pass around in place of a sensitive value.
+- [Polynomial Methods for Ensuring Data Integrity in Financial Systems](https://arxiv.org/abs/2409.07490) (2024) describes how to recover missing data from points kept in separate stores. That idea guides [branch key recovery](#recover-a-lost-key). Señuelo uses Shamir secret sharing to restore a key from two of three custodians.
+
+[Design sources](docs/prior-art.md#design-foundations) · [Citation metadata](CITATION.cff)
 
 [Architecture](docs/architecture.md) · [Key rotation](docs/wiki/Key-management.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md) · [MIT license](LICENSE)

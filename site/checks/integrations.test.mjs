@@ -72,6 +72,9 @@ test("The static guides link to the public example and identify the source check
   assert.equal(element("#recovery details pre code").textContent.trim(),
     source("../crates/senuelo-recovery/examples/stores.rs"))
   assert.match(element("#recovery samp").textContent, /verified the original field/)
+  assert.ok(element('#storage a[href="https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation"]'))
+  assert.ok(element('#store-keys a[href="#recovery"]'))
+  assert.ok(element('#recovery a[href="https://arxiv.org/abs/2409.07490"]'))
   const configurable = source("configurable.mjs")
   assert.equal(element("#configurable pre code").textContent, configurable)
   assert.equal(source(join(root,"configurable.mjs")), configurable)

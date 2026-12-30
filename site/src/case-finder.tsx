@@ -58,8 +58,8 @@ const scenarios: Scenario[] = [
   },
   {
     group:"Engineering", title:"Restore a lost branch key", field:"Master key", example:"recovery",
-    story:"Before an outage, a branch splits a key backup among three custodians. Each stores one encrypted share among decoys. If one store goes offline, the other two can restore the original key.",
-    terms:"disaster recovery backup Shamir secret sharing threshold quorum 2 of 3 split keys distributed databases SQLite"
+    story:"North loses its billing key and one backup store goes offline. Two custodians can restore the key so North can resend the invoice to the address it already holds.",
+    terms:"disaster recovery backup Shamir secret sharing polynomial interpolation redundant points lost key threshold quorum 2 of 3 split keys distributed databases SQLite"
   },
   {
     group:"Messages", title:"Resend a receipt", field:"Email address", example:"billing",
