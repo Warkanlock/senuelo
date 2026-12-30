@@ -17,12 +17,9 @@
   display:grid; grid-template-columns:minmax(0,47fr) minmax(0,53fr); align-items:center;
   padding:3rem 0 4rem; gap:1rem;
 }
-.hero-title {
-  display:flex; flex-wrap:wrap; align-items:flex-end; margin-top:1rem; gap:.25rem;
-}
 .first-look h1 {
   font:var(--heading-1); letter-spacing:-.065em; max-width:42.5rem;
-  width:fit-content; color:#545454;
+  width:fit-content; color:#545454; margin-top:1rem;
 }
 @supports (background-clip:text) {
   .first-look h1 > span:first-child {
@@ -34,39 +31,36 @@
 
 /* The English word always determines the width, baseline and accessible text. */
 .hero-word { display:inline-block; position:relative; }
-.word-form,.word-motion { display:none; }
+.word-forms { display:none; }
 @property --word-scan {
   syntax:"<percentage>";
   inherits:true;
   initial-value:0%;
 }
+@property --word-offset {
+  syntax:"<percentage>";
+  inherits:true;
+  initial-value:0%;
+}
 @media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none) and (scripting:enabled) {
-  .word-motion {
-    display:grid; place-items:center; width:2.75rem; height:2.75rem; position:relative;
-    color:var(--muted); border-radius:50%;
-  }
-  .word-motion::before {
-    content:""; position:absolute; width:1.5rem; height:1.5rem;
-    border:1px solid var(--line); border-radius:50%;
-  }
-  .word-motion:hover,.word-motion:focus-visible { color:var(--accent); }
-  .word-motion:hover::before,.word-motion:focus-visible::before { border-color:currentColor; }
-  .hero-word[data-running=true] { animation:word-sweep 4.8s cubic-bezier(.53,.04,.36,.99) infinite; }
-  .hero-word[data-running=true] > span:first-child {
+  .hero-word { --word-scan:0%; animation:word-sweep 4.8s cubic-bezier(.53,.04,.36,.99); }
+  .hero-word > span:first-child {
     display:inline-block; clip-path:inset(0 0 0 var(--word-scan));
   }
-  .hero-word[data-running=true] .word-form { display:inline; }
-  .word-form::before {
-    content:attr(data-text); display:grid; place-items:center; position:absolute; inset:0;
-    font:600 .42em/1 var(--mono); white-space:pre; letter-spacing:-.04em;
+  .word-forms {
+    position:absolute; inset:0; display:grid; grid-auto-rows:100%; overflow:hidden;
     color:var(--accent); user-select:none; pointer-events:none;
     clip-path:inset(0 calc(100% - var(--word-scan)) 0 0);
   }
-  .word-form[lang=zh-Hans]::before {
+  .word-forms > span { display:grid; place-items:center; translate:0 var(--word-offset); }
+  .word-forms > span::before {
+    content:attr(data-text); font:600 .42em/1 var(--mono); white-space:pre; letter-spacing:-.04em;
+  }
+  .word-forms > [lang=zh-Hans]::before {
     font:600 .88em/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
     letter-spacing:normal;
   }
-  .hero-word[data-running=true]::after {
+  .hero-word::after {
     content:""; position:absolute; pointer-events:none; left:var(--word-scan);
     top:6%; height:88%; width:.56em; translate:-50% 0;
     --ink-stroke:linear-gradient(var(--accent) 0 0);
@@ -82,8 +76,11 @@
     opacity:clamp(0%, min(var(--word-scan), 100% - var(--word-scan)) * 12, 100%);
   }
   @keyframes word-sweep {
-    0%,46%,96%,100% { --word-scan:0%; }
-    57%,85% { --word-scan:100%; }
+    0%,12% { --word-scan:0%; --word-offset:0%; }
+    /* Hold each of the four rows while the English word is covered. */
+    20% { --word-scan:100%; --word-offset:0%; animation-timing-function:steps(4, jump-none); }
+    92% { --word-scan:100%; --word-offset:-300%; }
+    100% { --word-scan:0%; --word-offset:-300%; }
   }
 }
 .first-look .purpose,.hero-action,.hero-action a,.habitat figcaption,.home .primary-link,.demo-panels h3 {

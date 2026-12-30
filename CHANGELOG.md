@@ -29,7 +29,7 @@ Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...
 
 - [Search use cases](https://blog.ignaciobrasca.com/senuelo/#when) by task or field. [Switch between branch keys](https://blog.ignaciobrasca.com/senuelo/#store-keys) to see which billing address each service can read.
 - [Choose an interface](https://blog.ignaciobrasca.com/senuelo/#start) to see setup commands, highlighted source and expected output. The JavaScript example uses separate v2 rows. The [explorer examples](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) keep the packed v1 layout.
-- The headline cycles through the Chinese translation of “data”, decimal ASCII, hexadecimal and assembly. The control stops the animation. Reduced motion keeps the text static.
+- The headline shows “data” in Chinese, decimal ASCII, hexadecimal and assembly once, then returns to English. Reduced motion keeps the text static.
 
 ### Rust
 

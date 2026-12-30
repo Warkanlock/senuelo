@@ -77,7 +77,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     return reference
   }
 
-  await t.test("The headline scans four forms without moving or changing its text", async t=>{
+  await t.test("The headline shows four forms once and settles on data without a playback button", async t=>{
     const reader = await browser.newPage({offline:true,reducedMotion:"no-preference"})
     t.after(()=>reader.close())
     await reader.route("**/*",serve)
@@ -86,27 +86,31 @@ test("Visitors can try a value locally, compare the database copy and run the in
     const heading = reader.getByRole("heading",{level:1,name:title,exact:true})
     const word = heading.locator(".hero-word")
     const action = reader.locator("#storage").getByRole("link",{name:"Try it in your browser"})
-    const stop = reader.getByRole("button",{name:"Stop headline animation"})
-    const play = reader.getByRole("button",{name:"Play headline animation"})
     const variants = ["数据","100  97\n116  97","0x6461\n0x7461","db 'da'\ndb 'ta'"]
     for (const width of [1440,320]) {
       await reader.setViewportSize({width,height:844})
       await reader.goto(base)
       await reader.evaluate(()=>document.fonts.ready)
-      await reader.waitForFunction(()=>document.querySelector(".hero-word")?.getAnimations().length)
+      assert.equal(await reader.locator("#storage > div button").count(),0)
+      const duration = await word.evaluate(node=>{
+        const [animation] = node.getAnimations()
+        animation.pause()
+        return animation.effect.getComputedTiming().endTime
+      })
+      assert.ok(duration>0 && duration<=5000)
       const bounds = await action.boundingBox()
       const original = await word.boundingBox()
       for (const [index,expected] of variants.entries()) {
-        // Seek each held frame using the real CSS timeline.
-        await word.evaluate((node,index)=>{
-          const [animation] = node.getAnimations()
-          animation.pause()
-          animation.currentTime = (index+.7)*animation.effect.getTiming().duration
-        },index)
-        await reader.waitForFunction(text=>{
-          const form = document.querySelector(".word-form")
-          return form.dataset.text===text && getComputedStyle(form).getPropertyValue("--word-scan")==="100%"
-        },expected)
+        // Sample the row actually visible inside the clipped word.
+        const visible = await word.evaluate((node,time)=>{
+          node.getAnimations()[0].currentTime = time
+          const top = node.getBoundingClientRect().top
+          return [...node.querySelectorAll("[data-text]")]
+            .filter(row=>Math.abs(row.getBoundingClientRect().top-top)<1)
+            .map(row=>row.dataset.text)
+        },duration * [.29,.47,.65,.83][index])
+        assert.deepEqual(visible,[expected])
+        assert.equal(await word.evaluate(el=>getComputedStyle(el).getPropertyValue("--word-scan")),"100%")
         const copied = await heading.evaluate(h=>{
           const range = document.createRange()
           range.selectNodeContents(h)
@@ -118,15 +122,15 @@ test("Visitors can try a value locally, compare the database copy and run the in
         assert.deepEqual(await word.boundingBox(),original)
         assert.deepEqual(await action.boundingBox(),bounds)
       }
-      await stop.press("Enter")
+      await word.evaluate(el=>el.getAnimations()[0].finish())
       assert.equal(await word.evaluate(el=>el.getAnimations().length),0)
+      assert.equal(await word.evaluate(el=>getComputedStyle(el).getPropertyValue("--word-scan")),"0%")
       assert.equal(await word.innerText(),"data")
       assert.deepEqual(await action.boundingBox(),bounds)
-      await play.press("Space")
-      await stop.waitFor()
     }
     await reader.emulateMedia({reducedMotion:"reduce"})
-    await stop.waitFor({state:"hidden"})
+    await reader.reload()
+    assert.equal(await word.locator(".word-forms").isVisible(),false)
     assert.equal(await word.evaluate(el=>el.getAnimations().length),0)
   })
 
@@ -175,7 +179,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     t.after(()=>text.close())
     await text.route("**/*",serve)
     await text.goto(base)
-    assert.equal(await text.locator(".hero-title button:visible").count(),0)
+    assert.equal(await text.locator(".word-forms").isVisible(),false)
     assert.equal(await text.locator(".hero-word").innerText(),"data")
     const steps = text.locator("#how ol")
     assert.equal(await steps.getByRole("listitem").count(),3)
