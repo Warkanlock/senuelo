@@ -32,7 +32,7 @@ pub struct Fields {
     decoys: [Input; 3],
 }
 
-/// A value and a borrowed array of v2 decoy descriptors.
+/// A value and a borrowed array of decoy descriptors.
 #[repr(C)]
 pub struct FieldsV2 {
     value: Input,
@@ -144,7 +144,7 @@ pub unsafe extern "C" fn senuelo_v1_seal(
     })
 }
 
-/// Calculate a v2 record's exact size from its public decoy count.
+/// Calculate a configurable record's exact size from its public decoy count.
 ///
 /// # Safety
 /// The aligned length pointer must be writable.
@@ -161,7 +161,7 @@ pub unsafe extern "C" fn senuelo_v2_record_len(decoy_count: usize, len: *mut usi
     })
 }
 
-/// Seal one v2 field with 1 through 255 decoys.
+/// Seal one field with 1 through 255 decoys.
 ///
 /// # Safety
 /// Keep all inputs, including the aligned descriptor array, readable and
@@ -209,7 +209,7 @@ pub unsafe extern "C" fn senuelo_v2_seal(
     })
 }
 
-/// Derive the lookup token for a v1 code word and its application context.
+/// Derive the lookup token for a fixed-count code word and its application context.
 ///
 /// # Safety
 /// Inputs must remain readable and unchanged for the call. The output
@@ -225,7 +225,7 @@ pub unsafe extern "C" fn senuelo_v1_lookup(
     unsafe { lookup(key, context, code, token, MasterKey::lookup) }
 }
 
-/// Derive the v2 lookup token before fetching the record.
+/// Derive the lookup token to fetch a configurable record.
 ///
 /// # Safety
 /// Inputs must remain readable and unchanged for the call. The output
@@ -259,7 +259,7 @@ unsafe fn lookup(key: Input, context: Input, code: Input, token: Output, derive:
     })
 }
 
-/// Authenticate a v1 record before returning the original field.
+/// Authenticate a fixed-count record before returning the original field.
 ///
 /// # Safety
 /// Inputs must remain readable and unchanged for the call. The output
@@ -288,7 +288,7 @@ pub unsafe extern "C" fn senuelo_v1_open(
     }
 }
 
-/// Authenticate a v2 record before returning the original field.
+/// Authenticate a configurable record before returning the original field.
 ///
 /// # Safety
 /// Inputs must remain readable and unchanged for the call. The output

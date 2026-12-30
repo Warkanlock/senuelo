@@ -14,12 +14,12 @@ fn main() -> Result<(), Error> {
     let context = b"simulation/7/draw/42/seat";
     let assigned = draw_seat()?;
     let decoys = [draw_seat()?, draw_seat()?, draw_seat()?];
-    let sealed = key.seal(
+    let sealed = key.seal_v2(
         context,
         &assigned,
-        decoys.each_ref().map(|seat| seat.as_slice()),
+        &decoys.each_ref().map(|seat| seat.as_slice()),
     )?;
-    let recovered = key.open(context, &sealed.code, &sealed.record)?;
+    let recovered = key.open_v2(context, &sealed.code, &sealed.record)?;
     assert_eq!(recovered, assigned);
     println!("Verified one synthetic seat assignment.");
     Ok(())

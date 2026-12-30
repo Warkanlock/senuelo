@@ -74,7 +74,7 @@ int senuelo_v1_open(senuelo_v1_input key, senuelo_v1_input context,
                     senuelo_v1_output value, size_t *value_len);
 
 /*
- * Wire format v2. Both versions use senuelo_v1_generate_key, the same
+ * Configurable decoys. Both formats use senuelo_v1_generate_key, the same
  * buffer and status contracts, and identical field and context limits.
  */
 #define SENUELO_V2_OK SENUELO_V1_OK
@@ -112,12 +112,12 @@ int senuelo_v2_seal(senuelo_v2_input key, senuelo_v2_input context,
 int senuelo_v2_lookup(senuelo_v2_input key, senuelo_v2_input context,
                       senuelo_v2_input code, senuelo_v2_output token);
 
-/* Supply the complete v2 record, at least 253 output bytes and a length. */
+/* Supply the complete configurable record, at least 253 output bytes and a length. */
 int senuelo_v2_open(senuelo_v2_input key, senuelo_v2_input context,
                     senuelo_v2_input code, senuelo_v2_input record,
                     senuelo_v2_output value, size_t *value_len);
 
-/* As above, but dispatch an already fetched v1 or v2 record by prefix. */
+/* As above, but dispatch an already fetched record of either format by prefix. */
 int senuelo_open_any(senuelo_v1_input key, senuelo_v1_input context,
                      senuelo_v1_input code, senuelo_v1_input record,
                      senuelo_v1_output value, size_t *value_len);

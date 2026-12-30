@@ -1,82 +1,35 @@
-# Implementing Señuelo wire formats v1 and v2
+# Implementing Señuelo
 
-[Alpha specification](../SPEC.md) · [V1 vectors](../vectors/v1.json) · [V2 vectors](../vectors/v2.json) · [Value row IDs](../vectors/rows-v2.json) · [Implementation guide](../docs/implementation-guide.md) · [Threat model](../docs/threat-model.md) · [Prior art](../docs/prior-art.md) · [MIT license](../LICENSE)
+[Alpha specification](../SPEC.md) · [Current test cases](../vectors/v2.json) · [Row IDs](../vectors/rows-v2.json) · [Implementation guide](../docs/implementation-guide.md) · [Threat model](../docs/threat-model.md) · [Prior art](../docs/prior-art.md) · [MIT license](../LICENSE)
 
-**Use synthetic data only.** All keys in this kit are public. Use them only
-to reproduce the examples and tests. Never use them to protect application data.
+Start with a [billing email](../docs/implementation-guide.md#decide-whether-this-fits). An invoice job carries a customer ID. An authorized worker uses the reference on the customer row, the original field context and a key held outside the database to recover the address.
 
-The optional [two of three key recovery profile](../protocol/recovery.md) has a separate [R1 fixture](../vectors/recovery.json). A field reader can implement v1 or v2 without a backup system.
+Each write puts the address in a random position among 1 to 255 decoys. Each encrypted slot includes its own role. A database copy can show which entries belong together without identifying the original. Encryption protects the contents. The [security argument](../SPEC.md#83-security-argument) makes a separate claim about position.
 
-Start with the [billing workflow](../docs/implementation-guide.md#decide-whether-this-fits).
-An invoice job carries a customer ID. The billing row keeps a random reference.
-The authorized worker uses a key held outside the database to recover the address.
-Decoys give the address several possible positions. A [database copy](../docs/threat-model.md#what-a-copy-reveals)
-contains the encrypted alternatives without a visible marker for the real one.
-
-A v1 write produces a 32-byte code word (the reference), a 32-byte lookup
-token and a 1,188-byte record. Each slot encrypts one value with its role.
-On read, the worker derives the token from the reference, master key and
-original field context. It fetches one record and verifies all four slots
-before releasing the billing address. Damage to any slot, including a decoy,
-causes the read to fail.
-
-This guide is informative. The [specification](../SPEC.md) defines the bytes,
-validation rules and failure behavior. The wire version identifies the record
-layout. Software releases have their own versions.
-
-The general model leaves the group size open. Wire format v1 requires exactly
-three decoys and one real value. No setting changes that count. [Wire format v2](../SPEC.md#10-wire-format-v2)
-takes 1 to 255 decoys. It authenticates the count and uses distinct labels
-for lookup and encryption. Even at three decoys its bytes differ from v1.
-The following walkthrough implements v1. For v2, apply the [write](../SPEC.md#103-write)
-and [read](../SPEC.md#104-read-and-migration) changes and reproduce the
-[v2 cases](../vectors/v2.json), including the retry on a rejected position byte.
-
-For the optional [separate value rows profile](../SPEC.md#108-separate-value-rows),
-the field policy supplies the public count. Store one derived ID and one
-encrypted slot per row. Keep the token and packed record out of storage.
-To test a reader, match cases in the [ID vectors](../vectors/rows-v2.json)
-by name to their v2 inputs. Derive the IDs in index order, pair each with its
-296-byte slot, reverse the results and reconstruct the exact v2 record.
-A failed reconstruction must release no plaintext.
+This guide is informative. Follow the [specification](../SPEC.md) for exact bytes, validation and failure behavior. Keep the public keys and fixed draws in a test harness. Never use them for application data.
 
 ## Implement one operation at a time
 
-Follow the [worked example](../SPEC.md#92-worked-example) with the `email`
-case in [vectors/v1.json](../vectors/v1.json). Decode
-each byte string from lowercase hexadecimal. Read `position_byte` as an
-integer. Keep the fixed keys and draws in the test harness.
+Start with `retry` in the [current vectors](../vectors/v2.json). Decode byte strings from hexadecimal and read `position_bytes` as a sequence of unsigned integers. Check the [worked example](../SPEC.md#92-worked-example) after each step.
 
-1. [Check the layout](../SPEC.md#3-binary-objects). Split the supplied
-   `record` into the four-byte header and four 296-byte slots. Each slot
-   starts with the corresponding 24-byte entry from `nonces`.
-2. [Derive the token](../SPEC.md#4-derivation-and-lookup) from `key`, `code`
-   and `context`. Compare all 32 bytes with `token`.
-3. [Read the supplied record](../SPEC.md#6-read-and-failures). Expect
-   the exact bytes of `billing@example.org`. This check does not require
-   a working writer.
-4. [Write with the supplied draws](../SPEC.md#5-write). Inject the code
-   word, position byte and four nonces into the test harness. The low two
-   bits of 170 select slot 2. Put the three decoys in slots 0, 1 and 3 in
-   that order. Compare the entire result with `record`.
-5. Repeat for the remaining cases. For each case, apply each modification
-   listed in [the rejection cases](../SPEC.md#93-rejection-cases) to a fresh
-   copy. Test the final byte of each slot separately. Expect 11 failed reads
-   per case and no plaintext.
+1. [Check the layout](../SPEC.md#31-record-layout). Split the 893-byte record into a five-byte header and three 296-byte slots. Each slot starts with its corresponding 24-byte nonce.
+2. [Derive the token](../SPEC.md#4-derivation-and-lookup) from `key`, `code` and `context`. Compare all 32 bytes with `token`. Only the first four header bytes enter the lookup.
+3. [Open the supplied record](../SPEC.md#61-open) before implementing a writer. Authenticate the full header and check every slot. Expect the six bytes of `503176`.
+4. [Write with the supplied draws](../SPEC.md#53-seal). Discard position byte 255 and accept 254. Place the two decoys in order at indexes 0 and 1 and the real value at index 2. Compare the entire record with the supplied bytes.
+5. Run the remaining cases and the [negative checks](../SPEC.md#106-conformance). Altering even a decoy must fail the whole read without returning plaintext.
 
 ## Coverage
 
-| Case | Position byte | Real slot | What to check |
+| Case | Decoys | Real slot | Check |
 | --- | ---: | ---: | --- |
-| `email` | 170 | 2 | The worked example matches the independent fixture. |
-| `binary` | 255 | 3 | The context contains a zero byte. The field and one decoy use all 253 bytes. |
-| `empty` | 4 | 0 | An empty value succeeds even when one decoy is empty. |
-| `repeat` | 1 | 1 | All four values match. The authenticated role identifies the field. |
+| `empty` | 1 | 0 | An empty value is a successful result. |
+| `retry` | 2 | 2 | The first position draw falls outside the accepted range. |
+| `binary` | 3 | 1 | The reader preserves embedded zero bytes. |
+| `many` | 7 | 7 | The final slot holds the original. |
 
-A writer and reader can agree on the same encoding mistake. Compare both
-directions with the supplied bytes before testing fresh round trips.
-The [conformance checklist](../SPEC.md#94-conformance-checklist) covers the checks beyond
-these examples.
+For [separate rows](../SPEC.md#108-separate-value-rows), match each case by name to its [ID vector](../vectors/rows-v2.json). Use the count from the field policy. Pair each derived ID with its slot, reverse the row order and reconstruct the exact record. Repeat with a row missing and require failure.
+
+For fixed-count compatibility, run the [original vectors](../vectors/v1.json) and [rejection cases](../SPEC.md#93-rejection-cases) separately. Even with three decoys the two formats have distinct headers, derivation labels and authenticated inputs. Never retry a different format after failure. See the [conformance checklist](../SPEC.md#94-conformance-checklist).
 
 ## Connect a store
 
@@ -89,8 +42,10 @@ or row IDs, missing entries and interrupted key rotation. The database can obser
 repeated lookups. See [what a copy reveals](../docs/threat-model.md#what-a-copy-reveals)
 when choosing a storage profile.
 
+For [independent databases](../SPEC.md#75-independent-databases), repeat the billing workflow with the same local customer ID in two branches. Check that a branch can recover its address after restart and that swapping keys fails. The optional [recovery profile](../protocol/recovery.md) and [custody fixture](../vectors/recovery.json) cover backup of one key.
+
 ## Use the kit offline
 
 Extract the entire archive. Open `README.md` in a Markdown viewer.
 The links above work offline. Use a hex decoder to read the byte strings
-in `vectors/v1.json` and compare them with your implementation's output.
+in `vectors/v2.json` and compare them with your implementation's output.

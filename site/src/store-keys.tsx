@@ -48,7 +48,7 @@ export function StoreKeys() {
   },[])
   return <section id="store-keys" tabIndex={-1} aria-labelledby="keys-title">
     <h2 id="keys-title">One report across two databases</h2>
-    <p>North and South each have a billing database and a key. Finance can add up the invoices without either key. Each branch can read only its own billing email.</p>
+    <p>North bills $120 and South bills $80. Finance can add up the invoices without either branch’s key. When a customer asks for another copy of the North invoice, only North’s billing worker needs the email address.</p>
     <div className="branch-example">
       <div>
         <div className="key-demo">
@@ -67,15 +67,16 @@ export function StoreKeys() {
             <div className="store-total"><strong>Invoice total</strong><strong>${total}</strong></div>
           </div>
           {results===null ? <p role="alert">The browser could not run the example. Download both files to try it locally.</p> :
-            <p>Choose a key to see which email that branch can read. The total stays visible.</p>}
+            <p>Choose <strong>North key</strong> to recover the address for the resend. Switch to <strong>South key</strong> and see which address stays locked. The total never changes.</p>}
         </div>
-        <p>Separate keys limit access by branch. Each branch encrypts its billing email and three decoys in separate rows. Nothing in those rows marks which address is real.</p>
+        <p>Each branch keeps its key outside its database. Give Finance only the totals. After authorizing the resend, North’s worker uses the reference and its own key to find four encrypted rows in North’s database.</p>
+        <p>Three rows hold fictional addresses. Nothing in the rows marks the real one. The worker checks all four and selects the address locally. The separate keys keep North from reading South’s address.</p>
         <a href="#independent-stores">Plan access for each branch <ArrowRightIcon aria-hidden="true" size={16}/></a>
       </div>
       <div>
         <Snippet label="branches.mjs" language="javascript" code={BRANCH_EXAMPLE} preview={preview}/>
         <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./branches.mjs" download>branches.mjs</a> together. Run <code>node branches.mjs</code> with Node.js 22.13 or later for built-in SQLite support.</p>
-        <p>The browser simulates both branches. The downloaded program creates two temporary SQLite databases. It prints the total and both fictional emails, then checks that swapping keys fails.</p>
+        <p>The browser simulates both branches. The download runs both workers in one process with two temporary SQLite databases. It prints the total and both fictional addresses, checks that swapping keys fails and sends no email.</p>
       </div>
     </div>
   </section>

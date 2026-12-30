@@ -16,23 +16,24 @@ In the private report, include the affected tag or Git commit, interface, operat
 
 ## Identify your build
 
-Use [`Cargo.lock`](README.md#install) to find the Git revision of each dependency. The [tagged release](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) and current development builds both use package version `1.0.0`. See [unreleased changes](CHANGELOG.md#unreleased) for v2 support and newer storage checks. On either build, validate existing schemas before use and roll back on errors.
+Use [`Cargo.lock`](README.md#install) to find the Git revision of each dependency. The current source and the [tagged release](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) both use package version `1.0.0`. Use the [current source](CHANGELOG.md#unreleased) for configurable decoys, separate rows and newer storage checks. The tag supports fixed-count records. On either build, validate existing schemas before use and roll back on errors.
 
 ## Upgrade the SQLite adapter
 
-Use `v1.0.0` for SQLite. Version 0.1.0 bundled an SQLite release affected by [RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459.html). The advisory applies when a process opens a database and a matching write-ahead log that a less trusted party could have supplied. Keep both files under trusted control.
+Upgrade from package version `0.1.0`, which bundled an SQLite release affected by [RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459.html). The advisory applies when a process opens a database and a matching write-ahead log that a less trusted party could have supplied. Keep both files under trusted control.
 
-1. Update all Señuelo dependencies to the [same release](README.md#install). Use the adapter's `senuelo_sqlite::rusqlite` import for connection types.
+1. Update all Señuelo dependencies to the [same revision](README.md#install). Use the adapter's `senuelo_sqlite::rusqlite` import for connection types.
 2. Run `cargo tree -i libsqlite3-sys`. The workspace locks version 0.39.1, which bundles SQLite 3.54.1. The affected range ends before 0.39.0.
-3. Rebuild the application and commit its lockfile. Verify a synthetic record before deploying. The v1 record format and key requirements remain unchanged.
+3. Rebuild the application and commit its lockfile. Verify a synthetic record before deploying. Updating SQLite leaves existing fixed-count records and keys unchanged. Follow the [migration procedure](SPEC.md#104-read-and-migration) to change the record format.
 
 ## Deployment checklist
 
 - Keep the [master key](docs/wiki/Key-management.md) outside SQL, logs, and database backups. Keep a separate recovery copy. A new key cannot restore existing records.
+- For [independent databases](docs/implementation-guide.md#independent-data-sources), restrict each worker to its branch’s database and keys. Select the branch from the authorized request. Never retry a failed read against another branch or key.
 - With [R1 recovery](protocol/recovery.md), pin the current manifest outside the custodian stores. Treat two released shares as the master key. Never submit a wrapping key, a release or a real recovery package in a bug report.
 - Authorize the tenant and record before constructing the field context. Check the exact bytes on both read and write.
 - Commit the reference and all encrypted data in one [transaction](docs/wiki/Storage.md). Read them in one consistent snapshot. Authenticate every slot before using plaintext. Never fall back to an unverified value on failure.
-- Treat the wire version and decoy count as public. Avoid choosing counts from sensitive attributes. Bound packed v2 record reads at 75,781 bytes. For [separate rows](SPEC.md#108-separate-value-rows), require exactly the IDs derived from the field policy, reference, key and context.
+- Treat the format and decoy count as public. Avoid choosing counts from sensitive attributes. Bound [packed record](SPEC.md#101-public-header-and-size) reads at 75,781 bytes and validate the exact length for the count. For [separate rows](SPEC.md#108-separate-value-rows), require exactly the IDs derived from the field policy, reference, key and context.
 - Keep real values and decoys out of telemetry. Clear application buffers when finished. Check timing and access logs separately from error messages.
 - Restore the application references, encrypted data, field policies and matching keys together. The protocol cannot identify a replay of an entire valid snapshot.
 
@@ -53,7 +54,7 @@ A clean result covers advisories in the database at the time of the scan. It say
 
 | Check | Evidence and scope |
 | --- | --- |
-| Protocol compatibility | [Rust](crates/senuelo/src/vectors.rs) and [C](crates/senuelo-ffi/tests/conformance.c) check the [v1 fixtures](vectors/v1.json), [v1 rejection cases](SPEC.md#93-rejection-cases) and [v2 fixtures](vectors/v2.json). The [separate row tests](crates/senuelo/src/v2/rows.rs) check the derived IDs against [their own vectors](vectors/rows-v2.json). |
+| Protocol compatibility | [Rust](crates/senuelo/src/vectors.rs) and [C](crates/senuelo-ffi/tests/conformance.c) check the [configurable records](vectors/v2.json), [fixed-count fixtures](vectors/v1.json) and [fixed-count rejection cases](SPEC.md#93-rejection-cases). The [separate row tests](crates/senuelo/src/v2/rows.rs) check the derived IDs against [their own vectors](vectors/rows-v2.json). |
 | Storage | [SQLite](crates/senuelo-sqlite/tests/storage.rs) and [PostgreSQL](crates/senuelo-postgres/tests/database.rs) exercise transactions, rotation, and dumps. The tests cover their synthetic records and selected storage representations. |
 | Memory handling | The [core](crates/senuelo/src/lib.rs) clears its stored key and guards temporary buffers. The [C caller](crates/senuelo-ffi/include/senuelo.h) owns pointer validity, buffer lifetimes, and cleanup. |
 | Distribution | [Two release builds](scripts/verify-build.sh) compare static and shared libraries on one host. The [Pages job](.github/workflows/pages.yml) checks [the exact public file list](scripts/check-docs.py) and the contents of both ZIP archives. The [kit checks](scripts/test_protocol.py) cover fixture structure, the worked example and archive reproducibility. |

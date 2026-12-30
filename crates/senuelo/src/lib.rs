@@ -1,12 +1,13 @@
-//! Field protection for fixed-width slots. The original methods use v1.
-//! Use [v2] to set the number of decoys with each write.
+//! Protect a field with [1 to 255 decoys](v2). The public count determines the
+//! record size. A random position and encrypted roles hide which slot holds the
+//! original value from someone reading a database copy without the key.
 //!
-//! Use a fresh code word on every write. Store a token and record together by
-//! default, or use [v2::rows] for a shared table of encrypted slots. Keep the
-//! master key outside the database.
+//! Store a fresh reference on the application row. Keep the lookup token and
+//! record in a second table, or use [separate rows](v2::rows). Keep the key
+//! outside the database. The original methods use a fixed count of three.
 //!
 #![doc = "```rust"]
-#![doc = include_str!("../examples/field.rs")]
+#![doc = include_str!("../examples/configurable.rs")]
 #![doc = "```"]
 
 use chacha20poly1305::{
@@ -28,7 +29,7 @@ mod vectors;
 pub const CODE_LEN: usize = 32;
 /// Size in bytes of a storage lookup key.
 pub const TOKEN_LEN: usize = 32;
-/// Length of the complete v1 record including the header.
+/// Length of the complete fixed-count record including the header.
 pub const RECORD_LEN: usize = 1188;
 /// Maximum length in bytes of any candidate.
 pub const MAX_VALUE_LEN: usize = 253;
@@ -58,7 +59,7 @@ pub struct Sealed {
     pub code: [u8; CODE_LEN],
     /// Opaque index used by the storage adapter.
     pub token: [u8; TOKEN_LEN],
-    /// Binary v1 constellation.
+    /// Binary fixed-count constellation.
     pub record: [u8; RECORD_LEN],
 }
 

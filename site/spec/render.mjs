@@ -44,10 +44,15 @@ function render(file, prefix) {
   if (!prefix) {
     const label = article.querySelector("h1 + p > strong")
     const parts = label?.textContent.split(" · ")
-    if (parts?.length !== 2) throw Error("Missing specification maturity or wire version")
+    if (parts?.length !== 2) throw Error("Missing specification maturity or profile")
     edition = parts.map(escape)
     label.parentElement.remove()
   }
+  // Preserve published permalinks when chapter names change.
+  const aliases = new Map([
+    ["10-configurable-records", "10-wire-format-v2"],
+    ["implementation-guide-migrate-fixed-count-records", "implementation-guide-migrate-to-v2"]
+  ])
   for (const heading of article.querySelectorAll("h1,h2,h3,h4,h5,h6")) {
     const level = Number(heading.tagName.slice(1))
     const title = heading.textContent.trim()
@@ -57,6 +62,11 @@ function render(file, prefix) {
     ids.add(id)
     heading.id = id
     heading.tabIndex = -1
+    if (aliases.has(id)) {
+      const alias = win.document.createElement("span")
+      alias.id = aliases.get(id)
+      heading.prepend(alias)
+    }
     contents.push(`<a class="level-${level}" href="#${id}">${level === 1 ? "Introduction" : escape(title)}</a>`)
     if (level === 1) continue
     const anchor = win.document.createElement("a")
@@ -112,7 +122,7 @@ const html = `<!doctype html>
   <nav aria-label="Reference">
     <a href="#implementation-guide">Implementation guide</a>
     <a href="#fixtures">Vectors</a>
-    <a href="./senuelo-v1.zip" download>Offline kit ↓</a>
+    <a href="./senuelo-spec.zip" download>Offline kit ↓</a>
   </nav>
 </header>
 <div class="book">
@@ -134,11 +144,12 @@ const html = `<!doctype html>
     <article>
       <h2 id="fixtures" tabindex="-1">Vector explorer<a href="#fixtures" class="permalink" aria-label="Link to vector explorer">#</a></h2>
       <p>Each case lists the fixed inputs and the expected token and record. The keys, nonces and real slot positions are public test data. Never use these keys or nonces to protect application data.</p>
-      <p><a href="./v1.json" download>V1 cases and rejection tests (JSON)</a></p>
-      ${vectors(1)}
-      <p><a href="./v2.json" download>V2 cases with 1, 2, 3 and 7 decoys (JSON)</a></p>
-      <p><a href="./rows-v2.json" download>Separate value row IDs for each v2 case (JSON)</a></p>
+      <p><a href="./v2.json" download>Configurable records with 1, 2, 3 and 7 decoys (JSON)</a></p>
+      <p><a href="./rows-v2.json" download>Separate value row IDs for each case (JSON)</a></p>
       ${vectors(2)}
+      <p><a href="./v1.json" download>Fixed-count compatibility and rejection tests (JSON)</a></p>
+      ${vectors(1)}
+
       <p><a href="./recovery.json" download>R1 key recovery packages and releases (JSON)</a></p>
     </article>
     <footer><a href="#introduction">Back to the specification</a><a href="../">Señuelo home</a></footer>

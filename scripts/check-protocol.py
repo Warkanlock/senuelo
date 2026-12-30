@@ -240,10 +240,11 @@ def check_recovery_vector(data):
         raise SystemExit("The R1 fixture differs from the reviewed public test vector")
 
 
-def write_kit(output, files):
+def write_kit(output, files, *, legacy_path=False):
+    folder = "senuelo-v1" if legacy_path else "senuelo-spec"
     with ZipFile(output, "w") as archive:
         for name, data in files.items():
-            entry = ZipInfo(f"senuelo-v1/{name}")
+            entry = ZipInfo(f"{folder}/{name}")
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, data)
@@ -261,12 +262,12 @@ def main():
     v2_count = check_v2_vectors(files["vectors/v2.json"])
     check_row_vectors(files["vectors/rows-v2.json"])
     check_recovery_vector(files["vectors/recovery.json"])
-    print(f"Checked {count} v1 and {v2_count} v2 layouts, R1 fixture and local links")
+    print(f"Checked {v2_count} configurable and {count} fixed-count layouts, R1 fixture and local links")
     if output:
         if output.suffix != ".zip" or output.is_symlink():
             parser.error("--output must name a .zip file")
         output.parent.mkdir(parents=True, exist_ok=True)
-        write_kit(output, files)
+        write_kit(output, files, legacy_path=output.name == "senuelo-v1.zip")
         print(f"Wrote {output}")
 
 

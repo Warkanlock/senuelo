@@ -2,7 +2,7 @@
 
 An invoice job needs a customer ID to schedule delivery. Only the mail worker needs the address. Put the ID on the queue, a random reference on the customer’s billing row and the encrypted address in a separate table. The reporting service can count invoices without the key.
 
-This guide follows one billing email through a write, a restart, a read and a key rotation. The SQL uses v1 and synthetic data for the [alpha specification](../SPEC.md#1-scope). For v2, see [packed records](#migrate-to-v2) and [separate value rows](#share-a-table-of-encrypted-values).
+Follow one billing email through a write, a restart, a read and a key rotation. The SQL packs the address and three decoys into one record. The [alpha specification](../SPEC.md#1-scope) also supports [separate value rows](#share-a-table-of-encrypted-values). For older data, see [Migrate fixed-count records](#migrate-fixed-count-records).
 
 ## Decide whether this fits
 
@@ -25,20 +25,24 @@ The reference is public. Possession of it grants no access to the field. The app
 
 ## Independent data sources
 
-Suppose two branches each have a customer with local ID 42. Both issue invoices. A report combines branch IDs, invoice IDs and amounts. The reporting service needs neither email address nor key.
+A retailer closes the day with one US$120 invoice at North and one US$80 invoice at South. Both branches use local customer ID 42. Finance needs the US$200 total. Only a branch worker resending a receipt needs that customer’s billing email.
+
+Keep invoice amounts readable in each branch database. Sum them locally and send Finance the branch identifier and subtotal. The address and its decoys live in a separate table. They never create invoice rows or change the total.
 
 1. Give each branch a separate [master key](../SPEC.md#73-key-management) for each epoch. Keep keys in an external key manager. Restrict each worker to the keys for its branch. The current APIs require key bytes in the trusted process. The application handles provisioning and access control.
 2. Authorize the request before selecting a database and key. Resolve the branch through trusted settings. Bind the branch, customer and field in the context, for example `branch/north/customer/42/billing-email`. Reject unknown branches and epochs. Never try the other branch’s key after an error.
 3. Store the reference and all encrypted entries for one field in a single local transaction. Read them together in one snapshot. SQLite and PostgreSQL each support this pattern. Neither adapter coordinates transactions across independent stores.
-4. Test that a worker with only the north key cannot open the south record, even with the correct south context and reference. Test rotation and recovery for each branch independently.
+4. Verify that the North key cannot open the South record even with the correct South context and reference. Repeat in the opposite direction. Test rotation and recovery for each branch independently.
 
-Each database holds complete records. The application provisions each branch key. The optional [R1 profile](../protocol/recovery.md) splits a backup of one branch key among three custodians. A normal read still uses the complete branch key. A principal able to fetch every branch key can read every branch’s records with the corresponding inputs. Replicas of the same encrypted data need the original key for reads. Copying a reference alone grants no new access and can link the copies.
+[Run the two-branch example](https://github.com/Warkanlock/senuelo/wiki/Use-cases#report-across-two-databases) to check both key swaps with two SQLite databases. The example uses [separate rows](#share-a-table-of-encrypted-values) and keeps both keys in one process for the checks. In deployment, anyone with both keys and the corresponding data could read both branches’ addresses. Each branch needs its own access policy.
+
+[Separate databases and keys](../SPEC.md#75-independent-databases) let each branch control access. Decoys hide which encrypted entry holds the address in a database copy without the key. The optional [R1 profile](../protocol/recovery.md) splits a backup of one key among three custodians. Normal reads still use a complete key. Replicas need the original key to recover values. Copying a reference can link the copies.
 
 ## Define the field
 
-**Can I choose the number of decoys?** You choose how to generate them. Wire format v1 fixes the count at exactly three per field. Every v1 reader expects four slots in 1,188 bytes. [V2](../SPEC.md#10-wire-format-v2) accepts 1 to 255 decoys. Each extra decoy adds one slot to authenticate. It costs 296 bytes in a packed record or 328 bytes with the ID in [separate value rows](#share-a-table-of-encrypted-values). [Compare the measured costs](../SPEC.md#107-measured-costs).
+Choose **1 to 255 decoys** per field policy. The count is public. A uniform count avoids distinguishing fields by this choice within a class. Each extra decoy adds one slot to authenticate. It costs 296 bytes in a packed record or 328 bytes with its ID in [separate value rows](#share-a-table-of-encrypted-values). [Compare the measured costs](../SPEC.md#107-measured-costs).
 
-The [public test vectors](../vectors/v1.json) include fixed keys for tests only. Use the `email` case as a checkpoint. In this example an authorized request identifies tenant 8 and customer 42. Encode both as positive decimal integers without leading zeros. The fixed path includes the field name and has no trailing newline.
+The SQL walkthrough uses one database with a packed record for each billing contact. Set the billing policy to **three decoys**. An authorized request identifies tenant 8 and customer 42. Encode both as positive decimal integers without leading zeros. The context includes the field name and has no trailing newline.
 
 | Input | Bytes or text |
 | --- | --- |
@@ -53,15 +57,17 @@ The service reconstructs the same bytes on every read. Never accept an arbitrary
 
 The [input limits](../SPEC.md#2-inputs-and-domain) count bytes after encoding. Context occupies 1 to 65,535 bytes. Each candidate occupies 0 to 253 bytes. Reject oversized inputs before writing. Truncating a UTF-8 address can change its meaning. Empty and repeated values work at the protocol level. An address validator can impose stricter rules on all four candidates.
 
-Only the billing address is the intended recipient. The other addresses are fixed so that anyone can reproduce the fixture. They never create customers or mail jobs. Anyone reading the example can recognize its decoys. A public generator can instead draw fresh alternatives at write time. Keep the actual draws and their roles out of logs.
+Only the billing address is the intended recipient. The three fictional addresses make the walkthrough reproducible. They never create customers or mail jobs. Anyone reading the example can recognize its decoys. A public generator can instead draw fresh alternatives at write time. Keep the actual draws and their roles out of logs.
 
 For a different field, identify the population, the public information that constrains it and how often values repeat. Sample three alternatives under that policy with operating system randomness. A valid address format alone establishes no probability that a person would choose that address. See the [threat model](threat-model.md) for the separate question of plaintext plausibility.
 
 ## Prepare storage
 
-Each tenant and customer pair has at most one billing contact. The `email_ref` column holds the code word. The separate record table has no customer ID. The application derives the lookup token locally. The three [binary objects](../SPEC.md#3-binary-objects) occupy 32 + 32 + 1,188 = 1,252 bytes before identifiers, epoch, indexes and storage overhead.
+Each tenant and customer pair has at most one billing contact. The `email_ref` column holds the code word. The separate record table has no customer ID. The application derives the lookup token locally.
 
-Choose one migration for an empty schema. If an adapter already created `senuelo_records`, compare the existing table with the definition before relying on it. Creating a missing table does not repair an existing one.
+For three decoys the [packed record](../SPEC.md#101-public-header-and-size) occupies 5 + 4 × 296 = 1,189 bytes. The 32-byte reference and 32-byte token bring the total to **1,253 bytes per field** before identifiers, epoch, indexes and storage overhead.
+
+Choose one migration for an empty schema. If an adapter already created `senuelo_records_v2`, compare its definition with the one below. The shared table accepts every supported count and checks the prefix, count and length. The application enforces the billing policy and authenticates the contents. Creating a missing table does not repair an existing one.
 
 ### SQLite
 
@@ -76,9 +82,14 @@ CREATE TABLE billing_contacts (
     PRIMARY KEY (tenant_id, customer_id)
 ) STRICT, WITHOUT ROWID;
 
-CREATE TABLE senuelo_records (
+CREATE TABLE senuelo_records_v2 (
     token BLOB PRIMARY KEY NOT NULL CHECK (length(token) = 32),
-    record BLOB NOT NULL CHECK (length(record) = 1188)
+    record BLOB NOT NULL CHECK (
+        length(record) BETWEEN 597 AND 75781
+        AND substr(record, 1, 4) = X'534E4C02'
+        AND (length(record) - 5) % 296 = 0
+        AND hex(substr(record, 5, 1)) = printf('%02X', (length(record) - 5) / 296 - 1)
+    )
 ) STRICT, WITHOUT ROWID;
 ```
 
@@ -95,9 +106,13 @@ CREATE TABLE billing_contacts (
     PRIMARY KEY (tenant_id, customer_id)
 );
 
-CREATE TABLE senuelo_records (
+CREATE TABLE senuelo_records_v2 (
     token BYTEA PRIMARY KEY CHECK (octet_length(token) = 32),
-    record BYTEA NOT NULL CHECK (octet_length(record) = 1188)
+    record BYTEA NOT NULL CHECK (
+        octet_length(record) BETWEEN 597 AND 75781
+        AND substring(record FROM 1 FOR 4) = decode('534e4c02', 'hex')
+        AND octet_length(record) = 5 + 296 * (1 + get_byte(record, 4))
+    )
 );
 ```
 
@@ -111,14 +126,14 @@ On restart, load the trusted mapping from supported epochs to key handles. Verif
 
 ## Write the email
 
-Use the [write procedure](../SPEC.md#5-write) with the active key, the exact context and the four addresses above. The result is a fresh code word `W`, a token `T` and a record `R`. A normal run produces different bytes from the deterministic fixture.
+Use the [write procedure](../SPEC.md#103-write) with the active key, the exact context and the four addresses above. The result is a fresh code word `W`, a token `T` and a record `R`. Each write uses fresh randomness, even for the same email.
 
 Run the following statements separately on one connection inside one transaction. Parameters restart at 1 for each statement. Use PostgreSQL placeholders as shown and replace `$1`, `$2` and so on with `?1`, `?2` for SQLite. Bind the binary objects as bytes, without hex encoding.
 
 ```sql
 BEGIN;
 -- Bind T, R.
-INSERT INTO senuelo_records (token, record) VALUES ($1, $2);
+INSERT INTO senuelo_records_v2 (token, record) VALUES ($1, $2);
 -- Bind 8, 42, W, 1.
 INSERT INTO billing_contacts (tenant_id, customer_id, email_ref, epoch)
 VALUES ($1, $2, $3, $4);
@@ -137,14 +152,14 @@ SELECT email_ref, epoch FROM billing_contacts
 WHERE tenant_id = $1 AND customer_id = $2;
 ```
 
-Require exactly one row and a 32-byte reference. Select the key from the trusted epoch mapping. Rebuild the context and [derive the token](../SPEC.md#4-derivation-and-lookup) from that key, context and reference. Use all 32 bytes in the second query.
+Require exactly one row and a 32-byte reference. Select the key from the trusted epoch mapping. Rebuild the context and [derive the token](../SPEC.md#102-derivation-and-lookup) from that key, context and reference. Use all 32 bytes in the second query.
 
 ```sql
 -- Bind the derived token.
-SELECT record FROM senuelo_records WHERE token = $1;
+SELECT record FROM senuelo_records_v2 WHERE token = $1;
 ```
 
-Require one complete 1,188-byte record. Follow the [read procedure](../SPEC.md#6-read-and-failures) to authenticate all four slots and validate the frames. Commit the read transaction before returning the 19 bytes of `billing@example.org`. Roll back on failure and return one generic error without partial output.
+Require exactly one 1,189-byte record with the expected prefix and count of three. Follow the [read procedure](../SPEC.md#104-read-and-migration) to authenticate all four slots and validate the frames. Commit the read transaction before returning the 19 bytes of `billing@example.org`. Roll back on failure and return one generic error without partial output.
 
 A reader with an older snapshot can finish using the prior key. A new transaction sees the committed replacement. This protects consistency during rotation. Restoring an older valid snapshot can still return an earlier address.
 
@@ -156,13 +171,13 @@ For rotation, provision an independent key for epoch 2 and direct new writes the
 
 ```sql
 -- Bind new token, new record.
-INSERT INTO senuelo_records (token, record) VALUES ($1, $2);
+INSERT INTO senuelo_records_v2 (token, record) VALUES ($1, $2);
 -- Bind new reference, new epoch, 8, 42, old reference, old epoch.
 UPDATE billing_contacts SET email_ref = $1, epoch = $2
 WHERE tenant_id = $3 AND customer_id = $4
   AND email_ref = $5 AND epoch = $6;
 -- Bind old token.
-DELETE FROM senuelo_records WHERE token = $1;
+DELETE FROM senuelo_records_v2 WHERE token = $1;
 ```
 
 For deletion, run the following pair in place of the three replacement statements.
@@ -173,7 +188,7 @@ DELETE FROM billing_contacts
 WHERE tenant_id = $1 AND customer_id = $2
   AND email_ref = $3 AND epoch = $4;
 -- Bind old token.
-DELETE FROM senuelo_records WHERE token = $1;
+DELETE FROM senuelo_records_v2 WHERE token = $1;
 ```
 
 Require one affected row per statement. Stop immediately and roll back if any count differs. Commit only after all checks pass. If the connection drops during commit, read the current state in a new transaction before deciding whether to retry. Resume rotation from verified rows still at the old epoch.
@@ -188,8 +203,8 @@ Reconcile the source IDs with committed contacts. Open each destination record i
 
 ## Test the integration
 
-1. Decode the [public test vectors](../vectors/v1.json) from hex. For the `email` case, the context length prefix is `00 1a`. The position byte is 170, so the value occupies slot 2. Inject the supplied draws in a test harness only. Compare the entire token and record with the fixture.
-2. Open the supplied record independently of the writer. Repeat for `binary`, `empty` and `repeat`. Run every rejection case against a fresh copy. Follow the [conformance rules](../SPEC.md#9-conformance) even if a local round trip passes.
+1. Decode the [packed test vectors](../vectors/v2.json) from hex. Use the supplied random draws in a test harness only. Compare each token and record byte for byte. The `binary` case uses the same count as the billing policy and produces a 1,189-byte record.
+2. Open all four supplied records independently of the writer. Check the `retry` case with two decoys. The first position byte, 255, must be discarded. The next byte, 254, selects index 2. Test [rejection cases](../SPEC.md#106-conformance) including a modified count, a truncated record and a damaged tag in a decoy.
 3. Restart the application and recover the email with the stored epoch. Check that a different authorized customer context cannot open the same record. Verify that a failure releases no bytes.
 4. Force a duplicate token, a duplicate reference and a failed conditional update. After rollback, check both tables for unchanged rows and unexpected inserts.
 5. Pause a reader after its first query. Commit a rotation from a second connection, then finish the read and start a new one. Use WAL mode for this overlapping SQLite test. Verify the old and new references under their respective epochs.
@@ -212,22 +227,21 @@ Reconcile the source IDs with committed contacts. Open each destination record i
 - Review observable query timing and repeated lookups separately from the snapshot model.
 - Test recovery from each retained backup before retiring a key it may need.
 
-## Migrate to v2
+## Migrate fixed-count records
 
-1. Deploy readers for both versions first. Add an application wire version defaulting to 1 for legacy rows. Keep key epoch separate. The wire version chooses a parser and label set. The epoch chooses the master key.
-2. Create a separate `senuelo_records_v2` table. Give its 32-byte binary token a unique index. Bound the binary record at 597 to 75,781 bytes. Preserve the original v1 table and its 1,188-byte constraint.
-3. Pick the decoy count by field policy. A uniform count for a class of fields avoids revealing categories by size within that class. The v2 record length is `5 + 296 × (1 + count)`. Add 64 bytes for the application reference and lookup token. The count and record length are public.
-4. Authorize the operation and use one transaction with a consistent snapshot. Read the version, epoch and reference together. Route v1 to its original lookup and table. Route v2 to the v2 lookup and table. Reject any other version. Authenticate the full record. Never retry another format on failure.
-5. To upgrade a field, seal the recovered value with fresh decoys under v2. Insert the new token and record. Update the application row only if the version, epoch and reference still match what you read. Retire the previous protected row. Require exactly one affected row for each change. Roll back the transaction on any failure.
-6. Test recovery with a mix of old and new backups. Keep the corresponding readers and keys until those backups expire. Rolling back to a v1-only application after writing v2 would leave new records unreadable.
+A legacy record always holds three decoys in 1,188 bytes. A current packed record with three decoys takes 1,189 bytes and uses different key derivation labels. Changing its header cannot migrate the record.
 
-For example, a v2 record with two decoys contains three slots and occupies 893 bytes. The [retry vector](../vectors/v2.json) uses this size. Its first position byte is 255, which the writer rejects. The next byte is 254, which selects index 2. The application never supplies these random bytes in production.
+1. Deploy readers for both formats first. Add a public format column to the application row, defaulting to `1` for legacy records. Write `2` explicitly for current records. The format selects the parser and key derivation labels. The epoch selects the master key.
+2. Keep `senuelo_records` and its 1,188-byte constraint intact. Create only the `senuelo_records_v2` table from [the migration](#prepare-storage) if the contacts table already exists. Set the decoy count in the trusted field policy.
+3. Authorize the operation. Read the format, epoch and reference together in one write transaction. Choose the corresponding lookup and table. Reject unknown formats. Authenticate the full record. Never retry another format on failure.
+4. Seal the recovered value with fresh decoys and a new reference. Insert the token and packed record. Update the application row only if the old format, epoch and reference still match. Retire the old protected row. Require exactly one affected row for each change. Roll back on any failure.
+5. Verify both sets of [conformance fixtures](../SPEC.md#106-conformance) and test recovery from old and new backups. Retain the matching readers and keys until those backups expire. Once a current record exists, a legacy-only application cannot read all fields.
 
 ## Share a table of encrypted values
 
 The [optional separate layout](../SPEC.md#108-separate-value-rows) lets multiple fields share a table without a group column. Two customers with three decoys per email produce two billing rows and eight encrypted value rows. The worker derives four row IDs for the first customer. None of the IDs identifies the role. The worker must verify the complete set before using the address.
 
-| Data | Packed v2 | Separate v2 |
+| Data | Packed record | Separate rows |
 | --- | --- | --- |
 | Each customer | One random 32-byte reference | One random 32-byte reference |
 | Lookup | One 32-byte token | Four derived 32-byte IDs |
@@ -248,7 +262,7 @@ In PostgreSQL use `BYTEA` for each column, `octet_length` for both bounds and an
 
 1. Authorize the field and seal with exactly the policy count. In one transaction insert the unique code word on the application row and insert every ID and slot pair. Roll back on a conflict. Never persist a second list of IDs with the reference.
 2. Read the reference in a consistent snapshot. The worker uses the key, context, reference and policy to derive all four IDs. Query for all four in one batch. Keep every match, including duplicates. Bound returned slot sizes and reject a fifth row.
-3. Require one correctly sized slot per expected ID. Reject missing, duplicate and unexpected rows. Rebuild the v2 header from the policy and append the slots in derived order. A successful verification releases only the billing address. Even a missing decoy prevents delivery. Return the same error for every failure.
+3. Require one correctly sized slot per expected ID. Reject missing, duplicate and unexpected rows. Rebuild the five-byte header from the policy and append the slots in derived order. A successful verification releases only the billing address. Even a missing decoy prevents delivery. Return the same error for every failure.
 4. For rotation or a change of layout, authenticate the old value, seal afresh, guard the reference change and retire the old data atomically. Roll back if any expected row is missing. Restore a backup with the corresponding policy and key.
 
 **Check the integration.** Return the four rows in reverse order and verify that the worker recovers the same address. Then remove one row from the result and repeat. Expect no address and no mail. Repeat with one row from the other customer in its place.

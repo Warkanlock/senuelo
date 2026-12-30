@@ -4,7 +4,7 @@ mod local;
 
 use senuelo::{MasterKey, CODE_LEN};
 use senuelo_postgres::postgres::{IsolationLevel, NoTls};
-use senuelo_postgres::{init, insert, resolve};
+use senuelo_postgres::v2;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let url = std::env::var("SENUELO_POSTGRES_URL")
@@ -19,22 +19,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             epoch INTEGER NOT NULL
          )",
     )?;
-    init(&mut db)?;
+    v2::init(&mut db)?;
 
     let key = MasterKey::generate()?;
     let context = b"tenant/7/customer/42/billing-email";
     let email = b"billing@example.org";
-    let field = key.seal(
+    let field = key.seal_v2(
         context,
         email,
-        [
+        &[
             b"orders@example.org",
             b"support@example.org",
             b"accounts@example.org",
         ],
     )?;
     let mut tx = db.transaction()?;
-    insert(&mut tx, &field)?;
+    v2::insert(&mut tx, &field)?;
     tx.execute(
         "INSERT INTO customers (id, email_ref, epoch) VALUES (42, $1, 1)",
         &[&field.code.as_slice()],
@@ -53,7 +53,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     )?;
     let bytes: &[u8] = row.try_get(0)?;
     let code: &[u8; CODE_LEN] = bytes.try_into()?;
-    let recovered = resolve(&mut read, &key, context, code)?;
+    let recovered = v2::resolve(&mut read, &key, context, code)?;
     read.commit()?;
     assert_eq!(recovered, email);
     println!("Verified the billing email after commit.");

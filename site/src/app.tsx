@@ -111,7 +111,7 @@ export function App() {
         <a id="limits" href="./guides.html#faq">FAQ</a>
         <a id="decoy-costs" href="./guides.html#decoy-costs">Decoy costs</a>
         <a id="benchmarks" href="./guides.html#benchmarks">Benchmarks</a>
-        <a id="workloads" href="./guides.html#workloads">V1 workloads</a>
+        <a id="workloads" href="./guides.html#workloads">Direct encryption</a>
         <a href="./guides.html">Guides</a>
         <a href="./spec/">Specification</a><a href="./spec/#threat-model">Threat model</a>
         <a href="./spec/#fixtures">Test vectors</a>

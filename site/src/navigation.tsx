@@ -57,7 +57,7 @@ export function Navigation({home = false}:{home?:boolean}) {
           <a href="#flow" onClick={close}>Placement</a>
           <a href="#value-rows" onClick={close}>Table layouts</a>
           <a href="#use-cases" onClick={close}>Lookup</a>
-          <a href="#start" onClick={close}>V1 examples</a>
+          <a href="#start" onClick={close}>Examples</a>
           <a href="./guides.html" onClick={close}>Guides</a>
           <a className="manual" ref={manual} href="./spec/" onClick={close}>
             Specification <ArrowUpRightIcon size={16} aria-hidden="true"/>

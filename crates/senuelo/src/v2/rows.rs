@@ -1,4 +1,4 @@
-//! Optional storage for separate v2 value rows (SPEC §10.8).
+//! Optional storage for separate value rows (SPEC §10.8).
 //!
 //! Keep one public count per field policy. Store the reference on the
 //! application row and the individual ID/slot pairs in a shared relation.
@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 
 /// Full binary primary key in the shared value table.
 pub type Id = [u8; 32];
-/// A complete v2 nonce, ciphertext and tag.
+/// A complete nonce, ciphertext and tag.
 pub const SLOT_LEN: usize = crate::SLOT_LEN;
 
 /// Persist exactly these two columns. The order of query results is immaterial.
@@ -56,7 +56,7 @@ impl Policy {
         usize::from(self.0)
     }
 
-    /// Seal a fresh v2 record and store each complete slot under a separate ID.
+    /// Seal a fresh record and store each complete slot under a separate ID.
     pub fn seal(
         self,
         key: &MasterKey,
@@ -94,7 +94,7 @@ impl Policy {
     }
 
     /// Fetch all IDs once, in one snapshot with the application row. Return
-    /// only the original value after every slot passes the existing v2 verifier.
+    /// only the original value after every slot passes the record verifier.
     /// The fetch must bound its result and preserve duplicates for rejection.
     pub fn resolve_with(
         self,

@@ -5,22 +5,22 @@ import { Examples } from "./examples"
 import { QuestionTabs } from "./questions"
 import { Snippet, RustProgram, programs } from "./snippet"
 import { StoreKeys } from "./store-keys"
-import { addCrate, cloneSource, installCLI, repo, runC } from "./commands"
+import { addCrate, cloneSource, installCLI, installFixedCLI, repo, runC } from "./commands"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 
-declare const TAG: string, LOOKUP: string, CONFIGURABLE: string, ROW_EXAMPLE: string
+declare const LOOKUP: string, CONFIGURABLE: string, ROW_EXAMPLE: string
 
 function JavaScript() {
   return <section id="javascript" className="spread">
     <div>
       <h2>Find the pickup number by order ID</h2>
-      <p>The <a href="./explorer.html#start">short example</a> starts with a record in memory. Here the notification worker starts with an order ID. Two JavaScript maps stand in for the database tables.</p>
+      <p>A support agent queues an order ID. The notification worker uses its key to find the encrypted phone number and recover it. Two JavaScript maps stand in for the database tables.</p>
       <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./lookup.mjs" download>lookup.mjs</a> in one folder. Run <code>node lookup.mjs</code> with Node.js 22 or later. It prints <code>{programs.pickupExamples.output}</code> and sends no texts.</p>
       <ol className="steps" role="list">
         <li><h3>Generate the decoys at checkout</h3><p>This example draws three distinct numbers from a <a href="https://www.nanpa.com/numbering/555-line-numbers">reserved fictional range</a>. Anyone can read the generator. Keep live inputs out of code and logs.</p></li>
-        <li><h3>Save the reference on the order</h3><p>Call <code>seal()</code> with the number and the three decoys required by <a href="./spec/#95-versioning">wire format v1</a>. Save the random reference with order 84 in <code>orders</code>. Index the encrypted record by its lookup token in <code>records</code>.</p></li>
-        <li><h3>Find the record</h3><p>Authorize the job and read the reference from the order. Call <code>lookup()</code> with the key, field context and reference to recreate the token. Converting the token to hex lets the map compare its bytes by value.</p></li>
-        <li><h3>Recover the number</h3><p>Pass the full record to <code>open()</code>. It checks all four slots and returns only the pickup number. Pass it directly to the messaging service. Keep the number out of logs.</p></li>
+        <li><h3>Save the reference on the order</h3><p>Call <code>sealV2()</code> with the number and your chosen decoys. Save the random reference with order 84 in <code>orders</code>. Index the encrypted record by its lookup token in <code>records</code>.</p></li>
+        <li><h3>Find the record</h3><p>Authorize the job and read the reference from the order. Call <code>lookupV2()</code> with the key, field context and reference to recreate the token. Converting the token to hex lets the map compare its bytes by value.</p></li>
+        <li><h3>Recover the number</h3><p>Pass the full record to <code>openV2()</code>. It checks every slot and returns only the pickup number. Pass it directly to the messaging service. Keep the number out of logs.</p></li>
       </ol>
     </div>
     <div>
@@ -35,15 +35,15 @@ function Storage() {
   return <section id="storage" className="spread">
     <div>
       <h2>Store a field by reference</h2>
-      <p>Suppose support exports the orders table. Each order contains a random reference in place of the phone number. A second table holds the encrypted record. The reference alone cannot open it.</p>
+      <p>Support can export the orders table without copying phone numbers. Each order holds a random reference. A separate table holds the encrypted value and decoys in one packed record or <a href="#separate-rows">separate rows</a>.</p>
       <dl className="locations">
         <div><dt>Order row</dt><dd>32-byte reference</dd></div>
-        <div><dt>Separate table</dt><dd>32-byte lookup token<br/>1,188-byte v1 record</dd></div>
+        <div><dt>Packed with three decoys</dt><dd>32-byte lookup token<br/>1,189-byte record</dd></div>
         <div><dt>Outside the database</dt><dd>Master key</dd></div>
       </dl>
       <h3 id="why-decoys">Why decoys?</h3>
-      <p>In v1, three invented numbers give the pickup number four possible positions. Each position, or slot, holds an encrypted number and its encrypted label. A copy of both tables shows four equal-sized slots with no visible mark on the real one.</p>
-      <p>Encryption protects the number even if someone guesses its position. If you only need to keep that number private in a database copy, <a href="#alternatives">encrypting one column</a> is simpler.</p>
+      <p>With one ciphertext, a reader knows where the phone number sits. Three fictional numbers give it four possible positions. Señuelo encrypts each number with its role in an equal-sized slot. A copy of both tables has no visible marker for the real slot.</p>
+      <p>The worker checks every slot and selects the real number locally. Guessing its position cannot decrypt it. Decoys add storage and work without a proven gain in confidentiality. If privacy alone is the goal, <a href="#alternatives">encrypting one column</a> is simpler.</p>
     </div>
     <ol className="steps" role="list">
       <li>
@@ -52,7 +52,7 @@ function Storage() {
       </li>
       <li>
         <h3>Write both rows together</h3>
-        <p>For v1, supply the number and exactly three decoys. Señuelo picks a random slot for the number. In one transaction, save the reference on the order and index the record by its lookup token. Require unique references and tokens. Roll back on any error.</p>
+        <p>Supply the number and <a href="#configurable">1 to 255 decoys</a>. For a packed record, Señuelo picks a random slot for the number. In one transaction, save the reference on the order and index the record by its lookup token. Require unique references and tokens. Roll back on any error.</p>
       </li>
       <li>
         <h3>Look up the whole record</h3>
@@ -67,14 +67,13 @@ function Quickstart() {
   return <section id="start" className="spread">
     <div>
       <h2>Install Señuelo</h2>
-      <p>For terminal use, install the standalone CLI on macOS (Intel or Apple silicon) or Linux (x86_64 or arm64). You can skip Rust and the source checkout.</p>
-      <p>Clone the <a href={repo}>source repository</a> for the native libraries or <a href="./explorer.html#start">try the JavaScript example</a> with Node.js.</p>
-      <details>
-        <summary>Set up the library examples</summary>
-        <p>Install Git and <a href="https://rustup.rs/">Rust with Cargo</a>, then run the Python, Rust, C and database examples from the repository root.</p>
+      <p>Start with the <a href="#javascript">JavaScript module</a> or clone the <a href={repo}>source repository</a> for the CLI, native libraries and database adapters.</p>
+      <details open>
+        <summary>Set up the examples</summary>
+        <p>Install Git and <a href="https://rustup.rs/">Rust with Cargo</a>. Run the commands for your interface from the repository root.</p>
         <Snippet language="bash" label="Clone the source" code={cloneSource}/>
       </details>
-      <p className="hint">The <a href="./spec/">alpha specification</a> defines both formats. The prebuilt CLI writes v1. Build from <code>main</code> for <code>seal-v2</code>.</p>
+      <p className="hint">Compare <a href="./explorer.html#start">all seven examples</a> or read the <a href="./spec/#104-read-and-migration">migration rules</a> for existing fixed-count data.</p>
     </div>
     <div id="examples">
       <Tabs defaultValue="cli">
@@ -88,14 +87,17 @@ function Quickstart() {
           <TabsTrigger value="buffer">In place</TabsTrigger>
         </TabsList>
         <TabsContent value="cli">
-          <h3>Run the CLI demo</h3>
-          <p>Sign in to GitHub CLI with <code>gh auth login</code>. Run this in an empty directory to install the command in <code>~/.local/bin</code> without <code>sudo</code>.</p>
-          <Snippet language="bash" label="Install and run the demo" code={installCLI}/>
-          <samp>demo_8142</samp>
-          <p>The built-in demo encrypts a sample token and reads it back in memory. It creates no files.</p>
-          <Snippet language="bash" label="Use senuelo in this shell" code={'export PATH="$HOME/.local/bin:$PATH"\nsenuelo --help'}/>
+          <h3>Recover a pickup number from the CLI</h3>
+          <p>On macOS or Linux, <a href={repo+"/tree/main/cmd/senuelo#build-from-source-instead"}>install the CLI from source</a> and run the pickup script. It passes three decoy files to <code>seal-v2</code>, reads the number back and deletes its temporary directory.</p>
+          <Snippet language="bash" label="Install and run pickup.sh" code={installCLI}/>
+          <samp>{programs.pickupExamples.output}</samp>
+          <Snippet language="bash" label="pickup.sh" code={programs.pickupExamples.cli}/>
           <details>
-            <summary>Pipe a seat assignment through the CLI</summary>
+            <summary>Standalone download for fixed-count records</summary>
+            <p>This older CLI requires three decoys and runs without Rust. Sign in with <code>gh auth login</code>. In an empty directory, install the command in <code>~/.local/bin</code> and run the built-in demo.</p>
+            <Snippet language="bash" label="Install the fixed-count CLI" code={installFixedCLI}/>
+            <samp>demo_8142</samp>
+            <Snippet language="bash" label="Use the standalone CLI in this shell" code={'export PATH="$HOME/.local/bin:$PATH"\nsenuelo --help'}/>
             <p>After setting <code>PATH</code>, save this as <code>seat.sh</code> and run <code>sh seat.sh</code>. It prints <code>B3</code>.</p>
             <Snippet language="bash" label="seat.sh" code={programs.cli}/>
             <p className="hint">The script puts the reference and record in one directory, which reveals their association. It deletes the directory on exit.</p>
@@ -105,23 +107,24 @@ function Quickstart() {
           <h3>Look up an email in Python</h3>
           <p>Build the shared library and pass its path to the <a href={repo+"/tree/main/bindings/python"}>Python binding</a>. Use Python 3.11 or later. On macOS, replace <code>.so</code> with <code>.dylib</code>.</p>
           <Snippet language="bash" label="Linux" code={'cargo build --locked -p senuelo-ffi\npython3 -B bindings/python/example.py "${CARGO_TARGET_DIR:-target}/debug/libsenuelo_ffi.so"'}/>
-          <samp>Verified a 1,188-byte record.</samp>
+          <samp>Verified a 1,189-byte record.</samp>
           <details><summary>View example.py</summary><Snippet language="python" label="example.py" code={programs.python}/></details>
           <p className="hint">The example stores one record in a dictionary. In your project, add <code>bindings/python</code> to the Python import path and import <code>Senuelo</code> from <code>senuelo</code>.</p>
         </TabsContent>
         <TabsContent value="c">
           <h3>Call the C API</h3>
           <p>Use a C11 compiler on macOS or Linux. The <a href={repo+"/blob/main/crates/senuelo-ffi/include/senuelo.h"}>header</a> defines the buffer sizes and return codes. The example generates a temporary key and prints the pickup number for order 84.</p>
+          <p>Both formats use <code>senuelo_v1_generate_key</code>. The call to <code>senuelo_v2_seal</code> selects the configurable format.</p>
           <Snippet language="bash" label="Build and run from the repository root" code={runC}/>
           <samp>{programs.pickupExamples.output}</samp>
           <details><summary>View pickup.c</summary><Snippet language="c" label="pickup.c" code={programs.pickupExamples.c}/></details>
         </TabsContent>
         <TabsContent value="field">
           <h3>Open a field in memory</h3>
-          <p>Encrypt a billing email and three decoys. Open the resulting record with the original key, context and reference.</p>
+          <p>Encrypt a billing email with three decoys. Open the resulting record with the original key, context and reference.</p>
           <RustProgram name="field"/>
           <details><summary>Add the library to a Rust project</summary>
-            <Snippet language="bash" label={"In your project · "+TAG} code={addCrate.rust}/>
+            <Snippet language="bash" label="In your Cargo project" code={addCrate.rust}/>
           </details>
         </TabsContent>
         <TabsContent value="sqlite">
@@ -129,7 +132,7 @@ function Quickstart() {
           <p>Install a C compiler to build SQLite. This example creates an in-memory database, commits both rows and reads them back in one snapshot.</p>
           <RustProgram name="quickstart"/>
           <details><summary>Add SQLite to a Rust project</summary>
-            <Snippet language="bash" label={"In your project · "+TAG} code={addCrate.sqlite}/>
+            <Snippet language="bash" label="In your Cargo project" code={addCrate.sqlite}/>
           </details>
         </TabsContent>
         <TabsContent value="postgres">
@@ -138,13 +141,13 @@ function Quickstart() {
           <Snippet language="bash" label="Run from the repository root" code="cargo run --locked -p senuelo-postgres --example billing"/>
           <samp>Verified the billing email after commit.</samp>
           <details><summary>Add PostgreSQL to a Rust project</summary>
-            <Snippet language="bash" label={"In your project · "+TAG} code={addCrate.postgresql}/>
+            <Snippet language="bash" label="In your Cargo project" code={addCrate.postgresql}/>
           </details>
           <p className="hint">The <a href={repo+"/blob/main/crates/senuelo-postgres/examples/billing.rs"}>billing example</a> uses temporary tables and a read-only <code>REPEATABLE READ</code> transaction.</p>
         </TabsContent>
         <TabsContent value="buffer">
           <h3>Reuse a record buffer</h3>
-          <p>On <code>main</code>, <code>MasterKey::seal_in_place</code> replaces the input with a 1,188-byte encrypted record. A rejected write clears the buffer. Reload the input before retrying.</p>
+          <p>Size the buffer with <code>v2::record_len</code>. With three decoys, <code>MasterKey::seal_in_place_v2</code> writes a 1,189-byte record. A rejected write clears the buffer. Reload the input before retrying.</p>
           <RustProgram name="in_place"/>
         </TabsContent>
       </Tabs>
@@ -192,8 +195,8 @@ export function Guides() {
       <section className="spread guide-title">
         <div>
           <h1>Integration guides</h1>
-          <p>Support can retry a pickup text with just an order ID. The notification worker needs the phone number. See how to keep it out of the orders table and the queue.</p>
-          <a className="text-link" href="./explorer.html#start">Browse examples by language <ArrowRightIcon size={18} aria-hidden="true"/></a>
+          <p>Recover a phone number by order ID, or let Finance total invoices across two databases without reading a billing email.</p>
+          <a className="text-link" href="#javascript">Try a lookup in JavaScript <ArrowRightIcon size={18} aria-hidden="true"/></a>
         </div>
         <nav aria-label="Guide topics" className="guide-topics">
           <a href="#why-decoys">Why decoys?</a>
@@ -211,27 +214,27 @@ export function Guides() {
         </nav>
       </section>
       <Storage/>
-      <Quickstart/>
       <JavaScript/>
       <section className="spread" id="configurable">
         <div>
           <h2>Choose a decoy count</h2>
-          <p>V1 always uses three decoys. To choose the count, pass 1 to 255 invented values to <code>sealV2</code>. Here two decoys give the pickup number three possible positions. The reference stays 32 bytes. The packed record takes 893 bytes.</p>
+          <p>Pass 1 to 255 invented values to <code>sealV2</code>. Here two decoys give the pickup number three possible positions. The reference stays 32 bytes. The packed record takes 893 bytes.</p>
           <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./configurable.mjs" download>configurable.mjs</a> together. Run <code>node configurable.mjs</code> with Node.js 22 or later. Add another fictional number to the list to encrypt a fourth slot.</p>
           <p>The count is public. Use one count for orders that should look alike. Choose it by storage and read cost. A higher count has <a href="./spec/#105-scope-and-limits">no established confidentiality benefit</a>.</p>
           <h3 id="cost">Cost per field</h3>
-          <p>With three decoys, the packed record, reference and lookup token take 1,252 bytes in v1 and 1,253 bytes in v2. Both totals exclude database overhead.</p>
-          <p>Each extra decoy adds 296 bytes to a packed v2 record, or 328 bytes with <a href="#separate-rows">separate rows</a>. Both require one more check per read. <a href="#benchmarks">Compare sizes and timings</a> or <a href="#workloads">compare direct encryption</a>.</p>
+          <p>With three decoys, a packed record takes 1,253 bytes including the reference and lookup token. Separate rows take 1,344 bytes including the reference and four row IDs. Both totals exclude database overhead.</p>
+          <p>Each extra decoy adds 296 bytes to a packed record, or 328 bytes with <a href="#separate-rows">separate rows</a>. Both require one more check per read. <a href="#benchmarks">Compare sizes and timings</a> or <a href="#workloads">compare direct encryption</a>.</p>
         </div>
         <div>
           <Snippet language="javascript" label="configurable.mjs" code={CONFIGURABLE}/>
-          <p className="hint"><code>openAny</code> reads either format. For packed database lookups, store the version with the reference and use <code>lookup</code> for v1 or <code>lookupV2</code> for v2. <a href="./spec/#104-read-and-migration">Read the migration rules</a>.</p>
+          <p className="hint">If you also have fixed-count records, keep a format identifier with each reference. Use <code>lookupV2</code> for configurable records and <code>lookup</code> for fixed-count records. Once fetched, <code>openAny</code> can read either. <a href="./spec/#104-read-and-migration">Read the migration rules</a>.</p>
         </div>
       </section>
       <section className="spread" id="separate-rows">
         <div>
           <h2>Keep each value in its own row</h2>
-          <p>By default one row holds the entire record. Use the optional v2 layout to keep each encrypted value in its own row, with no group ID. Here a warehouse stores one assigned locker and two invented locker codes in a shared table. Each row contains a 32-byte ID and a 296-byte slot.</p>
+          <p>The <a href="./#start">JavaScript quickstart</a> uses <code>encrypt</code> and <code>recover</code> for separate rows. The example here uses their full names, <code>sealRowsV2</code> and <code>openRowsV2</code>.</p>
+          <p>A warehouse stores one assigned locker and two fictional codes in a shared table. Each row contains a 32-byte ID and a 296-byte slot. No group ID connects the rows.</p>
           <p>Keep the key with the worker, outside the database. After authorization, the worker uses the key, field details, reference and decoy count to calculate all three IDs. It checks the complete set before returning the assigned locker. A missing decoy fails the read.</p>
           <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./rows.mjs" download>rows.mjs</a> together. Run <code>node rows.mjs</code> with Node.js 22 or later. The example reverses the results to show that row order can change. The worker recovers <code>C01</code>.</p>
           <p>The field policy fixes two decoys here. Retain that policy for future reads. In SQL, enforce unique IDs, commit all rows together and read in one snapshot. Assume someone can still group the rows from a query log or their physical location.</p>
@@ -243,13 +246,14 @@ export function Guides() {
       <section className="spread" id="independent-stores">
         <div>
           <h2>Give each database its own key</h2>
-          <p>Give each branch worker access to its own key in an external key manager. Your application authorizes the request and selects the database, field context and key. The worker loads one complete key for normal reads. It can also use a <a href="#recovery">separate backup for that key</a>.</p>
-          <p>Keep the reference and every encrypted entry for one field in the same database. SQLite and PostgreSQL each support local transactions. The adapters cannot commit one field across databases.</p>
+          <p>Give each branch a separate key in an external key manager. Authorize the request before choosing the database and key. Include the branch, customer and field in the context. North and South can both have customer 42 without sharing an identity.</p>
+          <p>Keep each reference and all its encrypted rows in one database. Write them in one transaction and read them in one snapshot. The SQLite and PostgreSQL adapters cannot commit across databases.</p>
+          <p>Each worker needs its complete key for normal reads. A <a href="#recovery">split backup</a> lets custodians recover a lost key.</p>
           <p><a href="./spec/#implementation-guide-independent-data-sources">Plan access, rotation and recovery</a> or <a href="#store-keys">try the two keys in your browser</a>.</p>
         </div>
         <div>
           <h3>Run the two-store check</h3>
-          <p>This example uses two in-memory SQLite databases. Each holds a billing email and three decoys in separate v2 rows. The program checks both reads, swaps only the keys and requires both reads to fail.</p>
+          <p>The Rust example stores a billing email and three decoys in separate rows in each SQLite database. It verifies both reads, swaps only the keys and requires both reads to fail.</p>
           <RustProgram name="independent_stores"/>
         </div>
       </section>
@@ -268,6 +272,7 @@ export function Guides() {
           <RustProgram name="stores"/>
         </div>
       </section>
+      <Quickstart/>
       <CaseFinder/>
       <Examples/>
       <Alternatives/>

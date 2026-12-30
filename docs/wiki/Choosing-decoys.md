@@ -10,20 +10,20 @@ Only the original goes to the messaging service. A wrong key or a damaged decoy 
 
 ## Choose a count
 
-[Wire format v1](https://blog.ignaciobrasca.com/senuelo/spec/#31-record-layout) requires exactly three decoys and one real value. The fixed count gives every v1 reader a 1,188-byte record to check. [Wire format v2](https://blog.ignaciobrasca.com/senuelo/spec/#10-wire-format-v2) accepts **1 to 255 decoys**. No evidence establishes an optimal count.
+Choose **1 to 255 decoys** for new writes. The [specification](https://blog.ignaciobrasca.com/senuelo/spec/#101-public-header-and-size) defines the range. No evidence establishes an optimal count. The [fixed-count compatibility format](https://blog.ignaciobrasca.com/senuelo/spec/#31-record-layout) always requires three decoys.
 
 With two decoys, the real value has three possible positions. A write chooses one uniformly at random and encrypts each value together with its role. A read authenticates every slot, including those after the real one.
 
-The count is public in both v2 layouts. The sizes below exclude indexes and database metadata.
+The count is public in both layouts. The sizes below exclude indexes and database metadata.
 
 - **Packed record.** Pass the decoy list to the writer. With two decoys the record takes 893 bytes, plus 32 bytes each for the reference and token. Each extra decoy adds 296 bytes.
 - **[Separate value rows](Storage.md#separate-value-rows).** Choose a count in the field policy. With two decoys, store one 32-byte reference and three rows. Each extra decoy adds a 296-byte slot and a 32-byte row ID.
 
-In the [packed v2 measurements](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs), median time to open a record in memory rose from 5.20 µs with three decoys to 11.81 µs with seven. The [full results](https://blog.ignaciobrasca.com/senuelo/spec/#107-measured-costs) include ranges and exclusions.
+In the [packed record measurements](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs), median time to open a record in memory rose from 5.20 µs with three decoys to 11.81 µs with seven. The [full results](https://blog.ignaciobrasca.com/senuelo/spec/#107-measured-costs) include ranges and exclusions.
 
 Pick the same count for fields that should blend together. If only priority orders get seven decoys, their packed record length identifies them. For separate rows, keep the count in the field policy so a reader knows how many row IDs to derive.
 
-[Try two decoys in JavaScript](https://blog.ignaciobrasca.com/senuelo/guides.html#configurable), [use the CLI](Command-line.md#choose-the-count) or [migrate a stored field](Storage.md#upgrade-a-field-to-v2).
+[Try two decoys in JavaScript](https://blog.ignaciobrasca.com/senuelo/guides.html#configurable), [use the CLI](Command-line.md#choose-the-count) or [migrate a stored field](Storage.md#migrate-a-fixed-count-record).
 
 ## Generate the values
 
@@ -40,7 +40,7 @@ If a ticket limits seats to rows A and B, choose every decoy from those rows. Yo
 
 ## Try the 64-seat example
 
-Run the [seat simulation](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo/examples/seat.rs) from a `v1.0.0` or `main` checkout.
+Run the [seat simulation](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo/examples/seat.rs) from a checkout of `main`. The simulation packs one assignment and three decoys into one record.
 
 ```sh
 cargo run --locked -p senuelo --example seat
@@ -55,7 +55,7 @@ flowchart TB
     Seats["Rows A to H, seats 1 to 8"] --> Draw["Draw with replacement"]
     Draw -->|"first draw"| Actual["Assignment"]
     Draw -->|"next 3 draws"| Decoys["Decoys"]
-    Actual --> Seal["seal"]
+    Actual --> Seal["seal_v2"]
     Decoys --> Seal
 ```
 

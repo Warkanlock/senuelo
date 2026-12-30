@@ -11,13 +11,13 @@ def main(library: str) -> None:
     context = b"tenant/8/customer/42/email"
     value = b"billing@example.org"
     decoys = [b"office@example.org", b"sales@example.org", b"support@example.org"]
-    sealed = fields.seal(key, context, value, decoys)
+    sealed = fields.seal_v2(key, context, value, decoys)
 
     # A database would store the code on the customer and index records by token.
     records = {sealed.token: sealed.record}
-    token = fields.lookup(key, context, sealed.code)
+    token = fields.lookup_v2(key, context, sealed.code)
     record = records[token]
-    if fields.open(key, context, sealed.code, record) != value:
+    if fields.open_v2(key, context, sealed.code, record) != value:
         raise RuntimeError("Unexpected field value")
     print(f"Verified a {len(record):,}-byte record.")
 

@@ -4,11 +4,17 @@ Give the master key only to services that need to write or recover protected val
 
 To read a field after a restart, reload the same key you used to write it. Keep the key in an external key manager. Store its public version number, the **epoch**, beside the [reference](Storage.md). For [separate rows](Storage.md#separate-value-rows), retain each field's layout and decoy count with its trusted policy.
 
+## Keep branch keys independent
+
+In the [two-database example](Use-cases.md#report-across-two-databases), North and South each generate a full key. Authorize a worker for its own branch only. Bind that branch to the database, key and field context in trusted configuration. A request cannot choose an arbitrary key or database.
+
+Give Finance only the invoice totals. If North loses its key, South can still read its own addresses. To restore North, prepare a separate backup of its key before a loss.
+
 ## Provision the first key
 
 Each call to `MasterKey::generate()?` creates a new key. Calling it on every startup makes previously stored records unreadable unless you retained the old key.
 
-1. Generate 32 uniformly random bytes once with the operating system's cryptographic random source. Both wire formats require a key. Neither accepts a password.
+1. Generate 32 uniformly random bytes once with the operating system's cryptographic random source. The API accepts a key. Do not pass a password.
 2. Store the bytes under epoch 1 in an external key manager. Restrict access to authorized application instances. Back up the key separately from the database.
 3. Map each supported epoch to a key identifier in your application configuration. If the epoch is unknown or its key is unavailable, fail the operation. A replacement key cannot recover existing data.
 4. Import the 32 bytes for the selected epoch with `MasterKey::new`.
@@ -41,7 +47,7 @@ flowchart LR
 ```
 
 1. Back up the random master key under a scope such as `north/epoch/7`. Provision a separate wrapping key for each custodian. Pin the current manifest in trusted storage outside the three databases.
-2. Keep each wrapping key outside its custodian's database. Each share occupies one complete v2 record. Even a missing decoy blocks release from that custodian.
+2. Keep each wrapping key outside its custodian's database. Each share occupies one complete packed record. Even a missing decoy blocks release from that custodian.
 3. Two custodians authorize the request independently and send their secret releases through protected channels. Only the genuine shares enter reconstruction. Changing the decoy count cannot change the two-person threshold.
 4. The combiner verifies the releases and restores the key. Verify an existing field before resuming service. The combiner sees the full key. A running service that already has it needs no further approval to read records.
 
@@ -73,11 +79,11 @@ Add `zeroize` to the application for this example.
 cargo add zeroize@1
 ```
 
-Use the [v1 SQLite schema](Storage.md#sqlite) and supply [fresh decoys](Choosing-decoys.md). Pass the epoch 1 key as `old` and the epoch 2 key as `next`. The context stays the same because the field still belongs to customer 42. Changing the key epoch leaves the wire format at v1.
+This rotation example uses the [packed SQLite schema](Storage.md#sqlite) and [fresh decoys](Choosing-decoys.md). Pass the epoch 1 key as `old` and the epoch 2 key as `next`. The context stays the same because the field still belongs to customer 42. A new key epoch keeps the same storage format. For [separate rows](Storage.md#separate-value-rows), replace all encrypted rows and the customer reference together.
 
 ```rust
 use senuelo::{Error, MasterKey, CODE_LEN};
-use senuelo_sqlite::{insert, remove, resolve, rusqlite::Connection};
+use senuelo_sqlite::{rusqlite::Connection, v2};
 use zeroize::Zeroizing;
 
 pub fn rotate_email(
@@ -95,10 +101,10 @@ pub fn rotate_email(
     ).map_err(|_| Error)?;
 
     let replacement = {
-        let value = Zeroizing::new(resolve(&tx, old, context, &code)?);
-        next.seal(context, &value, decoys)?
+        let value = Zeroizing::new(v2::resolve(&tx, old, context, &code)?);
+        next.seal_v2(context, &value, &decoys)?
     };
-    insert(&tx, &replacement)?;
+    v2::insert(&tx, &replacement)?;
     let changed = tx.execute(
         "UPDATE customers SET email_ref = ?1, epoch = 2
          WHERE id = 42 AND email_ref = ?2 AND epoch = 1",
@@ -107,7 +113,7 @@ pub fn rotate_email(
     if changed != 1 {
         return Err(Error);
     }
-    remove(&tx, &old.lookup(context, &code)?)?;
+    v2::remove(&tx, &old.lookup_v2(context, &code)?)?;
     tx.commit().map_err(|_| Error)
 }
 ```

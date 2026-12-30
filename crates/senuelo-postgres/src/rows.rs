@@ -1,4 +1,4 @@
-//! Separate v2 value rows. Choose the policy before lookup and read the
+//! Separate value rows. Choose the policy before lookup and read the
 //! application reference and all slots in one repeatable-read snapshot.
 //! Change the reference in the same transaction as the rows. Roll back on error.
 

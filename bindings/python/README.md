@@ -12,29 +12,7 @@ Load only a library you trust. On macOS, replace `.so` with `.dylib`.
 ```sh
 cargo build --locked -p senuelo-ffi
 lib="${CARGO_TARGET_DIR:-target}/debug/libsenuelo_ffi.so"
-python3 -B bindings/python/example.py "$lib"
-python3 -B bindings/python/test_senuelo.py "$lib"
 ```
-
-The example prints `Verified a 1,188-byte record.` To check both wire formats
-in both directions, [build the CLI from `main`](../../cmd/senuelo/README.md#build-from-source-instead).
-Check that `senuelo --help` lists `seal-v2` before running the test.
-
-```sh
-python3 -B bindings/python/test_cli.py "$lib" "$(command -v senuelo)"
-```
-
-## Choose a wire format
-
-V1 always takes three decoys. V2 takes 1 through 255, with the count set by
-the list or tuple you pass. The original methods work with a v1-only shared
-library. Rebuild the shared library to use the new methods. The binding
-supports packed records in both versions.
-
-| Wire format | Write | Derive a lookup token | Read |
-| --- | --- | --- | --- |
-| v1 | `seal` | `lookup` | `open` |
-| v2 | `seal_v2` | `lookup_v2` | `open_v2` |
 
 This example stores a locker assignment and two fictional alternatives in
 one 893-byte record. Only `C01` is assigned. The [decoys](../../docs/decoys.md)
@@ -53,19 +31,27 @@ context = b"warehouse/7/locker"
 sealed = api.seal_v2(key, context, b"C01", [b"B23", b"D19"])
 records = {sealed.token: sealed.record}
 token = api.lookup_v2(key, context, sealed.code)
-assert api.open_v2(key, context, sealed.code, records[token]) == b"C01"
+print(api.open_v2(key, context, sealed.code, records[token]).decode("ascii"))
 PY
 ```
 
-Anyone who can read the record can see its decoy count. Pick a consistent
+The program prints `C01`. Anyone who can read the record can see its decoy count. Pick a consistent
 count for similar rows. Each extra decoy adds 296 bytes and one more slot to
 encrypt and authenticate. See the [Rust measurements](../../docs/benchmarks.md).
+
+## Choose a wire format
+
+Pass 1 to 255 decoys as a list or tuple to `seal_v2`. Rebuild the shared library from `main` if it only has the fixed-count interface. Select the lookup method before fetching a packed record.
+
+| Packed record | Write | Derive a lookup token | Read |
+| --- | --- | --- | --- |
+| Configurable count | `seal_v2` | `lookup_v2` | `open_v2` |
+| Fixed-count compatibility, three decoys | `seal` | `lookup` | `open` |
 
 ## Protect a field
 
 Put [senuelo.py](senuelo.py) on your Python import path and use
-`from senuelo import Senuelo`. The [example](example.py) generates a key for
-one run. In an application, generate it once with `generate_key()` and keep
+`from senuelo import Senuelo`. The locker example generates a key for one run. In an application, generate it once with `generate_key()` and keep
 the 32 bytes outside the database.
 
 1. Create `Senuelo(path)`. Choose a stable, unambiguous context from the
@@ -78,7 +64,7 @@ the 32 bytes outside the database.
    `sealed.token` in one transaction. Enforce uniqueness for both the code
    and token. Roll back on any error.
 4. Read the code and the record in one consistent snapshot. Use the authorized
-   row's version to choose the lookup method. Legacy rows use v1. Fetch the
+   row's version to choose the lookup method. Treat unversioned legacy rows as fixed-count records. Fetch the
    entire record and call the matching read method. If you already have the
    record, `open_any(key, context, code, record)` selects one reader by prefix.
 
@@ -86,3 +72,19 @@ Invalid inputs and failed field operations raise `senuelo.Error`. Give callers
 the same failure for a missing record. Library loading errors surface during
 construction. Python can retain copies of immutable keys and plaintext.
 The binding cannot guarantee their erasure.
+
+## Check compatibility
+
+Run the [packed email example](example.py) and the binding tests. The example prints `Verified a 1,189-byte record.`
+
+```sh
+python3 -B bindings/python/example.py "$lib"
+python3 -B bindings/python/test_senuelo.py "$lib"
+```
+
+To exchange both packed formats in both directions, [build the CLI from `main`](../../cmd/senuelo/README.md#build-from-source-instead).
+Check that `senuelo --help` lists `seal-v2`, then run the interoperability test.
+
+```sh
+python3 -B bindings/python/test_cli.py "$lib" "$(command -v senuelo)"
+```

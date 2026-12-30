@@ -1,4 +1,4 @@
-//! V2 records live in a dedicated table. Select the version from the
+//! Configurable records live in a dedicated table. Select the version from the
 //! authorized application row before resolving a reference.
 
 use super::change_exactly;
@@ -8,7 +8,7 @@ use senuelo::{
     Error, MasterKey, CODE_LEN, TOKEN_LEN,
 };
 
-/// Create the v2 table without touching existing tables or migrating v1 rows.
+/// Create the table for configurable records without touching existing tables or migrating fixed-count rows.
 pub fn init(db: &mut impl GenericClient) -> Result<(), Error> {
     let min = record_len(1)?;
     db.batch_execute(&format!(
@@ -24,7 +24,7 @@ pub fn init(db: &mut impl GenericClient) -> Result<(), Error> {
     .map_err(|_| Error)
 }
 
-/// Store one complete v2 record under an immediately unique token. Roll back on error.
+/// Store one complete configurable record under an immediately unique token. Roll back on error.
 pub fn insert(db: &mut impl GenericClient, sealed: &Sealed) -> Result<(), Error> {
     decoy_count(&sealed.record)?;
     change_exactly(
@@ -62,7 +62,7 @@ pub fn resolve(
     })
 }
 
-/// Delete exactly one v2 record. Requires immediate uniqueness on the token.
+/// Delete exactly one configurable record. Requires immediate uniqueness on the token.
 pub fn remove(db: &mut impl GenericClient, token: &[u8; TOKEN_LEN]) -> Result<(), Error> {
     change_exactly(
         db,

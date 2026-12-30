@@ -45,7 +45,7 @@ export function Benchmark() {
     <DecoyCosts />
     <Tabs defaultValue="seal" onValueChange={()=>hover(null)}>
       <div className="section-head" id="workloads">
-        <h2>V1 and direct encryption</h2>
+        <h2>Fixed-count records and direct encryption</h2>
         <TabsList aria-label="Compare field operations">
           <TabsTrigger value="seal">Seal</TabsTrigger>
           <TabsTrigger value="open">Open</TabsTrigger>
@@ -55,7 +55,7 @@ export function Benchmark() {
         <TabsContent key={op} value={op}>
           <div className="spread">
             <div>
-              <p>Señuelo v1 protects a 19-byte email and three decoys. RustCrypto × 4 processes four prepared buffers of the same size. The single calls protect the email alone.</p>
+              <p>This older benchmark used the fixed-count writer for a 19-byte email and three decoys. RustCrypto × 4 processes four prepared buffers of the same size. The single calls protect the email alone.</p>
               <div className="cost-list" role="group" aria-label="Choose a workload" onPointerLeave={()=>hover(null)}>
                 <div aria-hidden="true"><span>Workload</span><span>Median</span><span>Stored</span></div>
                 {workloads.map(({id,name,bytes:size},i)=>

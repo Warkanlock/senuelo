@@ -25,7 +25,7 @@ python3 -B -Werror bindings/python/pickup.py "$lib" | cmp - "$work/expected"
 
 python3 -B bindings/python/test_senuelo.py "$lib"
 python3 -B bindings/python/example.py "$lib" > "$work/example"
-printf 'Verified a 1,188-byte record.\n' | cmp - "$work/example"
+printf 'Verified a 1,189-byte record.\n' | cmp - "$work/example"
 
 cargo install --locked --path cmd/senuelo --root "$work"
 printf 'demo_8142\n' > "$work/demo-expected"

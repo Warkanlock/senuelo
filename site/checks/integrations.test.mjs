@@ -78,9 +78,14 @@ test("The static guides link to the public example and identify the source check
   assert.ok(source("../README.md").includes(configurable))
   assert.match(element("#start details pre code").textContent, /git clone --branch main/)
   const install = element("#examples pre code").textContent
-  assert.match(install, /^gh release download cli-v\S+ -R Warkanlock\/senuelo -p install-senuelo\.sh &&\n  sh install-senuelo\.sh &&\n  "\$HOME\/\.local\/bin\/senuelo" demo$/)
+  assert.equal(install,'cargo install --locked --path cmd/senuelo\nexport PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"\nsh cmd/senuelo/examples/pickup.sh')
   assert.ok(source("../README.md").includes(install))
-  assert.equal(element("#examples samp").textContent, "demo_8142")
+  assert.equal(element("#examples samp").textContent, "+12025550142")
+  assert.equal(element("#examples samp + .snippet pre code").textContent, readFileSync("../cmd/senuelo/examples/pickup.sh", "utf8"))
+  const standalone = element("#examples details pre code").textContent
+  assert.match(standalone, /^gh release download cli-v\S+ -R Warkanlock\/senuelo -p install-senuelo\.sh &&\n  sh install-senuelo\.sh &&\n  "\$HOME\/\.local\/bin\/senuelo" demo$/)
+  assert.ok(source("../README.md").includes(standalone))
+  assert.equal(element("#examples details samp").textContent, "demo_8142")
   assert.equal(document.querySelector('a[href*="verify-email"]'), null)
 })
 
@@ -142,9 +147,10 @@ test("Guide tabs show the checked-in examples, explain each diagram and copy com
   assert.equal(element(".flow img").getAttribute("src"), "./open.svg")
   assert.equal(document.querySelector('.diagram [aria-label="Fetch record"]'), null)
 
-  assert.equal(element("#examples details pre code").textContent, readFileSync("../cmd/senuelo/examples/seat.sh", "utf8"))
+  assert.equal(element("#examples details .snippet:last-of-type pre code").textContent, readFileSync("../cmd/senuelo/examples/seat.sh", "utf8"))
   await tab("#examples", "Rust")
   checkRust("#examples", "senuelo", "field")
+  assert.equal(element("#examples samp").textContent, "Verified one field in a 1189-byte record.")
   await tab("#examples", "C")
   assert.equal(element("#examples samp").textContent, "+12025550142")
   assert.equal(element("#examples details pre code.language-c").textContent,
@@ -155,6 +161,7 @@ test("Guide tabs show the checked-in examples, explain each diagram and copy com
   checkRust("#examples", "senuelo", "in_place")
   await tab("#examples", "Python")
   assert.equal(element("#examples details pre code").textContent, readFileSync("../bindings/python/example.py", "utf8"))
+  assert.equal(element("#examples samp").textContent, "Verified a 1,189-byte record.")
   await tab("#examples", "PostgreSQL")
   const command = element("#examples pre code").textContent
   assert.ok(source("../CONTRIBUTING.md").split("\n").includes(command))

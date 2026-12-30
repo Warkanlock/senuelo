@@ -1,9 +1,11 @@
-"""Keep the v1 fixtures, worked example and offline archive in agreement."""
+"""Keep the protocol fixtures, examples and offline archive in agreement."""
 
 import hashlib
 import importlib
 import io
 import json
+import re
+import sqlite3
 import unittest
 from zipfile import ZipFile
 
@@ -160,13 +162,13 @@ class OfflineKit(unittest.TestCase):
         self.assertEqual(first.getvalue(), second.getvalue())
         with ZipFile(first) as archive:
             files = {
-                n.removeprefix("senuelo-v1/"): archive.read(n)
+                n.removeprefix("senuelo-spec/"): archive.read(n)
                 for n in archive.namelist()
             }
             self.assertCountEqual(
                 archive.namelist(),
                 [
-                    "senuelo-v1/" + name
+                    "senuelo-spec/" + name
                     for name in (
                         "README.md",
                         "SPEC.md",
@@ -196,8 +198,47 @@ class OfflineKit(unittest.TestCase):
                 self.assertEqual(files[path], (protocol.ROOT / path).read_bytes())
             protocol.check_links(files)
 
+        legacy = io.BytesIO()
+        protocol.write_kit(legacy, protocol.kit_files(), legacy_path=True)
+        with ZipFile(legacy) as archive:
+            self.assertEqual(
+                {name: archive.read(name) for name in archive.namelist()},
+                {"senuelo-v1/" + name: data for name, data in files.items()},
+            )
+
 
 class PublicFixtures(unittest.TestCase):
+    def test_guide_sqlite_stores_only_well_shaped_packed_records(self):
+        guide = (protocol.ROOT / "docs/implementation-guide.md").read_text(encoding="utf-8")
+        schema, _, write, _, read, *_ = re.findall(
+            r"^```sql\n(.*?)^```$", guide, re.MULTILINE | re.DOTALL
+        )
+        # Run the token insert from the guide's BEGIN/INSERT/INSERT/COMMIT sequence.
+        insert = write.split(";")[1].replace("$", "?")
+        read = read.replace("$", "?")
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        db.executescript(schema)
+        vectors = json.loads((protocol.ROOT / "vectors/v2.json").read_bytes())
+        cases = {c["name"]: c for c in vectors["cases"]}
+        for case in cases.values():
+            token, record = bytes.fromhex(case["token"]), bytes.fromhex(case["record"])
+            db.execute(insert, (token, record))
+            self.assertEqual(db.execute(read, (token,)).fetchall(), [(record,)])
+
+        record = bytes.fromhex(cases["binary"]["record"])
+        for reason, malformed in (
+            ("wrong prefix", b"\0" + record[1:]),
+            ("wrong count", record[:4] + b"\x02" + record[5:]),
+            ("no decoys", record[:4] + b"\0" + record[5:301]),
+            ("partial slot", record + b"\0"),
+            ("fixed-count format", bytes.fromhex(json.loads(VECTORS)["cases"][0]["record"])),
+        ):
+            with self.subTest(reason=reason), self.assertRaisesRegex(
+                sqlite3.IntegrityError, "CHECK constraint failed"
+            ):
+                db.execute(insert, (bytes(32), malformed))
+
     def test_r1_fixture_is_pinned(self):
         data = (protocol.ROOT / "vectors/recovery.json").read_bytes()
         protocol.check_recovery_vector(data)

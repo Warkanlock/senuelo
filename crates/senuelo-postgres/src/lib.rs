@@ -6,8 +6,8 @@
 //! transaction so both see one snapshot during rotation.
 //! The application owns the unique code word constraint
 //! and supplies the authoritative context on every read.
-//! Top-level functions operate on v1. Use [`v2`] for configurable decoy counts.
-//! The optional [`rows`] layout stores each v2 slot in a shared value table.
+//! Use [packed records](v2) or [separate rows](rows) for configurable decoys.
+//! The top-level functions support fixed-count records.
 
 pub use postgres;
 

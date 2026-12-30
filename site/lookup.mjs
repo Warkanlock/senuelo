@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto"
-import { generateKey, seal, lookup, open } from "./senuelo.mjs"
+import { generateKey, sealV2, lookupV2, openV2 } from "./senuelo.mjs"
 
 const key = generateKey()
 const field = id => `tenant/7/order/${id}/pickup-phone`
@@ -11,7 +11,7 @@ while (decoys.size < 3) {
   const candidate = "+12025550" + randomInt(100, 200)
   if (candidate !== phone) decoys.add(candidate)
 }
-const { reference, token, record } = seal(key, field(84), phone, [...decoys])
+const { reference, token, record } = sealV2(key, field(84), phone, [...decoys])
 
 const index = bytes => Buffer.from(bytes).toString("hex")
 const orders = new Map([[84, { phoneRef: reference }]])
@@ -22,7 +22,7 @@ const job = { order_id: 84 }
 const order = orders.get(job.order_id)
 if (!order) throw new Error("Field operation failed")
 const context = field(job.order_id)
-const search = lookup(key, context, order.phoneRef)
+const search = lookupV2(key, context, order.phoneRef)
 const saved = records.get(index(search))
 if (!saved) throw new Error("Field operation failed")
-console.log(open(key, context, order.phoneRef, saved))
+console.log(openV2(key, context, order.phoneRef, saved))

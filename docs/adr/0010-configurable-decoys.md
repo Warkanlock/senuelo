@@ -8,7 +8,7 @@ V1 fixes a four-slot record and a fixed-size C and Rust representation. Existing
 
 ## Decision
 
-Keep every v1 entry point and record unchanged. [V2](../../SPEC.md#10-wire-format-v2) adds a public one-byte decoy count. Taking the length of the decoy list gives the writer one source of truth. The range 1 through 255 permits 2 through 256 slots with one-byte indexes. Select a uniform position with rejection sampling. Authenticate the count with each slot. Use separate derivation labels, lookup functions and tables.
+Keep every v1 entry point and record unchanged. [V2](../../SPEC.md#10-configurable-records) adds a public one-byte decoy count. Taking the length of the decoy list gives the writer one source of truth. The range 1 through 255 permits 2 through 256 slots with one-byte indexes. Select a uniform position with rejection sampling. Authenticate the count with each slot. Use separate derivation labels, lookup functions and tables.
 
 A reader with the entire record can select its decoder by prefix. A database client needs the wire version before lookup. Keep that version with the application reference and use a single snapshot. Re-encrypt when changing counts.
 

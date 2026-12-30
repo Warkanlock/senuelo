@@ -133,7 +133,7 @@ class Senuelo:
         value: bytes,
         decoys: tuple[bytes, ...] | list[bytes],
     ) -> Sealed:
-        """Protect a v2 field with 1 through 255 application-supplied decoys."""
+        """Protect a field with 1 through 255 application-supplied decoys."""
         if type(decoys) not in (tuple, list) or not 1 <= len(decoys) <= 255:
             raise Error()
         inputs = tuple(_input(decoy) for decoy in decoys)
@@ -166,11 +166,11 @@ class Senuelo:
         return Sealed(code.raw, token.raw, record.raw)
 
     def lookup(self, key: bytes, context: bytes, code: bytes) -> bytes:
-        """Derive the 32-byte token for a v1 lookup."""
+        """Derive the 32-byte token for a fixed-count lookup."""
         return self._lookup(self._lib.senuelo_v1_lookup, key, context, code)
 
     def lookup_v2(self, key: bytes, context: bytes, code: bytes) -> bytes:
-        """Derive the 32-byte v2 token before fetching the record."""
+        """Derive the 32-byte token to fetch a configurable record."""
         return self._lookup(self._v2.senuelo_v2_lookup, key, context, code)
 
     @staticmethod
@@ -181,11 +181,11 @@ class Senuelo:
         return token.raw
 
     def open(self, key: bytes, context: bytes, code: bytes, record: bytes) -> bytes:
-        """Authenticate a complete v1 record and recover its original field."""
+        """Authenticate a complete fixed-count record and recover its original field."""
         return self._open(self._lib.senuelo_v1_open, key, context, code, record)
 
     def open_v2(self, key: bytes, context: bytes, code: bytes, record: bytes) -> bytes:
-        """Authenticate a complete v2 record and recover its original field."""
+        """Authenticate a complete configurable record and recover its original field."""
         return self._open(self._v2.senuelo_v2_open, key, context, code, record)
 
     def open_any(self, key: bytes, context: bytes, code: bytes, record: bytes) -> bytes:

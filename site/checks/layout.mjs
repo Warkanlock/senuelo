@@ -409,7 +409,7 @@ try {
     assert.equal(await costs.getByRole("radio").count(), counts.length)
     for (const count of counts) {
       await costs.getByRole("radio", {name:String(count),exact:true}).check()
-      assert.equal(await costs.locator("thead th:last-child").textContent(), "v2 · "+(count+1)+" slots")
+      assert.equal(await costs.locator("thead th:last-child").textContent(), count+(count===1?" decoy":" decoys"))
       const cells = costs.locator("tbody td:last-child")
       const size = 5+296*(count+1)
       assert.equal(await cells.nth(0).textContent(), size.toLocaleString("en-US")+" B")
@@ -469,7 +469,9 @@ try {
       await panel.locator("pre").first().waitFor()
       for (const detail of await panel.locator("details").all()) {
         await detail.locator("summary").click()
-        await detail.locator("pre").waitFor()
+        const snippets = await detail.locator("pre").all()
+        assert.ok(snippets.length, name + " has no example")
+        for (const snippet of snippets) await snippet.waitFor()
         await assertFits()
       }
       for (const copy of await panel.locator(".snippet button").all()) {

@@ -27,9 +27,19 @@ test("every section is indexed, addressable and present without client scripts",
   const published = document.querySelector("article").querySelectorAll("h2,h3")
   assert.deepEqual([...published].map(h => h.textContent.slice(0,-1)), chapters)
   assert.equal(document.querySelectorAll("article script,article [onclick],article iframe").length, 0)
-  assert.equal(document.querySelector(".edition").textContent, "Alpha specification Wire formats v1 and v2")
-  assert.match(document.title, /Alpha specification · Wire formats v1 and v2/)
-  assert.match(document.querySelector('meta[name="description"]').content, /Alpha specification · Wire formats v1 and v2/)
+  assert.equal(document.querySelector(".edition").textContent, "Alpha specification Configurable decoys")
+  assert.match(document.title, /Alpha specification · Configurable decoys/)
+  assert.match(document.querySelector('meta[name="description"]').content, /Alpha specification · Configurable decoys/)
+})
+
+test("the current format leads the explorer and older links still land on their chapters", () => {
+  assert.match(document.querySelector("article details").id, /^vector-v2-/)
+  for (const [old, chapter] of [
+    ["10-wire-format-v2", "10-configurable-records"],
+    ["implementation-guide-migrate-to-v2", "implementation-guide-migrate-fixed-count-records"]
+  ]) {
+    assert.equal(document.getElementById(old).parentElement.id, chapter)
+  }
 })
 
 test("algorithm listings and integration SQL preserve bytes and indentation", () => {

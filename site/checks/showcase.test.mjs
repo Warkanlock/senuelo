@@ -30,9 +30,10 @@ test("All seven examples share source and commands with the README and wiki", as
   const active=name=>start.getByRole("tabpanel",{name,exact:true}).waitFor()
   await active("Python")
   await button("Previous example").click()
-  for(const [name,lang,fence] of [
-    ["JavaScript","javascript","js"], ["Python","python","python"], ["Rust","rust","rust"],
-    ["Shell","bash","sh"], ["C","c","c"], ["SQLite","rust","rust"], ["PostgreSQL","rust","rust"]
+  for(const [name,lang,fence,operation] of [
+    ["JavaScript","javascript","js","sealV2("], ["Python","python","python",".seal_v2("], ["Rust","rust","rust",".seal_v2("],
+    ["Shell","bash","sh","senuelo seal-v2 "], ["C","c","c","senuelo_v2_seal("],
+    ["SQLite","rust","rust","v2::resolve("], ["PostgreSQL","rust","rust","v2::resolve("]
   ]) {
     await active(name)
     assert.equal(new URL(page.url()).hash,"#start-"+name.toLowerCase())
@@ -40,6 +41,7 @@ test("All seven examples share source and commands with the README and wiki", as
       const snippet=start.locator("."+area+" .snippet")
       const code=snippet.locator("code.language-"+syntax)
       const source=await code.textContent()
+      if (area==="sample-source") assert.ok(source.includes(operation),name+" must use the configurable format")
       assert.ok(await code.locator("span").count()>0,name+" has no syntax tokens")
       for (const doc of docs) {
         assert.ok(doc.includes("```"+tag+"\n"+source.trimEnd()+"\n```"),name+" differs from Markdown in "+area)

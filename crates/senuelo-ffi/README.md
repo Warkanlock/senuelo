@@ -1,6 +1,6 @@
 # Señuelo for C
 
-The [header](include/senuelo.h) defines the C ABI for packed records in [wire formats v1 and v2](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md). The [example](examples/roundtrip.c) seals an invoice email with three decoys in v1 and a locker assignment with two decoys in v2.
+The [header](include/senuelo.h) defines the C ABI for [packed records](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md#10-configurable-records). Start with `locker` in the [C example](examples/roundtrip.c). It protects the assigned locker `C01` with two fictional lockers. The same program checks the fixed-count interface with an invoice email.
 
 Store a random reference on the application row. The [decoys](https://github.com/Warkanlock/senuelo/blob/main/docs/decoys.md) give the original several possible positions inside the encrypted record. A successful read verifies every entry and returns only the original bytes.
 
@@ -20,21 +20,21 @@ The example prints a success message and discards its ephemeral key. For persist
 
 ## Choose a wire format
 
-V1 keeps its original ABI and always uses three decoys. V2 accepts 1 through 255. Each additional decoy adds 296 bytes and one slot to encrypt and authenticate. Anyone who can read the record can see the count. Choose one count for similar records. See the [Rust measurements](https://github.com/Warkanlock/senuelo/blob/main/docs/benchmarks.md) for the cost of different counts.
+Use the configurable API for new writes. It accepts 1 through 255 decoys. The fixed-count API preserves the original ABI and always uses three. Each additional decoy adds 296 bytes and one slot to encrypt and authenticate. Anyone who can read the record can see the count. Choose one count for similar records. See the [Rust measurements](https://github.com/Warkanlock/senuelo/blob/main/docs/benchmarks.md) for the cost of different counts.
 
-| Operation | V1 | V2 |
+| Operation | Configurable count | Fixed-count compatibility |
 | --- | --- | --- |
-| Allocate the record | `SENUELO_V1_RECORD_LEN` | `senuelo_v2_record_len(count, &size)` |
-| Protect the field | `senuelo_v1_seal` | `senuelo_v2_seal` |
-| Derive the lookup token | `senuelo_v1_lookup` | `senuelo_v2_lookup` |
-| Authenticate the record | `senuelo_v1_open` | `senuelo_v2_open` |
+| Allocate the record | `senuelo_v2_record_len(count, &size)` | `SENUELO_V1_RECORD_LEN` |
+| Protect the field | `senuelo_v2_seal` | `senuelo_v1_seal` |
+| Derive the lookup token | `senuelo_v2_lookup` | `senuelo_v1_lookup` |
+| Authenticate the record | `senuelo_v2_open` | `senuelo_v1_open` |
 
 ## Integration
 
 1. Use `senuelo_v1_generate_key` for a fresh 32-byte key or load an existing key from the key manager. Never pass a password.
-2. For v2, set `senuelo_v2_fields.decoys` to an array of input descriptors. Set `decoy_count` to the number of array elements. Check the result of `senuelo_v2_record_len` before allocating. Keep the array and field bytes stable until the call returns.
+2. Set `senuelo_v2_fields.decoys` to an array of input descriptors. Set `decoy_count` to the number of array elements. Check the result of `senuelo_v2_record_len` before allocating. Keep the array and field bytes stable until the call returns.
 3. Seal the value. Save the version and random reference (code word) in the application row. Save the token and exactly the calculated number of record bytes in the corresponding protected table. Enforce uniqueness for references and tokens. Commit both writes atomically. Roll back on any error.
-4. Reconstruct the context from the trusted application identity. Choose the lookup function by the authorized row's version. Legacy rows use v1. Read the reference and retrieve the full record by token in one snapshot.
+4. Reconstruct the context from the trusted application identity. Choose the lookup function by the authorized row's version. Treat legacy rows without a version as fixed-count records. Read the reference and retrieve the full record by token in one snapshot.
 5. Call the matching open function with room for 253 bytes. For an already fetched record, `senuelo_open_any` selects one parser by prefix. On success, consume exactly the returned length. Empty outputs and embedded zero bytes are valid.
 
 Every function returns 0 on success and 1 on failure. Outputs remain unchanged on failure, so a reused buffer can still contain a previous result. Treat a missing row like any other read failure. Clear sensitive buffers after use.
@@ -50,6 +50,6 @@ cargo test --locked -p senuelo-ffi
 ./crates/senuelo-ffi/tests/smoke.sh
 ```
 
-The script runs the C example and [conformance checks](tests/conformance.c) against both debug and release builds of the shared library. It translates the [v1](tests/v1.json) and [v2](tests/v2.json) fixtures into C literals in a temporary directory and compares lookup tokens and recovered bytes.
+The script runs the C example and [conformance checks](tests/conformance.c) against both debug and release builds of the shared library. It translates the [configurable](tests/v2.json) and [fixed-count](tests/v1.json) fixtures into C literals in a temporary directory and compares lookup tokens and recovered bytes.
 
 The checks also round-trip 253-byte binary fields with embedded zeros and a 65,535-byte context. They test invalid keys, code words, contexts and records, plus null and oversized inputs for the value and each decoy. Successful reads must leave bytes beyond the returned length untouched. Failed calls must preserve all outputs, including the result length.

@@ -1,4 +1,4 @@
-//! Separate v2 value rows. Select the policy before lookup. Never retry other
+//! Separate value rows. Select the policy before lookup. Never retry other
 //! counts or layouts on failure. Change the application reference in the same
 //! transaction and roll back the entire transaction on any error.
 

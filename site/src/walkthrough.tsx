@@ -83,14 +83,14 @@ export function Walkthrough({field,changeField,changeCount,draft,edit,opened,err
             </Button>
           </div>
           <p id="demo-help" className="hint" role="status">{error || (input ?
-            "Each layer previews one input. Change the decoy count to compare storage costs in v2." : opened ?
+            "Each layer represents one value. Change the decoy count to compare storage costs." : opened ?
             `The service recovered the value from slot ${opened.position}. Only this demo tracks where each decoy went.` :
             "Your table keeps this reference. The service needs the key to recover the original.")}</p>
         </form>
         <StorageSizes slots={sample.slots.length}/>
         <div className="demo-links">
           <a className="quick-link" href="#value-rows" onClick={input ? advance : undefined}>Compare tables <ArrowDownIcon size={16}/></a>
-          <a className="quick-link" href="./guides.html#configurable">V2 code examples <ArrowRightIcon size={16}/></a>
+          <a className="quick-link" href="./guides.html#configurable">Choose a decoy count <ArrowRightIcon size={16}/></a>
         </div>
       </div>
       <Stack {...stack}/>

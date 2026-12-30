@@ -1,4 +1,4 @@
-//! V2 records live in a dedicated table. Select the version from the
+//! Configurable records live in a dedicated table. Select the version from the
 //! authorized application row before resolving a reference.
 
 use super::change_one;
@@ -8,7 +8,7 @@ use senuelo::{
     Error, MasterKey, CODE_LEN, TOKEN_LEN,
 };
 
-/// Create the v2 table without touching existing tables or migrating v1 rows.
+/// Create the table for configurable records without touching existing tables or migrating fixed-count rows.
 pub fn init(db: &Connection) -> Result<(), Error> {
     let min = record_len(1)?;
     db.execute_batch(&format!(
@@ -25,7 +25,7 @@ pub fn init(db: &Connection) -> Result<(), Error> {
     .map_err(|_| Error)
 }
 
-/// Store a complete v2 record under its unique token. Roll back on any error.
+/// Store a complete configurable record under its unique token. Roll back on any error.
 pub fn insert(db: &Connection, sealed: &Sealed) -> Result<(), Error> {
     decoy_count(&sealed.record)?;
     change_one(
@@ -57,7 +57,7 @@ pub fn resolve(
     })
 }
 
-/// Delete exactly one v2 record. Missing or ambiguous tokens leave the table intact.
+/// Delete exactly one configurable record. Missing or ambiguous tokens leave the table intact.
 pub fn remove(db: &Connection, token: &[u8; TOKEN_LEN]) -> Result<(), Error> {
     change_one(db, remove_sql!("senuelo_records_v2"), [token.as_slice()])
 }

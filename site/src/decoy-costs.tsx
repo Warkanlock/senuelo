@@ -4,7 +4,8 @@ type Timing = {median:string, low:string, high:string}
 type Measurement = {version:number, decoys:number, record:number, seal:Timing, open:Timing}
 declare const COUNTS: Measurement[]
 
-const [baseline, ...choices] = COUNTS
+const choices = COUNTS.filter(row=>row.version===2)
+const baseline = choices.find(row=>row.decoys===3)!
 const bytes = (size:number) => size.toLocaleString("en-US")+" B"
 
 function CostRow({name, first, second}:{name:string, first:number|Timing, second:number|Timing}) {
@@ -26,9 +27,9 @@ export function DecoyCosts() {
   return <div id="decoy-costs" className="spread">
     <div>
       <h2>What does another decoy cost?</h2>
-      <p>Going from three to seven decoys doubles the possible positions for the original. It also doubles the number of slots to encrypt and check. Each extra slot adds 296 bytes to the packed record.</p>
+      <p>Compare a packed record with three decoys against another count. Seven decoys give the real value eight possible positions. The worker has twice as many slots to check.</p>
       <fieldset>
-        <legend>Decoys in v2</legend>
+        <legend>Decoys per field</legend>
         {choices.map(row=>
           <label key={row.decoys}>
             <input type="radio" name="comparison-decoys" value={row.decoys}
@@ -37,16 +38,15 @@ export function DecoyCosts() {
           </label>
         )}
       </fieldset>
-      <p className="hint">V2 accepts 1 to 255 decoys. Choose one of the eight measured counts. The count is public, so use the same count for fields that should look alike.</p>
+      <p className="hint">The writer accepts 1 to 255 decoys. We measured eight counts. The count is public, so use the same count for fields that should look alike.</p>
     </div>
     <div>
       <div aria-live="polite" aria-atomic="true">
-        <table aria-label="Per-field cost by wire format">
+        <table aria-label="Per-field cost by decoy count">
           <thead><tr>
             <th scope="col">Cost</th>
-            {[baseline,selected].map(row=>
-              <th scope="col" key={row.version}>v{row.version} · {row.decoys+1} slots</th>
-            )}
+            <th scope="col">{baseline.decoys} decoys</th>
+            <th scope="col">{selected.decoys} {selected.decoys===1 ? "decoy" : "decoys"}</th>
           </tr></thead>
           <tbody>
             <CostRow name="Record" first={baseline.record} second={selected.record} />
@@ -56,7 +56,7 @@ export function DecoyCosts() {
           </tbody>
         </table>
       </div>
-      <p className="hint">Compare bars within each row. Stored size includes the 32-byte reference and 32-byte lookup token. V1 always uses three decoys.</p>
+      <p className="hint">Compare bars within each row. Stored size includes the 32-byte reference and 32-byte lookup token. Each extra decoy adds 296 bytes.</p>
       <p className="hint">Median and range of nine Rust runs on a busy Apple M6. Times cover a 19-byte email in memory, excluding key setup, decoy generation and SQL. <a href="./spec/#107-measured-costs">See all measurements</a></p>
     </div>
   </div>

@@ -193,7 +193,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
       ["JavaScript","javascript","curl -fsSLO","encrypt(",phone],
       ["Python","python","python3 -B bindings/python/pickup.py","from senuelo import Senuelo",phone],
       ["Rust","rust","cargo add --git","MasterKey::generate",phone],
-      ["CLI","bash","gh release download","senuelo open",phone],
+      ["CLI","bash","cargo install --locked --path cmd/senuelo","senuelo open",phone],
       ["C","c","cc -std=c11","senuelo.h",phone],
       ["SQLite","rust","senuelo-sqlite --example quickstart","db.transaction","Input  billing@example.org\nRead   billing@example.org"],
       ["PostgreSQL","rust","senuelo-postgres --example billing","build_transaction()","Verified the billing email after commit."]
@@ -207,8 +207,11 @@ test("Visitors can try a value locally, compare the database copy and run the in
         assert.equal(await install.getByRole("tabpanel").count(),1)
         const commands = await active.locator(".run-example code.language-bash").allTextContents()
         assert.ok(commands.some(text=>text.includes(command)),name)
+        if (name==="Rust" || name==="SQLite" || name==="PostgreSQL") {
+          const adapter = name==="Rust" ? "" : name==="SQLite" ? " senuelo-sqlite" : " senuelo-postgres"
+          assert.equal(commands[0],"cargo add --git https://github.com/Warkanlock/senuelo.git --branch main senuelo"+adapter)
+        }
         if (name==="SQLite" || name==="PostgreSQL") {
-          assert.match(commands[0],/cargo add --git .* --tag v[\d.]+ senuelo senuelo-/)
           await active.getByRole("link",{name:"full example"}).waitFor()
         }
         const code = active.locator(".sample-source code.language-"+language)

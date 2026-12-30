@@ -10,7 +10,7 @@
     printf '%s' +12025550191 > three
 
     senuelo keygen key
-    printf '%s' +12025550142 | senuelo seal key "$field" record one two three
+    printf '%s' +12025550142 | senuelo seal-v2 key "$field" record one two three
     senuelo open key "$field" record
     printf '\n'
 )

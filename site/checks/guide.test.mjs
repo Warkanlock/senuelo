@@ -111,7 +111,11 @@ test("The explorer shows both layouts and links to the guides for FAQs and measu
 
 test("The guides lead readers to the interactive comparison and the editable demo", () => {
   const guide = new win.DOMParser().parseFromString(source(join(root,"guides.html")), "text/html")
-  assert.ok(guide.querySelector('#benchmarks table[aria-label="Per-field cost by wire format"]'))
+  const costs = guide.querySelector('#benchmarks table[aria-label="Per-field cost by decoy count"]')
+  assert.ok(costs)
+  // Three decoys use the same five-byte header as every selectable count.
+  assert.equal(costs.querySelector("thead th:nth-child(2)").textContent, "3 decoys")
+  assert.equal(costs.querySelector("tbody td").textContent, "1,189 B")
   const demo = guide.querySelector('#faq a[href$="#storage"]')
   assert.ok(demo, "Missing decoy count demo")
   const url = new URL(demo.getAttribute("href"), "https://example.invalid/senuelo/guides.html")

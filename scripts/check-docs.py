@@ -88,6 +88,7 @@ def check_bundle(output):
         "spec/v2.json",
         "spec/rows-v2.json",
         "spec/recovery.json",
+        "spec/senuelo-spec.zip",
         "spec/senuelo-v1.zip",
     }
     staged = set()
@@ -118,11 +119,14 @@ def check_bundle(output):
 def reference(output, build):
     manual = output / "spec"
     manual.mkdir()
-    archive = manual / "senuelo-v1.zip"
-    subprocess.run(
-        [sys.executable, root / "scripts/check-protocol.py", "--output", archive],
-        check=True,
-    )
+    archive = manual / "senuelo-spec.zip"
+    # Old integrations expect the original download path and ZIP root.
+    for destination in (archive, manual / "senuelo-v1.zip"):
+        subprocess.run(
+            [sys.executable, root / "scripts/check-protocol.py", "--output", destination],
+            check=True,
+        )
+
     # Feed the renderer the same bytes as the download. Do not copy a tree
     # from the checkout to Pages.
     names = ("README.md", "SPEC.md", "vectors/v1.json", "vectors/v2.json",
@@ -130,12 +134,12 @@ def reference(output, build):
              "protocol/recovery.md", "docs/implementation-guide.md",
              "docs/threat-model.md", "docs/prior-art.md", "LICENSE")
     with ZipFile(archive) as kit:
-        approved = ["senuelo-v1/" + name for name in names]
+        approved = ["senuelo-spec/" + name for name in names]
         if sorted(kit.namelist()) != sorted(approved):
             raise SystemExit("Unexpected protocol archive contents")
         for name in approved:
             kit.extract(name, build)
-    source = build / "senuelo-v1"
+    source = build / "senuelo-spec"
     for name in ("v1.json", "v2.json", "rows-v2.json", "recovery.json"):
         (manual / name).write_bytes(public_bytes(source / "vectors" / name))
     subprocess.run(["node", "spec/render.mjs", source, manual], cwd=site, check=True)

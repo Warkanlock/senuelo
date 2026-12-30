@@ -10,7 +10,7 @@ if __name__ == "__main__":
     key = client.generate_key()
     field = b"tenant/7/order/84/pickup-phone"
     decoys = [b"+12025550173", b"+12025550126", b"+12025550191"]
-    sealed = client.seal(key, field, b"+12025550142", decoys)
+    sealed = client.seal_v2(key, field, b"+12025550142", decoys)
 
-    value = client.open(key, field, sealed.code, sealed.record)
+    value = client.open_v2(key, field, sealed.code, sealed.record)
     print(value.decode("utf-8"))

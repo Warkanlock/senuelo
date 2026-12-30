@@ -10,13 +10,13 @@ The reference keeps the seat out of the booking row. **Decoys give the real seat
 
 Choose decoys when you want to hide **which entry the app uses**. The protocol has no alert mechanism. A wrong key [fails the read](../SPEC.md#63-failure-behavior). For confidentiality alone, [one padded, authenticated ciphertext](../SPEC.md#1-scope) is simpler. Adding decoys increases [storage and processing costs](benchmarks.md#decoy-counts) without a claim of stronger encryption.
 
-The example uses v1, which always takes three decoys. [V2](../SPEC.md#10-wire-format-v2) takes 1 to 255. In the [separate layout](implementation-guide.md#share-a-table-of-encrypted-values), each entry has its own row. The worker still fetches the entire set.
+For new fields, choose [1 to 255 decoys](../SPEC.md#10-configurable-records). Three is an example. The count is public, so use a common count for fields that should look alike. With [separate rows](implementation-guide.md#share-a-table-of-encrypted-values), keep the count in the field policy. The worker derives an ID for each row and fetches the entire set.
 
 ## A decoy model for 64 seats
 
 Would the alternatives look plausible if someone saw the seat **labels** with the roles removed? That is a [different test](threat-model.md#plausibility-is-a-separate-claim) from inspecting an encrypted database copy. Here is a small case where we can calculate the answer.
 
-The [seat example](../crates/senuelo/examples/seat.rs) simulates one assignment on a seating chart with rows A through H and columns 1 through 8. Each draw starts with all 64 seats available. No booking persists between draws. The public context identifies the simulation, draw and field. It gives no information about the chosen seat.
+The [seat example](../crates/senuelo/examples/seat.rs) uses three decoys. It simulates one assignment on a seating chart with rows A through H and columns 1 through 8. Each draw starts with all 64 seats available. No booking persists between draws. The public context identifies the simulation, draw and field. It gives no information about the chosen seat.
 
 Run the example from the repository root.
 
@@ -32,7 +32,7 @@ The draws are independent and use replacement. Keep duplicates, including a deco
 
 ## Why the positions are exchangeable
 
-Consider an observer who sees the four seat labels in slot order, with no role markers. Assume independent uniform draws and the independent uniform placement specified by [version 1](../SPEC.md#5-write).
+Consider an observer who sees the four seat labels in slot order, with no role markers. Assume independent uniform draws and an independent [uniform choice of the real position](../SPEC.md#52-placement).
 
 Fix any ordered tuple of four labels, including tuples with repeats. For each possible position of the assignment, obtaining this tuple requires four specified independent draws. Its conditional probability is therefore $1/64^4$ for every position. Swapping positions leaves the distribution unchanged. Observing the tuple leaves each position with probability $1/4$ of holding the assignment.
 

@@ -1,9 +1,9 @@
 use senuelo::{MasterKey, CODE_LEN};
-use senuelo_sqlite::{init, insert, resolve, rusqlite::Connection};
+use senuelo_sqlite::{rusqlite::Connection, v2};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut db = Connection::open_in_memory()?;
-    init(&db)?;
+    v2::init(&db)?;
     db.execute_batch(
         "CREATE TABLE customers (
              id INTEGER PRIMARY KEY,
@@ -20,10 +20,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         b"support@example.org",
         b"accounts@example.org",
     ];
-    let sealed = key.seal(context, input.as_bytes(), decoys)?;
+    let sealed = key.seal_v2(context, input.as_bytes(), &decoys)?;
 
     let tx = db.transaction()?;
-    insert(&tx, &sealed)?;
+    v2::insert(&tx, &sealed)?;
     tx.execute(
         "INSERT INTO customers (id, email_ref) VALUES (42, ?1)",
         [sealed.code.as_slice()],
@@ -36,7 +36,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         read.query_row("SELECT email_ref FROM customers WHERE id = 42", [], |row| {
             row.get(0)
         })?;
-    let email = resolve(&read, &key, context, &code)?;
+    let email = v2::resolve(&read, &key, context, &code)?;
     read.commit()?;
     let result = String::from_utf8(email)?;
     assert_eq!(result, input);

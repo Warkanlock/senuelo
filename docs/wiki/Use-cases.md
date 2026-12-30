@@ -28,7 +28,23 @@ Keep the [master key](Key-management.md) in an external key manager. Your applic
 
 ## Report across two databases
 
-Finance needs the combined invoice total. Each branch needs its own billing email. In the [two-branch demo](https://blog.ignaciobrasca.com/senuelo/guides.html#store-keys), start with **No key**. The report shows $120 for North and $80 for South. Choose **North key** or **South key** to reveal only that branch’s email. The total stays at $200.
+A retailer closes the day across two stores. North and South both have a customer numbered 42. Finance needs the sales total. If North has to resend a receipt, its billing service needs the North address for that customer. The invoice report has no reason to carry either address.
+
+```mermaid
+flowchart TB
+    North[("North database")] -->|"$120"| Finance["Finance receives $200"]
+    South[("South database")] -->|"$80"| Finance
+    North -->|"Reference and four rows"| N["North billing worker"]
+    South -->|"Reference and four rows"| S["South billing worker"]
+    NK["North key"] --> N
+    SK["South key"] --> S
+```
+
+1. Give each branch its own database and key. Bind the address to the branch and customer, for example `branch/north/customer/42/billing-email`.
+2. Keep the amount readable in `invoices`. Store one reference in `customers.email_ref` and four encrypted rows in `field_values`. Three of those rows hold decoys. They never create customers or change the total.
+3. Send the branch totals to Finance. To resend a receipt, authorize the request at the branch and recover the address locally. Keep the key out of the report.
+
+In the [two-branch demo](https://blog.ignaciobrasca.com/senuelo/guides.html#store-keys), start with **No key**. The report shows $120 for North and $80 for South. Choose **North key** or **South key** to reveal only that branch's email. The total stays at $200.
 
 To run the same report with two in-memory SQLite databases, save [`branches.mjs`](https://blog.ignaciobrasca.com/senuelo/branches.mjs) and [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) together. Use Node.js 22.13 or later for built-in SQLite support.
 
@@ -42,7 +58,7 @@ billing@example.org
 accounts@example.org
 ```
 
-The script holds both keys so it can check that each one fails on the other branch. In your app, give each branch worker access to its own key and send only the totals to Finance. Decoys hide the position of each address within its encrypted rows. The separate keys limit access by branch.
+The script holds both keys and prints both addresses to verify the example. It checks that swapping the keys fails in both directions. Separate keys limit access by branch. Decoys give a reader of a database copy four encrypted candidates for each address, with no visible marker for the real one. Anyone who obtains the branch key and data can still recover its addresses.
 
 To prepare for key loss, [back up each key with three custodians](Key-management.md#recover-a-lost-master-key). The [SQLite and PostgreSQL adapters](Storage.md) each work within one database. Commit the reference and every encrypted entry together and read them in one consistent snapshot. Even [separate value rows](Storage.md#separate-value-rows) belong in the same transaction. The adapters cannot coordinate a write across independent databases.
 
@@ -58,11 +74,11 @@ Each example uses synthetic data and runs from the [repository root](Getting-sta
 
 | Application | Lookup input | Recovered value | Available in |
 | --- | --- | --- | --- |
-| [Billing service](#send-an-invoice-by-customer-id) | Customer ID 42 | `billing@example.org` | SQLite on `v1.0.0` and `main`, PostgreSQL on `main` |
+| [Billing service](#send-an-invoice-by-customer-id) | Customer ID 42 | `billing@example.org` | SQLite and PostgreSQL on `main` |
 | [Pickup worker](#notify-a-customer-about-a-pickup) | Order ID 84 | `+12025550142` | SQLite on `main` |
-| [Seat simulation](#replay-a-simulated-seat-assignment) | In-memory reference and record | One label from A1 to H8 | Rust core on `v1.0.0` and `main` |
+| [Seat simulation](#replay-a-simulated-seat-assignment) | In-memory reference and record | One label from A1 to H8 | Rust core on `main` |
 
-Keep the [master key](Key-management.md) outside the database. Every read requires the original key and field context. These v1 examples use [exactly three decoys](Choosing-decoys.md) on each write. The field and each decoy can hold up to 253 bytes.
+Keep the [master key](Key-management.md) outside the database. Every read requires the original key and field context. The examples below choose three decoys per write. You can [change the count](Choosing-decoys.md#choose-a-count) for your field. The field and each decoy can hold up to 253 bytes.
 
 ## Send an invoice by customer ID
 
@@ -83,7 +99,7 @@ sequenceDiagram
     App->>App: Verify slots and recover email
 ```
 
-Build the context `tenant/7/customer/42/billing-email` from the authorized request. Store the reference in `customers.email_ref` and [commit the customer row and encrypted record together](Storage.md). When reading, fetch the reference and call `resolve` in [one snapshot](Storage.md#read-one-version-of-a-field).
+Build the context `tenant/7/customer/42/billing-email` from the authorized request. Store the reference in `customers.email_ref` and [commit the customer row and encrypted record together](Storage.md). When reading, fetch the reference and call `v2::resolve` in [one snapshot](Storage.md#read-one-version-of-a-field).
 
 ```sh
 cargo run --locked -p senuelo-sqlite --example quickstart
@@ -105,7 +121,7 @@ Support can retry the text without displaying a phone number. The order stores a
 
 1. Apply the same country and format rules to all four phone numbers. For order 84, use the context `tenant/7/order/84/pickup-phone` and store the reference in `orders.pickup_phone_ref`.
 2. Put only the order ID in the pickup queue.
-3. After authorization, the worker loads the reference, rebuilds the context and calls `resolve` to get the number. Keep the number out of logs.
+3. After authorization, the worker loads the reference, rebuilds the context and calls `v2::resolve` to get the number. Keep the number out of logs.
 
 Run the [SQLite pickup example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-sqlite/examples/pickup.rs) from `main`.
 
@@ -117,7 +133,7 @@ The example recovers the number for order 84 and checks that the same reference 
 
 ## Replay a simulated seat assignment
 
-The [seat example](Choosing-decoys.md#try-the-64-seat-example) draws one assignment and three decoys independently from 64 seat labels. It opens the record directly with `MasterKey::open`.
+The [seat example](Choosing-decoys.md#try-the-64-seat-example) draws one assignment and three decoys independently from 64 seat labels. It opens the record directly with `MasterKey::open_v2`.
 
 ```sh
 cargo run --locked -p senuelo --example seat
@@ -131,9 +147,9 @@ Draws can repeat. A booking service needs a separate inventory constraint to pre
 
 ## Account for storage and access
 
-Storing one field in the v1 examples takes **1,252 bytes** before indexes and database overhead. The application row holds a 32-byte reference. The protected table holds a 32-byte token and a 1,188-byte record. In [v2](Choosing-decoys.md#choose-a-count), the size depends on the decoy count and layout.
+A packed field with three decoys takes **1,253 bytes** before indexes and database overhead. The application row holds a 32-byte reference. The protected table holds a 32-byte token and a 1,189-byte record. [Compare counts and layouts](Choosing-decoys.md#choose-a-count) to estimate storage for your application.
 
-Each [read](How-it-works.md) fetches the complete record. Anyone watching the queries can recognize repeated lookups of the same token. The [database benchmarks](https://github.com/Warkanlock/senuelo/blob/main/docs/benchmarks.md#database-reads) time token derivation, the query and verification together.
+Each [packed read](Storage.md#packed-records) fetches the complete record. Anyone watching the queries can recognize repeated lookups of the same token. The [database benchmarks](https://github.com/Warkanlock/senuelo/blob/main/docs/benchmarks.md#database-reads) time token derivation, the query and verification together.
 
 ## When to choose another design
 

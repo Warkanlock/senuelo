@@ -29,19 +29,20 @@ function readTransaction(program) {
 
 export function programs() {
   const quickstart = rust("senuelo-sqlite", "quickstart", "Input  billing@example.org\nRead   billing@example.org")
+  const pickupPhone = rust("senuelo", "pickup_phone", "+12025550142")
   return {
     pickupExamples: {
-      output: "+12025550142",
+      output: pickupPhone.output,
       python: source("bindings/python/pickup.py"),
-      rust: source("crates/senuelo/examples/pickup_phone.rs"),
+      rust: pickupPhone.source,
       cli: source("cmd/senuelo/examples/pickup.sh"),
       c: source("crates/senuelo-ffi/examples/pickup.c")
     },
     billing: readTransaction(source("crates/senuelo-postgres/examples/billing.rs")),
     sqlite: readTransaction(quickstart.source),
     stores: rust("senuelo-recovery", "stores", "Custodians 2 and 3 restored the key and verified the original field."),
-    field: rust("senuelo", "field", "Verified one field in a 1188-byte record."),
-    in_place: rust("senuelo", "in_place", "Rejected empty context. Cleared all 1188 bytes.\nVerified two writes using one record buffer."),
+    field: rust("senuelo", "field", "Verified one field in a 1189-byte record."),
+    in_place: rust("senuelo", "in_place", "Rejected empty context. Cleared all 1189 bytes.\nVerified two writes using one record buffer."),
     seat: rust("senuelo", "seat", "Verified one synthetic seat assignment."),
     quickstart,
     pickup: rust("senuelo-sqlite", "pickup", "Verified pickup lookup and rejected a different order context."),

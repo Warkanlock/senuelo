@@ -6,7 +6,7 @@ Read the [architecture guide](docs/architecture.md) and [specification](SPEC.md)
 
 For a bug, include a minimal synthetic example and the Git revision you used. For a proposal, describe the application that needs it and the effect on existing records. Keep suspected vulnerabilities [private](SECURITY.md#report-a-concern). Keep feedback focused on the code and evidence.
 
-To work on the core, run `cargo test --locked -p senuelo` and `cargo run --locked -p senuelo --example field`. These commands need only the Rust toolchain and the checkout. To edit the wiki, run `python3 scripts/wiki.py`. The checks below cover the whole repository.
+To work on the core, run `cargo test --locked -p senuelo` and `cargo run --locked -p senuelo --example configurable`. These commands need only the Rust toolchain and the checkout. To edit the wiki, run `python3 scripts/wiki.py`. The checks below cover the whole repository.
 
 ## Local checks
 
@@ -17,6 +17,7 @@ python3 -B scripts/test_wiki.py
 python3 scripts/wiki.py
 python3 -B scripts/test_protocol.py
 python3 scripts/check-protocol.py
+python3 scripts/decoy-costs.py --check
 python3 scripts/benchmark-chart.py --check
 npm ci --prefix site --ignore-scripts
 npm run --prefix site check
@@ -43,13 +44,15 @@ They run the Python, Rust, shell and C pickup examples and compare their output 
 The built-in `senuelo demo` command has its own output check.
 They also exchange a binary field between Python and the CLI in both directions.
 
-The SQLite suite invokes `sqlite3 .dump`, restores the export and checks database and WAL bytes. The Rust and C checks use the same [v1 fixtures](vectors/v1.json). Their expected records came from a separate implementation using Python cryptography 46.0.5, HMAC-SHA-256 and PyNaCl 1.6.2. For v2, the independent [generator](vectors/generate_v2.py) pins cryptography and PyNaCl. Run `uv run vectors/generate_v2.py` and `git diff --exit-code -- vectors/v2.json vectors/rows-v2.json`. Do not regenerate expected values with the code under test.
+The SQLite suite invokes `sqlite3 .dump`, restores the export and checks database and WAL bytes. Rust and C share the [configurable record fixtures](vectors/v2.json). The independent [generator](vectors/generate_v2.py) pins cryptography and PyNaCl. Run `uv run vectors/generate_v2.py` and `git diff --exit-code -- vectors/v2.json vectors/rows-v2.json` to check the packed records and row IDs. Do not regenerate expected values with the code under test.
+
+Both interfaces also check the [fixed-count fixtures](vectors/v1.json). Their expected records came from a separate implementation using Python cryptography 46.0.5, HMAC-SHA-256 and PyNaCl 1.6.2.
 
 ### Test a distribution
 
 Run [the package check](scripts/check-packages.py) from a clean checkout after `cargo fetch --locked`. It builds all four archives offline, checks their licenses, READMEs and fixtures, then runs the packaged core tests and a separate consumer with SQLite and in-place writes. It publishes nothing.
 
-The source tree uses relative symbolic links to the shared [MIT notice](LICENSE) and the [v1](vectors/v1.json), [v2](vectors/v2.json) and [value row](vectors/rows-v2.json) fixtures. Use a Git checkout that preserves symlinks. Cargo puts regular files in the archives. The test keys and tokens in the fixture files are public examples. Never use them with application data.
+The source tree uses relative symbolic links to the shared [MIT notice](LICENSE) and the [configurable](vectors/v2.json), [value row](vectors/rows-v2.json) and [fixed-count](vectors/v1.json) fixtures. Use a Git checkout that preserves symlinks. Cargo puts regular files in the archives. The test keys and tokens in the fixture files are public examples. Never use them with application data.
 
 The [build check](scripts/verify-build.sh) fetches locked dependencies and runs two frozen release builds in empty target directories. It compares the C static and shared libraries byte for byte and prints SHA-256 digests. This tests repeatability in one checkout with the same compiler, linker and platform. Compiler versions, source paths, SDKs and signing can change the output on another host.
 
@@ -57,11 +60,13 @@ The [build check](scripts/verify-build.sh) fetches locked dependencies and runs 
 
 The CLI has its own version in `cmd/senuelo/Cargo.toml`. Match the `cli-v` tag in the installer and the examples to that version. Run the [CLI binaries workflow](.github/workflows/cli.yml) from `main` to build and test on both architectures of macOS and Linux. Each runner tests its own executable and the [installer](cmd/senuelo/install-senuelo.sh) in a temporary home. The workflow has read-only repository permissions.
 
-For a CLI prerelease, collect all four binaries from the same successful run. Check their SHA-256 files, combine the four entries into `SHA256SUMS` and attach it with the binaries, installer and license notices. Target the exact commit from that run and leave the latest library release unchanged. Run the README installation block in a fresh directory to check the published assets.
+For a CLI prerelease, collect all four binaries from the same successful run. Check their SHA-256 files, combine the four entries into `SHA256SUMS` and attach it with the binaries, installer and license notices. Target the exact commit from that run and leave the latest library release unchanged. Run the standalone download block in the README in a fresh directory to check the published assets.
 
 ### Documentation
 
 Start with the action an application needs to take and who may see the original. Explain the three jobs separately. A reference keeps a value out of shared rows. Encryption protects the contents. Decoys conceal the original’s position among the encrypted entries. Tie security claims to the [observer](SPEC.md#81-observer) and [limits](SPEC.md#84-limits). Keep the difference between packed records and optional separate rows visible in each example.
+
+Lead with [configurable records](SPEC.md#10-configurable-records). State the example’s decoy count and where a reader gets it. Label fixed-count examples as compatibility material. Preserve exact API names, format identifiers and release tags. For [independent databases](docs/implementation-guide.md#independent-data-sources), explain which worker has each key and which data crosses the branch boundary.
 
 Edit the guides in `docs/wiki/`. Use relative Markdown links between pages. To stage a preview with GitHub wiki URLs, run `python3 scripts/wiki.py --output /tmp/senuelo-guides` with an unused output path.
 
@@ -77,9 +82,9 @@ Check the landing with keyboard navigation, reduced motion and doubled text size
 
 Edit the write, database read and in-memory open diagrams in `site/src/*.mmd`. The build renders Mermaid locally and uses node positions for buttons on these diagrams. Keep the node explanations in [examples.tsx](site/src/examples.tsx) in sync. Run `node site/checks/mermaid.mjs` to render the diagrams in the README, architecture guide and wiki.
 
-The [homepage demo](site/src/home-demo.tsx) uses the v2 separate rows profile. **Key lookup** and **Database copy** show the same eight encrypted rows. Only **Key lookup** shows which rows the service verified and their roles. The duck animation is independent of the lookup. Edit [phone.mjs](site/phone.mjs) to update the JavaScript example. The [browser test](site/checks/home.test.mjs) runs the displayed code against the built module. The [link test](site/checks/links.test.mjs) checks Markdown links against repository headings and the staged site.
+The [homepage demo](site/src/home-demo.tsx) uses separate rows. **Your app** shows the recovered value. **A copied database** shows the reference and four encrypted rows for one field. In the graph, **Key lookup** and **Database copy** show the same eight encrypted rows for two fields. Only **Key lookup** shows which rows the service verified and their roles. The duck animation is independent of the lookup. Edit [phone.mjs](site/phone.mjs) to update the JavaScript example. The [browser test](site/checks/home.test.mjs) runs the displayed code against the built module. The [link test](site/checks/links.test.mjs) checks Markdown links against repository headings and the staged site.
 
-The [record explorer](site/src/app.tsx) runs a local v2 write and read. The [JavaScript module](site/src/sdk/README.md) implements both wire formats. The build bundles the module with its dependencies and licenses, then runs [the short example](site/example.mjs), [the lookup example](site/lookup.mjs) and [the configurable example](site/configurable.mjs) against that exact file. The [SDK tests](site/checks/sdk.test.mjs) compare records with both fixture sets, exercise the rejection manifest and run a browser round trip. Keep fixed random inputs in tests.
+The [record explorer](site/src/app.tsx) writes and reads a packed record locally with the selected decoy count. The [JavaScript module](site/src/sdk/README.md) also supports separate rows and fixed-count records. The build bundles the module with its dependencies and licenses, then runs [the lookup example](site/lookup.mjs), [the configurable example](site/configurable.mjs) and [the packed phone example](site/example.mjs) against that exact file. The [SDK tests](site/checks/sdk.test.mjs) compare records with both fixture sets, exercise the rejection manifest and run a browser round trip. Keep fixed random inputs in tests.
 
 The [demo](site/src/demo.ts) stores a reference and an in-memory index. The teaching view retains the placement separately and labels the slots only after a successful read. Never add the placement, key or plaintext to a stored row or to the public write result. The [page tests](site/checks/guide.test.mjs) check every placement, the reference, lookup token, ciphertext cells and decoded values. Longer integration examples live on the [Guides page](site/src/guides.tsx).
 
@@ -94,7 +99,7 @@ The [public reference](https://blog.ignaciobrasca.com/senuelo/spec/) includes on
 Build the public kit from the repository root with Python 3.11 or later.
 
 ```sh
-python3 scripts/check-protocol.py --output target/senuelo-v1.zip
+python3 scripts/check-protocol.py --output target/senuelo-protocol.zip
 ```
 
 The checker pins the SHA-256 digest of each published test file. If it changes, inspect the diff against the public vectors before updating the digest. Never substitute deployment data. Keep repository paths and build commands here, outside the kit.
@@ -111,7 +116,7 @@ Regenerate the README animation with `uv run scripts/field-flow.py` after instal
 
 Run `python3 scripts/check-docs.py --output /tmp/senuelo-site` with a fresh output path to inspect the exact bundle. If `npm run build` finds retired assets such as old fonts in `site/dist`, move that preview directory aside and rebuild. The build refuses to overwrite files outside the current manifest.
 
-The verifier must match the synthetic email case in the v1 vectors. Use synthetic examples throughout the repository, wiki, site and release archives. Keep application keys, logs and customer data out of every published file.
+The verifier must match the synthetic email case in the [fixed-count vectors](vectors/v1.json). Use synthetic examples throughout the repository, wiki, site and release archives. Keep application keys, logs and customer data out of every published file.
 
 ### PostgreSQL
 

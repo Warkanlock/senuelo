@@ -4,10 +4,10 @@
 //! Read both rows in one transaction as well if another writer can rotate the key.
 //! Pass a borrowed [`rusqlite::Transaction`] anywhere a connection is accepted.
 //! The application owns its reference column and enforces code word uniqueness.
-//! Top-level functions operate on v1. Use [`v2`] for configurable decoy counts.
-//! The optional [`rows`] layout stores each v2 slot in a shared value table.
+//! Use [packed records](v2) or [separate rows](rows) for configurable decoys.
+//! The top-level functions support fixed-count records.
 //!
-//! # Example
+//! # Packed record example
 //!
 //! ```
 #![doc = include_str!("../examples/quickstart.rs")]
@@ -56,7 +56,7 @@ fn change_one(db: &Connection, sql: &str, values: impl rusqlite::Params) -> Resu
 pub mod rows;
 pub mod v2;
 
-/// Create the v1 relation if absent. Requires SQLite 3.37 or later for STRICT tables.
+/// Create the fixed-count relation if absent. Requires SQLite 3.37 or later for STRICT tables.
 pub fn init(db: &Connection) -> Result<(), Error> {
     db.execute_batch(&format!(
         "CREATE TABLE IF NOT EXISTS senuelo_records (

@@ -1,28 +1,30 @@
 # Field protection benchmarks
 
-For a field you already locate by ID, compare [one encrypted value with a record of four candidates](#v1-and-direct-encryption). If you need [decoys](decoys.md), choose a count first, then compare [one packed record with separate rows](#separate-value-rows-in-sqlite) at that count. The timings measure work per field. They give no measure of confidentiality.
+For a field you locate by ID, choose a [decoy count](#decoy-counts) and compare [packed records with separate rows](#separate-value-rows-in-sqlite) at that count. A [historical comparison](#fixed-count-records-and-direct-encryption) shows how much work the fixed-count writer added over direct encryption. Timings measure cost per field. They give no measure of confidentiality.
 
 ## Decoy counts
 
-Changing from v1 to packed v2 with three decoys adds **one byte** per field. Increasing v2 from three to seven doubles the slot count from four to eight. The extra **1,184 bytes** per field add up to 1.184 GB per million fields before database overhead. [Compare the measured counts](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs).
+With three decoys, storing a packed record, reference and lookup token takes **1,253 bytes**. Moving to seven decoys doubles the number of slots from four to eight. The extra **1,184 bytes** per field add up to 1.184 GB per million fields before database overhead. [Compare the measured counts](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs).
 
-V1 uses three decoys. V2 accepts any count from 1 through 255. Each extra decoy adds 296 bytes to a packed record. In the [separate layout](#separate-value-rows-in-sqlite) it adds 328 bytes including a 32-byte row ID. Both layouts encrypt and verify one more slot. The count is public. Choose a common count for records that should have the same length. The [wire format](../SPEC.md#101-public-header-and-size) determines the exact sizes. The packed totals below include a 32-byte reference and a 32-byte lookup token, excluding application metadata, indexes and database overhead.
+Choose [1 to 255 decoys](../SPEC.md#10-configurable-records). Each extra decoy adds 296 bytes to a packed record or 328 bytes to the [separate layout](#separate-value-rows-in-sqlite) including a 32-byte row ID. Both layouts encrypt and verify one more slot. The count is public. Choose a common count for records that should have the same length.
+
+The [packed totals](../SPEC.md#101-public-header-and-size) include a 32-byte reference and a 32-byte lookup token. They exclude application metadata, indexes and database overhead. The fixed-count format in the comparison always uses three decoys. It omits the one-byte count.
 
 | Format | Decoys | Record (B) | Stored (B) | Seal (µs) | Open (µs) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| v1 | 3 | 1,188 | 1,252 | 6.51 (4.81 to 18.21) | 6.05 (4.40 to 13.12) |
-| v2 | 1 | 597 | 661 | 5.96 (4.73 to 10.98) | 2.74 (2.58 to 6.81) |
-| v2 | 3 | 1,189 | 1,253 | 8.08 (6.74 to 20.15) | 5.20 (4.52 to 11.27) |
-| v2 | 7 | 2,373 | 2,437 | 13.78 (10.64 to 33.16) | 11.81 (8.54 to 18.66) |
-| v2 | 15 | 4,741 | 4,805 | 24.17 (18.48 to 48.46) | 22.50 (17.61 to 43.01) |
-| v2 | 31 | 9,477 | 9,541 | 47.14 (36.53 to 118.11) | 45.95 (36.07 to 76.17) |
-| v2 | 63 | 18,949 | 19,013 | 81.84 (68.91 to 227.17) | 87.24 (68.70 to 177.95) |
-| v2 | 127 | 37,893 | 37,957 | 175.52 (137.51 to 435.65) | 176.90 (141.44 to 436.87) |
-| v2 | 255 | 75,781 | 75,845 | 347.56 (281.09 to 794.60) | 372.65 (281.67 to 843.54) |
+| Configurable | 1 | 597 | 661 | 5.96 (4.73 to 10.98) | 2.74 (2.58 to 6.81) |
+| Configurable | 3 | 1,189 | 1,253 | 8.08 (6.74 to 20.15) | 5.20 (4.52 to 11.27) |
+| Configurable | 7 | 2,373 | 2,437 | 13.78 (10.64 to 33.16) | 11.81 (8.54 to 18.66) |
+| Configurable | 15 | 4,741 | 4,805 | 24.17 (18.48 to 48.46) | 22.50 (17.61 to 43.01) |
+| Configurable | 31 | 9,477 | 9,541 | 47.14 (36.53 to 118.11) | 45.95 (36.07 to 76.17) |
+| Configurable | 63 | 18,949 | 19,013 | 81.84 (68.91 to 227.17) | 87.24 (68.70 to 177.95) |
+| Configurable | 127 | 37,893 | 37,957 | 175.52 (137.51 to 435.65) | 176.90 (141.44 to 436.87) |
+| Configurable | 255 | 75,781 | 75,845 | 347.56 (281.09 to 794.60) | 372.65 (281.67 to 843.54) |
+| Fixed-count | 3 | 1,188 | 1,252 | 6.51 (4.81 to 18.21) | 6.05 (4.40 to 13.12) |
 
-Each time is the median of nine run medians in microseconds, with the lowest and highest run medians in parentheses. The [Rust benchmark](../crates/senuelo/benches/counts.rs) collected all [729 batches](../site/decoy-counts.csv) on an Apple M6, macOS 27.2.1 arm64, Rust 1.93.1, with the workspace release profile and ThinLTO. The host was busy. Its one-minute load average went from 34.69 to 39.50 across 12 logical CPUs. At three decoys the ranges overlap for both operations. These timings cannot establish a speed difference between v1 and v2.
+Each time is the median of nine run medians in microseconds, with the lowest and highest run medians in parentheses. The [Rust benchmark](../crates/senuelo/benches/counts.rs) collected all [729 batches](../site/decoy-counts.csv) on an Apple M6, macOS 27.2.1 arm64, Rust 1.93.1, with the workspace release profile and ThinLTO. The host was busy. Its one-minute load average went from 34.69 to 39.50 across 12 logical CPUs. At three decoys the ranges overlap for both operations. These timings cannot establish a speed difference between the fixed-count and configurable formats.
 
-The [v2 read and write loops](../crates/senuelo/src/v2.rs) process every slot. In a separate two-second macOS `sample` profile with symbols retained, 840 of 1,627 samples landed in stream cipher processing and 290 in Poly1305 block processing. That profile covers the full count sweep. The table excludes the profiling run.
+The [configurable read and write loops](../crates/senuelo/src/v2.rs) process every slot. In a separate two-second macOS `sample` profile with symbols retained, 840 of 1,627 samples landed in stream cipher processing and 290 in Poly1305 block processing. That profile covers the full count sweep. The table excludes the profiling run.
 
 ### Reproduce the count comparison
 
@@ -40,19 +42,45 @@ python3 scripts/decoy-costs.py --check
 
 The report summarizes a fresh run. The check compares both published tables with the checked-in CSV. To refresh them, replace `site/decoy-counts.csv`, run `python3 scripts/decoy-costs.py --write` and review the host details and interpretation. The site build reads the same data and checks both tables.
 
-## V1 and direct encryption
+## Separate value rows in SQLite
 
-The [workload comparison](https://blog.ignaciobrasca.com/senuelo/guides.html#workloads) below used a separate run with different host load and batch sizes. Compare values within each table.
+Do you want one indexed row per field or one per encrypted slot? The [separate layout](../SPEC.md#108-separate-value-rows) removes an explicit grouping from the stored columns. The application does more work on every read. The [raw measurements](../site/value-rows.csv) cover one connection to SQLite 3.54.1 in memory on an Apple M6, macOS 27.2.1 arm64, Rust 1.93.1 in the bench profile.
+
+| Decoys | Fields | Layout | Write (µs) | Read (µs) | Delete (µs) | Database (KiB) |
+| ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| 1 | 512 | Packed | 9.15 | 3.42 | 7.47 | 468 |
+| 1 | 512 | Separate | 9.61 | 6.23 | 8.79 | 456 |
+| 3 | 512 | Packed | 12.42 | 6.89 | 10.67 | 2,404 |
+| 3 | 512 | Separate | 15.12 | 9.84 | 14.34 | 856 |
+| 7 | 512 | Packed | 15.82 | 12.44 | 18.80 | 2,400 |
+| 7 | 512 | Separate | 24.50 | 16.15 | 24.98 | 1,636 |
+| 31 | 256 | Packed | 49.72 | 43.31 | 49.53 | 3,260 |
+| 31 | 256 | Separate | 88.00 | 63.81 | 109.81 | 3,192 |
+| 255 | 32 | Packed | 281.89 | 304.88 | 314.41 | 2,464 |
+| 255 | 32 | Separate | 731.89 | 530.21 | 716.88 | 3,172 |
+
+At three decoys the binary data grows from 1,253 to 1,344 bytes per field. The allocated SQLite database was smaller with separate rows in this run. Page allocation, overflow and indexes can dominate the byte calculation. With 255 decoys the separate table used more pages. Benchmark your own data and page size before committing to a layout.
+
+The [benchmark](../crates/senuelo-sqlite/benches/rows.rs) alternates which layout runs first across five pairs. Each starts with a fresh database, 4 KiB pages and the default statement cache. Both use the same key, context, 19-byte value and decoy inputs per field with independent randomness. Each transaction includes the application row. A write seals and inserts, a read fetches and verifies, and a deletion verifies and removes the rows with a conditional reference change. Keys, decoy generation, setup and durable I/O are excluded. Reads include one warm-up and seven timed passes. Each value is checked after the clock stops. The table shows medians across runs, using one mean per operation for writes and deletes, and the median pass mean for reads. The last column uses SQLite page count × page size after insertion. The two largest cases cap the workload at 8,192 slots per pass.
+
+```sh
+cargo bench --locked --quiet -p senuelo-sqlite --bench rows > /tmp/senuelo-rows.csv
+python3 scripts/decoy-costs.py --rows --report /tmp/senuelo-rows.csv
+```
+
+## Fixed-count records and direct encryption
+
+The [workload comparison](https://blog.ignaciobrasca.com/senuelo/guides.html#workloads) measured the fixed-count writer and reader with three decoys. The host load and batch sizes differ from the count sweep. Compare values within each table.
 
 ![Time per operation across four workloads](../site/comparison.svg)
 
 ### Time per field
 
-Each cell gives the median in microseconds across 25 runs and the range of run medians. Lower is faster. The [current measurements](../site/measurements.csv) and [v1.0.0 rerun](benchmarks-v1.csv) contain every batch mean used for this table.
+Each cell gives the median in microseconds across 25 runs and the range of run medians. Lower is faster. The [workload measurements](../site/measurements.csv) and [v1.0.0 rerun](benchmarks-v1.csv) contain every batch mean used for this table.
 
 | Workload | Seal | Open | Stored bytes |
 | --- | ---: | ---: | ---: |
-| Señuelo wire format v1 | 3.67 (3.64 to 4.12) | 3.37 (3.35 to 3.60) | 1,252 |
+| Señuelo, fixed count | 3.67 (3.64 to 4.12) | 3.37 (3.35 to 3.60) | 1,252 |
 | RustCrypto, four 256-byte buffers | 3.31 (3.27 to 3.66) | 2.57 (2.56 to 2.80) | 1,184 |
 | RustCrypto, one 19-byte field | 1.08 (1.08 to 1.20) | 0.35 (0.34 to 0.39) | 59 |
 | ring, one 19-byte field | 0.78 (0.77 to 0.87) | 0.04 (0.04 to 0.05) | 47 |
@@ -62,11 +90,11 @@ The four-buffer workload uses the same RustCrypto XChaCha20-Poly1305 implementat
 
 Señuelo also generates a reference, derives keys and the lookup token, positions the real value and validates the frames. The difference between the two medians was **0.36 µs per write** and **0.80 µs per read** before rounding. The harness returns all four buffers for the direct test and one allocated field for Señuelo. The difference includes copying and allocation.
 
-Señuelo adds a 4-byte header, a 32-byte code word and a 32-byte token to the four slots. The single-field calls store a 19-byte ciphertext, a 16-byte tag and a nonce of 24 bytes for XChaCha20-Poly1305 or 12 bytes for AES-256-GCM. All sizes exclude context, indexes and database overhead.
+The fixed-count writer adds a 4-byte header, a 32-byte code word and a 32-byte token to the four slots. The single-field calls store a 19-byte ciphertext, a 16-byte tag and a nonce of 24 bytes for XChaCha20-Poly1305 or 12 bytes for AES-256-GCM. All sizes exclude context, indexes and database overhead.
 
 ## What changed
 
-The [implementation decision](adr/0005-v1-performance.md) describes the v1 invariants and validation strategy. These development trials measured one change at a time using groups of five runs. Host load varied. The table above reports a separate run of the current implementation.
+The [implementation decision](adr/0005-v1-performance.md) describes the fixed-count format and its validation strategy. These development trials measured one change at a time using groups of five runs. Host load varied. The table above reports a separate run after the changes.
 
 | Trial | Observation in µs | Decision |
 | --- | --- | --- |
@@ -80,15 +108,15 @@ The [implementation decision](adr/0005-v1-performance.md) describes the v1 invar
 
 ## In-place writes
 
-The [operations benchmark](../crates/senuelo/benches/operations.rs) ran five pairs of release executables, alternating the order of the earlier writer (`206c765`) and the shared writer. Each operation used one warm-up and 20 batches of 1,000 calls. The table gives each run median in nanoseconds per call.
+This comparison covers only the fixed-count APIs. The [operations benchmark](../crates/senuelo/benches/operations.rs) ran five pairs of release executables, alternating the order of the earlier writer (`206c765`) and the shared writer. Each operation used one warm-up and 20 batches of 1,000 calls. The table gives each run median in nanoseconds per call.
 
 | Writer | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 | Median |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Previous `seal` | 4252.8 | 4112.0 | 4090.0 | 4093.6 | 4080.4 | 4093.6 |
-| Current `seal` | 3877.8 | 3814.6 | 3785.7 | 3779.8 | 3803.2 | 3803.2 |
-| Current `seal_in_place` | 3888.4 | 3804.5 | 3771.5 | 3797.2 | 3745.6 | 3797.2 |
+| Shared `seal` | 3877.8 | 3814.6 | 3785.7 | 3779.8 | 3803.2 | 3803.2 |
+| Shared `seal_in_place` | 3888.4 | 3804.5 | 3771.5 | 3797.2 | 3745.6 | 3797.2 |
 
-The shared writer encrypts each payload directly in its final slot. Both current entry points use it. The in-place test includes copying the email into a reused buffer. Its median is within 0.2% of the ordinary write. Choose it for buffer reuse. The [decision](adr/0007-in-place-writes.md) details the failure contract.
+The shared writer encrypts each payload directly in its final slot. Both measured entry points use it. The in-place test includes copying the email into a reused buffer. Its median is within 0.2% of the ordinary write. Choose it for buffer reuse. The [decision](adr/0007-in-place-writes.md) details the failure contract.
 
 ## Which interface fits?
 
@@ -96,13 +124,13 @@ The shared writer encrypts each payload directly in its final slot. Both current
 
 The matrix covers [Señuelo's Rust interface](rust-api.md), [RustCrypto's XChaCha20-Poly1305](https://docs.rs/chacha20poly1305/0.11.0/chacha20poly1305/type.XChaCha20Poly1305.html), and [ring's AES-256-GCM interface](https://docs.rs/ring/0.17.14/ring/aead/struct.LessSafeKey.html). “App” means that the application would supply the feature itself.
 
-- For a [known record](wiki/Use-cases.md) that needs a separate reference and four padded candidates, Señuelo supplies the format, lookup, and SQL adapters. The application supplies the decoys and the key.
-- For [in-place writes](rust-api.md#in-place-encryption-on-main), the measured v1 method uses a 1,188-byte buffer. The v2 method requires the exact record length for the chosen count. For fields larger than 253 bytes, the direct interfaces allow a different buffer and storage design. The application owns nonce management, framing, and any indexes.
+- For a [known record](wiki/Use-cases.md) that needs a separate reference and decoys, Señuelo supplies the format, lookup and SQL adapters. The application supplies the decoys and the key.
+- For [in-place writes](rust-api.md#in-place-encryption-on-main), allocate the exact record length for the chosen count. The fixed-count benchmark uses a 1,188-byte buffer. For fields larger than 253 bytes, the direct interfaces allow a different buffer and storage design. The application owns nonce management, framing and indexes.
 - None of these calls implements a search by plaintext. A search index has its own leakage profile. None of these times measures confidentiality.
 
 ## Database reads
 
-The [SQLite](../crates/senuelo-sqlite/benches/resolve.rs) and [PostgreSQL](../crates/senuelo-postgres/benches/resolve.rs) tests start a read with a code word. They time token derivation, one whole-record query and verification. They exclude connection setup and fetching the application row. Writes time the adapter call with an already sealed record or a known token.
+The [SQLite](../crates/senuelo-sqlite/benches/resolve.rs) and [PostgreSQL](../crates/senuelo-postgres/benches/resolve.rs) tests start with a code word for a fixed-count record. They time token derivation, one whole-record query and verification. They exclude connection setup and fetching the application row. Writes time the adapter call with an already sealed record or a known token.
 
 ### Cost of checking writes
 
@@ -142,7 +170,7 @@ SQLite 3.54.1 ran in memory. PostgreSQL 16.16 ran over loopback in a local conta
 
 ## SQLite file size
 
-The [footprint test](../crates/senuelo-sqlite/benches/footprint.rs) creates a fresh file per configuration and inserts exactly the same sealed rows into each pair in one transaction. It verifies the row count, requested page size and closed file length against the page count. The [five paired trials](sqlite-footprint.csv) gave these median file lengths in bytes.
+The [fixed-count footprint test](../crates/senuelo-sqlite/benches/footprint.rs) creates a fresh file per configuration and inserts exactly the same sealed rows into each pair in one transaction. It verifies the row count, requested page size and closed file length against the page count. The [five paired trials](sqlite-footprint.csv) gave these median file lengths in bytes.
 
 | Protected records | 4 KiB pages | 8 KiB pages | Reduction |
 | ---: | ---: | ---: | ---: |
@@ -163,7 +191,7 @@ The [comparison harness](../crates/senuelo/benches/comparison.rs) ran on an Appl
 4. Open each record once and verify every recovered value outside the timer. The `main` data cover 2,000,000 measured round trips plus 100,000 warm-ups.
 5. Divide each batch duration by 1,000. Take the median of those 20 means and then the median across the 25 runs. These batch statistics do not measure tail latency.
 
-The v1.0.0 column comes from a separate, earlier run on the same host with the tagged core and lockfile. That harness used the earlier RustCrypto API. Compare the two releases as historical measurements. Only the four current workloads ran together.
+The `v1.0.0` row comes from a separate, earlier run on the same host with the tagged core and lockfile. That harness used the earlier RustCrypto API. Compare the two releases as historical measurements. Only the four other workloads ran together.
 
 ```sh
 cargo bench --locked -p senuelo --bench comparison > /tmp/senuelo-comparison.csv
@@ -186,29 +214,3 @@ done
 For a paired rerun, use separate worktrees at `78aca94` and `b3c7807`. Copy both `benches/resolve.rs` files and `crates/senuelo-postgres/support/local.rs` from the newer tree to the same paths in the older tree. Build each benchmark with `--no-run` in both trees before collecting results. Run SQLite and PostgreSQL once for each tree per pair, starting with the older tree on odd pairs.
 
 Run `cargo bench --locked -p senuelo --bench operations` to isolate token derivation and repeated reads of a single record.
-
-## Separate value rows in SQLite
-
-Do you want one indexed row per field or one per encrypted slot? The [separate layout](../SPEC.md#108-separate-value-rows) removes an explicit grouping from the stored columns. The application does more work on every read. The [raw measurements](../site/value-rows.csv) cover one connection to SQLite 3.54.1 in memory on an Apple M6, macOS 27.2.1 arm64, Rust 1.93.1 in the bench profile.
-
-| Decoys | Fields | Layout | Write (µs) | Read (µs) | Delete (µs) | Database (KiB) |
-| ---: | ---: | --- | ---: | ---: | ---: | ---: |
-| 1 | 512 | Packed | 9.15 | 3.42 | 7.47 | 468 |
-| 1 | 512 | Separate | 9.61 | 6.23 | 8.79 | 456 |
-| 3 | 512 | Packed | 12.42 | 6.89 | 10.67 | 2,404 |
-| 3 | 512 | Separate | 15.12 | 9.84 | 14.34 | 856 |
-| 7 | 512 | Packed | 15.82 | 12.44 | 18.80 | 2,400 |
-| 7 | 512 | Separate | 24.50 | 16.15 | 24.98 | 1,636 |
-| 31 | 256 | Packed | 49.72 | 43.31 | 49.53 | 3,260 |
-| 31 | 256 | Separate | 88.00 | 63.81 | 109.81 | 3,192 |
-| 255 | 32 | Packed | 281.89 | 304.88 | 314.41 | 2,464 |
-| 255 | 32 | Separate | 731.89 | 530.21 | 716.88 | 3,172 |
-
-At three decoys the binary data grows from 1,253 to 1,344 bytes per field. The allocated SQLite database was smaller with separate rows in this run. Page allocation, overflow and indexes can dominate the byte calculation. With 255 decoys the separate table used more pages. Benchmark your own data and page size before committing to a layout.
-
-The [benchmark](../crates/senuelo-sqlite/benches/rows.rs) alternates which layout runs first across five pairs. Each starts with a fresh database, 4 KiB pages and the default statement cache. Both use the same key, context, 19-byte value and decoy inputs per field with independent randomness. Each transaction includes the application row. A write seals and inserts, a read fetches and verifies, and a deletion verifies and removes the rows with a conditional reference change. Keys, decoy generation, setup and durable I/O are excluded. Reads include one warm-up and seven timed passes. Each value is checked after the clock stops. The table shows medians across runs, using one mean per operation for writes and deletes, and the median pass mean for reads. The last column uses SQLite page count × page size after insertion. The two largest cases cap the workload at 8,192 slots per pass.
-
-```sh
-cargo bench --locked --quiet -p senuelo-sqlite --bench rows > /tmp/senuelo-rows.csv
-python3 scripts/decoy-costs.py --rows --report /tmp/senuelo-rows.csv
-```

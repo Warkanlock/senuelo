@@ -4,7 +4,7 @@ Reproduce the problem with the [synthetic SQLite example](Getting-started.md). K
 
 ```mermaid
 flowchart TD
-    Stage{"Which step failed?"} -->|Fetch| Git["Check tag and access"]
+    Stage{"Which step failed?"} -->|Fetch| Git["Check revision and access"]
     Stage -->|Build| Build["Check toolchain"]
     Stage -->|Write| Write["Roll back"]
     Write --> Inputs["Check schema and inputs"]
@@ -12,21 +12,21 @@ flowchart TD
     Read --> Key["Check policy, epoch and context"]
 ```
 
-## Git cannot find the release
+## Git cannot find the source
 
-Check the repository URL and the tag name.
+Check the repository URL and the branch name.
 
 ```sh
-git ls-remote --exit-code https://github.com/Warkanlock/senuelo.git refs/tags/v1.0.0
+git ls-remote --exit-code https://github.com/Warkanlock/senuelo.git refs/heads/main
 ```
 
-A successful check prints an object ID and `refs/tags/v1.0.0`. If Git reports a missing repository, check that the remote URL matches the command above.
+A successful check prints an object ID and `refs/heads/main`. If Git reports a missing repository, check that the remote URL matches the command above.
 
-If Git finds the tag but Cargo fails to fetch it, let Cargo use the Git command line. Run this in your application directory in a POSIX shell.
+If Git finds the branch but Cargo fails to fetch it, let Cargo use the Git command line. Run this in your application directory in a POSIX shell.
 
 ```sh
 export CARGO_NET_GIT_FETCH_WITH_CLI=true
-cargo add --git https://github.com/Warkanlock/senuelo.git --tag v1.0.0 senuelo senuelo-sqlite
+cargo add --git https://github.com/Warkanlock/senuelo.git --branch main senuelo senuelo-sqlite
 ```
 
 ## The example fails to build
@@ -34,7 +34,7 @@ cargo add --git https://github.com/Warkanlock/senuelo.git --tag v1.0.0 senuelo s
 | Symptom | What to check |
 | --- | --- |
 | The shell cannot find `cargo` | Install [rustup](https://rustup.rs/). Open a new shell and run `cargo --version`. |
-| Cargo cannot find `senuelo-sqlite` or the `quickstart` example | Run the example in the cloned workspace. In the separate `billing-demo` application, use `cargo run --locked`. |
+| Cargo cannot find `senuelo-sqlite` or the `separate_rows` example | Run the example in the cloned workspace. In the separate `billing-demo` application, use `cargo run --locked`. |
 | The build cannot find a C compiler | Install the C build tools for your platform. The SQLite adapter compiles its bundled SQLite library. |
 | The dump test cannot find `sqlite3` | Install the SQLite command line client. Check that `sqlite3 --version` works in the test shell. Only the dump test needs the client. |
 
@@ -47,7 +47,7 @@ Señuelo returns the same public error for every failed field operation. If any 
 3. Call `init` for the chosen layout during setup. Compare any existing tables with the [storage guide](Storage.md). The adapter leaves existing tables unchanged.
 4. Check the primary key. Packed records use `token` alone. [Separate rows](Storage.md#separate-value-rows) use `id` alone. A partial unique index or a unique key on `(token, record)` can allow duplicate tokens. On PostgreSQL, check that the constraint is nondeferrable and that no child table uses `INHERITS`.
 5. Check that the application stores the 32-byte code word as binary data. A hexadecimal string has a different type and length.
-6. Check the [decoy count](Choosing-decoys.md#choose-a-count). V1 requires exactly three. Packed v2 accepts 1 to 255. Separate rows require exactly the count in the field policy.
+6. Check the [decoy count](Choosing-decoys.md#choose-a-count). Supply 1 to 255 decoys. Separate rows require exactly the count in the field policy. The fixed-count compatibility API requires three.
 
 After fixing the cause, seal the field again with fresh randomness. Never overwrite a conflicting token or row ID.
 
@@ -56,7 +56,7 @@ After fixing the cause, seal the field again with fresh randomness. Never overwr
 1. Check the database connection. The example uses `Connection::open_in_memory()`, which creates a new database each time.
 2. Read the current code word and [key epoch](Key-management.md) together. Load that epoch's key from your key manager. A replacement key cannot recover existing records.
 3. Compare how the writer and reader construct the context. For example, `customer/42` and `customer/042` produce different bytes.
-4. Check that the backup captured the application row and all associated data at the same committed state. V1 uses `senuelo_records`. V2 uses `senuelo_records_v2` for packed records or `field_values` for separate rows. Use the original version, layout and field policy. Never try other layouts or counts after failure.
+4. Check that the backup captured the application row and all associated data at the same committed state. Check `field_values` for separate rows, `senuelo_records_v2` for packed records or `senuelo_records` for fixed-count records. Use the original version, layout and field policy. Never try other layouts or counts after failure.
 5. If the failure coincides with a rotation, check that both queries use [one snapshot](Storage.md#read-one-version-of-a-field) and that the previous key remains available to active readers.
 
 If verification still fails, preserve all rows for recovery. Return the same error to the caller and release no plaintext.

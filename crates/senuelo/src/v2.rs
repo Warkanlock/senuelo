@@ -1,4 +1,4 @@
-//! Wire format v2 takes 1 to 255 decoys. Their count and the record size are public.
+//! A packed record takes 1 to 255 decoys. Their count and the record size are public.
 //! Choose a common count across fields that should have the same size.
 //!
 #![doc = "```rust"]
@@ -20,9 +20,9 @@ const HEADER_LEN: usize = 5;
 const SLOT_LABEL: &[u8] = b"senuelo/v2/slots";
 const LOOKUP_LABEL: &[u8] = b"senuelo/v2/lookup";
 
-/// Largest number of decoys encodable in one v2 header.
+/// Largest number of decoys encodable in one count byte.
 pub const MAX_DECOYS: usize = u8::MAX as usize;
-/// Largest complete v2 record, excluding the reference and lookup token.
+/// Largest complete configurable record, excluding the reference and lookup token.
 pub const MAX_RECORD_LEN: usize = HEADER_LEN + SLOT_LEN * (MAX_DECOYS + 1);
 
 /// Packed output of [MasterKey::seal_v2]. See [rows] for separate value rows.
@@ -31,7 +31,7 @@ pub struct Sealed {
     pub code: [u8; CODE_LEN],
     /// Opaque storage index.
     pub token: [u8; TOKEN_LEN],
-    /// Complete v2 record, including the public count.
+    /// Complete configurable record, including the public count.
     pub record: Vec<u8>,
 }
 
@@ -99,7 +99,7 @@ impl MasterKey {
         })
     }
 
-    /// Replace the input prefix with a v2 record. Supply exactly [record_len] bytes.
+    /// Replace the input prefix with a configurable record. Supply exactly [record_len] bytes.
     /// A failure clears the entire buffer, including the input.
     pub fn seal_in_place_v2(
         &self,
@@ -166,7 +166,7 @@ impl MasterKey {
         result
     }
 
-    /// Derive the v2 index before fetching the record. The count is unnecessary for lookup.
+    /// Derive the lookup token before fetching a record. The count is unnecessary.
     pub fn lookup_v2(
         &self,
         context: &[u8],
@@ -176,7 +176,7 @@ impl MasterKey {
             .token_for(context, PREFIX, LOOKUP_LABEL)
     }
 
-    /// Fetch one bounded v2 record and authenticate all slots before returning the field.
+    /// Fetch one bounded configurable record and authenticate all slots before returning the field.
     pub fn resolve_with_v2(
         &self,
         context: &[u8],
@@ -188,7 +188,7 @@ impl MasterKey {
         keys.open_record_v2(&token, &fetch(&token)?)
     }
 
-    /// Verify a v2 record. Reject all other versions.
+    /// Verify a configurable record. Reject all other versions.
     pub fn open_v2(
         &self,
         context: &[u8],
@@ -200,7 +200,7 @@ impl MasterKey {
         keys.open_record_v2(&token, record)
     }
 
-    /// Open a complete v1 or v2 record. Never retry a different format on failure.
+    /// Open a complete fixed-count or configurable record. Never retry a different format on failure.
     pub fn open_any(
         &self,
         context: &[u8],

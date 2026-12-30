@@ -26,7 +26,7 @@ def example(page, heading, language="rust"):
 CHECK_ROTATION = """
     let next = MasterKey::generate()?;
     let current = |db: &Connection| db.query_one(
-        "SELECT email_ref, epoch, (SELECT count(*) FROM senuelo_records)
+        "SELECT email_ref, epoch, (SELECT count(*) FROM senuelo_records_v2)
          FROM customers WHERE id = 42",
         [],
         |row| Ok((row.get::<_, [u8; CODE_LEN]>(0)?, row.get::<_, i64>(1)?, row.get::<_, i64>(2)?)),
@@ -34,13 +34,13 @@ CHECK_ROTATION = """
 
     // Fail the last write after the new record and reference have been stored.
     db.execute_batch(
-        "CREATE TEMP TRIGGER fail_removal BEFORE DELETE ON senuelo_records
+        "CREATE TEMP TRIGGER fail_removal BEFORE DELETE ON senuelo_records_v2
          BEGIN SELECT RAISE(ABORT, 'simulated delete failure'); END;"
     )?;
     let decoys: [&[u8]; 3] = [b"a@example.org", b"b@example.org", b"c@example.org"];
     assert!(rotation::rotate_email(&mut db, &key, &next, decoys).is_err());
     assert_eq!(current(&db)?, (code, 1, 1));
-    assert_eq!(resolve(&db, &key, context, &code)?, email);
+    assert_eq!(v2::resolve(&db, &key, context, &code)?, email);
 
     db.execute_batch("DROP TRIGGER fail_removal")?;
     let fresh = [b"d@example.org".as_slice(), b"e@example.org", b"f@example.org"];
@@ -48,8 +48,8 @@ CHECK_ROTATION = """
     let (new_code, epoch, records) = current(&db)?;
     assert_eq!((epoch, records), (2, 1));
     assert_ne!(new_code, code);
-    assert_eq!(resolve(&db, &next, context, &new_code)?, email);
-    assert!(resolve(&db, &key, context, &code).is_err());
+    assert_eq!(v2::resolve(&db, &next, context, &new_code)?, email);
+    assert!(v2::resolve(&db, &key, context, &code).is_err());
 """
 
 
@@ -73,7 +73,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Run both unqualified CREATE statements in this session's temporary schema.
     db.batch_execute("SET search_path = pg_temp")?;
     db.batch_execute(include_str!("customers.sql"))?;
-    senuelo_postgres::init(&mut db)?;
+    senuelo_postgres::v2::init(&mut db)?;
 
     let key = MasterKey::generate()?;
     let email = b"billing@example.org";
@@ -81,7 +81,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(store_and_read(&mut db, &key, email, decoys)?, email);
     assert!(store_and_read(&mut db, &key, email, decoys).is_err());
     let row = db.query_one(
-        "SELECT epoch, (SELECT count(*) FROM pg_temp.senuelo_records)
+        "SELECT epoch, (SELECT count(*) FROM pg_temp.senuelo_records_v2)
          FROM pg_temp.customers WHERE id = 42",
         &[],
     )?;

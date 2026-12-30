@@ -67,7 +67,7 @@ const tasks = [
   [EnvelopeIcon, "Send a receipt", "A payment event carries a reference. The mail service recovers the billing email."],
   [IdentificationCardIcon, "Check membership", "A kiosk sends a reference. The service checks the member ID and returns an access decision."],
   [TerminalWindowIcon, "Run a deployment", "The job queue carries a reference. The deployment worker retrieves the API token at run time."],
-  [DatabaseIcon, "Report across two databases", <>Finance sees the combined total. Each <a href="./guides.html#store-keys">branch key</a> opens only that branch’s billing emails.</>]
+  [DatabaseIcon, "Report across two databases", <>Finance sees a $200 total. North uses its <a href="./guides.html#store-keys">branch key</a> to resend a $120 invoice without access to South’s addresses.</>]
 ] as const
 
 function UseCases() {

@@ -1,6 +1,6 @@
 # Señuelo
 
-These terms follow the [current specification](SPEC.md#11-terminology). In the [billing example](docs/implementation-guide.md), the customer row holds a reference. The encrypted record holds the address and its decoys. An authorized worker uses the key, reference and original field context to find and verify the whole record before returning the address.
+These terms follow the [current specification](SPEC.md#11-terminology). In the [billing example](docs/implementation-guide.md#independent-data-sources), Finance can total invoices across two databases. Each branch keeps a reference on the customer row and encrypts the address alongside decoys. To resend an invoice, the authorized worker uses its own branch key, the reference and the original field context to find and verify the complete record.
 
 ## Language
 
@@ -18,7 +18,7 @@ The identity of a particular field, including its owner, logical record and purp
 
 **Decoy**
 
-A synthetic alternative that meets the same field rules as the original. The application supplies three in v1 and 1 to 255 in v2. Each fills one of the possible positions for the original. A decoy never becomes a customer or receives a message.
+A synthetic alternative that meets the same field rules as the original. The application supplies [1 to 255 decoys](SPEC.md#10-configurable-records). They give the original several possible positions in the encrypted record. A decoy never becomes a customer or receives a message.
 
 **Lookup token**
 
@@ -34,7 +34,7 @@ The **slots** for one write of a protected field. Exactly one holds the real val
 
 **Record**
 
-The complete representation of a constellation. A packed record includes a version header and, in v2, a public decoy count. A v2 reader can also reconstruct the record from separate value rows and the field policy.
+The complete representation of a constellation. A [packed record](SPEC.md#101-public-header-and-size) includes a format prefix and a public decoy count. A reader can reconstruct the same record from separate value rows and the field policy. Older [fixed-count records](SPEC.md#95-versioning) always hold three decoys and omit the count byte.
 
 **Field policy**
 

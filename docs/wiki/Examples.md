@@ -1,12 +1,19 @@
 # Examples by language
 
-Support retries a pickup text by order ID. The notification worker needs the phone number for order 84. Choose a language to encrypt and recover that number. Each of the five pickup programs creates a fresh key and prints `+12025550142`. None sends a text.
+Use a reference to retry a pickup text. Support queues an order ID. The messaging worker checks the encrypted values and gets the phone number. The examples use fictional data and send no texts.
 
 [JavaScript](#javascript) · [Python](#python) · [Rust](#rust) · [Shell](#shell) · [C](#c) · [SQLite](#sqlite) · [PostgreSQL](#postgresql)
 
-[Choose an interface](https://blog.ignaciobrasca.com/senuelo/#start) for installation commands and expected output. [Browse the packed v1 examples](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) or run a program locally. Shell and JavaScript both run without a source checkout. The [database examples](#database-adapters) show how to store the reference and recover the field after commit.
+## Choose the writer for new fields
 
-**Which example matches the browser demo?** Save [`phone.mjs`](https://blog.ignaciobrasca.com/senuelo/phone.mjs) and [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) together. Run `node phone.mjs` with Node.js 22 or later. Like the demo, it uses [separate rows in v2](https://blog.ignaciobrasca.com/senuelo/guides.html#separate-rows). The programs on this page use packed v1 with [exactly three decoys](Choosing-decoys.md). To change the count, [run the v2 JavaScript example](https://blog.ignaciobrasca.com/senuelo/guides.html#configurable) or [build the CLI from main](Command-line.md#choose-the-count).
+| Task | Entry point |
+| --- | --- |
+| Store each value in its own row | [JavaScript](#store-each-value-in-its-own-row) `encrypt` and `recover` or [Rust](Storage.md#separate-value-rows) `Policy::seal` and `rows::resolve` |
+| Pack the values into one record | [JavaScript](https://blog.ignaciobrasca.com/senuelo/guides.html#configurable) `sealV2`, [Python](Integration-checks.md#use-the-python-binding) `seal_v2`, [C](Integration-checks.md#call-the-c-interface) `senuelo_v2_seal` or [Rust](Storage.md#packed-records) `MasterKey::seal_v2` |
+| Encrypt files from the shell | [Build the CLI](Command-line.md#install-from-main) and run `senuelo seal-v2` |
+| Report across databases | [Run the invoice report](Use-cases.md#report-across-two-databases) with two independent keys |
+
+Each pickup script prints `+12025550142`. These examples use three decoys. Choose [1 to 255 decoys](Choosing-decoys.md#choose-a-count) for your field. With three, a packed record takes 1,189 bytes. The [database examples](#database-adapters) use the same layout for billing emails.
 
 **Can someone copy the numbers from my code?** Yes. All four numbers here are fictional. Anyone who reads this example can tell which one it uses. In your app, supply values at runtime and keep the [master key](Key-management.md) outside the database. Keep the numbers, decoys and slot positions out of source and logs.
 
@@ -21,11 +28,13 @@ flowchart LR
     App["Rust app"] --> Rust
     CLI["Shell"] --> Command["CLI"]
     Command --> Rust
-    Module --> V1["Wire format v1"]
-    Rust --> V1
+    Module --> Format["Encrypted field"]
+    Rust --> Format
 ```
 
 ## JavaScript
+
+### Pack the values into one record
 
 Save [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) and [`example.mjs`](https://blog.ignaciobrasca.com/senuelo/example.mjs) in the same folder. Run the example there with Node.js 22 or later. The module includes its dependencies.
 
@@ -34,21 +43,40 @@ node example.mjs
 ```
 
 ```js
-import { generateKey, seal, open } from "./senuelo.mjs"
+import { generateKey, sealV2, openV2 } from "./senuelo.mjs"
 
 const key = generateKey()
 const field = "tenant/7/order/84/pickup-phone"
 const decoys = ["+12025550173", "+12025550126", "+12025550191"]
-const { reference, record } = seal(key, field, "+12025550142", decoys)
+const { reference, record } = sealV2(key, field, "+12025550142", decoys)
 
-console.log(open(key, field, reference, record))
+console.log(openV2(key, field, reference, record))
 ```
 
-To retrieve a record by reference, follow the [lookup example](https://blog.ignaciobrasca.com/senuelo/guides.html#javascript).
+To retrieve a stored record by reference, follow the [lookup example](https://blog.ignaciobrasca.com/senuelo/guides.html#javascript).
+
+### Store each value in its own row
+
+For the [browser demo](Home.md#follow-one-field), save [`phone.mjs`](https://blog.ignaciobrasca.com/senuelo/phone.mjs) and [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) together. Run `node phone.mjs` with Node.js 22 or later.
+
+```js
+import { generateKey, encrypt, recover } from "./senuelo.mjs"
+
+const key = generateKey()
+const field = "shop/15/phone"
+const phone = "+12025550142"
+const decoys = ["+12025550173", "+12025550126", "+12025550191"]
+
+const { reference, rows } = encrypt(key, field, phone, decoys)
+const value = recover(key, field, reference, decoys.length, rows)
+console.log(value)
+```
+
+The example stores four encrypted rows in memory. `shop/15/phone` binds the field to one shop contact. For stored data, load a persistent key, derive the context from trusted IDs and keep the configured decoy count in your field policy. [Fetch the rows by reference](https://blog.ignaciobrasca.com/senuelo/guides.html#separate-rows) in one read transaction.
 
 ## Native setup
 
-For Python, Rust, C or either database adapter, install Git, [Rust with Cargo](https://rustup.rs/) and a C compiler. Run these examples from a checkout of `main`.
+For the CLI, Python, Rust, C or either database adapter, install Git, [Rust with Cargo](https://rustup.rs/) and a C compiler. Run these examples from a checkout of `main`.
 
 ```sh
 git clone --branch main https://github.com/Warkanlock/senuelo.git
@@ -84,9 +112,9 @@ if __name__ == "__main__":
     key = client.generate_key()
     field = b"tenant/7/order/84/pickup-phone"
     decoys = [b"+12025550173", b"+12025550126", b"+12025550191"]
-    sealed = client.seal(key, field, b"+12025550142", decoys)
+    sealed = client.seal_v2(key, field, b"+12025550142", decoys)
 
-    value = client.open(key, field, sealed.code, sealed.record)
+    value = client.open_v2(key, field, sealed.code, sealed.record)
     print(value.decode("utf-8"))
 ```
 
@@ -107,27 +135,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let key = MasterKey::generate()?;
     let field = b"tenant/7/order/84/pickup-phone";
     let decoys: [&[u8]; 3] = [b"+12025550173", b"+12025550126", b"+12025550191"];
-    let sealed = key.seal(field, b"+12025550142", decoys)?;
+    let sealed = key.seal_v2(field, b"+12025550142", &decoys)?;
 
-    let value = key.open(field, &sealed.code, &sealed.record)?;
+    let value = key.open_v2(field, &sealed.code, &sealed.record)?;
     println!("{}", String::from_utf8(value)?);
     Ok(())
 }
 ```
 
-For persistent data, load the same key on each run. See [key management](Key-management.md) and [in-place writes](Getting-started.md#write-into-a-reusable-buffer-on-main).
+For persistent data, load the same key on each run. See [key management](Key-management.md) and [packed records](Storage.md#packed-records).
 
 ## Shell
 
-Use the [prebuilt CLI](Command-line.md#install-the-cli) on macOS (Apple silicon or Intel) or Linux (x86_64 or arm64). Sign in to [GitHub CLI](https://cli.github.com/) with `gh auth login`. In a new directory, run these commands.
+From [a checkout of `main`](#native-setup), install the CLI and run [pickup.sh](https://github.com/Warkanlock/senuelo/blob/main/cmd/senuelo/examples/pickup.sh). The script creates a temporary key and deletes its files on exit.
 
 ```sh
-gh release download cli-v1.0.0-alpha.1 -R Warkanlock/senuelo -p install-senuelo.sh &&
-  sh install-senuelo.sh &&
-  "$HOME/.local/bin/senuelo" demo
+cargo install --locked --path cmd/senuelo
+export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+sh cmd/senuelo/examples/pickup.sh
 ```
 
-The built-in demo checks the installation without writing files. To try the file commands, add the CLI to your path with `export PATH="$HOME/.local/bin:$PATH"` if needed. Save the script below as [`pickup.sh`](https://github.com/Warkanlock/senuelo/blob/main/cmd/senuelo/examples/pickup.sh) and run `sh pickup.sh`. It removes its temporary files on exit.
+The script uses `seal-v2`. The [prebuilt CLI](Command-line.md#install-the-cli) only supports the older fixed-count format.
 
 ```sh
 #!/bin/sh
@@ -142,7 +170,7 @@ The built-in demo checks the installation without writing files. To try the file
     printf '%s' +12025550191 > three
 
     senuelo keygen key
-    printf '%s' +12025550142 | senuelo seal key "$field" record one two three
+    printf '%s' +12025550142 | senuelo seal-v2 key "$field" record one two three
     senuelo open key "$field" record
     printf '\n'
 )
@@ -167,32 +195,43 @@ cc -std=c11 -Icrates/senuelo-ffi/include \
 ```c
 #include "senuelo.h"
 #include <stdio.h>
+#include <stdlib.h>
 
 /* Use arrays and string literals here, never pointers. */
-#define IN(a) ((senuelo_v1_input){(a), sizeof(a)})
-#define OUT(a) ((senuelo_v1_output){(a), sizeof(a)})
-#define TEXT(s) ((senuelo_v1_input){(const uint8_t *)(s), sizeof(s) - 1})
+#define IN(a) ((senuelo_v2_input){(a), sizeof(a)})
+#define OUT(a) ((senuelo_v2_output){(a), sizeof(a)})
+#define TEXT(s) ((senuelo_v2_input){(const uint8_t *)(s), sizeof(s) - 1})
 
 static void clear(volatile uint8_t *data, size_t len) {
     for (size_t i = 0; i < len; ++i) data[i] = 0;
 }
 
 int main(void) {
-    const senuelo_v1_input field = TEXT("tenant/7/order/84/pickup-phone");
-    const senuelo_v1_fields inputs = {
-        .value = TEXT("+12025550142"),
-        .decoys = {TEXT("+12025550173"), TEXT("+12025550126"), TEXT("+12025550191")}
+    const senuelo_v2_input field = TEXT("tenant/7/order/84/pickup-phone");
+    const senuelo_v2_input decoys[] = {
+        TEXT("+12025550173"), TEXT("+12025550126"), TEXT("+12025550191")
     };
-    uint8_t key[SENUELO_V1_KEY_LEN], code[SENUELO_V1_CODE_LEN];
-    uint8_t token[SENUELO_V1_TOKEN_LEN], record[SENUELO_V1_RECORD_LEN];
-    uint8_t value[SENUELO_V1_MAX_VALUE_LEN];
-    size_t len;
+    const senuelo_v2_fields inputs = {
+        .value = TEXT("+12025550142"),
+        .decoys = decoys,
+        .decoy_count = sizeof(decoys) / sizeof(decoys[0])
+    };
+    uint8_t key[SENUELO_V2_KEY_LEN], code[SENUELO_V2_CODE_LEN];
+    uint8_t token[SENUELO_V2_TOKEN_LEN];
+    uint8_t value[SENUELO_V2_MAX_VALUE_LEN];
+    size_t size, len;
+    if (senuelo_v2_record_len(inputs.decoy_count, &size) != SENUELO_V2_OK) return 1;
+    uint8_t *record = malloc(size);
+    if (record == NULL) return 1;
+    const senuelo_v2_output dest = {record, size};
+    const senuelo_v2_input saved = {record, size};
 
-    int ok = senuelo_v1_generate_key(OUT(key)) == SENUELO_V1_OK &&
-        senuelo_v1_seal(IN(key), field, inputs, OUT(code), OUT(token),
-                        OUT(record)) == SENUELO_V1_OK &&
-        senuelo_v1_open(IN(key), field, IN(code), IN(record),
-                        OUT(value), &len) == SENUELO_V1_OK;
+    int ok = senuelo_v1_generate_key(OUT(key)) == SENUELO_V2_OK &&
+        senuelo_v2_seal(IN(key), field, inputs, OUT(code), OUT(token),
+                        dest) == SENUELO_V2_OK &&
+        senuelo_v2_open(IN(key), field, IN(code), saved,
+                        OUT(value), &len) == SENUELO_V2_OK;
+    free(record);
     clear(key, sizeof(key));
     if (ok) ok = fwrite(value, 1, len, stdout) == len && putchar('\n') != EOF;
     clear(value, sizeof(value));
@@ -200,7 +239,7 @@ int main(void) {
 }
 ```
 
-The caller owns the buffers. Read only the returned number of bytes after a successful call. See the [C interface](Integration-checks.md#call-the-c-interface) for conformance checks.
+The C key generator retains its original name for both formats. The caller owns the buffers. Read only the returned number of bytes after a successful call. See the [C interface](Integration-checks.md#call-the-c-interface) for conformance checks.
 
 ## Database adapters
 
@@ -226,11 +265,11 @@ let code: [u8; CODE_LEN] =
     read.query_row("SELECT email_ref FROM customers WHERE id = 42", [], |row| {
         row.get(0)
     })?;
-let email = resolve(&read, &key, context, &code)?;
+let email = v2::resolve(&read, &key, context, &code)?;
 read.commit()?;
 ```
 
-The example prints `billing@example.org` twice, once on input and once after commit. See [SQLite storage](Storage.md#sqlite) for the schema and write transaction.
+The example prints `billing@example.org` twice, once on input and once after commit. The [SQLite storage guide](Storage.md#sqlite) adds a key epoch for rotation.
 
 ## PostgreSQL
 
@@ -252,7 +291,7 @@ let row = read.query_one(
 )?;
 let bytes: &[u8] = row.try_get(0)?;
 let code: &[u8; CODE_LEN] = bytes.try_into()?;
-let recovered = resolve(&mut read, &key, context, code)?;
+let recovered = v2::resolve(&mut read, &key, context, code)?;
 read.commit()?;
 ```
 

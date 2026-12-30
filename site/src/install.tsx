@@ -25,11 +25,10 @@ function Setup({example}:{example:typeof options[number]}) {
     case "shell":
       return <>
         <h3>Use the CLI from a shell</h3>
-        <p>On macOS or Linux, sign in with <code>gh auth login</code>. Run the installer in an empty folder. The v1 demo prints <code>demo_8142</code>.</p>
-        <Snippet language="bash" label="Install and check" code={command}/>
-        <p>Save the phone example as <code>pickup.sh</code>, then run it in the same folder.</p>
-        <Snippet language="bash" label="Run the script" code={'export PATH="$HOME/.local/bin:$PATH"\nsh pickup.sh'}/>
-        <p>For configurable decoys or key recovery, <a href={repo+"/tree/main/cmd/senuelo#build-from-source-instead"}>build the CLI from source</a>.</p>
+        <p>On macOS or Linux, install Git and <a href="https://rustup.rs/">Rust with Cargo</a>. Run these commands in a new folder.</p>
+        <Snippet language="bash" label="Get the source" code={cloneSource}/>
+        <Snippet language="bash" label="Install and run pickup.sh" code={command}/>
+        <p>The script encrypts a pickup number and three decoys. It prints the recovered number and deletes the temporary files.</p>
       </>
     case "python":
     case "c":
@@ -52,7 +51,7 @@ function Setup({example}:{example:typeof options[number]}) {
           <p>In a new binary project, save the example as <code>src/main.rs</code> and run <code>cargo run</code>.</p> :
           <>
             {id === "postgresql" && <p>Set <code>SENUELO_POSTGRES_URL</code> to a <a href={repo+"/blob/main/CONTRIBUTING.md#postgresql"}>disposable local database</a> on a loopback IP.</p>}
-            <p>The snippet shows the read step. Run the <a href={repo+"/blob/main/crates/"+(id==="sqlite" ? "senuelo-sqlite/examples/quickstart.rs" : "senuelo-postgres/examples/billing.rs")}>full example</a> in an empty folder with Git and Cargo installed.</p>
+            <p>The read step uses <code>{id==="sqlite" ? "senuelo_sqlite::v2" : "senuelo_postgres::v2"}</code>. Run the <a href={repo+"/blob/main/crates/"+(id==="sqlite" ? "senuelo-sqlite/examples/quickstart.rs" : "senuelo-postgres/examples/billing.rs")}>full example</a> in an empty folder with Git and Cargo installed.</p>
             <Snippet language="bash" label="Run the full example" code={cloneSource+"\n"+command}/>
           </>}
       </>

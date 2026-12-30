@@ -4,7 +4,7 @@ Use this ES module to keep a UTF-8 field out of routine application queries. A p
 
 Your app supplies fictional numbers as [decoys](../../../docs/decoys.md). Señuelo chooses a random position for the real number and encrypts each number with its role. A copy of the record has no visible marker for the real entry. The worker verifies every entry before returning one number. If a decoy is missing or damaged, the read fails.
 
-The [alpha specification](../../../SPEC.md) defines two wire formats. V1 fixes the count at three decoys. [V2](../../../SPEC.md#10-wire-format-v2) accepts 1 through 255.
+Choose [1 to 255 decoys](../../../SPEC.md#10-configurable-records) for each field policy. The decoys give the real number other encrypted values to sit among. The [alpha specification](../../../SPEC.md) makes no claim of stronger confidentiality than encrypting one padded value.
 
 ## Run the example
 
@@ -16,18 +16,15 @@ The module includes its dependencies. In that directory, run the example with No
 node phone.mjs
 ```
 
-The [homepage example](../../phone.mjs) prints `+12025550142`. It creates a temporary key and four encrypted v2 rows in memory for one contact. No text messages are sent. See [how to retrieve those rows](#store-each-v2-slot-in-a-separate-row) from a shared table.
+The [homepage example](../../phone.mjs) prints `+12025550142`. It creates a temporary key and four encrypted rows in memory for one contact. No text messages are sent. See [how to retrieve those rows](#store-each-value-in-a-separate-row) from a shared table.
 
 The field label `shop/15/phone` binds the value to the shop app, contact 15 and the phone field. Build this label from trusted identifiers and use the same label when reading. Keep the key outside the database.
 
-The example uses `encrypt` and `recover`, short names for `sealRowsV2` and `openRowsV2`. They always use separate v2 rows. Pass the configured number of decoys to `recover`, even if the database returns fewer rows than expected.
-
-For the packed v1 equivalent, save [`example.mjs`](https://blog.ignaciobrasca.com/senuelo/example.mjs) alongside the module and run `node example.mjs`. It recovers the same fictional number for order 84 from a single record. The [explorer examples](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) show this pickup workflow in other languages.
+The example uses `encrypt` and `recover`, short names for `sealRowsV2` and `openRowsV2`. Both use separate rows. Pass the configured number of decoys to `recover`, even if the database returns fewer rows than expected.
 
 ## Find the pickup number by order ID
 
-The [short example](../../example.mjs) already has the record in memory.
-In this version the worker reads the reference on the order and uses `lookup` to derive the token for the encrypted record.
+A worker can also fetch one packed record containing all the encrypted values. It reads the reference on the order and uses `lookupV2` with its key to find that record.
 
 Save [`lookup.mjs`](https://blog.ignaciobrasca.com/senuelo/lookup.mjs) next to `senuelo.mjs` and run `node lookup.mjs`.
 The example generates three distinct decoys at write time from the [reserved fictional range](https://www.nanpa.com/numbering/555-line-numbers).
@@ -37,7 +34,7 @@ Use binary parameters for the actual database.
 
 ```js
 import { randomInt } from "node:crypto"
-import { generateKey, seal, lookup, open } from "./senuelo.mjs"
+import { generateKey, sealV2, lookupV2, openV2 } from "./senuelo.mjs"
 
 const key = generateKey()
 const field = id => `tenant/7/order/${id}/pickup-phone`
@@ -49,7 +46,7 @@ while (decoys.size < 3) {
   const candidate = "+12025550" + randomInt(100, 200)
   if (candidate !== phone) decoys.add(candidate)
 }
-const { reference, token, record } = seal(key, field(84), phone, [...decoys])
+const { reference, token, record } = sealV2(key, field(84), phone, [...decoys])
 
 const index = bytes => Buffer.from(bytes).toString("hex")
 const orders = new Map([[84, { phoneRef: reference }]])
@@ -60,10 +57,10 @@ const job = { order_id: 84 }
 const order = orders.get(job.order_id)
 if (!order) throw new Error("Field operation failed")
 const context = field(job.order_id)
-const search = lookup(key, context, order.phoneRef)
+const search = lookupV2(key, context, order.phoneRef)
 const saved = records.get(index(search))
 if (!saved) throw new Error("Field operation failed")
-console.log(open(key, context, order.phoneRef, saved))
+console.log(openV2(key, context, order.phoneRef, saved))
 ```
 
 The example prints the fictional number so you can check the result.
@@ -73,11 +70,13 @@ Authorize the operation before constructing the field context from trusted tenan
 Write the application reference and the indexed record in one transaction.
 Read both rows from a consistent snapshot. See the [SQL integration guide](https://blog.ignaciobrasca.com/senuelo/spec/#implementation-guide).
 
-## Choose the decoy count in v2
+## Choose the decoy count
 
-Pass one string per decoy. Run [`configurable.mjs`](https://blog.ignaciobrasca.com/senuelo/configurable.mjs) with Node.js to recover the same pickup number from a packed v2 record with two decoys.
+Run [`example.mjs`](https://blog.ignaciobrasca.com/senuelo/example.mjs) beside the module with `node example.mjs` to try a packed record with three decoys.
 
-To compare the two v2 layouts, try the same locker assignment in both. Only `C01` is assigned. The two fictional lockers are decoys. The packed record below takes 893 bytes, including the public count and three 296-byte slots.
+Pass one string per decoy. Run [`configurable.mjs`](https://blog.ignaciobrasca.com/senuelo/configurable.mjs) with Node.js to recover the same pickup number from a packed record with two decoys.
+
+To compare the two layouts, try the same locker assignment in both. Only `C01` is assigned. The two fictional lockers are decoys. The packed record below takes 893 bytes, including the public count and three 296-byte slots.
 
 ```js
 import { generateKey, sealV2, lookupV2, openV2 } from "./senuelo.mjs"
@@ -97,11 +96,10 @@ Use a consistent count for rows that should look alike. Each added decoy require
 one more slot to encrypt and authenticate. The [Rust measurements](../../../docs/benchmarks.md)
 compare counts from 1 through 255. Measure JavaScript in your target runtime.
 
-Save the wire version with the application reference. Use the authorized row's
-version to choose the lookup method. Existing rows without a version use v1.
+In a mixed store, save the wire format with the reference. Pick the lookup method from the authorized row. Use fixed-count lookup for unmarked rows only when the deployment history establishes that format.
 Changing the count requires a new seal and a fresh reference.
 
-## Store each v2 slot in a separate row
+## Store each value in a separate row
 
 The optional [separate rows profile](../../../SPEC.md#108-separate-value-rows) uses one shared table.
 Run [`rows.mjs`](https://blog.ignaciobrasca.com/senuelo/rows.mjs) to recover the same locker from three rows.
@@ -135,6 +133,14 @@ Keep the keys outside the database and discard the ID list after use.
 Query logs and storage order can still reveal which rows belong together.
 This layout makes no additional confidentiality claim.
 
+## Report across two databases
+
+Save [`branches.mjs`](https://blog.ignaciobrasca.com/senuelo/branches.mjs) beside the module. Run `node branches.mjs` with Node.js 22.13 or later for built-in SQLite support.
+
+North bills $120 and South bills $80. Finance can add the totals without either branch key. The example prints `Total (USD) 200`, then reads both fictional billing addresses with their own keys and checks that swapping the keys fails.
+
+The example runs both branches in one process. In a deployment, give each worker only its own branch key and send Finance just the totals. Each branch commits locally. The report has no shared snapshot across databases.
+
 ## API
 
 All functions are synchronous. Keys, references, lookup tokens and records are `Uint8Array` values.
@@ -144,30 +150,37 @@ All functions are synchronous. Keys, references, lookup tokens and records are `
 | `generateKey()` | A fresh 32-byte master key from `crypto.getRandomValues`. |
 | `encrypt(key, field, value, decoys)` | Alias of `sealRowsV2`. Returns a reference and one encrypted row per value, including decoys. |
 | `recover(key, field, reference, count, rows)` | Alias of `openRowsV2`. Verifies all rows and returns the real value. |
-| `seal(key, field, value, decoys)` | An object containing a fresh 32-byte `reference`, a 32-byte lookup `token` and a 1,188-byte encrypted `record`. |
-| `lookup(key, field, reference)` | The lookup token. Your application fetches one complete record using this token. |
-| `open(key, field, reference, record)` | The original string after all four slots authenticate and pass validation. |
-| `sealV2(key, field, value, decoys)` | The same three properties with a v2 record of `5 + 296 * (decoys.length + 1)` bytes. |
-| `lookupV2(key, field, reference)` | The v2 lookup token. The count is unnecessary for lookup. |
-| `openV2(key, field, reference, record)` | The original string after every v2 slot authenticates and passes validation. |
+| `sealV2(key, field, value, decoys)` | A fresh 32-byte `reference`, a 32-byte lookup `token` and a packed `record` of `5 + 296 * (decoys.length + 1)` bytes. |
+| `lookupV2(key, field, reference)` | The token for a packed record. The count is unnecessary for lookup. |
+| `openV2(key, field, reference, record)` | The original string after every slot authenticates and passes validation. |
 | `sealRowsV2(key, field, value, decoys)` | A fresh 32-byte `reference` and an array `rows` of `{ id, slot }` pairs. Both properties of each pair are `Uint8Array` values. |
 | `rowIdsV2(key, field, reference, count)` | An array of `count + 1` binary row IDs. Supply the policy's decoy count, from 1 through 255. |
 | `openRowsV2(key, field, reference, count, rows)` | The original string after verifying the exact set of IDs and authenticating and validating every slot. |
-| `openAny(key, field, reference, record)` | The original string from a v1 or v2 record already in hand. The prefix selects one reader. |
+| `openAny(key, field, reference, record)` | The original string from either packed format already in hand. The prefix selects one reader. |
 
 - `field` is the context string. Use exactly the same UTF-8 bytes for every operation on a given field. Its length must be 1 through 65,535 bytes.
-- `value` is the secret string. `decoys` is an array of strings in the same format. Supply three for `seal` or 1 through 255 for `sealV2` and `sealRowsV2`. Each string may occupy 0 through 253 UTF-8 bytes.
+- `value` is the secret string. `decoys` is an array of strings in the same format. Supply 1 through 255 for `sealV2` and `sealRowsV2`. Each string may occupy 0 through 253 UTF-8 bytes.
 - The client preserves embedded zero bytes and performs no normalization. It rejects unpaired surrogates and refuses to decode malformed UTF-8. Use the [Rust interface](../../../crates/senuelo/) for arbitrary binary fields.
 - A failed call throws `Error("Field operation failed")`. Roll back any associated write. An empty string is a valid result.
+
+## Fixed-count compatibility
+
+Use these calls for older packed records with exactly three decoys.
+
+| Call | Result |
+| --- | --- |
+| `seal(key, field, value, decoys)` | An object containing a fresh 32-byte `reference`, a 32-byte lookup `token` and a 1,188-byte encrypted `record`. |
+| `lookup(key, field, reference)` | The lookup token. Your application fetches one complete record using this token. |
+| `open(key, field, reference, record)` | The original string after all four slots authenticate and pass validation. |
 
 ## Limits
 
 Never embed a persistent master key in a web page. Code running in the same page can access secrets used by that page.
-The [homepage demo](https://blog.ignaciobrasca.com/senuelo/#key-lookup) uses the v2 separate rows profile. Two contacts each contribute one value and three decoys to a shared table. **Key lookup** traces four rows through a successful read. **Database copy** shows the same eight rows without the annotations.
-The [v2 explorer](https://blog.ignaciobrasca.com/senuelo/explorer.html#storage) lets you choose 1 to 255 decoys before saving. Both demos remember the writer's placement in memory to illustrate the result after verification. Never store this mapping.
+The [homepage demo](https://blog.ignaciobrasca.com/senuelo/#key-lookup) uses the separate rows profile. Two contacts each contribute one value and three decoys to a shared table. **Key lookup** traces four rows through a successful read. **Database copy** shows the same eight rows without the annotations.
+The [explorer](https://blog.ignaciobrasca.com/senuelo/explorer.html#storage) lets you choose 1 to 255 decoys before saving. Both demos remember the writer's placement in memory to illustrate the result after verification. Never store this mapping.
 The downloadable module returns no placement information.
 
 The client uses `@noble/ciphers` and `@noble/hashes`. It scans every frame.
 JavaScript engines do not guarantee constant-time execution or erasure of sensitive data from memory.
-The [SDK tests](../../checks/sdk.test.mjs) compare the internal byte operations against the v1 and v2 vectors
+The [SDK tests](../../checks/sdk.test.mjs) compare the internal byte operations against both sets of protocol vectors
 and exercise the published text interface in Node.js and offline Chrome.

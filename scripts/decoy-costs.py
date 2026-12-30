@@ -74,10 +74,10 @@ def markdown(results):
         "| Format | Decoys | Record (B) | Stored (B) | Seal (µs) | Open (µs) |",
         "| --- | ---: | ---: | ---: | ---: | ---: |",
     ]
-    for row in results:
+    for row in sorted(results, key=lambda sample: -sample["version"]):
         size = row["record"]
         lines.append(
-            f"| v{row['version']} | {row['decoys']} | {size:,} | {size + 64:,} "
+            f"| {'Configurable' if row['version'] == 2 else 'Fixed-count'} | {row['decoys']} | {size:,} | {size + 64:,} "
             f"| {timing(row['seal'])} | {timing(row['open'])} |"
         )
     return "\n".join(lines)

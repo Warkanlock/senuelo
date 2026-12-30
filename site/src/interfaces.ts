@@ -32,8 +32,8 @@ export const examples = [
   },
   {
     id:"shell", name:"Shell", language:"bash", label:"pickup.sh", source:pickupExamples.cli,
-    title:"Install the standalone CLI",
-    summary:"Use macOS (Intel or Apple silicon) or Linux (x86_64 or arm64). The installer puts senuelo in ~/.local/bin without Rust, a repository clone or sudo.",
+    title:"Install the CLI and run the pickup script",
+    summary:"Install Rust with Cargo on macOS or Linux. The script encrypts a pickup number with three decoys and reads it back using a temporary key.",
     command:installCLI
   },
   {
