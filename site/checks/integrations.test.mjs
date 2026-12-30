@@ -54,6 +54,9 @@ test("The static guides link to the public example and identify the source check
   assert.equal(element("#independent-stores details pre code").textContent.trim(),
     source("../crates/senuelo-sqlite/examples/independent_stores.rs"))
   assert.match(element("#independent-stores samp").textContent, /rejected both cross-store key swaps/)
+  assert.equal(element("#recovery details pre code").textContent.trim(),
+    source("../crates/senuelo-recovery/examples/stores.rs"))
+  assert.match(element("#recovery samp").textContent, /verified the original field/)
   const configurable = source("configurable.mjs")
   assert.equal(element("#configurable pre code").textContent, configurable)
   assert.equal(source(join(root,"configurable.mjs")), configurable)

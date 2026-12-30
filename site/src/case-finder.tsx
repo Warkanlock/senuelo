@@ -20,7 +20,8 @@ const examples = {
   locker: ["Run the locker example", "./guides.html#separate-rows"],
   billing: ["See the billing example", "./guides.html#uses"],
   field: ["Store a field by reference", "./guides.html#storage"],
-  sources: ["Try separate keys", "#store-keys"]
+  sources: ["Try separate keys", "#store-keys"],
+  recovery: ["Restore with two custodians", "./guides.html#recovery"]
 }
 
 type Scenario = {
@@ -54,6 +55,11 @@ const scenarios: Scenario[] = [
     group:"Reporting", title:"Combine branch sales", field:"Billing email", example:"sources",
     story:"Finance combines branch IDs and totals. Each branch keeps complete records in its own database. Only its billing service needs access to that branch’s key.",
     terms:"multi tenant sqlite postgres postgresql multiple distributed databases data sources independent keys key management key distribution analytics export invoices"
+  },
+  {
+    group:"Engineering", title:"Restore a lost branch key", field:"Master key", example:"recovery",
+    story:"Before an outage, a branch splits a key backup among three custodians. Each stores one encrypted share among decoys. If one store goes offline, the other two can restore the original key.",
+    terms:"disaster recovery backup Shamir secret sharing threshold quorum 2 of 3 split keys distributed databases SQLite"
   },
   {
     group:"Messages", title:"Resend a receipt", field:"Email address", example:"billing",
