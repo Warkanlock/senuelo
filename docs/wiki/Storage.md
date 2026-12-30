@@ -16,6 +16,26 @@ Packed storage keeps each group together. Separate rows let many fields share a 
 
 In the [in-memory SQLite comparison](https://blog.ignaciobrasca.com/senuelo/spec/#109-sqlite-layout-measurements) with three decoys, median reads took 6.89 µs for a packed record and 9.84 µs for separate rows. Those times include fetching the reference and verifying the field. They exclude network and disk access.
 
+## Try separate PostgreSQL logins
+
+From a [checkout of main](https://github.com/Warkanlock/senuelo), with Docker running and Rust with Cargo installed, run the [permissions script](https://github.com/Warkanlock/senuelo/blob/main/scripts/permissions.sh).
+
+```sh
+bash scripts/permissions.sh
+```
+
+The script creates a temporary local PostgreSQL database. The [example](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-postgres/examples/permissions.rs) runs three processes with different credentials. Expect these results.
+
+```text
+Writer saved order 84 and four encrypted rows. Reads denied.
+Reporter read order 84 for $120. Reference and encrypted rows denied.
+Messenger recovered the phone for order 84. Order 85 failed. Amount and deletes denied.
+```
+
+The reporter gets no key. The writer and messenger share a temporary key. The writer sees the number at checkout, but its login can only insert data. The messenger checks that order 84's reference fails for order 85. The script sends no texts and removes the container on exit.
+
+PostgreSQL enforces column access across all orders. In a deployment the messaging service must still check who can request a text for each order. See the [permission matrix](https://github.com/Warkanlock/senuelo/blob/main/docs/architecture.md#separate-postgresql-permissions).
+
 ## Separate value rows
 
 **Does the table name matter?** The [threat model](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) assumes the reader knows your schema and which entries belong together. Every entry has an encrypted role. Renaming a table changes neither property.

@@ -1,23 +1,46 @@
 # Señuelo developer guide
 
-When support retries a pickup text, the queue needs an order ID. The messaging service needs a phone number. Store a **reference** on the order and keep the **key** with the service. Señuelo encrypts the number and its **decoys** in a separate table. The worker recovers the number only after it checks every encrypted value.
+Support can request another pickup text for order 84. Finance can include the $120 sale in a report. Both jobs work without the customer's phone number. The messaging service recovers it when it sends the text.
 
 [Try the browser demo](https://blog.ignaciobrasca.com/senuelo/#demo) · [Choose an interface](https://blog.ignaciobrasca.com/senuelo/#start) · [Run an example](Examples.md) · [Read the alpha specification](https://blog.ignaciobrasca.com/senuelo/spec/)
 
+## How it works
+
+The order holds a random reference in place of the phone number. This follows the [code word idea](https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation) in Ignacio Brasca's original proposal. The reference contains no part of the number and grants no permission to read it.
+
+Your app supplies the phone number and three made-up numbers called **decoys**. Señuelo picks a random position for the original. It encrypts each number with a label that says whether the number is real or a decoy. Your app saves the four entries in a second table.
+
+The messaging service checks permission first. It uses its key, the reference and trusted field settings to [find and check every entry](How-it-works.md#how-the-service-finds-the-right-rows). It sends the text only to the number labeled "real".
+
+## Who sees what?
+
+| Access | What is visible |
+| --- | --- |
+| Sales report | Order ID and amount. The reporter can work without even reading the reference. |
+| Orders export | Public order details and a random reference. |
+| Full database copy | The orders plus encrypted entries. Counts, sizes and links between rows may be visible. The key lives elsewhere. |
+| Messaging service | The number after the service authorizes the job and verifies the whole group. |
+
+[Try separate PostgreSQL logins](Storage.md#try-separate-postgresql-logins) to see the database enforce the column permissions.
+
 ## Why decoys?
 
-The order holds a random reference in place of the phone number. This follows the [code word idea](https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation) in Ignacio Brasca’s original proposal. What if someone can still tell which encrypted rows belong to that order?
+Imagine someone copies both tables and knows which four entries belong to the order. All four have the same size. Reading the numbers or their labels requires the key. A random guess has a [1 in 4 chance](https://blog.ignaciobrasca.com/senuelo/spec/#105-scope-and-limits) of picking the right entry. Even then the number stays encrypted.
 
-Your application supplies a few fictional numbers called **decoys**. Señuelo places the original at a random position and encrypts each number together with its role. The entries have the same size. Even if a reader can group the entries for one order, the copy has no visible label identifying the original. The [security goal](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) covers one database copy without the key.
+If you only need to keep the number private, encrypting one column costs less. Señuelo keeps even the encrypted number off the order and hides which entry holds it. There is [no evidence](https://blog.ignaciobrasca.com/senuelo/spec/#84-limits) that decoys make the number harder to decrypt. [Compare alternatives](https://blog.ignaciobrasca.com/senuelo/guides.html#alternatives).
 
-Choose decoys when you want the original to be one of several encrypted candidates with no visible role. Encryption protects the numbers. A single padded, authenticated ciphertext is simpler if all you need is confidentiality. Señuelo [claims no confidentiality gain](https://blog.ignaciobrasca.com/senuelo/spec/#84-limits) over that option.
+## How safe is it?
+
+Señuelo is in alpha and awaits independent review. The [security goal](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) covers one database copy without the key. Keep the key outside the database. If someone gets the key or controls the service, treat every number they can recover as exposed.
+
+[Authenticated encryption](https://developers.google.com/tink/aead) also lets the service check that each entry belongs to this order and field. The service returns no number if even one decoy is missing or damaged.
 
 ## Follow one field
 
-Try a value in the [demo](https://blog.ignaciobrasca.com/senuelo/#demo). The database panel shows four encrypted rows for that field. Open [Key lookup](https://blog.ignaciobrasca.com/senuelo/#key-lookup) in the browser demo. Two contacts share a table of eight encrypted rows. Each contact contributes one phone number and three decoys.
+Try a fictional phone number in the [demo](https://blog.ignaciobrasca.com/senuelo/#demo). Compare the customer export, the database copy and the messaging service. Two customers share a table of eight encrypted rows. Each contributes one phone number and three decoys.
 
-1. Select **Real value** or **Decoy**. The demo remembers the inputs so you can inspect each row. The service uses its key, the reference and the field settings to locate four rows for this contact. It checks all four and returns only the real value.
-2. Choose **Database copy**. The same eight rows remain. The demo removes its labels and the links it drew for the service. The database stores no list of rows for the contact.
+1. Choose [Key lookup](https://blog.ignaciobrasca.com/senuelo/#key-lookup). The service calculates four row IDs for customer 15. Select **Real value** or **Decoy** to inspect a row. The demo remembers the inputs for this illustration. A normal read returns only the real value.
+2. Choose **Database copy**. The same eight rows remain. The demo removes the labels and links it drew for the service. The database stores no list of rows for the customer.
 3. Choose **Encrypt again** and return to **Key lookup**. The reference and row IDs change. The recovered number stays the same.
 
 The demo uses [separate value rows](Storage.md#separate-value-rows). You can also pack every encrypted value for one field into one record. Both layouts support [1 to 255 decoys](Choosing-decoys.md#choose-a-count). [Compare the layouts](https://blog.ignaciobrasca.com/senuelo/explorer.html#value-rows).

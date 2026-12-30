@@ -1,8 +1,64 @@
 # Architecture
 
-An application can queue a billing job by customer ID. The customer row holds a random reference. Only the authorized mail worker needs the key to find and open the encrypted record. The key stays outside the database.
+Support wants to resend the pickup text for order 84. The queue needs an order ID. Finance needs the $120 sale. Only the service sending the text needs to recover the customer's phone number. Keeping the number off the order keeps it out of ordinary queries, exports and jobs.
 
-The reference keeps the address out of ordinary customer queries. [Decoys](decoys.md) let the writer place the real address among other encrypted values. A [database copy](threat-model.md#what-a-copy-reveals) can reveal which entries belong together without marking the real one. The worker reads and verifies them all before returning just the address. Encryption protects the values. We claim no additional confidentiality over one padded, authenticated ciphertext.
+## Follow one order
+
+```mermaid
+flowchart TD
+    W["Checkout · phone and three decoys"] --> P["Write both tables in one transaction"]
+    K["Key outside the database"] --> P
+    P --> O[("orders · ID, amount, reference")]
+    P --> V[("field_values · four encrypted rows")]
+    O -->|"ID and amount"| R["Report · order 84, $120"]
+    O -->|"Reference"| M["Messenger computes the four row IDs"]
+    K --> M
+    A["Approved · order 84"] --> M
+    M --> C["Verify all four rows"]
+    V --> C
+    C -->|"Real number"| T["Send the pickup text"]
+```
+
+**The reference stands in for the number.** The writer creates a random reference independently of the phone number. It saves that reference on the order. The second table has its own row IDs and no matching `phone_ref` column.
+
+**The messaging service computes the connection.** After authorization it takes the reference, its key, the trusted field context (`tenant/7/order/84/pickup-phone`) and the configured decoy count. It derives the row IDs locally. The [packed layout](../SPEC.md#101-public-header-and-size) uses one lookup token for the whole group.
+
+**Encryption protects the contents.** Each entry has the same size and includes an encrypted label identifying the number as real or a decoy. The service checks the complete group and uses only the real number. A wrong order, altered entry or missing decoy stops the read.
+
+The [original proposal](prior-art.md#from-three-tables-to-a-computed-lookup) described three tables. Here, a computed lookup replaces the directory of code words. The two tables can share a database and a transaction. Keep the [key separate from the data](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html#separation-of-keys-and-data).
+
+## What a copy reveals
+
+| Access | What someone learns |
+| --- | --- |
+| Orders table | Order details and a random reference. Copies of that reference can be linked. |
+| Protected table | Row IDs, encrypted entries, their count and sizes. Neither the numbers nor their roles appear in the clear. |
+| Both tables, without the key | Assume the reader can group all four entries by order. Even with that information the numbers and the real position are intended to stay private. |
+| Service with the key, context and both tables | The service can recover the number. Its authorization checks determine who can request a text. |
+
+The [snapshot model](threat-model.md#what-a-copy-reveals) allows the reader to know the decoys. It makes no promise to hide access patterns. Logs can link reads, and a complete older backup can still verify. [Decoys](decoys.md) hide the original's position. They add work without a proven gain in plaintext confidentiality over one padded, authenticated ciphertext.
+
+## Separate PostgreSQL permissions
+
+Install Rust with Cargo and start Docker. Run this from the repository root.
+
+```sh
+bash scripts/permissions.sh
+```
+
+The [script](../scripts/permissions.sh) starts a disposable local PostgreSQL 16 instance and creates three logins. Each runs the [Rust example](../crates/senuelo-postgres/examples/permissions.rs) in a separate process.
+
+| Login | Database privileges | Receives the field key |
+| --- | --- | --- |
+| `writer` | Insert into `orders` and `field_values` | Yes |
+| `reporter` | Read `orders.id` and `orders.amount` | No |
+| `messenger` | Read `orders.id`, `orders.phone_ref` and `field_values` | Yes |
+
+For each forbidden query the example requires PostgreSQL to return [insufficient privilege](https://www.postgresql.org/docs/16/errcodes-appendix.html) (`42501`). A successful query or any other error fails the run. The messenger also checks that order 84's reference fails under order 85's context. It sends no texts.
+
+[Column grants](https://www.postgresql.org/docs/16/sql-grant.html) restrict what each login can read. They apply across orders. The example assumes an authorized job for order 84. In an application, check the caller's permission for that order before the lookup and deliver the text without returning the number to support.
+
+The writer sees the input and has the same symmetric key as the messenger. Its login cannot read stored data, but someone with that key and a database copy could. The demo shell provisions all three logins and the temporary key. In deployment, give each process only its own credentials and restrict key access separately.
 
 ## Components
 

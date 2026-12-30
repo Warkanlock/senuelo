@@ -2,6 +2,10 @@
 
 Keep a random reference on a customer row. The `senuelo-postgres` adapter uses a synchronous PostgreSQL client or transaction to fetch the encrypted billing address and its [decoys](../../docs/decoys.md) together. A successful read returns only the address. Use the [alpha specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) with synthetic data for interoperability testing.
 
+## Try separate PostgreSQL logins
+
+From the repository root, with Docker running and Rust installed, run `bash scripts/permissions.sh`. The [script](../../scripts/permissions.sh) starts a temporary PostgreSQL 16 container and creates three logins. The [example](examples/permissions.rs) saves order 84, reads the $120 sale without a key and recovers its phone number in a separate process. It fails if PostgreSQL lets the reporter read the phone reference or encrypted rows. See the [full grants and limits](../../docs/architecture.md#separate-postgresql-permissions).
+
 ## Integrate an application
 
 Use the `senuelo_postgres::postgres` re-export from `main` and a trusted search path. Your application owns migrations and the unique reference column. Keep the reference and every encrypted value in the same PostgreSQL database. For independent branches, give each billing worker its own key and database. Send only totals to Finance. See the [two-branch report](https://blog.ignaciobrasca.com/senuelo/guides.html#store-keys).

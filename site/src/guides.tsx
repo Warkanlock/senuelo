@@ -35,15 +35,18 @@ function Storage() {
   return <section id="storage" className="spread">
     <div>
       <h2>Store a field by reference</h2>
-      <p>Support can export the orders table without copying phone numbers. Each order holds a random reference, the <a href="https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation">code word</a> from the original design. A separate table holds the encrypted value and decoys in one packed record or <a href="#separate-rows">separate rows</a>.</p>
+      <p>Support can ask for another pickup text by sending just order 84 to a queue. The order holds a random reference in place of the phone number. The original design calls this a <a href="https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation">code word</a>. It contains no part of the number and grants no permission to read it.</p>
+      <p>Your app supplies the phone number and three fictional numbers called decoys. A second table holds all four encrypted entries in one packed record or in <a href="#separate-rows">separate rows</a>.</p>
       <dl className="locations">
         <div><dt>Order row</dt><dd>32-byte reference</dd></div>
         <div><dt>Packed with three decoys</dt><dd>32-byte lookup token<br/>1,189-byte record</dd></div>
         <div><dt>Outside the database</dt><dd>Master key</dd></div>
       </dl>
       <h3 id="why-decoys">Why decoys?</h3>
-      <p>With one ciphertext, a reader knows where the phone number sits. Three fictional numbers give it four possible positions. Señuelo encrypts each number with its role in an equal-sized slot. A copy of both tables has no visible marker for the real slot.</p>
-      <p>The worker checks every slot and selects the real number locally. Guessing its position cannot decrypt it. Decoys add storage and work without a proven gain in confidentiality. If privacy alone is the goal, <a href="#alternatives">encrypting one column</a> is simpler.</p>
+      <p>Suppose someone knows which four entries belong to order 84. The entries all have the same size and their labels are encrypted. A random guess has a <a href="./spec/#105-scope-and-limits">1 in 4 chance</a> of picking the original. Even a correct guess leaves the number encrypted.</p>
+      <h3 id="security">How safe is Señuelo?</h3>
+      <p>The <a href="./spec/#threat-model">security goal</a> covers one database copy without the key. IDs, counts and sizes remain visible. Live queries can reveal which orders the service reads. If someone steals the key or takes over the service, treat every number they can recover as exposed.</p>
+      <p>Señuelo is in alpha and awaits independent review. <a href="./#demo">Try it with fictional data</a> or <a href="#alternatives">compare alternatives</a>.</p>
     </div>
     <ol className="steps" role="list">
       <li>
@@ -52,14 +55,40 @@ function Storage() {
       </li>
       <li>
         <h3>Write both rows together</h3>
-        <p>Supply the number and <a href="#configurable">1 to 255 decoys</a>. For a packed record, Señuelo picks a random slot for the number. In one transaction, save the reference on the order and index the record by its lookup token. Require unique references and tokens. Roll back on any error.</p>
+        <p>Choose <a href="#configurable">1 to 255 decoys</a>. Señuelo picks a random position for the real number. It encrypts each number with its “real” or “decoy” label in an equal-size entry called a slot.</p>
+        <p>For a packed record, save the reference on the order and index the record by its lookup token in one transaction. Require unique references and tokens. Roll back on any error.</p>
       </li>
       <li>
         <h3>Look up the whole record</h3>
-        <p>After authorization, read the reference by order ID. The worker uses its key, the context and the reference to calculate the token. Fetch the record in the same database snapshot. The worker checks every slot locally. If any check fails, it gets no number.</p>
+        <p>After authorization, read the reference by order ID. The second table has no matching reference column. The messaging service uses its key, the context and the reference to calculate the token. Fetch the record in the same database snapshot. The service checks every slot before returning the real number.</p>
+        <p><strong>Why does this protect the number?</strong> Señuelo uses <a href="./spec/#41-primitives">authenticated encryption</a> to keep each number private and detect changes. It ties each slot to the order and field.</p>
+        <p>Try <a href="./explorer.html#use-cases">using order 84’s reference for order 85</a>. The service finds no matching record. A <a href="./explorer.html#value-rows">missing row</a> also stops the read, even if it held a decoy.</p>
         <p>See the table definitions for <a href="./spec/#implementation-guide-sqlite">SQLite</a> and <a href="./spec/#implementation-guide-postgresql">PostgreSQL</a>.</p>
       </li>
     </ol>
+  </section>
+}
+
+function Permissions() {
+  return <section id="permissions" className="spread">
+    <div>
+      <h2>Who can read the phone number?</h2>
+      <p>Order 84 is a $120 sale. Finance can count the sale without access to the phone number. The messaging service can send the pickup text without seeing the amount.</p>
+      <dl className="locations">
+        <div><dt>Writer</dt><dd>Insert the order and four encrypted rows</dd></div>
+        <div><dt>Reporter</dt><dd>Read order ID and amount</dd></div>
+        <div><dt>Messenger</dt><dd>Read order ID, reference and encrypted rows</dd></div>
+      </dl>
+      <p>Only the writer and messenger receive the key. The writer sees the number at checkout. Its login cannot read either table, but someone with its key and a database copy could recover the number.</p>
+    </div>
+    <div>
+      <h3>Try separate PostgreSQL logins</h3>
+      <p><a href="#start">Install Rust and clone the repository</a>. Start Docker, then run this from the repository root.</p>
+      <Snippet language="bash" label="Local PostgreSQL example" code="bash scripts/permissions.sh"/>
+      <p>The <a href={repo+"/blob/main/scripts/permissions.sh"}>script</a> starts a temporary PostgreSQL database. Each <a href={repo+"/blob/main/crates/senuelo-postgres/examples/permissions.rs"}>process</a> gets its own login. Expect the reporter to read $120 and PostgreSQL to deny it the reference and encrypted rows.</p>
+      <p>The messenger recovers the number for order 84. Using that reference for order 85 fails. The script sends no texts and removes the container on exit.</p>
+      <p className="hint">These grants cover whole columns. Your service still has to authorize each order. <a href="./spec/#implementation-guide-separate-postgresql-permissions">Review the checks</a> or <a href={repo+"/blob/main/docs/architecture.md#follow-one-order"}>follow one order through the system</a>.</p>
+    </div>
   </section>
 }
 
@@ -159,15 +188,15 @@ function Alternatives() {
   return <section className="spread questions">
     <div id="alternatives">
       <h2>Compare alternatives</h2>
-      <p>Start with who needs the original value and where it can live.</p>
+      <p>For privacy alone, you can pad one number to a fixed size and use authenticated encryption. Decoys hide which encrypted entry the service uses. Each one adds <a href="#cost">storage and an extra check per read</a> without a <a href="./spec/#84-limits">proven gain in confidentiality</a>.</p>
       <table>
         <thead><tr><th scope="col">Approach</th><th scope="col">When to use it</th></tr></thead>
         <tbody>
           <tr><th scope="row">Hashing</th><td>You only need to check a proposed value. A hash cannot recover the original.</td></tr>
-          <tr><th scope="row">Column encryption</th><td>The encrypted value can stay on the application row. One authenticated ciphertext is simpler.</td></tr>
+          <tr><th scope="row">Column encryption</th><td>The encrypted number can stay on the order. You only need to store and check one encrypted value.</td></tr>
           <tr><th scope="row">Secrets manager</th><td>Services need a shared credential or a place to keep the master key.</td></tr>
           <tr><th scope="row">Token vault</th><td>A separate service should hold the value and authorize each request to recover it.</td></tr>
-          <tr><th scope="row">Señuelo</th><td>You want to share the application table without including the encrypted record. Your worker can fetch all candidates from the same database by reference and select the original locally.</td></tr>
+          <tr><th scope="row">Señuelo</th><td>Support can export orders with just a reference. The messaging service can read all four encrypted entries in the same database and select the real number locally.</td></tr>
         </tbody>
       </table>
     </div>
@@ -199,7 +228,11 @@ export function Guides() {
           <a className="text-link" href="#javascript">Try a lookup in JavaScript <ArrowRightIcon size={18} aria-hidden="true"/></a>
         </div>
         <nav aria-label="Guide topics" className="guide-topics">
+          <a href="#storage">How it works</a>
+          <a href="#permissions">Separate permissions</a>
           <a href="#why-decoys">Why decoys?</a>
+          <a href="./spec/#prior-art-from-three-tables-to-a-computed-lookup">Original design</a>
+          <a href="#security">How safe is it?</a>
           <a href="#alternatives">Alternatives</a>
           <a href="#configurable">Decoy count</a>
           <a href="#separate-rows">Separate rows</a>
@@ -214,6 +247,7 @@ export function Guides() {
         </nav>
       </section>
       <Storage/>
+      <Permissions/>
       <JavaScript/>
       <section className="spread" id="configurable">
         <div>

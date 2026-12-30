@@ -2,7 +2,7 @@ import { Dag, type Card, type Link, type GraphSize } from "./dag"
 import {
   CheckCircleIcon, DatabaseIcon, KeyIcon, LockKeyIcon, TableIcon
 } from "@phosphor-icons/react/ssr"
-import type { Example } from "./home-demo"
+import { customerId, type Example } from "./home-demo"
 
 type TracePart = "reference" | "key" | "record" | "open"
 type Trace = {
@@ -78,7 +78,7 @@ function TraceStep({part,...trace}:Trace & {part:TracePart,compact:boolean}) {
   const rows = result.checked
   if (part==="record") return <SharedTable {...trace}/>
   if (part==="reference") return <div className="trace-card trace-ref">
-    <strong><TableIcon aria-hidden="true"/>One customer</strong>
+    <strong><TableIcon aria-hidden="true"/>Customer {customerId}</strong>
     <span>Reference</span>
     <code>{result.reference}</code>
   </div>
@@ -115,8 +115,8 @@ export function TraceInspector({result,copy,selected}:Trace) {
           checked.original ? <>Señuelo encrypted your value <code dir="auto">{checked.input}</code> in this row. The service checked all four rows before returning it.</> :
           <>Señuelo encrypted the decoy <code>{checked.input}</code> in this row. If the row changes or goes missing, the service returns nothing.</>}</p>
       </> : <>
-        <strong>How does the service find your rows?</strong>
-        <p>It calculates the row IDs from its key, the reference and the field settings. It checks all four rows and returns only your value. The demo saves labels separately so you can inspect each row.</p>
+        <strong>Four rows match customer {customerId}.</strong>
+        <p>The service checks all four rows and returns only your value. The demo keeps the labels in memory so you can inspect each row. The database stores those labels encrypted.</p>
       </>}
     </div>
     {checked && !checked.original ? <a href="./explorer.html#value-rows">Try a missing row</a> :

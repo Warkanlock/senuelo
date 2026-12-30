@@ -8,7 +8,7 @@ import { Navigation } from "./navigation"
 import { MarshBank } from "./marsh"
 import { Ducks } from "./ducks"
 import { StorageFigure } from "./storage-map"
-import { HomeDemo, useExample } from "./home-demo"
+import { HomeDemo, customerId, phoneField, useExample } from "./home-demo"
 import { Install } from "./install"
 
 declare const REPO_INFO: { stars:number|null, license:string, version:string }
@@ -18,8 +18,8 @@ function Intro() {
   return <section className="hero first-look" id="storage">
     <div>
       <span className="purpose"><DatabaseIcon size={18} aria-hidden="true"/>Database field encryption <span>Alpha</span></span>
-      <h1>Give attackers <br/>decoys, not data.</h1>
-      <p>Your tables, queues and logs can carry a random reference. The real value sits encrypted among decoys, and only a service with the key can recover it.</p>
+      <h1>Use sensitive data without passing it around.</h1>
+      <p>Señuelo replaces a phone number with a random reference. Support can request a text without seeing the number. The messaging service recovers it with a key kept outside the database.</p>
       <div className="hero-action">
         <a className="primary-link" href="#demo">Try it in your browser <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
         <a className="read-spec" href="./spec/"><BookOpenIcon size={20} aria-hidden="true"/>Read the spec</a>
@@ -40,29 +40,33 @@ function FieldExample() {
   return <>
     <section id="how" className="how" aria-labelledby="how-title">
       <h2 id="how-title">How it works</h2>
-      <p>Attackers know where to look. A column named <code>phone</code> points straight to customer numbers. With Señuelo, a copy of that column gives them only random references.</p>
+      <p>Each save creates a fresh reference. The <a href="./spec/#prior-art-from-three-tables-to-a-computed-lookup">original design</a> called it a code word. It contains no part of the phone number and grants no permission to read it.</p>
       <ol className="field-steps">
-        <li><h3>Keep a reference</h3>Your app saves a random reference in place of the sensitive value.</li>
-        <li><h3>Mix in decoys</h3>Señuelo encrypts the real value alongside fictional ones in a separate table. No row says which value is real.</li>
-        <li><h3>Recover the value</h3>A service uses the reference and its key to recover the real value. The key stays outside the database.</li>
+        <li><h3>Save a reference</h3>Your app saves the reference beside the customer ID. Give support read access to this table alone so they can export customer records without copying phone numbers.</li>
+        <li><h3>Encrypt the numbers</h3>In this example, Señuelo shuffles the number among three fictional ones called decoys. It encrypts each number with its “real” or “decoy” label. Your app saves four rows in a second table.</li>
+        <li><h3>Send the text</h3>Your app checks who can request a text for this customer. The messaging service reads both tables and uses its key to verify all four rows. It sends the text to the real number.</li>
       </ol>
+      <p><strong>Why does this protect the number?</strong> Separate permissions keep the encrypted rows out of a support export. Even if someone copies both tables and knows which four rows belong together, they see four entries of the same size. The numbers and their labels stay encrypted without the key.</p>
     </section>
     <section id="demo" tabIndex={-1} aria-labelledby="try-title">
-      <h2 id="try-title">Try your own value</h2>
-      <p>Type any made-up value and compare the two views.</p>
+      <h2 id="try-title">Who can see the number?</h2>
+      <p>Try a made-up value for customer {customerId}. Two customers share a table of eight encrypted rows.</p>
       <HomeDemo {...example}/>
-      <a className="primary-link" href="#start">Install Señuelo <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
-      <details className="graph-detail">
-        <summary>See how the key finds your rows</summary>
-        <p id="graph-intro">The four rows above share a table with four from another customer. <span>Choose <strong>Key lookup</strong> to follow your value. Switch to <strong>Database copy</strong> to see all eight rows without the key.</span></p>
+      <div className="graph-detail">
+        <h3>How does the service find the right rows?</h3>
+        <p id="graph-intro">The reference contains no row IDs. The service calculates them from its key, the reference, the field’s full name (<code>{phoneField}</code>) and the decoy count. <span>Choose <strong>Key lookup</strong> to follow the four matches.</span></p>
         <StorageFigure example={example}/>
-      </details>
+      </div>
+      <div className="demo-links">
+        <a className="primary-link" href="#start">Install Señuelo <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
+        <a className="text-link" href="./guides.html#permissions">Try separate permissions in PostgreSQL <ArrowUpRightIcon size={16} aria-hidden="true"/></a>
+      </div>
     </section>
   </>
 }
 
 const tasks = [
-  [PhoneIcon, "Retry a text", "Support queues an order ID. Only the messaging service needs the phone number."],
+  [PhoneIcon, "Retry a text", "Support queues a customer ID. Only the messaging service needs the phone number."],
   [PackageIcon, "Print a shipping label", "The warehouse gets a packing list. The printer service looks up the address when the parcel is ready."],
   [EnvelopeIcon, "Send a receipt", "A payment event carries a reference. The mail service recovers the billing email."],
   [IdentificationCardIcon, "Check membership", "A kiosk sends a reference. The service checks the member ID and returns an access decision."],
@@ -89,19 +93,21 @@ function UseCases() {
 function Limits() {
   return <section id="limits" className="spread">
     <div>
-      <h2>Limits and FAQ</h2>
-      <p>Decoys hide where the real value sits among the rows. Encryption protects what it is. We claim no extra confidentiality from decoys.</p>
-      <p>A database copy still shows row counts, sizes and fields you leave in plain text. Assume someone can group each customer’s rows.</p>
-      <p>The <a href="./spec/#84-limits">alpha specification</a> is open for independent review.</p>
+      <h2>How safe is Señuelo?</h2>
+      <p>Señuelo is in alpha and awaits independent review. Use made-up data to try it.</p>
+      <p>The <a href="./guides.html#security">security goal</a> covers one database copy without the key. That copy still shows customer IDs, row counts, sizes and anything you leave in plain text.</p>
+      <p>Given the four rows for one customer, a random guess has a 1 in 4 chance of picking the real row. Even a correct guess leaves the number encrypted.</p>
+      <p>The service checks that each row belongs to this customer and that nobody changed it. If even one decoy is missing or damaged, the service gets no number.</p>
+      <p>Live queries can reveal which rows belong together. Restoring an older backup can bring back a number that still passes every check.</p>
     </div>
     <div className="objections">
-      <details>
-        <summary>Would encrypting one column be enough?</summary>
-        <p>Often, yes. Use a reference when even the encrypted value should stay out of shared tables and queues. <a href="./guides.html#alternatives">Compare alternatives</a>.</p>
+      <details open>
+        <summary>Is it stronger than encrypting one column?</summary>
+        <p>Encrypting one column costs less. A full copy of that table includes the encrypted numbers. Like a token vault, Señuelo lets you store just a reference there. Decoys hide which row holds the real number. They haven’t been shown to make it harder to decrypt. <a href="./guides.html#alternatives">Compare alternatives</a>.</p>
       </details>
       <details>
-        <summary>What if someone takes the key?</summary>
-        <p>Treat every value protected by that key as exposed, including backups. A new key can protect future writes. It can’t protect copies someone already took.</p>
+        <summary>What if someone gets the key or controls the service?</summary>
+        <p>Treat every value they can recover as exposed, including copies in backups. A new key can protect future writes. It can’t protect copies someone already took.</p>
       </details>
       <details>
         <summary>Can I search by the protected value?</summary>
@@ -161,8 +167,8 @@ export function Home() {
       <Intro/>
       <div className="chapters">
         <FieldExample/>
-        <UseCases/>
         <Limits/>
+        <UseCases/>
         <Install/>
       </div>
     </main>

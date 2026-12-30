@@ -9,6 +9,7 @@
 **Try it**
 
 - [Browser demo](https://blog.ignaciobrasca.com/senuelo/#demo)
+- [Separate PostgreSQL logins](Storage.md#try-separate-postgresql-logins)
 - [Search use cases](https://blog.ignaciobrasca.com/senuelo/guides.html#when)
 - [Choose an interface](https://blog.ignaciobrasca.com/senuelo/#start)
 - [Install the CLI](Command-line.md#install-from-main)

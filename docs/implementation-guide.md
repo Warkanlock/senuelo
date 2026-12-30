@@ -23,6 +23,18 @@ If one padded, authenticated ciphertext meets your needs, use it. The extra entr
 
 The reference is public. Possession of it grants no access to the field. The application still decides who can request the email.
 
+## Separate PostgreSQL permissions
+
+Try the same division of work with a pickup number. The [PostgreSQL example](https://blog.ignaciobrasca.com/senuelo/guides.html#permissions) starts a disposable local database with Docker. Three processes connect with separate logins.
+
+| Process | Allowed operations | Checks |
+| --- | --- | --- |
+| Writer | Insert order 84 and four encrypted rows together. | PostgreSQL denies reads from both tables. |
+| Reporter | Read the order ID and $120 amount without a key. | PostgreSQL denies access to the reference and encrypted rows. |
+| Messenger | Read the ID, reference and encrypted rows. Recover the number for order 84. | PostgreSQL denies amount reads and deletes. The same reference fails for order 85. |
+
+The script passes a temporary key to the writer and messenger. Both could recover the number given the stored data. Use distinct credentials in deployment and [restrict access to keys](../SPEC.md#73-key-management). The column grants apply to every order. Your service still needs to authorize each job before it reads the reference.
+
 ## Independent data sources
 
 A retailer closes the day with one US$120 invoice at North and one US$80 invoice at South. Both branches use local customer ID 42. Finance needs the US$200 total. Only a branch worker resending a receipt needs that customer’s billing email.

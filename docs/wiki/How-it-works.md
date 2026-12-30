@@ -28,7 +28,7 @@ flowchart TB
     Verify --> Value["One billing address"]
 ```
 
-The reference does not list row IDs. The service computes them locally with its [master key](Key-management.md), the reference and trusted field settings. The database never needs the key.
+The [original proposal](https://blog.ignaciobrasca.com/senuelo/spec/#prior-art-from-three-tables-to-a-computed-lookup) organized code words in a third table. Here the service computes the connection locally with its [master key](Key-management.md), the reference and trusted field settings. The reference contains no row IDs. The protected table has no matching reference column. The database never needs the key.
 
 The context `tenant/7/customer/42/billing-email` identifies the tenant, customer and field. Build it from an authorized request. Every byte must match on read. Using `042` in place of `42` changes the context.
 

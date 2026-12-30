@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { DatabaseIcon, KeyIcon } from "@phosphor-icons/react/ssr"
+import { DatabaseIcon, KeyIcon, TableIcon } from "@phosphor-icons/react/ssr"
 import { describeValues, fields, short } from "./demo"
 import { hex } from "./fixture"
 import { generateKey, openRowsV2, rowIdsV2, sealRowsV2 } from "./sdk"
@@ -7,7 +7,8 @@ import { sealDemo } from "./sdk/demo"
 import { splitRowsV2 } from "./sdk/rows"
 
 const phone = fields[0]
-const field = "shop/15/phone"
+export const customerId = 15
+export const phoneField = `shop/${customerId}/phone`
 
 type RowPreview = {id:string, entry:string}
 export type CheckedRow = {id:string, input:string, original:boolean}
@@ -24,8 +25,8 @@ function compare(value:string):Preview {
   try {
     key = generateKey()
     const count = phone.decoys.length
-    const {reference,record,position} = sealDemo(key,field,value,phone.decoys)
-    const primary = splitRowsV2(key,field,reference,record)
+    const {reference,record,position} = sealDemo(key,phoneField,value,phone.decoys)
+    const primary = splitRowsV2(key,phoneField,reference,record)
     const other = sealRowsV2(key,"shop/16/phone","+12025550112",
       ["+12025550156","+12025550129","+12025550181"])
     const table = [...primary,...other.rows].map(row=>({id:hex(row.id),row}))
@@ -33,10 +34,10 @@ function compare(value:string):Preview {
     if (hex(reference)===hex(other.reference) || new Set(table.map(item=>item.id)).size!==table.length) throw Error()
 
     // Simulate one query against the shared table with full IDs in database order.
-    const ids = rowIdsV2(key,field,reference,count).map(hex)
+    const ids = rowIdsV2(key,phoneField,reference,count).map(hex)
     const requested = new Set(ids)
     const found = table.filter(item=>requested.has(item.id))
-    const recovered = openRowsV2(key,field,reference,count,found.map(item=>item.row))
+    const recovered = openRowsV2(key,phoneField,reference,count,found.map(item=>item.row))
     if (recovered!==value) throw Error()
 
     // Only the teaching view remembers placement. The rows contain no role or group.
@@ -71,8 +72,6 @@ export function useExample() {
 export type Example = ReturnType<typeof useExample>
 
 export function HomeDemo({value,ready,result,error,update}:Example) {
-  // Show the four rows verified for this field, in the shared table's display order.
-  const fieldRows = result?.rows.filter(row=>result.checked.some(match=>match.id===row.id))
   return <div className="home-demo">
     <div className="demo-input">
       <label htmlFor="demo-value">Try a value</label>
@@ -81,25 +80,36 @@ export function HomeDemo({value,ready,result,error,update}:Example) {
         aria-describedby="demo-status demo-privacy" onChange={e=>update(e.target.value)}/>
       <p className="demo-privacy" id="demo-privacy">Your value stays in this tab.</p>
       <p className="demo-status" id="demo-status" role="status">{error}</p>
-      <noscript>The demo needs JavaScript. The service checks all four rows before returning your value. <a href="./guides.html#why-decoys">Read the walkthrough</a>.</noscript>
+      <noscript>Support sees a reference. A database copy adds encrypted rows. The messaging service checks all four rows with its key to recover the number. The demo needs JavaScript. <a href="./guides.html#why-decoys">Read the walkthrough</a>.</noscript>
     </div>
     <div className="demo-panels">
-      <div className="app-view" role="region" aria-labelledby="demo-app">
-        <h3 id="demo-app"><KeyIcon size={22} aria-hidden="true"/>Your app</h3>
-        <p>Recovered with the key</p>
-        <output className="recovered" htmlFor="demo-value" aria-live="off" dir="auto">{result?.recovered}</output>
+      <div role="region" aria-labelledby="demo-export">
+        <h3 id="demo-export"><TableIcon size={22} aria-hidden="true"/>Customer export</h3>
+        <dl>
+          <dt>Phone reference</dt>
+          <dd><code>{result?.reference}</code></dd>
+          <dt>Customer ID</dt>
+          <dd><code>{customerId}</code></dd>
+        </dl>
+        <small>Support can identify the customer. The phone number stays out of the export.</small>
       </div>
       <div className="copy-view" role="region" aria-labelledby="demo-copy">
         <h3 id="demo-copy"><DatabaseIcon size={22} aria-hidden="true"/>A copied database</h3>
         <dl>
-          <dt>Reference</dt>
+          <dt>Customer {customerId} · Phone reference</dt>
           <dd><code>{result?.reference}</code></dd>
-          <dt>Four encrypted rows. One is yours.</dt>
+          <dt>Encrypted rows for both customers</dt>
           <dd className="encrypted">
-            <ol>{fieldRows?.map(({id,entry})=><li key={id}><code>{entry}</code></li>)}</ol>
+            <ol>{result?.rows.map(({id,entry})=><li key={id}><code>{entry}</code></li>)}</ol>
           </dd>
         </dl>
-        <small>One field shown. The reference and rows are shortened.</small>
+        <small>References and rows shown shortened.</small>
+      </div>
+      <div role="region" aria-labelledby="demo-app">
+        <h3 id="demo-app"><KeyIcon size={22} aria-hidden="true"/>Messaging service</h3>
+        <p>Recovered with the key</p>
+        <output className="recovered" htmlFor="demo-value" aria-live="off" dir="auto">{result?.recovered}</output>
+        {result && <small>The service verified all {result.checked.length} rows for customer {customerId} before returning this value.</small>}
       </div>
     </div>
   </div>

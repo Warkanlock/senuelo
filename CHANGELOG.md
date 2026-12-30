@@ -29,7 +29,7 @@ Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...
 
 - [Search use cases](https://blog.ignaciobrasca.com/senuelo/guides.html#when) by task or field. [Switch between branch keys](https://blog.ignaciobrasca.com/senuelo/guides.html#store-keys) to see which billing address each service can read.
 - [Choose an interface](https://blog.ignaciobrasca.com/senuelo/#start) to see setup commands, highlighted source and expected output. The JavaScript example uses separate v2 rows. The [explorer examples](https://blog.ignaciobrasca.com/senuelo/explorer.html#start) keep the packed v1 layout.
-- The [field demo](https://blog.ignaciobrasca.com/senuelo/#demo) shows the four encrypted rows for one value. Expand the graph to follow those same rows in a shared table.
+- The [field demo](https://blog.ignaciobrasca.com/senuelo/#demo) compares a customer export, a database copy and the messaging service. Follow the service as it finds four of eight encrypted rows.
 
 ### Rust
 
@@ -37,6 +37,8 @@ Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...
 - The ordinary writer now shares the in-place implementation. See [measurements and workloads](docs/benchmarks.md#in-place-writes).
 
 ### Storage
+
+- Run the [PostgreSQL permissions example](docs/architecture.md#separate-postgresql-permissions) to check what the writer, reporter and messenger can read with separate logins.
 
 - The optional [v2 separate row layout](SPEC.md#108-separate-value-rows) stores a single encrypted slot per row under a derived ID. The Rust core, SQLite, PostgreSQL and JavaScript support it. Existing applications keep the packed layout. See the [SQLite measurements](docs/benchmarks.md#separate-value-rows-in-sqlite).
 

@@ -8,11 +8,23 @@ The literature gives these questions different definitions. A result about one o
 
 Two essays by Ignacio Brasca inform different parts of the implementation.
 
-**Field references.** [Information Encryption Using Temporary Decoy Key Generation](https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation) (2018) describes a *palabra código* that stands in for a value in a relational table. In Señuelo, the [code word](../SPEC.md#11-terminology) is a fresh public reference. A [decoy](../SPEC.md#52-placement) is a separate, fictional value encrypted alongside the original. The protocol specifies its own randomness, key derivation and authenticated record format.
+**Field references.** [Information Encryption Using Temporary Decoy Key Generation](https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation) (2018) describes a [code word](../SPEC.md#11-terminology) (*palabra código*) that stands in for a value in a relational table. The essay calls this “abstract encryption.” The useful idea is indirection. A workflow can refer to a sensitive value without passing the value through every step. The code word contains no message to decrypt.
 
 **Recovery across stores.** [Polynomial Methods for Ensuring Data Integrity in Financial Systems](https://arxiv.org/abs/2409.07490) (2024, [sections 4 and 5](https://arxiv.org/pdf/2409.07490#page=3)) describes reconstructing missing observations from polynomial evaluations held elsewhere. The [billing use case](implementation-guide.md#restore-a-branch-key) applies that design principle to a lost key. The essay discusses Shamir sharing in section 2. The [recovery profile](../protocol/recovery.md#provision) uses [Shamir’s threshold scheme](https://doi.org/10.1145/359168.359176) over a finite field. It reconstructs key bytes from two verified shares. Invoice totals and lost customer records remain the application’s responsibility.
 
 The [Spanish original](https://ria.utn.edu.ar/server/api/core/bitstreams/ff65b40a-436d-4546-a900-5ebf13518125/content#page=1791) appeared in the [proceedings](https://hdl.handle.net/20.500.12272/3774) as *Cifrado de información mediante generación de claves señuelos temporales*, pp. 1778 to 1784. The author posted the paper on ResearchGate in October 2018. The proceedings date to 2019.
+
+## From three tables to a computed lookup
+
+| Role in the essay's login example | How Señuelo handles a pickup number today |
+| --- | --- |
+| *Usuarios* associates a person with a code word. | The order holds a fresh, public [reference](../SPEC.md#11-terminology) independent of the phone number. |
+| *Señuelo* organizes the code words into groups. | The service uses its key, the reference and trusted field details to [compute the lookup](../SPEC.md#4-derivation-and-lookup). It needs no stored directory of links. |
+| *Real* associates a code with the protected value. | The second table stores the number alongside fictional [decoys](../SPEC.md#52-placement). Each entry encrypts the value and its role together. |
+
+The [randomness rules](../SPEC.md#2-inputs-and-domain) replace time seeds, S∆ and character conversion. Authenticated encryption protects the values. The design assumes a reader can copy **both** tables and may know which entries belong together. Its privacy goal depends on keeping the key outside that copy. The [permissions example](implementation-guide.md#separate-postgresql-permissions) shows how to limit routine access in a single database.
+
+The essay illustrates the idea with passwords. A pickup number must be recoverable to send a text. A login generally needs only to verify a password. Use a [password hash such as Argon2id](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) for that task.
 
 ## What to borrow and what to reject
 

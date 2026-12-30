@@ -88,6 +88,8 @@ jobs:
           cargo run --locked -p senuelo-postgres --example billing
           cargo test --locked -p senuelo-postgres --test database -- --ignored
           python3 scripts/check-wiki-examples.py --postgres
+      - name: Check separate writer, reporter and messenger permissions
+        run: bash scripts/permissions.sh
       - name: Check the C ABI, Python binding and installed command
         run: |
           ./crates/senuelo-ffi/tests/smoke.sh

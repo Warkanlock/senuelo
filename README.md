@@ -10,26 +10,60 @@
 
 </div>
 
-Señuelo keeps sensitive values out of shared application rows. A billing service can send an invoice while a reporting job reads the amount without seeing the customer’s email.
-
-**The current wire format is [v2](SPEC.md#10-configurable-records).** Choose 1 to 255 decoys and store a packed record or separate encrypted rows. Use the [JavaScript module](site/src/sdk/) or [build from source](#install) for configurable decoys. The tagged release and prebuilt CLI support fixed-count records only.
+Support can request a pickup text for **order 84**. Finance can add **$120** to the day's sales. Neither needs the customer's phone number. The order carries a random reference. The messaging service recovers the number with a key kept outside the database.
 
 > [!WARNING]
-> Señuelo is under development. The [alpha specification](SPEC.md) awaits independent review.
+> Señuelo is in alpha. The [protocol](SPEC.md) awaits independent review. Use made-up data to evaluate it.
 
 ## How it works
 
-1. **Replace the value.** Store a random 32-byte reference on the customer row. Jobs can carry a customer ID or reference. Neither authorizes a read.
-2. **Encrypt the alternatives.** Supply the email and fictional addresses called decoys. Señuelo picks a random position for the original and encrypts every address together with its role. Save the encrypted data and reference in one transaction.
-3. **Recover the email.** After authorization, the worker uses its key, the reference and the [field context](SPEC.md#23-field-context) to fetch and verify the whole group. It returns only the original. A missing or damaged decoy fails the read.
+1. **At checkout**, the writer receives the phone number. Señuelo creates a fresh 32-byte reference, independent of the number. The order stores that reference. There is no phone number encoded in it.
+2. **In the same transaction**, the writer stores four encrypted entries in a second table. One holds the number. Three hold fictional numbers called *decoys*. Señuelo shuffles the original into a random position and encrypts each number with its “real” or “decoy” label.
+3. **To send the text**, the messaging service authorizes the request and reads the reference. It computes the four row IDs from its key, the reference, the [order and field details](SPEC.md#23-field-context) and the configured decoy count. It checks all four entries and uses only the real number.
+
+The [original proposal](docs/prior-art.md#from-three-tables-to-a-computed-lookup) called the reference a *code word*. It grants no access. The second table has no matching reference column. The service computes the connection when it needs it. [Follow the lookup](https://blog.ignaciobrasca.com/senuelo/#key-lookup) or [see the architecture](docs/architecture.md).
+
+## Try separate PostgreSQL permissions
+
+Install Rust with Cargo and start Docker. Run the [local example](scripts/permissions.sh) from the root of a checkout of `main`.
+
+```sh
+bash scripts/permissions.sh
+```
+
+The script starts a temporary PostgreSQL database. Three processes connect with different logins. The [example](crates/senuelo-postgres/examples/permissions.rs) fails if PostgreSQL allows a forbidden query.
+
+| Login | What it can do | What PostgreSQL denies |
+| --- | --- | --- |
+| Writer | Save order 84 and four encrypted rows | Reading either table |
+| Reporter | Read the order ID and $120 amount | Reading the reference or encrypted rows |
+| Messenger | Read the ID, reference and encrypted rows to recover the number | Reading the amount or deleting rows |
+
+Only the writer and messenger receive the temporary key. The messenger also checks that using order 84’s reference for order 85 fails. The script sends no texts and removes the container on exit.
+
+## Why does this protect the number?
+
+**A copy of the orders table** exposes the public order details and a random reference. **A copy of both tables** adds encrypted entries. Assume someone can group the four entries by order and knows all the decoys. The key stays outside the database. [Authenticated encryption](https://developers.google.com/tink/aead) protects the numbers and their labels and binds each entry to its order and field. If even one decoy is missing or damaged, the service [gets no number](SPEC.md#63-failure-behavior).
+
+## How safe is it?
+
+The [security goal](docs/threat-model.md) covers one database copy without the key. Counts, sizes and public fields remain visible. Live queries can reveal which rows belong together. Restoring a complete older backup can bring back a valid old number.
+
+Anyone with the key, the data and the same field details can recover the number. Limit who can use the service and which keys it can access. The [automated checks](SECURITY.md#check-a-build) cover specific examples. They cannot establish that a deployment is safe.
 
 ## Why decoys?
 
-With one encrypted value, its location is obvious. Decoys give the original several possible locations. Even someone who knows which rows belong together sees no readable marker for the real one in a [database copy without the key](SPEC.md#81-observer). The design assumes that person can know the decoy values.
+Decoys hide which equal-size encrypted entry the service uses. With three decoys, a random guess has a [1 in 4 chance](SPEC.md#105-scope-and-limits) of picking the right entry. Even a correct guess leaves the number encrypted.
 
-Encryption protects the contents. Use decoys when you also want to hide which encrypted entry the application uses. For confidentiality alone, one padded, authenticated ciphertext costs less. Señuelo claims [no extra confidentiality](SPEC.md#84-limits) from adding decoys.
+### Is it stronger than encrypting one column?
 
-[Trace the lookup](https://blog.ignaciobrasca.com/senuelo/#key-lookup) and compare the worker’s view with **Database copy**.
+If you only need to keep the number private, you can encrypt it once. Padding hides its length and authenticated encryption detects changes. Decoys add [storage and work](docs/benchmarks.md#decoy-counts) without a [proven gain in confidentiality](SPEC.md#84-limits).
+
+| Approach | What the order holds | How the service gets the number |
+| --- | --- | --- |
+| Column encryption | One encrypted number | Check and decrypt one value. |
+| Token vault | A reference | Ask a separate vault to authorize and resolve it. |
+| Señuelo | A reference | Compute the lookup locally and verify every encrypted entry in the second table. |
 
 ## One report across two databases
 
@@ -64,6 +98,8 @@ accounts@example.org
 The example simulates both workers in one process with temporary keys. In deployment, grant each worker access to its own key outside the database. Keep each write local to its branch. A replica needs the original key for reads. See [independent databases](SPEC.md#75-independent-databases) and [key recovery](#recover-a-lost-key).
 
 ## Getting started
+
+**The current wire format is [v2](SPEC.md#10-configurable-records).** Choose 1 to 255 decoys and store a packed record or separate encrypted rows. Use the [JavaScript module](site/src/sdk/) or [build from source](#install) for configurable decoys. The tagged release and prebuilt CLI support fixed-count records only.
 
 For a single field, save [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) and [`phone.mjs`](https://blog.ignaciobrasca.com/senuelo/phone.mjs) in one directory. Run `node phone.mjs` on Node.js 22 or later. It recovers `+12025550142` from four encrypted rows.
 

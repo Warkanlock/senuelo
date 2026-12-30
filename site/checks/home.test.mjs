@@ -49,9 +49,9 @@ test("Visitors can try a value locally, compare the database copy and run the in
   if (shots) mkdirSync(shots,{recursive:true})
   const demo = page.locator("#demo")
   const input = demo.getByRole("textbox",{name:"Try a value"})
-  const app = demo.getByRole("region",{name:"Your app"})
+  const customer = demo.getByRole("region",{name:"Customer export"})
+  const service = demo.getByRole("region",{name:"Messaging service"})
   const copy = demo.getByRole("region",{name:"A copied database"})
-  const expand = page.locator(".graph-detail summary")
   const graph = page.locator(".storage-graph")
   const canvas = graph.locator(".dag")
   const control = name => graph.getByRole("button",{name,exact:true})
@@ -63,18 +63,28 @@ test("Visitors can try a value locally, compare the database copy and run the in
   const results = node("open").locator(".trace-result")
   const preview = /^[0-9a-f]{8}…[0-9a-f]{8}$/
   const phone = "+12025550142"
+  const promise = "Use sensitive data without passing it around."
 
   async function compare(value) {
-    await app.getByText(value,{exact:true}).waitFor()
+    await service.getByText(value,{exact:true}).waitFor()
+    assert.match(await service.innerText(),/verified all 4 rows for customer 15/i)
+    const exported = await customer.innerText()
+    assert.match(exported,/Customer ID\s+15/)
+    assert.ok(!exported.includes(value))
     const text = await copy.innerText()
+    assert.match(text,/Customer 15/)
     assert.ok(!text.includes(value))
     assert.doesNotMatch(text,/\breal\b/i)
     const reference = text.match(/Reference\s+([0-9a-f…]+)/i)?.[1]
     assert.match(reference, preview)
+    assert.equal(exported.match(/Reference\s+([0-9a-f…]+)/i)?.[1],reference)
     const entries = await copy.getByRole("listitem").allInnerTexts()
-    assert.equal(entries.length,4)
-    assert.equal(new Set(entries).size,4)
-    for (const entry of entries) assert.match(entry,preview)
+    assert.equal(entries.length,8)
+    assert.equal(new Set(entries).size,8)
+    for (const entry of entries) {
+      assert.match(entry,preview)
+      assert.ok(!exported.includes(entry))
+    }
     return reference
   }
 
@@ -84,7 +94,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
       await page.emulateMedia({reducedMotion})
       await page.goto(base)
       const heading = page.getByRole("heading",{level:1})
-      assert.equal((await heading.innerText()).replace(/\s+/g," "),"Give attackers decoys, not data.")
+      assert.equal((await heading.innerText()).replace(/\s+/g," "),promise)
       assert.equal(await heading.evaluate(el=>el.getAnimations({subtree:true}).length),0)
       assert.equal(await page.locator("#storage > div button").count(),0)
       assert.match(await page.locator(".purpose").innerText(),/Alpha/)
@@ -93,7 +103,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
       assert.match(metadata,/Latest v[0-9]/)
       if (process.env.SENUELO_STARS) assert.ok(metadata.includes(process.env.SENUELO_STARS+" star"))
       assert.equal(await page.locator("#how + #demo").count(),1)
-      assert.equal(await graph.isVisible(),false)
+      assert.ok(await graph.isVisible())
+      assert.ok(await control("App flow").isVisible())
     }
   })
 
@@ -151,13 +162,13 @@ test("Visitors can try a value locally, compare the database copy and run the in
     t.after(()=>text.close())
     await text.route("**/*",serve)
     await text.goto(base)
-    assert.match(await text.locator("h1").innerText(),/decoys, not data\./)
+    assert.equal(await text.locator("h1").innerText(),promise)
     const steps = text.locator("#how ol")
     assert.equal(await steps.getByRole("listitem").count(),3)
     assert.match(await steps.innerText(),/reference/i)
     assert.match(await steps.innerText(),/decoys/i)
     assert.match(await steps.innerText(),/key/i)
-    await text.locator(".graph-detail summary").click()
+    assert.equal(await text.getByRole("link",{name:/separate permissions in PostgreSQL/}).getAttribute("href"),"./guides.html#permissions")
     await text.getByRole("img",{name:/customer table holds a reference/i}).waitFor()
     await text.getByRole("link",{name:"Read the walkthrough"}).waitFor()
     assert.equal(await text.locator("#key-lookup button:visible,#demo input:visible").count(),0)
@@ -303,7 +314,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     }
   })
 
-  await t.test("Keyboard users can try a value before expanding the graph", async ()=>{
+  await t.test("Keyboard users can tab directly from the value to the live graph", async ()=>{
     await page.goto(base)
     await page.keyboard.press("Tab")
     await page.locator(".skip:focus").waitFor()
@@ -315,8 +326,11 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.ok(await input.evaluate(el=>el===document.activeElement))
     await input.fill("Fictional contact")
     const ref = await compare("Fictional contact")
-    await expand.press("Enter")
-    await control("Key lookup").press("Enter")
+    await page.keyboard.press("Tab")
+    assert.ok(await control("App flow").evaluate(el=>el===document.activeElement))
+    await page.keyboard.press("Tab")
+    assert.ok(await control("Key lookup").evaluate(el=>el===document.activeElement))
+    await page.keyboard.press("Enter")
     await checkLookup("Fictional contact")
     assert.ok((await node("reference").innerText()).includes(ref))
     assert.equal(await graph.evaluate(el=>el.getAnimations({subtree:true}).length),0)
@@ -339,7 +353,6 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await large.goto(base)
     await large.addStyleTag({content:":root { font-size:200% }"})
     assert.equal(await large.evaluate(()=>getComputedStyle(document.documentElement).fontSize),"32px")
-    await large.locator(".graph-detail summary").press("Enter")
     const field = large.getByRole("region",{name:"Field storage graph"})
     const list = field.getByRole("list")
     await list.getByRole("button",{name:/Shared table.*Trace 4 rows/}).press("Enter")
@@ -416,8 +429,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
       assert.match(row.entry,preview)
     }
     const entries = await copy.getByRole("listitem").allInnerTexts()
-    assert.equal(entries.length,4)
-    assert.ok(entries.every(entry=>table.some(row=>row.entry===entry)))
+    assert.deepEqual(entries,table.map(row=>row.entry))
     return table
   }
 
@@ -426,8 +438,9 @@ test("Visitors can try a value locally, compare the database copy and run the in
     const table = await sharedTable()
     const matched = await rows.evaluateAll(nodes=>nodes.filter(row=>row.dataset.matched==="true").map(row=>row.dataset.id))
     assert.equal(matched.length,4)
-    assert.deepEqual(await copy.getByRole("listitem").allInnerTexts(),
-      table.filter(row=>matched.includes(row.id)).map(row=>row.entry))
+    const reference = node("reference")
+    assert.match(await reference.innerText(),/Customer 15/)
+    assert.equal(await reference.locator("code").textContent(),await customer.locator("dd code").first().textContent())
     assert.equal(await results.count(),4)
     assert.deepEqual(new Set(await results.evaluateAll(nodes=>nodes.map(row=>row.dataset.id))),new Set(matched))
     // Compare in screen coordinates. Each encrypted row must lead to its own result,
@@ -451,7 +464,6 @@ test("Visitors can try a value locally, compare the database copy and run the in
 
   await t.test("The key finds four rows in a shared table. A database copy omits the matches and roles", async ()=>{
     await page.goto(base)
-    await expand.click()
     await checkLayout(ids)
     const inspector = graph.locator(".flow-inspector")
     const labels = ["Input value","Decoys","Señuelo","Customer table","Shared table","Service"]
@@ -569,7 +581,6 @@ test("Visitors can try a value locally, compare the database copy and run the in
 
   await t.test("Drag, pan and zoom keep the graph connected and preserve the record", async ()=>{
     await page.goto(base)
-    await expand.click()
     await checkLayout(ids)
     const reference = await compare(phone)
     const original = await node("input").boundingBox()
@@ -633,13 +644,12 @@ test("Visitors can try a value locally, compare the database copy and run the in
       await page.screenshot({path:join(shots,"hero-"+width+".png")})
       await page.screenshot({path:join(shots,"home-"+width+".png"), fullPage:true})
     }
-    await expand.click()
     await checkLayout(ids)
     const clipped = await canvas.locator(".flow-step code,.flow-step strong").evaluateAll(nodes=>
       nodes.filter(el=>el.clientHeight<el.scrollHeight || el.clientWidth<el.scrollWidth).map(el=>el.textContent))
     assert.deepEqual(clipped,[],"Clipped graph text at "+width+"px")
     const headline = await page.getByRole("heading",{level:1}).innerText()
-    assert.equal(headline.replace(/\s+/g," "), "Give attackers decoys, not data.")
+    assert.equal(headline.replace(/\s+/g," "), promise)
     const start = page.locator("#storage").getByRole("link",{name:"Try it in your browser"})
     assert.ok((await start.boundingBox()).y < page.viewportSize().height)
     assert.equal(await page.getByRole("link",{name:"Read the spec",exact:true}).getAttribute("href"), "./spec/")
@@ -652,7 +662,6 @@ test("Visitors can try a value locally, compare the database copy and run the in
     if (shots) await graph.screenshot({path:join(shots,"database-"+width+".png")})
     await control("App flow").click()
     await checkLayout(ids)
-    await expand.click()
     await start.click()
     await page.waitForURL(base+"#demo")
     assert.equal(await input.inputValue(),phone)
@@ -669,7 +678,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
     for (const invalid of ["","猫".repeat(85)]) {
       await input.fill(invalid)
       assert.equal(await input.getAttribute("aria-invalid"),"true")
-      assert.ok(!(await app.innerText()).includes(custom))
+      assert.ok(!(await service.innerText()).includes(custom))
+      assert.doesNotMatch(await customer.innerText(),/[0-9a-f]{8}…/)
       assert.doesNotMatch(await copy.innerText(),/[0-9a-f]{8}…/)
     }
     await input.fill(phone)

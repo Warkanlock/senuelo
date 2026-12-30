@@ -2,11 +2,15 @@
 
 **Alpha specification · Configurable decoys**
 
-Señuelo lets a service retrieve a field by reference. A customer table can hold a public 32-byte reference while a billing worker holds a secret key outside the database. An invoice job carries a customer ID. Only the authorized worker needs the email address.
+Señuelo lets an application use a sensitive field by reference. Support can request a pickup text for order 84 without ever receiving the phone number.
+
+**Architecture example (informative).** At checkout, the writer saves a fresh public 32-byte reference on the order. The reference is independent of the number. In the same transaction the writer saves the encrypted number and its decoys in a second table. A report can read the order ID and amount alone.
+
+The messaging service checks permission for order 84. It computes a lookup token from the reference, the [field context](#23-field-context) and a key held outside the database. The token locates a packed record. For separate rows, the service also uses the configured count to derive the row IDs. Neither layout needs a directory linking references to entries. The application controls [who can read each table and use the key](docs/implementation-guide.md#separate-postgresql-permissions).
 
 **Why decoys?** A single encrypted field has one possible location. Señuelo places the real value at random among application-supplied alternatives. It encrypts each value and its role together. A [snapshot reader](#81-observer) may know all the alternatives and which rows belong together. The [position-hiding goal](#83-security-argument) concerns which row or slot contains the real value. Encryption protects the contents. The protocol claims [no additional plaintext confidentiality](#84-limits) from decoys.
 
-**Start with the [configurable format](#10-configurable-records).** Choose 1 to 255 decoys. Keep one [packed record](#101-public-header-and-size) or use [separate value rows](#108-separate-value-rows). After authorization, the service derives the lookup from its key, the reference and the original field context. It checks every slot before releasing the value. A missing or altered decoy fails the read.
+**Start with the [configurable format](#10-configurable-records).** Choose 1 to 255 decoys. Keep one [packed record](#101-public-header-and-size) or use [separate value rows](#108-separate-value-rows). The service checks every slot before releasing the value. A missing or altered decoy fails the read.
 
 **Implementers.** The [current vectors](#106-conformance) cover both layouts. The [billing guide](docs/implementation-guide.md#independent-data-sources) shows how to use independent branch keys. The [worked examples](#92-worked-example) also cover fixed-count compatibility. The alpha specification awaits independent review. The [wire identifier](#95-versioning) and software release are separate.
 

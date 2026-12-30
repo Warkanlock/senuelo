@@ -11,7 +11,7 @@
 .guide-topics a { padding-block:1rem; border-bottom:1px solid var(--line); font:var(--button-md); }
 .guides h2 { font:var(--heading-3); letter-spacing:-.04em; }
 .guides h3 + p { margin-top:.5rem; }
-.guides #cost { margin-top:1.75rem; }
+.guides :is(#security,#cost) { margin-top:1.75rem; }
 .guides #alternatives table,.guides #faq h2 { margin-block:1rem; }
 .guides #faq h2 { margin-top:0; }
 .guides #alternatives th:first-child { width:33%; font-weight:600; }

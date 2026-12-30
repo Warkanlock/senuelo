@@ -30,7 +30,7 @@ const parts = {
   },
   open: {
     name:"Service", icon:KeyIcon,
-    detail:"The service uses its key, the reference and the field settings to find all four rows. It checks each row before returning your value."
+    detail:"Your app authorizes the request. The messaging service uses its key to find and check all four rows before sending the text."
   }
 }
 type Part = keyof typeof parts
@@ -134,8 +134,6 @@ export function StorageFigure({example}:{example:Example}) {
     function followLookup() {
       if (location.hash!=="#key-lookup") return
       const graph = document.getElementById("key-lookup")!
-      const details = graph.closest("details")
-      if (details) details.open = true
       show("lookup")
       graph.scrollIntoView()
     }
