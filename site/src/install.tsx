@@ -20,7 +20,7 @@ function Setup({example}:{example:typeof options[number]}) {
         <h3>One file. Runs on Node.js 22 or later.</h3>
         <p>Download <a href="./senuelo.mjs" download>senuelo.mjs</a> or run this command in an empty folder.</p>
         <Snippet language="bash" label="Download the module" code={command}/>
-        <p>Save <a href="./phone.mjs" download>phone.mjs</a> beside the module and run <code>node phone.mjs</code>. Pass one phone number. Señuelo generates three decoys, encrypts all four rows and recovers the original with a temporary key.</p>
+        <p>Save <a href="./phone.mjs" download>phone.mjs</a> beside the module and run <code>node phone.mjs</code>. The example uses a temporary key. It prints the original phone number.</p>
       </>
     case "shell":
       return <>

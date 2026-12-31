@@ -80,9 +80,9 @@ export function useExample() {
   }
 
   function write(value:string,policy:Policy,variations?:readonly string[]) {
-    if (!value.trim()) return display(null,policy,value,"Enter a value to compare.")
+    if (!value.trim()) return display(null,policy,value,"Enter a fictional value to start.")
     if (value.length>253 || new TextEncoder().encode(value).length>253) {
-      return display(null,policy,value,"This value is too long. Try a shorter one.")
+      return display(null,policy,value,"Shorten the value to 253 UTF-8 bytes or fewer.")
     }
     try {
       const {field,count} = policy
@@ -193,7 +193,7 @@ export function HomeDemo(example:Example) {
       <strong>{count} {count===1?"decoy":"decoys"} before encryption</strong>
       {result.decoys.slice(0,3).map((item,i)=><code key={i} dir="auto">{item}</code>)}
       {count>3 && <span>+{count-3} more</span>}
-      {custom && <small>This demo can reuse part of your text so you can follow each decoy. The library generates decoys independently.</small>}
+      {custom && <small>The demo borrows bits of your text to make decoys easy to follow. The library generates them independently.</small>}
     </div>}
     <KeyPlayback example={example}/>
     {playback.returned && <ReadExplanation result={playback.returned}/>}

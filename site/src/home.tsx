@@ -1,6 +1,6 @@
 import {
   ArrowDownIcon, ArrowUpIcon, ArrowUpRightIcon, BookOpenIcon, DatabaseIcon,
-  EnvelopeIcon, GithubLogoIcon, PackageIcon, PhoneIcon,
+  EnvelopeIcon, GithubLogoIcon, TerminalWindowIcon, PhoneIcon,
   StarIcon
 } from "@phosphor-icons/react/ssr"
 import { repo } from "./commands"
@@ -21,7 +21,7 @@ function Intro({onUseKey}:{onUseKey:()=>void}) {
     <div>
       <span className="purpose"><DatabaseIcon size={18} aria-hidden="true"/>Database field encryption <span>Alpha</span></span>
       <h1>Use sensitive data without passing it around.</h1>
-      <p>Share a reference instead of a phone number, email or address. Señuelo encrypts the value alongside decoys. A service with the key can recover it.</p>
+      <p>Keep phone numbers and emails out of exports and queues. Señuelo replaces each value with a random reference and encrypts the original alongside decoys.</p>
       <div className="hero-action">
         <a className="primary-link" href="#demo">Try it in your browser <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
         <a className="read-spec" href="./spec/"><BookOpenIcon size={20} aria-hidden="true"/>Read the spec</a>
@@ -43,17 +43,26 @@ function FieldExample({example}:{example:Example}) {
   const row = rowName(field).toLowerCase()
   return <>
     <section id="how" className="how" aria-labelledby="how-title">
-      <h2 id="how-title">How it works</h2>
-      <p>{customer ? "Support needs to resend a text. Only the service that sends it needs the phone number. What can support pass along instead?" : field.use}</p>
-      <ol className="field-steps">
-        <li><h3>Keep a reference</h3>The {row} record gets a random code called a reference. Other services can pass that code along without seeing the value.</li>
-        <li><h3>Mix in decoys</h3>Decoys are made-up values. Señuelo labels each value as real or fake, then encrypts it together with its label. The rows look alike in a database copy.</li>
-        <li><h3>Read the whole group</h3>The {field.worker.toLowerCase()} uses the reference and its key to find the group. The database sees a request for the whole group. The service reads the hidden labels and returns the real value.</li>
+      <div className="how-lead">
+        <h2 id="how-title">How it works</h2>
+        <p>{customer ? "A phone number in a shared table goes into every full export. Support can retry a text with a customer ID. Only the messaging service needs the number." : field.use}</p>
+      </div>
+      <ol className="field-steps" role="list">
+        <li><h3>Save a reference</h3>
+          <p>Your {row} table keeps a random code in place of the value.</p>
+          <code className="field-reference">{example.result?.reference ?? (example.error ? "Enter a value below" : "Random reference")}</code>
+        </li>
+        <li><h3>Mix in decoys</h3>
+          <p>Señuelo encrypts your value and {count} made-up {count===1?"value":"values"} in separate rows. A database copy hides which one is real.</p>
+        </li>
+        <li><h3>Read with the key</h3>
+          <p>The {field.worker.toLowerCase()} uses the reference and key to find all {count+1} rows. It checks every row and returns only the original.</p>
+        </li>
       </ol>
     </section>
     <section id="demo" tabIndex={-1} aria-labelledby="try-title">
-      <h2 id="try-title">How do you get the value back?</h2>
-      <p>Enter a made-up value. Select <strong>Use the key</strong> to see which rows the service reads and what it returns.</p>
+      <h2 id="try-title">Try the lookup</h2>
+      <p>Try a fictional value, then select <strong>Use the key</strong> to follow the reference.</p>
       <HomeDemo {...example}/>
       <details className="graph-detail">
         <summary>Trace the encrypted rows</summary>
@@ -63,41 +72,42 @@ function FieldExample({example}:{example:Example}) {
       <div className="demo-links">
         {example.result && <a className="primary-link" data-continue href="./guides.html#slots" aria-describedby="carry-note">Continue in guides <ArrowUpRightIcon weight="bold" size={17} aria-hidden="true"/></a>}
         <a className="text-link" href="#start">Install Señuelo <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
-        <a className="text-link" href="./guides.html#permissions">Try separate permissions in PostgreSQL <ArrowUpRightIcon size={16} aria-hidden="true"/></a>
       </div>
-      {example.result && <p id="carry-note">All five guides use the same sample. This tab keeps the encrypted rows and demo key until you reset the sample or close the tab.</p>}
+      {example.result && <p id="carry-note">The guides keep this sample and its temporary key in this tab until you reset it or close the tab.</p>}
     </section>
   </>
 }
 
 const tasks = [
-  [PhoneIcon, "Resend a text", "Support requests a retry by customer ID. The messaging service retrieves the number."],
-  [PackageIcon, "Print a shipping label", "The packing list contains a reference. The label printer retrieves the address when the parcel is ready."],
-  [EnvelopeIcon, "Send a receipt", "The payment queue carries a reference. The mail service retrieves the billing email."]
+  [PhoneIcon, "Retry a delivery text", "Support queues the customer ID.", "The messaging service reads the phone number."],
+  [EnvelopeIcon, "Send a receipt", "The payment queue carries an order reference.", "The mail service retrieves the billing email."],
+  [TerminalWindowIcon, "Restart a deployment", "An engineer retries a job by ID.", "The runner reads the API token when it contacts the provider."]
 ] as const
 
 function UseCases() {
   return <section id="when" aria-labelledby="when-title">
     <div className="section-head">
-      <h2 id="when-title">Where it helps</h2>
+      <h2 id="when-title">Who needs the value?</h2>
       <a className="text-link" href="./guides.html#when">Browse all 21 use cases <ArrowUpRightIcon aria-hidden="true" size={16}/></a>
     </div>
-    <ul className="case-cards">
-      {tasks.map(([Icon,title,body])=><li key={title}>
-        <Icon size={24} aria-hidden="true"/>
-        <h3>{title}</h3>
-        <p>{body}</p>
+    <div className="case-head" aria-hidden="true"><span>Task</span><span>Without the key</span><span>With the key</span></div>
+    <ul className="case-list" role="list">
+      {tasks.map(([Icon,title,request,read])=><li key={title}>
+        <h3><Icon size={22} aria-hidden="true"/>{title}</h3>
+        <p><strong>Without the key</strong>{request}</p>
+        <p><strong>With the key</strong>{read}</p>
       </li>)}
     </ul>
+    <a className="text-link" href="./guides.html#permissions">Try separate permissions in PostgreSQL <ArrowUpRightIcon size={16} aria-hidden="true"/></a>
   </section>
 }
 
 const questions = [
-  ["Why does the demo change part of my input?", <>Random beginnings and endings make the decoys easy to follow here. Copying part of a real secret into a decoy could reveal it if the decoy leaked. The library generates decoys independently of your input.</>],
-  ["Is this safer than encrypting a column?", <>If support only reads the customer table, its exports leave even the encrypted numbers behind. For a copy of both tables, decoys have no proven advantage over encrypting one fixed-size value. <a href="./guides.html#alternatives">Compare approaches</a>.</>],
+  ["What do decoys add?", <>Decoys give the service a group of encrypted rows to read together. The database sees the group being fetched. Only the service can read the labels that identify the original. Encryption protects the contents.</>],
+  ["Is this safer than encrypting a column?", <>Column encryption may be enough. A reference lets you export the customer table without including even the encrypted number. If someone copies both tables, decoys have no proven advantage over encrypting one fixed-size value. <a href="./guides.html#alternatives">Compare approaches</a>.</>],
   ["Can I choose my own decoys?", <>Yes. Give Señuelo one value and let it generate decoys, or supply 1 to 255 fictional values that fit your field. For a locker code like C01, you could use B23 and D19. <a href="./guides.html#configurable">Choose a count and format</a>.</>],
-  ["Do more decoys make the number harder to read?", <>They give the number more possible hiding places. A lucky guess still lands on encrypted data. Each extra decoy costs space and one more check on every read. <a href="./guides.html#cost">See the cost per field</a>.</>],
-  ["What if someone knows my decoys?", <>The design assumes the method is public. A database copy contains encrypted values and labels. If the values leak in plain text, anyone who recognizes the decoys may spot the original.</>],
+  ["What does each extra decoy cost?", <>In the demo’s layout, each decoy adds one encrypted row. Every read fetches and checks that extra row. More decoys do not change the strength of the encryption. <a href="./guides.html#cost">See the cost per field</a>.</>],
+  ["What if someone knows my decoys?", <>Knowing a decoy doesn’t reveal its encrypted row. If the values leak in plain text, someone who recognizes the decoys may spot the original. Keep real secrets out of decoys.</>],
   ["Could a message go to a decoy?", <>A successful read returns only the original. A wrong key or a missing or damaged row makes the read fail. Your app should stop the send.</>],
   ["Can I search by phone number?", <>No. Each save creates a fresh reference, even for the same number. Find the customer by ID first.</>],
   ["What if the key is stolen?", <>Treat every value accessible with that key and its records as exposed. Changing the key protects future writes. It cannot undo a leak.</>]
@@ -108,7 +118,7 @@ function Limits() {
     <div>
       <h2>Limits and FAQ</h2>
       <p>Señuelo is in alpha and awaits independent review.</p>
-      <p>The <a href="./guides.html#security">security goal</a> covers one database copy without the key. Counts and sizes stay visible. Live queries can reveal which rows belong together.</p>
+      <p>The <a href="./guides.html#security">security goal</a> covers one database copy without the key. Row counts and sizes stay visible. Watching live queries can reveal which rows belong together.</p>
       <a className="text-link" href="./guides.html#faq">All questions and answers <ArrowUpRightIcon aria-hidden="true" size={16}/></a>
     </div>
     <div className="objections">

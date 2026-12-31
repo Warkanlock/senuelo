@@ -39,6 +39,12 @@ export function DuckArt() {
 function Pond() {
   return <svg viewBox="0 0 640 490" aria-hidden="true">
     <DuckArt/>
+    <g className="shallows">
+      <path id="shoreline" d="M139 103C62 112 9 142 56 187C98 227 91 236 57 270C1 326 50 388 141 386C173 385 157 453 270 470C382 486 434 437 486 430C561 421 643 368 594 302C558 253 634 213 591 162C547 110 502 103 386 103Z"/>
+      <use href="#shoreline" transform="translate(12 10) scale(.96 .945)"/>
+      <use href="#shoreline" transform="translate(26 19) scale(.92 .89)"/>
+      <use href="#shoreline" transform="translate(39 29) scale(.88 .84)"/>
+    </g>
     <Marsh/>
     <g className="water">
       {ducks.map(([x,y])=><use key={x} href="#wake" x={x} y={y}/>)}
@@ -72,6 +78,7 @@ export function Ducks({onUseKey}:{onUseKey:()=>void}) {
         aria-label={"Duck "+(i+1)} disabled={!ready || real!==null} onClick={()=>tryDuck(n=>n+1)}
         style={{left:x/640*100+"%", top:y/490*100+"%"}} className={i===real ? "alive" : undefined}>
         <svg viewBox="0 0 200 120" aria-hidden="true">
+          <ellipse className="ripple" cx="98" cy="104" rx="93" ry="14"/>
           <use href="#duck"/>
           <use href="#wing"/>
         </svg>
