@@ -112,7 +112,7 @@ test("the public download and expanded vectors match the v1 fixtures", () => {
     const card = document.getElementById("vector-" + fixture.name)
     assert.deepEqual(JSON.parse(card.querySelector("pre").textContent), fixture)
     assert.equal(card.querySelector("summary span").textContent,
-      `Value ${fixture.value.length / 2} bytes · Real slot ${fixture.position_byte & 3}`)
+      `${fixture.decoys.length} decoys · ${fixture.value.length / 2} bytes · Real slot ${fixture.position_byte & 3}`)
     assert.match(card.querySelector("pre").previousElementSibling.textContent, /Public test data/)
   }
 })

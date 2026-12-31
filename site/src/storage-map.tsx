@@ -197,7 +197,7 @@ export function StorageFigure({example}:{example:Example}) {
       <div className="flow-inspector">
         <p>The rows stay encrypted until the service uses its key.</p>
         <button type="button" className="primary-link" onClick={()=>{if (!playback.read) example.play(); focusPlayback()}}>
-          {playback.read ? "Follow the lookup" : "Use the key"}
+          {playback.read ? "Follow the lookup" : "Recover value"}
         </button>
       </div> : <TraceInspector {...trace}/>)}
   </div>

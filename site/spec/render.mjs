@@ -47,6 +47,12 @@ function render(file, prefix) {
     if (parts?.length !== 2) throw Error("Missing specification maturity or profile")
     edition = parts.map(escape)
     label.parentElement.remove()
+    article.querySelector("h1 + p").insertAdjacentHTML("afterend", `
+      <div class="reading-path" role="navigation" aria-label="Start reading">
+        <a href="#10-configurable-records">Current format <span>§ 10</span></a>
+        <a href="#108-separate-value-rows">Separate rows <span>§ 10.8</span></a>
+        <a href="../guides.html#sample">Try a field <span aria-hidden="true">↗</span></a>
+      </div>`)
   }
   // Preserve published permalinks when chapter names change.
   const aliases = new Map([
@@ -96,7 +102,7 @@ function vectors(version) {
     const index = version === 1 ? test.position_byte & 3 : test.position_bytes.at(-1) % (count + 1)
     const id = (version === 1 ? "vector-" : "vector-v2-") + escape(test.name)
     return `<details id="${id}">
-  <summary>${escape(test.name)} <span>Value ${test.value.length / 2} bytes · Real slot ${index}</span></summary>
+  <summary>${escape(test.name)} <span>${count} ${count===1?"decoy":"decoys"} · ${test.value.length / 2} bytes · Real slot ${index}</span></summary>
   <p><strong>Public test data.</strong> Use this key only to reproduce the test case.</p>
   <pre tabindex="0"><code>${escape(JSON.stringify(test, null, 2))}</code></pre></details>`
   }).join("")
@@ -117,12 +123,14 @@ const html = `<!doctype html>
 </head>
 <body class="manual-page">
 <a class="skip" href="#introduction">Skip to specification</a>
-<header>
+<header class="doc-header">
   <a class="brand" href="../"><img src="../senuelo.svg" alt="" width="32" height="32">Señuelo</a>
+  <span class="doc-title">Specification</span>
   <nav aria-label="Reference">
-    <a href="#implementation-guide">Implementation guide</a>
+    <a href="../guides.html">Guides</a>
+    <a href="#implementation-guide">Integration</a>
     <a href="#fixtures">Vectors</a>
-    <a href="./senuelo-spec.zip" download>Offline kit ↓</a>
+    <a class="doc-action" href="./senuelo-spec.zip" download>Offline kit ↓</a>
   </nav>
 </header>
 <div class="book">
@@ -135,7 +143,7 @@ const html = `<!doctype html>
     </details>
   </aside>
   <main>
-    <div class="edition">${edition[0]} <span>${edition[1]}</span></div>
+    <div class="edition"><strong>${edition[0]}</strong> <span>${edition[1]}</span></div>
     <article>${spec}</article>
     <div class="edition">Companion documents <span>Informative</span></div>
     ${[implementation, threatModel, priorArt].map(guide => `<article>${guide}</article>`).join("")}
@@ -143,7 +151,7 @@ const html = `<!doctype html>
     <article>${recovery}</article>
     <article>
       <h2 id="fixtures" tabindex="-1">Vector explorer<a href="#fixtures" class="permalink" aria-label="Link to vector explorer">#</a></h2>
-      <p>Each case lists the fixed inputs and the expected token and record. The keys, nonces and real slot positions are public test data. Never use these keys or nonces to protect application data.</p>
+      <p>Expand a case and compare your implementation’s output with the expected token and record. The keys, nonces and real slot positions are public test data. Never use these keys or nonces to protect application data.</p>
       <p><a href="./v2.json" download>Configurable records with 1, 2, 3 and 7 decoys (JSON)</a></p>
       <p><a href="./rows-v2.json" download>Separate value row IDs for each case (JSON)</a></p>
       ${vectors(2)}

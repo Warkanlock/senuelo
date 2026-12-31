@@ -51,7 +51,7 @@ nav.addEventListener("click", event => {
 
 let current
 function update() {
-  const boundary = mobile.matches ? 100 : 50
+  const boundary = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 8
   const section = sections.findLast(s => s.heading.getBoundingClientRect().top <= boundary) || sections[0]
   if (section === current) return
   current?.link.removeAttribute("aria-current")

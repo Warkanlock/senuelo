@@ -71,7 +71,7 @@ try {
   await count.fill("3")
   assert.ok(input.equals(await frame()), "Shrinking the stack must clear the old window and texture")
   assert.ok(await canvas.evaluate((el,original)=>el===original,originalCanvas))
-  await sample.getByRole("combobox", {name:"Sample field"}).selectOption({label:"Member ID"})
+  await sample.getByRole("combobox", {name:"Sample field"}).selectOption({label:"Member number"})
 
   const advance = sample.locator(".advance")
   await advance.click()

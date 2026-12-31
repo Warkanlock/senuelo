@@ -1,3 +1,4 @@
+import { LessonPath } from "./lesson"
 import { useEffect, useEffectEvent, useRef } from "react"
 import { ArrowRightIcon, CheckCircleIcon, LockKeyIcon, QueueIcon, XCircleIcon } from "@phosphor-icons/react/ssr"
 import { contextFor, fields, short } from "./demo"
@@ -107,5 +108,6 @@ export function UseCases() {
         </div>
       </TabsContent>)}
     </Tabs>
+    <LessonPath at="use-cases"/>
   </section>
 }

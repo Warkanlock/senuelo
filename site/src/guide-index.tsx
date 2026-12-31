@@ -32,12 +32,12 @@ export function GuideHeader() {
       event.preventDefault()
       document.getElementById("main")?.focus()
     }}>Skip to guide</a>
-    <header>
+    <header className="doc-header">
       <a className="brand" href="./"><img alt="" width="32" height="32" src="./senuelo.svg"/>Señuelo</a>
       <h1>Guides</h1>
       <nav aria-label="Resources">
         <a href="./#demo">Try the demo</a>
-        <a href="./spec/">Spec<span>ification</span></a>
+        <a className="doc-action" href="./spec/">Spec<span>ification</span></a>
       </nav>
     </header>
   </>

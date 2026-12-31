@@ -22,12 +22,12 @@ export const fields = [
     use:"A deployment times out. An engineer can inspect the job history and retry by ID. The authorized runner retrieves the API token just before it contacts the deployment service."
   },
   {
-    name:"Member ID", value:"MBR-2784", decoys:["MBR-5607","MBR-1701","MBR-9825"],
+    name:"Member number", value:"MBR-2784", decoys:["MBR-5607","MBR-1701","MBR-9825"],
     extra:(i:number)=>`MBR-${6100+i}`,
     scenario:"Membership checks", row:"member", id:28, field:"id", column:"members.member_ref",
     messageKey:"member_row", worker:"Eligibility service",
-    heading:"Separate membership numbers from reports",
-    use:"Staff use internal row IDs to count pending checks and follow up on delays. The eligibility service retrieves the membership number only when it checks benefits with the provider."
+    heading:"Keep member numbers out of reports",
+    use:"A benefits team needs to track pending checks. Its report can use an internal ID. Only the eligibility service needs the member number to check coverage with the provider."
   },
   {
     name:"Email", value:"alerts@example.org", decoys:["lee@example.net","jobs@example.com","info@cove.example"],
@@ -40,7 +40,9 @@ export const fields = [
 ]
 export type Field = typeof fields[number]
 
-// The landing demo uses the customer field from phone.mjs, independent of pickup.rs.
+export const memberNumber = fields.find(field=>field.row==="member")!
+
+// Keep customer phone samples saved in earlier browsing sessions readable.
 export const customerPhone:Field = {
   ...fields[0], name:"Customer phone", scenario:"Customer texts", row:"customer", id:15,
   field:"phone", column:"customers.phone_ref", messageKey:"customer_id", worker:"Messaging service",

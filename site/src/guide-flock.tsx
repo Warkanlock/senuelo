@@ -3,13 +3,13 @@ import { DuckArt } from "./ducks"
 
 // An illustration of possible positions. No key or example plaintext is involved.
 export function GuideFlock() {
-  const {count,changeCount,saved,field} = useGuideSample()
+  const {count,changeCount,saved,current} = useGuideSample()
   const rows = count+1
   const visible = Math.min(8,rows)
   const presets = [1,3,7]
   return <figure className="flock">
     <div className="flock-setting">
-      <strong>{field===0 ? "One phone number" : "One real value"}</strong>
+      <strong>{current.name}</strong>
       <div role="group" aria-label="Number of decoys">
         <span>{saved || !presets.includes(count) ? count+" "+(count===1?"decoy":"decoys") : "Decoys"}</span>
         {saved ? <a href="#sample">View sample</a> :
@@ -31,7 +31,7 @@ export function GuideFlock() {
     </svg>
     <figcaption aria-live="polite" aria-atomic="true">
       <strong>{rows} encrypted rows</strong>
-      <span>{rows>visible && "Showing 8 of "+rows+" rows. "}A database copy shows no label identifying the real value.</span>
+      <span>{rows>visible && "Showing 8 of "+rows+" rows. "}One holds the original. {rows===2 ? "The other holds a decoy." : "The others hold decoys."}</span>
     </figcaption>
   </figure>
 }

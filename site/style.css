@@ -7,8 +7,9 @@
   src:url("./geist-mono.woff2") format("woff2");
 }
 :root {
-  --paper:#f9faff; --ink:#101528; --copy:#37405a; --muted:#56617b;
-  --accent:#294ce0; --signal:#2143cc; --frost:#e9efff; --line:#d6ddec;
+  --paper:#fdfcf8; --ink:#101b35; --copy:#39465e; --muted:#56617b;
+  --accent:#244adc; --signal:#2143cc; --frost:#e9efff; --line:#d8dce4;
+  --page-width:min(76rem,100% - 2 * var(--gutter)); --bar:4.375rem;
   --display:Manrope,system-ui,sans-serif; --mono:"Geist Mono",monospace;
   --heading-1:600 3.75rem/1 var(--display);
   --heading-2:600 3rem/1 var(--display);
@@ -340,18 +341,46 @@ footer { padding:2rem 0; }
 #access { display:grid; align-items:start; gap:2rem; grid-template-columns:2fr 1fr 1fr 1fr; }
 footer a { text-decoration:none; }
 footer a:hover { text-decoration:underline; }
-.manual-page header,.manual-page nav,.manual-page footer { display:flex; gap:1.5rem; align-items:center; justify-content:space-between; }
-.manual-page header { padding-block:1rem; border-bottom:1px solid var(--line); }
-.manual-page header a { text-decoration:none; }
-.manual-page nav a { font:var(--title-4); padding-block:.5rem; color:var(--copy); }
-.manual-page header a:hover { color:var(--accent); }
+.doc-header,.doc-header nav,.manual-page footer {
+  display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+}
+.doc-header {
+  position:sticky; top:0; z-index:5; min-height:var(--bar); background:var(--paper);
+  border-bottom:1px solid var(--line); padding-inline:max(var(--gutter),(100% - 76rem)/2);
+}
+.doc-header :is(h1,.doc-title) {
+  color:var(--muted); font:var(--title-2); letter-spacing:-.025em;
+  border-left:1px solid var(--line); padding-left:1rem;
+}
+.doc-header nav { margin-left:auto; gap:1.5rem; }
+.doc-header a,.doc-action {
+  display:inline-flex; align-items:center; gap:.5rem; min-height:2.75rem; text-decoration:none;
+}
+.doc-header nav a { gap:0; font:var(--button-sm); color:var(--ink); }
+.doc-header nav a:hover { text-underline-offset:.35rem; }
+.doc-header nav .doc-action,.doc-action {
+  padding:.625rem 1rem; border-radius:.5rem; color:white; background:var(--ink); font:var(--button-sm);
+}
+.doc-header nav .doc-action:hover,.doc-action:hover { background:var(--accent); color:white; text-decoration:none; }
+.manual-page footer { justify-content:space-between; }
+@media (max-width:56rem) {
+  :root { --bar:3.875rem; }
+  .doc-header,.doc-header nav { gap:.75rem; }
+  .doc-header :is(h1,.doc-title) { padding-left:.75rem; font:var(--title-3); }
+  .doc-header .brand { font:var(--heading-6); }
+  .doc-header .brand img { width:1.6rem; height:1.6rem; }
+  .doc-header nav .doc-action { padding-inline:.75rem; }
+}
+@media (max-width:25rem) {
+  .doc-header h1 { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+  .doc-header,.doc-header nav { gap:.5rem; }
+}
 :where(.manual-page) h2 { font:var(--heading-3); }
 @media (prefers-reduced-motion:no-preference) {
   [data-slot="accordion-trigger"] svg { transition:transform .5s var(--ease); }
 }
 @media (max-width:72rem) {
   .spread { gap:3rem; }
-  .manual-page header { flex-wrap:wrap; }
 }
 @media (max-width:58rem) {
   h2 { font:var(--heading-3); }
@@ -377,7 +406,6 @@ footer a:hover { text-decoration:underline; }
   table { font-size:.75rem; }
   th,td { padding-inline:.125rem; overflow-wrap:anywhere; }
   #access { gap:1.5rem 1rem; }
-  .manual-page header nav a { font-size:.75rem; }
 }
 @media (max-width:22rem) {
   #examples [role="tab"] { font:var(--title-4); padding:.25rem; }

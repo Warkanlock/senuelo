@@ -180,7 +180,7 @@ try {
       await page.locator("#flow").screenshot({path:join(shots, "inputs-"+width+".png")})
     }
     await sample()
-    await picker.selectOption({label:"Member ID"})
+    await picker.selectOption({label:"Member number"})
     assert.notEqual(await input.inputValue(), original)
     await picker.selectOption({label:"API token"})
     assert.equal(await input.inputValue(),"deploy_7mQ2kL")
@@ -411,7 +411,7 @@ try {
     for (const [scenario,field,key,id] of [
       ["Pickup alerts","Pickup phone","order_id",84],
       ["Deployments","API token","deploy_id",16],
-      ["Membership checks","Member ID","member_row",28],
+      ["Membership checks","Member number","member_row",28],
       ["Email delivery","Email","alert_id",31]
     ]) {
       const panel=await select(scenario,cases)
@@ -753,6 +753,25 @@ try {
       await checkGuide(guide)
       await page.locator(fragment+":focus").waitFor()
     }
+    // Follow the in-page route, including exercises inside closed disclosures.
+    await page.goto(guidesURL+"#storage")
+    await follow("#sample",".begin-lesson a")
+    if (await trace.locator("#secret").isVisible()) await trace.getByRole("button",{name:"Encrypt",exact:true}).click()
+    const sharedReference = page.locator(".sample-controls:visible code")
+    const expectedReference = await sharedReference.innerText()
+    const path = ["sample","flow","value-rows","use-cases","packed-examples"]
+    for (const [i,id] of path.entries()) {
+      const step = page.locator("#"+id+" .lesson-path")
+      assert.equal(await step.locator("span").innerText(),"Step "+(i+1)+" of 5")
+      assert.equal(await sharedReference.innerText(),expectedReference)
+      if (i+1<path.length) await follow("#"+path[i+1],"#"+id+" .lesson-path a")
+    }
+    await page.locator("#packed-examples .lesson-path a").click()
+    await page.waitForURL("**/spec/#10-configurable-records")
+    await page.locator('.index a[href="#10-configurable-records"][aria-current]').waitFor({state:"attached"})
+    await page.locator('.reading-path a[href="../guides.html#sample"]').click()
+    await checkGuide("#configurable")
+    assert.equal(await sharedReference.innerText(),expectedReference)
     await page.goto(guidesURL+"#unknown-guide")
     await checkGuide("#storage")
     await page.locator('header a[href="./spec/"]').click()

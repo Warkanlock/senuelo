@@ -37,11 +37,11 @@ Señuelo is in alpha and awaits independent review. The [security goal](https://
 
 ## Follow one field
 
-Try a fictional phone number in the [demo](https://blog.ignaciobrasca.com/senuelo/#demo). Compare the customer export, the database copy and the messaging service. Two customers share a table of eight encrypted rows. Each contributes one phone number and three decoys.
+A benefits team tracks eligibility checks by internal ID. Only the eligibility service needs the member number. In a fresh tab, try `MBR-2784` in the [demo](https://blog.ignaciobrasca.com/senuelo/#demo). The member export shows internal ID 28 and a reference. The shared table holds eight encrypted rows for two members.
 
-1. Choose [Key lookup](https://blog.ignaciobrasca.com/senuelo/#key-lookup). The service calculates four row IDs for customer 15. Select **Real value** or **Decoy** to inspect a row. The demo remembers the inputs for this illustration. A normal read returns only the real value.
-2. Choose **Database copy**. The same eight rows remain. The demo removes the labels and links it drew for the service. The database stores no list of rows for the customer.
-3. Choose **Encrypt again** and return to **Key lookup**. The reference and row IDs change. The recovered number stays the same.
+1. Select **Recover value**. The service uses a separate key to find the rows and check all four labels. Open **Trace the encrypted rows** and choose [Key lookup](https://blog.ignaciobrasca.com/senuelo/#key-lookup). The service calculates four row IDs for member 28. Select **Real value** or **Decoy** to inspect a row. The demo remembers the inputs for this illustration. A normal read returns only the real value.
+2. Choose **Database copy**. The same eight rows remain. The demo removes the labels and links it drew for the service. The database stores no list of rows for the member.
+3. Choose **Encrypt again**, then **Recover value** and **Key lookup**. The reference and row IDs change. The recovered number stays the same.
 
 The demo uses [separate value rows](Storage.md#separate-value-rows). You can also pack every encrypted value for one field into one record. Both layouts support [1 to 255 decoys](Choosing-decoys.md#choose-a-count). [Compare the layouts](https://blog.ignaciobrasca.com/senuelo/guides.html#value-rows).
 

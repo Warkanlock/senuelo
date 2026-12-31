@@ -33,7 +33,7 @@ spacing:
 - Split the first screen between a left-aligned promise and the etched pond. Keep the navigation aligned with the page edges. Stack the copy first on a phone.
 - Use Manrope for the explanation and Geist Mono for data that readers can compare. Reserve gold for the sun, the duck and the alpha notice.
 - The four ducks are a visual analogy. Choosing a duck must never disclose its role. The service animation uses the actual sample and its configured count.
-- Keep the headline still. Motion follows a deliberate action. With reduced motion, show the result immediately after **Use the key** and keep every step available.
+- Keep the headline still. Motion follows a deliberate action. With reduced motion, show the result immediately after **Recover value** and keep every step available.
 
 Avoid floating navigation, decorative gradients, interchangeable feature cards and unverified claims about security or adoption.
 
@@ -44,6 +44,12 @@ Avoid floating navigation, decorative gradients, interchangeable feature cards a
 3. Let the reader follow the reference to the encrypted rows. Keep the result hidden until the key is used.
 4. Compare who can start a task with who needs the value. State the limits before installation.
 5. Pair each install command with its tested example. Keep implementation details in the guides.
+
+## Guides and specification
+
+Use the same page width, typefaces, ink, paper and navigation controls across all three pages. Keep the specification readable without scripts and preserve its section links. Separate navigation aids from the protocol text.
+
+Follow one fictional sample through encryption, placement, storage and a read with a different ID. The final step uses fixed code examples so readers can reproduce their output. Label the internal ID, protected member number and random reference separately. Explain the service key without showing its bytes.
 
 ## Checks
 

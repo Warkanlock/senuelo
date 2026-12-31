@@ -1,3 +1,4 @@
+import { LessonPath } from "./lesson"
 import { useState } from "react"
 import { MinusIcon, PlusIcon, ArrowRightIcon, ArrowCounterClockwiseIcon, CaretDownIcon,
   CheckCircleIcon, DatabaseIcon, KeyIcon } from "@phosphor-icons/react/ssr"
@@ -71,7 +72,7 @@ export function Walkthrough() {
   return <section id="sample" className="exercise" aria-label="Compare storage sizes">
     <div className="walkthrough">
       <div className="intro">
-        <p className="summary">{input ? "Pick a sample and try 1 to 255 decoys. Each decoy adds one encrypted value." :
+        <p className="summary">{input ? "Choose a field and 1 to 255 decoys. Select Encrypt to replace the value with a reference." :
           `One value and ${sample.slots.length-1} ${sample.slots.length===2?"decoy":"decoys"} fit in one packed record or ${sample.slots.length} separate rows.`}</p>
         <form className="try" onSubmit={e=>{e.preventDefault();opened ? changeField(field) : advance()}} autoComplete="off">
           <div className="try-heading">
@@ -101,7 +102,7 @@ export function Walkthrough() {
           <p id="demo-help" className="hint" role="status">{error || (input ?
             "Use a fictional value. This tab keeps your sample and its temporary key across refreshes." : opened ?
             `The service recovered the value from slot ${opened.position}. Only this demo tracks where each decoy went.` :
-            "Your table keeps this reference. The service needs the key to recover the original.")}</p>
+            "Your table keeps this reference. Select Recover to check every encrypted value with the key.")}</p>
         </form>
         <StorageSizes slots={sample.slots.length}/>
         <div className="demo-links">
@@ -112,5 +113,6 @@ export function Walkthrough() {
       </div>
       <Stack {...selection} stage={stage}/>
     </div>
+    <LessonPath at="sample"/>
   </section>
 }

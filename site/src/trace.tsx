@@ -1,3 +1,4 @@
+import { LessonPath } from "./lesson"
 import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from "react"
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
 import { Placement, SlotWindow, visibleSlots } from "./placement"
@@ -133,5 +134,6 @@ export function Trace() {
         </div>
       </div>}
     </details>
+    <LessonPath at="flow"/>
   </section>
 }

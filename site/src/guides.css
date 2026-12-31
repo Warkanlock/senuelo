@@ -1,19 +1,9 @@
-:root {
-  --paper:#fdfcf8; --ink:#101b35; --accent:#244adc; --copy:#39465e;
-  --line:#d8dfe9; --frost:#e8efff; --bar:4.5rem; scroll-padding-top:calc(var(--bar) + 1rem);
-}
-#root { width:min(78rem,100% - 2 * var(--gutter)); }
-.guides header,.guides header nav,.guides footer,.guide-actions {
-  display:flex; align-items:center; gap:1.5rem; flex-wrap:wrap;
-}
-.guides header {
-  position:sticky; top:0; z-index:5; min-height:var(--bar);
-  background:var(--paper); border-bottom:1px solid var(--line); gap:1rem;
-}
-.guides h1 { color:var(--muted); font:var(--title-2); letter-spacing:-.025em; border-left:1px solid #abb5c9; padding-left:1rem; }
-.guides header nav { margin-left:auto; }
-.guides header nav a,.guides footer a { color:var(--copy); font:var(--button-sm); padding:.625rem 0; }
-.guides nav a:hover,.guides footer a:hover { color:var(--signal); }
+:root { scroll-padding-top:calc(var(--bar) + 1rem); }
+#root { width:100%; }
+.guide-book,.guides footer { width:var(--page-width); margin:auto; }
+.guides footer,.guide-actions { display:flex; align-items:center; gap:1.5rem; flex-wrap:wrap; }
+.guides footer a { color:var(--copy); font:var(--button-sm); padding:.625rem 0; }
+.guides footer a:hover { color:var(--signal); }
 .guides .skip { background:white; padding:.5rem; }
 .guide-book {
   display:grid; grid-template-columns:15rem minmax(0,1fr);
@@ -35,14 +25,14 @@
 .guide-topics a:focus-visible { outline-offset:-2px; }
 .guide-reader { min-width:0; min-height:calc(100dvh - var(--bar)); padding:2.6rem 0 4rem; }
 .guides .guide-reader > section {
-  max-width:47rem; margin-inline:auto; padding:0; border:0;
+  max-width:47rem; margin-inline:0; padding:0; border:0;
   overflow-wrap:anywhere;
 }
 .guide-reader > :is(#benchmarks,#uses,#when,#separate-rows,#configurable,#start) { max-width:none; }
 .guide-reader > .spread { grid-template-columns:minmax(0,1fr); gap:1.75rem; }
 .guide-reader :is(section,h3,div)[tabindex="-1"]:focus,.guide-reader:focus { outline:none; }
 .guide-reader h2 {
-  font:600 clamp(2rem,3.6vw,3rem)/1.08 var(--display); letter-spacing:-.055em;
+  font:650 clamp(2rem,3.6vw,3rem)/1.08 var(--display); letter-spacing:-.055em;
   text-wrap:balance; margin-bottom:1.25rem;
 }
 .guide-reader h3 { font:var(--heading-5); letter-spacing:-.035em; }
@@ -64,8 +54,8 @@
   .guide-reader:has(> section:not(#storage):target, > section:not(#storage) :target) > #storage { display:none; }
 }
 .flock {
-  margin-block:1.75rem; padding:1.3rem 1.6rem; border-radius:1.25rem;
-  color:var(--signal); background:var(--frost);
+  margin-block:1.75rem; padding:1.3rem 1.6rem; border-radius:.875rem;
+  color:var(--signal); background:#e5efff;
 }
 .flock-setting,.flock-setting [role=group],.flock figcaption { display:flex; align-items:center; gap:.625rem; flex-wrap:wrap; }
 .flock-setting { justify-content:space-between; color:var(--ink); font:var(--title-3); }
@@ -94,7 +84,7 @@
   .guides .chapter-list { padding-right:.5rem; }
 }
 @media (width < 55rem) {
-  :root { --bar:3.75rem; scroll-padding-top:calc(var(--bar) + 4rem); }
+  :root { scroll-padding-top:calc(var(--bar) + 4rem); }
   .guide-book { display:block; }
   .guides .chapter-list {
     top:var(--bar); z-index:4; background:var(--paper); padding:0; border-bottom:1px solid var(--line);
@@ -106,17 +96,12 @@
   .guide-topics { grid-template-columns:repeat(2,minmax(0,1fr)); padding:1rem 0; gap:1rem; }
   .guide-topics a { padding:.675rem .5rem; }
   .guide-reader { padding:1.7rem 0 2.5rem; }
-  .guides header nav,.guides footer { gap:.25rem 1rem; }
+  .guides footer { gap:.25rem 1rem; }
   .guide-reader .guide-intro { font:var(--title-2); }
   .guide-reader h3 { font:var(--heading-6); }
 }
 @media (max-width:36rem) {
-  .guides .brand { font:var(--heading-6); }
-  .guides .brand img { width:1.6rem; height:1.6rem; }
-  .guides header { gap:.5rem; }
-  .guides h1 { padding-left:.5rem; font:var(--title-3); }
-  .guides header nav a:last-child span { display:none; }
-  .guides header nav { gap:.75rem; }
+  .guides .doc-action span:first-child { display:none; }
   .flock { padding:1rem; }
   .flock figcaption { gap:.25rem; }
   .flock > svg { margin-block:1.375rem; }
@@ -126,9 +111,6 @@
   .guide-topics { gap:1.375rem .5rem; }
   .guide-topics a { padding-left:.4rem; }
   .guides .questions [role=tablist] { flex-wrap:wrap; }
-}
-@media (max-width:24rem) {
-  .guides h1 { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
 }
 @media (scripting:none) {
   .guides .chapter-list { position:static; max-height:none; }
@@ -279,6 +261,8 @@
 .exercise .placement h3,.exercise .rows-read h3 { font:var(--heading-6); }
 .exercise .placement p,.exercise p.hint { line-height:1.5; }
 .exercise .rows-compare,.exercise .spread,.exercise .job { column-gap:1.5rem; }
+/* A wrapping byte caption must not move the plate under the pointer. */
+.exercise .stack { align-self:start; }
 .exercise .walkthrough { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.5rem; }
 #packed-examples .snippet pre,#packed-examples .snippet pre code { white-space:pre-wrap; overflow-wrap:anywhere; }
 #bytes { margin-top:1.75rem; border-top:1px solid var(--line); }
@@ -316,3 +300,24 @@
   .sample-controls span { flex-basis:9rem; }
 }
 @media (scripting:none), print { .sample-controls { display:none; } }
+
+.begin-lesson,.lesson-path,.lesson-path a,.lesson-path div {
+  display:flex; align-items:center; flex-wrap:wrap; gap:.75rem 1rem;
+}
+.begin-lesson { margin-bottom:1.5rem; }
+.begin-lesson .doc-action { background:var(--accent); font:var(--button-md); }
+.begin-lesson .doc-action:hover { background:#1837b0; }
+.begin-lesson p { flex:1 1 15rem; font:var(--body-6); }
+.lesson-path {
+  margin:1.5rem 0; border-block:1px solid var(--line); padding-block:.5rem;
+  color:var(--muted); font:var(--button-sm);
+}
+.lesson-path div { gap:.25rem; }
+.lesson-path i { background:var(--line); width:1rem; height:3px; }
+.lesson-path i[data-current=true] { background:var(--accent); }
+.lesson-path a { margin-left:auto; min-height:2.75rem; gap:.5rem; font:var(--button-md); }
+@container (width < 27rem) {
+  .lesson-path div { display:none; }
+  .lesson-path a { font:var(--button-sm); }
+}
+@media (scripting:none),print { .begin-lesson,.lesson-path { display:none; } }

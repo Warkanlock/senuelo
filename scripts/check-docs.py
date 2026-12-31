@@ -215,15 +215,19 @@ def stage_assets(output):
     (output / "licenses.txt").write_bytes(b"\n\n".join(notices))
 
     # Keep the rendered HTML and its browser code in sync across CDN updates.
-    for page, style, script in (
-        ("index.html", "home.css", "home.js"),
-        ("guides.html", "guides.css", "guides.js"),
+    for page, assets in (
+        ("index.html", ("style.css", "home.css", "home.js")),
+        ("guides.html", ("style.css", "guides.css", "guides.js")),
+        ("spec/index.html", ("style.css", "spec/reader.css", "spec/reader.js")),
     ):
         path = output / page
         html = path.read_text(encoding="utf-8")
-        for name in ("style.css", style, script):
+        for name in assets:
             digest = hashlib.sha256(public_bytes(output / name)).hexdigest()[:16]
-            html = html.replace(f'"./{name}"', f'"./{name}?v={digest}"')
+            href = os.path.relpath(output / name, path.parent)
+            if not href.startswith("."):
+                href = "./" + href
+            html = html.replace(f'"{href}"', f'"{href}?v={digest}"')
         path.write_text(html, encoding="utf-8")
 
 

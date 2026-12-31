@@ -181,7 +181,7 @@ test("The live demo stores the right reference, slots and token, then reveals on
   })
   const chooser=element("#sample .chooser select")
   const contexts=["tenant/7/order/84/pickup-phone","tenant/7/deploy/16/token","tenant/7/member/28/id","tenant/7/alert/31/email"]
-  assert.deepEqual([...chooser.options].map(option=>option.textContent),["Pickup phone","API token","Member ID","Email"])
+  assert.deepEqual([...chooser.options].map(option=>option.textContent),["Pickup phone","API token","Member number","Email"])
   for (position=0;position<4;position++) {
     const picker=element("#sample .chooser select")
     picker.value=String(position)

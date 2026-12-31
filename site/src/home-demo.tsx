@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { KeyButton, KeyPlayback, usePlayback } from "./key-playback"
-import { add, customerPhone, demoDecoys, describeValues, fields, rowName, short, type Field, type Stored } from "./demo"
+import { add, memberNumber, demoDecoys, describeValues, fields, rowName, short, type Field, type Stored } from "./demo"
 import { loadSession, storeSample } from "./guide-session"
 
 type RowPreview = {id:string, entry:string}
@@ -29,13 +29,13 @@ function read({example,decoys,position}:Stored,view:StoredView):Preview {
 }
 
 type Policy = {field:Field,count:number}
-const initial:Policy = {field:customerPhone,count:3}
+const initial:Policy = {field:memberNumber,count:3}
 const failure = "Your browser couldn't run the demo. Reload the page to try again."
 
 export function useExample() {
   const [{value,field,count,result,error}, setExample] = useState<Policy & {
     value:string,result:StoredView|null,error:string
-  }>({...initial,value:customerPhone.value,result:null,error:""})
+  }>({...initial,value:initial.field.value,result:null,error:""})
   const sample = useRef<Stored|null>(null)
   const status = useRef<"initial"|"edited"|"carried">("initial")
   const [handoffError,report] = useState("")
@@ -120,7 +120,7 @@ export function useExample() {
         }
       } else if (!sample.current || status.current==="carried") {
         status.current = "initial"
-        write(customerPhone.value,initial)
+        write(initial.field.value,initial)
       }
     }
     resume()
@@ -179,7 +179,7 @@ export function HomeDemo(example:Example) {
   const custom = value!==field.value
   return <div className="home-demo">
     <div className="demo-input">
-      <label htmlFor="demo-value">Try a value</label>
+      <label htmlFor="demo-value">{field===memberNumber ? "Member number" : "Sample value"}</label>
       <input id="demo-value" type="text" value={value} disabled={!ready}
         autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={!!error}
         aria-describedby="demo-status demo-privacy" onChange={e=>update(e.target.value)}/>
@@ -187,13 +187,13 @@ export function HomeDemo(example:Example) {
       <p className="demo-privacy" id="demo-privacy">Your value stays in this tab.</p>
       <p className="demo-status" id="demo-status" role="status">{error || (handoffError &&
         <>{handoffError} <a href="./guides.html">Open guides without this sample</a>.</>)}</p>
-      <noscript>Support sees a reference. A database copy adds encrypted rows. Use the key to see how the service checks four rows and recovers the number. The demo needs JavaScript. <a href="./guides.html#why-decoys">Read the walkthrough</a>.</noscript>
+      <noscript>The report holds a reference. The eligibility service uses its key to check all four encrypted rows and recover the member number. The demo needs JavaScript. <a href="./guides.html#why-decoys">Read the walkthrough</a>.</noscript>
     </div>
     {result && <div className="demo-decoys">
       <strong>{count} {count===1?"decoy":"decoys"} before encryption</strong>
       {result.decoys.slice(0,3).map((item,i)=><code key={i} dir="auto">{item}</code>)}
       {count>3 && <span>+{count-3} more</span>}
-      {custom && <small>The demo borrows bits of your text to make decoys easy to follow. The library generates them independently.</small>}
+      {custom && <small>To help you track the decoys, this demo can reuse parts of your input. The library generates decoys independently.</small>}
     </div>}
     <KeyPlayback example={example}/>
     {playback.returned && <ReadExplanation result={playback.returned}/>}

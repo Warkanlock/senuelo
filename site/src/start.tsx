@@ -1,3 +1,4 @@
+import { LessonPath } from "./lesson"
 import { useEffect, useRef, useState } from "react"
 import { ArrowUpRightIcon, CaretLeftIcon, CaretRightIcon, DatabaseIcon, DownloadSimpleIcon,
   PauseIcon, PlayIcon } from "@phosphor-icons/react/ssr"
@@ -79,7 +80,7 @@ export function GetStarted() {
         <button type="button" aria-label="Next example" onClick={()=>{play(false);move(current+1)}}><CaretRightIcon size={18}/></button>
       </div>
     </div>
-    <p>Each example stores a value and three decoys in one encrypted record. You can <a href="#configurable">choose a different count</a> or store the candidates in <a href="#separate-rows">separate rows</a>.</p>
+    <p>Choose an interface and run its example. The code uses a fixed sample with three decoys, so you can compare your output with the result below. You can <a href="#configurable">choose a different count</a> or store the candidates in <a href="#separate-rows">separate rows</a>.</p>
     <Tabs value={examples[current].id} onValueChange={id=>{play(false);move(examples.findIndex(e=>e.id===id))}}>
       <TabsList aria-label="Language or database" onFocus={()=>play(false)}>
         {examples.map(e=><TabsTrigger key={e.id} value={e.id}>
@@ -99,5 +100,6 @@ export function GetStarted() {
         </div>
       </TabsContent>)}
     </Tabs>
+    <LessonPath at="packed-examples"/>
   </section>
 }

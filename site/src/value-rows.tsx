@@ -1,3 +1,4 @@
+import { LessonPath } from "./lesson"
 import { useRef, useState } from "react"
 import { CaretLeftIcon, CaretRightIcon, CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react/ssr"
 import { short, type RowsExample } from "./demo"
@@ -145,6 +146,7 @@ export function ValueRows() {
         </div>
       </div>}
     <p className="hint layout-note">This guide shows the same encrypted data in two layouts. Store just one in your app. Keeping both lets someone match the copies.</p>
+    <LessonPath at="value-rows"/>
     <RowCosts key={count} count={count}/>
   </section>
 }

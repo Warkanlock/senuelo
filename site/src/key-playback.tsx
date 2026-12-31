@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import {
-  ArrowCounterClockwiseIcon, ArrowRightIcon, DatabaseIcon, KeyIcon, LockKeyIcon, TableIcon
+  ArrowCounterClockwiseIcon, ArrowRightIcon, DatabaseIcon, InfoIcon, KeyIcon, LockKeyIcon, TableIcon
 } from "@phosphor-icons/react/ssr"
-import { customerPhone, rowName } from "./demo"
+import { customerPhone, memberNumber, rowName } from "./demo"
 import type { Example, Preview } from "./home-demo"
 
 const steps = ["Reference","Find rows","Open rows","Return"]
@@ -67,17 +67,45 @@ export function KeyButton({example}:{example:Example}) {
       else play()
       focusPlayback()
     }}>
-    {!read ? <><KeyIcon size={18} aria-hidden="true"/>Use the key</> :
+    {!read ? <><KeyIcon size={18} aria-hidden="true"/>Recover value</> :
       returned ? <><ArrowCounterClockwiseIcon size={17} aria-hidden="true"/>{manual?"Start over":"Replay"}</> :
       <>Show result <ArrowRightIcon size={17} aria-hidden="true"/></>}
   </button>
+}
+
+function Info({id,label,children}:{id:string,label:string,children:React.ReactNode}) {
+  const [open,set] = useState<"hover"|"pinned"|null>(null)
+  const tip = "tip-"+id
+  const control = useRef<HTMLSpanElement>(null)
+  useEffect(()=>{
+    if (!open) return
+    const escape = (event:KeyboardEvent)=>{if(event.key==="Escape") set(null)}
+    const outside = (event:PointerEvent)=>{if(!control.current?.contains(event.target as Node)) set(null)}
+    document.addEventListener("keydown",escape)
+    document.addEventListener("pointerdown",outside)
+    return ()=>{
+      document.removeEventListener("keydown",escape)
+      document.removeEventListener("pointerdown",outside)
+    }
+  },[open])
+  return <span className="lookup-info" ref={control}
+    onPointerEnter={e=>{if(e.pointerType==="mouse" && !open) set("hover")}}
+    onPointerLeave={()=>{if(open==="hover") set(null)}}
+    onBlur={()=>set(null)}>
+    <button type="button" aria-label={label} aria-expanded={!!open} aria-controls={tip}
+      aria-describedby={open ? tip : undefined}
+      onClick={()=>set(open==="pinned"?null:"pinned")}>
+      <InfoIcon aria-hidden="true" size={19}/>
+    </button>
+    <span id={tip} role="tooltip" hidden={!open}>{children}</span>
+  </span>
 }
 
 export function KeyPlayback({example}:{example:Example}) {
   const {field,count,result,playback,value} = example
   const {read,step,playing,returned,select} = playback
   const row = rowName(field)
-  const label = value!==field.value ? "Value" : field===customerPhone ? "Phone" : field.name
+  const label = field===memberNumber ? field.name : value!==field.value ? "Value" : field===customerPhone ? "Phone" : field.name
   const opened = step>=2
   const checked = read?.checked ?? []
   const matches = new Set(checked.map(item=>item.id))
@@ -129,17 +157,21 @@ export function KeyPlayback({example}:{example:Example}) {
     </div>
     <div className="demo-panels">
       <div role="region" aria-labelledby="demo-export" className="film-source">
-        <h3 id="demo-export"><TableIcon size={21} aria-hidden="true"/>{row} export</h3>
+        <div className="panel-heading"><h3 id="demo-export"><TableIcon size={21} aria-hidden="true"/>{row} export</h3>
+          <Info id="reference" label="About the reference">Each write creates a random 32-byte reference. It is independent of your input. The export shows a shortened copy.</Info>
+        </div>
         <dl>
           <dt>{label} reference</dt>
           <dd><code>{result?.reference}</code></dd>
-          <dt>{row} ID</dt>
+          <dt>{field===memberNumber ? "Internal ID" : row+" ID"}</dt>
           <dd><code>{field.id}</code></dd>
         </dl>
         <small>The export keeps a random code in place of your value. The key stays with the service.</small>
       </div>
       <div className="copy-view" role="region" aria-labelledby="demo-copy">
-        <h3 id="demo-copy"><DatabaseIcon size={21} aria-hidden="true"/>{step>=1?"Service lookup":"A copied database"}</h3>
+        <div className="panel-heading"><h3 id="demo-copy"><DatabaseIcon size={21} aria-hidden="true"/>{step>=1?"Service lookup":"A copied database"}</h3>
+          <Info id="rows" label="How rows are found">The service derives a lookup token and a separate address key. It uses HMAC-SHA-256 with the token, decoy count and position to calculate each row ID. The codes below show shortened encrypted data.</Info>
+        </div>
         <dl>
           <dt>{row} {field.id} · {label} reference</dt>
           <dd><code>{result?.reference}</code></dd>
@@ -155,14 +187,16 @@ export function KeyPlayback({example}:{example:Example}) {
         <small>{step>=1 ? `The service finds ${count+1} matching rows. The database stores no visible labels.` : "The copy hides which row holds your value. Codes are shortened here."}</small>
       </div>
       <div role="region" aria-labelledby="demo-app" className="film-service">
-        <h3 id="demo-app"><KeyIcon size={21} aria-hidden="true"/>{field.worker}</h3>
+        <div className="panel-heading"><h3 id="demo-app"><KeyIcon size={21} aria-hidden="true"/>{field.worker}</h3>
+          <Info id="service" label="How the service verifies rows">The demo generates a separate 32-byte key. The service uses XChaCha20-Poly1305 to verify and decrypt every row, including its label. Exactly one label must say “real”.</Info>
+        </div>
         {opened ? <ol className="film-open" aria-label="Rows opened by the service" tabIndex={count>3 ? 0 : undefined}>
           {checked.map(item=><li key={item.id} data-role={item.original?"real":"decoy"}>
             <code>{item.entry}</code><code dir="auto">{item.input}</code>
             <strong>{item.original?"Real":"Decoy"}</strong>
           </li>)}
         </ol> : <p className="film-lock"><LockKeyIcon size={20} aria-hidden="true"/>
-          {step<0?"Waiting for the key":step===0?"Reading the reference":"Checking every match"}
+          {step<0?"Ready to recover":step===0?"Reading the reference":"Checking every match"}
         </p>}
         {returned && <div className="film-return"><strong>Returned to your app</strong>
           <output className="recovered" htmlFor="demo-value" dir="auto">{returned.recovered}</output>

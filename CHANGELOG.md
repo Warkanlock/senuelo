@@ -9,6 +9,8 @@ The [alpha specification](SPEC.md) defines the v1 and v2 record formats. Softwar
 
 ## Unreleased
 
+- Follow a membership check from the [field demo](https://blog.ignaciobrasca.com/senuelo/#demo) into the five guide exercises. The specification links directly to the current format, separate rows and the interactive sample.
+
 Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...main) retain the v1 test vectors and C ABI. Existing records need no conversion. [Pin one revision](README.md#install) for the core and adapters.
 
 ### Command, bindings and protocol

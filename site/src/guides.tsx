@@ -1,3 +1,4 @@
+import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
 import { GuideHeader, GuideIndex } from "./guide-index"
 import { GuideSample, SampleControls, useGuideSample } from "./guide-sample"
 import { contextFor } from "./demo"
@@ -39,17 +40,21 @@ function JavaScript() {
 }
 
 function Storage() {
-  const {current} = useGuideSample()
+  const {current,saved} = useGuideSample()
   return <section id="storage">
-    <h2>Protect a field</h2>
-    <SampleControls/>
+    <h2>{current.heading}</h2>
     <p className="guide-intro">{current.use}</p>
     <GuideFlock/>
+    <div className="begin-lesson">
+      <a className="doc-action" href="#sample">{saved ? "Continue with your sample" : "Try it step by step"} <ArrowRightIcon aria-hidden="true" size={16}/></a>
+      <p>Follow one value from encryption to recovery. Then try the code in your language.</p>
+    </div>
+    <SampleControls/>
     <h3 id="why-decoys">Why add decoys?</h3>
-    <p>Each duck represents an encrypted row in a separate table. Señuelo places the real value at random among fictional values you supply or generate. It encrypts each value together with its label.</p>
-    <p>The {current.worker.toLowerCase()} checks every row for this reference. Even if someone guesses the right row, they still need the key to read it. <a href="#configurable">Choose your decoys</a> or <a href="./#demo">open the demo</a>.</p>
+    <p>A decoy is a made-up value. Each duck stands for one encrypted row. Señuelo puts the original in a random position and encrypts each value with its label. The labels stay hidden in a database copy.</p>
+    <p>The {current.worker.toLowerCase()} uses its key and the reference to find the rows. It checks all of them and returns only the original. <a href="#configurable">Choose your decoys</a> or <a href="./#demo">open the demo</a>.</p>
     <details className="practice">
-      <summary>See how each decoy is stored</summary>
+      <summary>Follow the original and its decoys</summary>
       <Trace/>
     </details>
     <h3 id="security">What stays private?</h3>
@@ -245,7 +250,7 @@ export function Guides() {
         <div>
           <h2>Keep each value in its own row</h2>
           <SampleControls/>
-          <p className="guide-intro">A packed record groups the real value and its decoys. Separate rows give each one its own ID. Only the service with the key can calculate which rows to fetch.</p>
+          <p className="guide-intro">A packed record keeps all the values together. Separate rows give each value its own ID. Try both layouts, then remove a row to see why the service checks every decoy.</p>
           <ValueRows/>
           <h3 id="row-example">Save and read separate rows</h3>
           <p>The <a href="./#start">JavaScript quickstart</a> uses <code>encryptAuto</code> to generate decoys and <code>recover</code> to read the field. Here <code>sealRowsV2</code> takes explicit decoys and <code>openRowsV2</code> reads the same layout.</p>
