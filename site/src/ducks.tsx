@@ -51,7 +51,7 @@ function pickDuck() {
   return crypto.getRandomValues(new Uint8Array(1))[0] % ducks.length
 }
 
-export function Ducks() {
+export function Ducks({onUseKey}:{onUseKey:()=>void}) {
   const first = useRef<HTMLButtonElement>(null)
   const [attempts,tryDuck] = useState(0)
   const [chosen,choose] = useState<number | null>(null)
@@ -84,7 +84,7 @@ export function Ducks() {
         <span key={attempts}>{real!==null ? `Duck ${real+1} is the real one.` :
           attempts ? "You can’t tell without the key." : "Can you spot the real duck?"}</span>
       </span>
-      {attempts>0 && <button type="button" onClick={revealed ? reset : ()=>reveal(true)}>
+      {attempts>0 && <button type="button" onClick={revealed ? reset : ()=>{ reveal(true); onUseKey() }}>
         {real===null ? <><KeyIcon size={18} aria-hidden="true"/>Use the key</> :
           <><ArrowCounterClockwiseIcon size={18} aria-hidden="true"/>Reset</>}
       </button>}

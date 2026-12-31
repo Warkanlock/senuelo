@@ -5,7 +5,7 @@ import { loadSession, storeSample } from "./guide-session"
 
 type RowPreview = {id:string, entry:string}
 export type CheckedRow = RowPreview & {input:string, original:boolean}
-type Preview = {
+export type Preview = {
   field:Field, recovered:string, reference:string, rows:RowPreview[], checked:CheckedRow[]
 }
 
@@ -38,10 +38,23 @@ export function useExample() {
   const status = useRef<"initial"|"edited"|"carried">("initial")
   const [handoffError,report] = useState("")
 
+  const [playback,setPlayback] = useState<Preview|null>(null)
+
+  function play() {
+    if (!sample.current) return
+    try {
+      // Re-read the existing rows. Playback never seals a new sample.
+      setPlayback(preview(sample.current))
+    } catch {
+      display(null,{field,count},value,failure)
+    }
+  }
+
   function display(saved:Stored|null,policy:Policy,input:string,error="") {
     sample.current?.clear()
     sample.current = null
     report("")
+    setPlayback(null)
     let result:Preview|null = null
     if (saved) {
       try {
@@ -130,7 +143,7 @@ export function useExample() {
       sample.current?.clear()
     }
   },[])
-  return {value,field,count,ready:!!result || !!error,result,error,handoffError,update}
+  return {value,field,count,ready:!!result || !!error,result,error,handoffError,update,play,playback,close:()=>setPlayback(null)}
 }
 
 export type Example = ReturnType<typeof useExample>
@@ -153,7 +166,7 @@ function ReadExplanation({result}:{result:Preview}) {
   </details>
 }
 
-export function HomeDemo({value,field,count,ready,result,error,handoffError,update}:Example) {
+export function HomeDemo({value,field,count,ready,result,error,handoffError,update,play}:Example) {
   const row = rowName(field)
   const custom = value!==field.value
   const label = custom ? "Value" : field===customerPhone ? "Phone" : field.name
@@ -165,6 +178,9 @@ export function HomeDemo({value,field,count,ready,result,error,handoffError,upda
       <input id="demo-value" type="text" value={value} disabled={!ready}
         autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={!!error}
         aria-describedby="demo-status demo-privacy" onChange={e=>update(e.target.value)}/>
+      {result && <button type="button" className="primary-link" aria-haspopup="dialog" onClick={play}>
+        <KeyIcon size={18} aria-hidden="true"/>Use the key
+      </button>}
       <p className="demo-privacy" id="demo-privacy">Your value stays in this tab.</p>
       <p className="demo-status" id="demo-status" role="status">{error || (handoffError &&
         <>{handoffError} <a href="./guides.html">Open guides without this sample</a>.</>)}</p>

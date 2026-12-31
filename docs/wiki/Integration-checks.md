@@ -35,7 +35,9 @@ Even with three decoys, the configurable and fixed-count formats have different 
 
 In a fresh tab, enter `Testing` in the [landing demo](https://blog.ignaciobrasca.com/senuelo/#demo). Look for three variations such as `Tes-7B21C` and `C91D2-ing`. The demo uses fragments of fictional input to make the rows easy to follow. The library generates decoys independently.
 
-Open **See how the key finds your value**. The service combines the reference, customer ID and field name with its key to find four rows. Match those rows to **A copied database**. Only the service view shows which row holds `Testing`. It checks all four rows and returns only `Testing`.
+Choose **Use the key**. Select **Find rows** to pause on the matches. **Open rows** shows which values are decoys after verification. **Return** sends only `Testing` to the app. Replay the read and confirm the same rows match. With reduced motion enabled, the walkthrough starts at the result and you can select any step.
+
+Close the walkthrough and open **See how the key finds your value**. The service combines the reference, customer ID and field name with its key to find four rows. Match those rows to **A copied database**. Only the service view shows which row holds `Testing`. It checks all four rows and returns only `Testing`.
 
 Note customer 15's reference and the eight encrypted rows, then select **Continue in guides**. The tab's `sessionStorage` holds the encrypted sample and its temporary key. Scripts from the same origin can read both. The URL contains neither the value nor the key.
 

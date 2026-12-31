@@ -8,13 +8,14 @@ import { Navigation } from "./navigation"
 import { MarshBank } from "./marsh"
 import { Ducks } from "./ducks"
 import { StorageFigure } from "./storage-map"
-import { HomeDemo, useExample } from "./home-demo"
+import { KeyPlayback } from "./key-playback"
+import { HomeDemo, useExample, type Example } from "./home-demo"
 import { customerPhone, rowName } from "./demo"
 import { Install } from "./install"
 
 declare const REPO_INFO: { stars:number|null, license:string, version:string }
 
-function Intro() {
+function Intro({onUseKey}:{onUseKey:()=>void}) {
   const {stars, license, version} = REPO_INFO
   return <section className="hero first-look" id="storage">
     <div>
@@ -32,12 +33,11 @@ function Intro() {
         <span>Latest {version}</span>
       </a>
     </div>
-    <figure className="habitat"><Ducks/></figure>
+    <figure className="habitat"><Ducks onUseKey={onUseKey}/></figure>
   </section>
 }
 
-function FieldExample() {
-  const example = useExample()
+function FieldExample({example}:{example:Example}) {
   const {field,count} = example
   const customer = field===customerPhone
   const row = rowName(field).toLowerCase()
@@ -157,18 +157,20 @@ function Footer() {
 }
 
 export function Home() {
+  const example = useExample()
   return <div className="home">
     <a href="#main" className="skip">Skip to content</a>
     <Navigation/>
     <main id="main" tabIndex={-1}>
-      <Intro/>
+      <Intro onUseKey={example.play}/>
       <div className="chapters">
-        <FieldExample/>
+        <FieldExample example={example}/>
         <UseCases/>
         <Limits/>
         <Install/>
       </div>
     </main>
     <Footer/>
+    {example.playback && <KeyPlayback result={example.playback} onClose={example.close}/>}
   </div>
 }

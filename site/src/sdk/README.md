@@ -206,7 +206,7 @@ Use these calls for older packed records with exactly three decoys.
 Never embed a persistent master key in a web page. Code running in the same page can access secrets used by that page.
 The [homepage demo](https://blog.ignaciobrasca.com/senuelo/#key-lookup) uses the separate rows profile. By default, two contacts each contribute one value and three decoys to a shared table. **Key lookup** traces four rows through a successful read. **Database copy** shows the same eight rows without the annotations.
 
-Try typing `Testing`. The demo adds random text to the beginning or end of part of your input, giving you decoys such as `Tes-7B21C` and `C91D2-ing`. Open **See how the key finds your value** to match each encrypted row to its contents. This is a teaching aid. The module’s automatic generator uses only the profile and count. Keep real secrets out of decoys.
+Try typing `Testing`. The demo adds random text to the beginning or end of part of your input, giving you decoys such as `Tes-7B21C` and `C91D2-ing`. Select **Use the key** to follow the reference to the matching rows. Choose **Open rows** to inspect the labels or **Return** to see what reaches the app. The walkthrough replays the same read without changing the reference. This is a teaching aid. The module’s automatic generator uses only the profile and count. Keep real secrets out of decoys.
 
 Use a fictional value in the [demo](https://blog.ignaciobrasca.com/senuelo/#demo) and select **Continue in guides**. All five interactive guides keep the same reference, decoys and encrypted rows across refreshes in that tab. The browser stores the encrypted sample and temporary key in `sessionStorage`. **Reset sample** clears the saved data and restores the pickup example.
 
