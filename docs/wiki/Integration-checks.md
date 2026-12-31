@@ -31,6 +31,13 @@ cargo test --locked -p senuelo --test configurable
 
 Even with three decoys, the configurable and fixed-count formats have different headers, lookup tokens and record lengths. A fixed-count reader must reject a configurable record. A multi-version reader selects one format by prefix and fails if authentication fails. The [offline kit](#build-the-offline-protocol-kit) includes both sets of fixtures.
 
+## Follow a supplier payment
+
+1. Choose **Issue a supplier payment** in the [use cases](https://blog.ignaciobrasca.com/senuelo/#when). Note the reference for supplier 42 and the fictional account number `ACCT-4827`.
+2. Select **Recover value**. Open **See how the key finds your value** and check that the payment service reads `suppliers.account_ref` and uses `tenant/7/supplier/42/account`.
+3. Select **Continue in guides** in the same tab. Compare the reference and decoys, then open [Try a different ID](https://blog.ignaciobrasca.com/senuelo/guides.html#use-cases). Supplier 43 should return no value. Supplier 42 should return `ACCT-4827`.
+4. Choose **Try the demo**. The reference should match. Change **Use case** to **Credential rotation**. Expect an integration token, new decoys and a different reference. The rotation worker waits for **Recover value**.
+
 ## Check separate rows
 
 In a fresh tab, enter `Testing` in the [landing demo](https://blog.ignaciobrasca.com/senuelo/#demo). Look for three variations such as `Tes-7B21C` and `C91D2-ing`. The demo uses fragments of fictional input to make the rows easy to follow. The library generates decoys independently.

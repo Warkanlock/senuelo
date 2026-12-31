@@ -400,7 +400,21 @@
   .home #demo noscript { width:100%; grid-column:1/-1; }
 }
 .home #demo { container-type:inline-size; background:var(--frost); border-radius:1.5rem; padding:2.5rem; }
-#demo > p { max-width:62ch; }
+#demo > p { max-width:68ch; margin-top:.75rem; }
+.demo-heading,.case-picker { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem 1rem; }
+.demo-heading { justify-content:space-between; }
+.case-picker { gap:.5rem; font:var(--button-sm); color:var(--copy); }
+.case-picker select {
+  max-width:100%; min-width:0; min-height:2.75rem; padding:.5rem .75rem;
+  border:1px solid #99aee6; border-radius:.5rem; font:inherit; color:var(--signal);
+  background:white; cursor:pointer;
+}
+.case-picker select:hover { border-color:var(--signal); }
+@container (width < 32rem) {
+  .case-picker { width:100%; justify-content:space-between; }
+  .case-picker select { flex:1 1 11rem; padding-inline:.375rem; }
+}
+@media (scripting:none) { .case-picker { display:none; } }
 .demo-input {
   display:grid; grid-template-columns:auto minmax(10rem,1fr) auto;
   gap:.5rem 1rem; align-items:center; margin:1.5rem 0;
@@ -617,7 +631,17 @@
 }
 .case-head { color:var(--muted); font:var(--button-sm); padding-block:.75rem; }
 .case-list { list-style:none; padding:0; margin:0; border-bottom:1px solid var(--line); }
-.case-list li { border-top:1px solid var(--line); }
+.case-list li { position:relative; border-top:1px solid var(--line); }
+.case-list button {
+  display:inline-flex; align-items:center; gap:.5rem; color:var(--signal); font:var(--button-sm);
+  margin-left:2.125rem; min-height:2.75rem;
+}
+.case-list button::after { content:""; position:absolute; inset:0; }
+.case-list button[aria-current] { color:var(--ink); }
+.case-list button:hover { text-decoration:underline; text-underline-offset:.25rem; }
+.case-list li:has(button:is(:hover,:focus-visible)) { background:var(--frost); }
+.case-list li:has(button[aria-current]) h3 { color:var(--signal); }
+.case-list button:focus-visible { outline-offset:1px; }
 .case-list svg { color:var(--accent); flex:none; }
 .case-list h3 { display:flex; gap:.75rem; align-items:center; font:var(--heading-6); }
 .chapters .case-list li p { margin:0; }
@@ -628,6 +652,8 @@
 @media (max-width:50rem) {
   .case-head { display:none; }
   .case-list li { grid-template-columns:1fr; gap:.625rem; }
+  .case-list li > div { display:contents; }
+  .case-list button { order:1; justify-self:start; margin:0; }
   .case-list strong { position:static; width:auto; height:auto; clip-path:none; display:block; font:var(--button-sm); color:var(--signal); }
 }
 .graph-detail { border-block:1px solid #bfceee; }

@@ -17,6 +17,8 @@ const examples = {
   email: ["Try the email workflow", "#workflow-alert"],
   member: ["Try the member check", "#workflow-member"],
   token: ["Try the deployment workflow", "#workflow-deploy"],
+  supplier: ["Try a supplier payment", "#workflow-supplier"],
+  rotation: ["Try credential rotation", "#workflow-integration"],
   locker: ["Run the locker example", "#separate-rows"],
   billing: ["See the billing example", "#uses"],
   field: ["Store a field by reference", "#storage"],
@@ -47,9 +49,9 @@ const scenarios: Scenario[] = [
     terms:"ci cd pipeline developer credentials api key secret devops"
   },
   {
-    group:"Identity", title:"Check membership", field:"Member number", example:"member",
-    story:"Front desk staff submit a pass ID and see an eligibility result. The verification service retrieves the membership number to check with the provider.",
-    terms:"benefits gym insurance identity card member id"
+    group:"Identity", title:"Check benefits eligibility", field:"Member number", example:"member",
+    story:"An analyst tracks claims by internal ID. The eligibility service retrieves the member number when it checks coverage with the provider.",
+    terms:"benefits claims insurance identity card member id membership"
   },
   {
     group:"Reporting", title:"Limit access by branch", field:"Billing email", example:"sources",
@@ -125,6 +127,16 @@ const scenarios: Scenario[] = [
     group:"Reporting", title:"Export donations", field:"Donor email", example:"email",
     story:"Analysts receive donation IDs, dates and amounts. The receipt service retrieves the email to send a confirmation. Other fields in the export can still identify a donor.",
     terms:"nonprofit fundraising pii csv analytics reporting"
+  },
+  {
+    group:"Reporting", title:"Issue a supplier payment", field:"Account number", example:"supplier",
+    story:"Finance approves an invoice by supplier ID and amount. The payment service retrieves the account number after approval.",
+    terms:"bank accounts accounts payable finance transfer invoice payment supplier vendor"
+  },
+  {
+    group:"Engineering", title:"Rotate deployment credentials", field:"Integration token", example:"rotation",
+    story:"A job carries the integration ID. The rotation worker retrieves the current API token before requesting a replacement.",
+    terms:"credentials rotation deploy engineering key management secrets"
   },
   {
     group:"Reporting", title:"Reconcile payouts", field:"Payout account ID", example:"field",

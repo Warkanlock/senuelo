@@ -10,7 +10,7 @@ import { Ducks } from "./ducks"
 import { StorageFigure } from "./storage-map"
 import { focusPlayback } from "./key-playback"
 import { HomeDemo, useExample, type Example } from "./home-demo"
-import { memberNumber, rowName } from "./demo"
+import { customerPhone, fields, integrationToken, memberNumber, rowName, supplierAccount } from "./demo"
 import { Install } from "./install"
 
 declare const REPO_INFO: { stars:number|null, license:string, version:string }
@@ -39,7 +39,7 @@ function Intro({onUseKey}:{onUseKey:()=>void}) {
 
 function FieldExample({example}:{example:Example}) {
   const {field,count} = example
-  const member = field===memberNumber
+  const task = tasks.find(item=>item.field===field)
   const row = rowName(field).toLowerCase()
   return <>
     <section id="how" className="how" aria-labelledby="how-title">
@@ -61,13 +61,28 @@ function FieldExample({example}:{example:Example}) {
       </ol>
     </section>
     <section id="demo" tabIndex={-1} aria-labelledby="try-title">
-      <h2 id="try-title">{member ? "Recover a member number" : "Recover a protected value"}</h2>
-      <p>Try a fictional {member ? "member number" : "value"}. The demo encrypts it as you type. The {field.worker.toLowerCase()} uses a separate key to recover it.</p>
+      <div className="demo-heading">
+        <h2 id="try-title">{task?.heading ?? "Recover a protected value"}</h2>
+        <label className="case-picker">Use case
+          <select value={field.row} disabled={!example.ready} onChange={event=>{
+            const next = fields.find(item=>item.row===event.target.value)
+            if (next) example.choose(next)
+          }}>
+            {field===customerPhone && <option value={field.row}>{field.scenario}</option>}
+            {tasks.map(({field})=><option key={field.row} value={field.row}>{field.scenario}</option>)}
+            <optgroup label="More from the guides">
+              {fields.filter(item=>!tasks.some(task=>task.field===item)).map(item=>
+                <option key={item.row} value={item.row}>{item.scenario}</option>)}
+            </optgroup>
+          </select>
+        </label>
+      </div>
+      <p>{task?.intro ?? field.use} The demo encrypts fictional input in this tab.</p>
       <HomeDemo {...example}/>
       <details className="graph-detail">
         <summary>Trace the encrypted rows</summary>
         <p id="graph-intro">Two {row}s share this table. Each has one value and {count} {count===1?"decoy":"decoys"}. <span>After recovery, choose <strong>Key lookup</strong> to trace the {count+1} rows the service checked.</span></p>
-        <StorageFigure example={example}/>
+        <StorageFigure key={field.row} example={example}/>
       </details>
       <div className="demo-links">
         {example.result && <a className="primary-link" data-continue href="./guides.html#slots" aria-describedby="carry-note">Continue in guides <ArrowUpRightIcon weight="bold" size={17} aria-hidden="true"/></a>}
@@ -79,21 +94,54 @@ function FieldExample({example}:{example:Example}) {
 }
 
 const tasks = [
-  [IdentificationCardIcon, "Check benefits eligibility", "An analyst reviews pending claims by internal ID. The report omits member numbers.", "The eligibility service retrieves the member number when it submits a coverage check."],
-  [BankIcon, "Issue a supplier payment", "Finance approves the invoice amount and supplier ID without exporting bank details.", "After approval, the payment service retrieves the account number for the transfer."],
-  [TerminalWindowIcon, "Rotate deployment credentials", "An engineer schedules a rotation by integration ID. Job history contains no API token.", "The rotation worker retrieves the current token and saves the replacement under a fresh reference."]
-] as const
+  {
+    field:memberNumber, Icon:IdentificationCardIcon, title:"Check benefits eligibility",
+    heading:"Recover a member number",
+    intro:"The eligibility service checks coverage for a member. It uses its own key to recover the number.",
+    request:"An analyst reviews pending claims by internal ID. The report omits member numbers.",
+    read:"The eligibility service retrieves the member number when it submits a coverage check."
+  },
+  {
+    field:supplierAccount, Icon:BankIcon, title:"Issue a supplier payment",
+    heading:"Recover an account number",
+    intro:"The payment service uses its key to retrieve the approved supplier’s account number. No money moves.",
+    request:"Finance approves the invoice amount and supplier ID without exporting bank details.",
+    read:"After approval, the payment service retrieves the account number for the transfer."
+  },
+  {
+    field:integrationToken, Icon:TerminalWindowIcon, title:"Rotate deployment credentials",
+    heading:"Recover an integration token",
+    intro:"Before a rotation, the worker uses its key to retrieve the current API token. This demo stops before replacing it.",
+    request:"An engineer schedules a rotation by integration ID. Job history contains no API token.",
+    read:"The rotation worker retrieves the current token and saves the replacement under a fresh reference."
+  }
+]
 
-function UseCases() {
+function UseCases({example}:{example:Example}) {
+  function show(field:Example["field"]) {
+    example.choose(field)
+    location.hash = "demo"
+    requestAnimationFrame(()=>{
+      const demo = document.getElementById("demo")!
+      demo.focus({preventScroll:true})
+      demo.scrollIntoView({block:"start"})
+    })
+  }
   return <section id="when" aria-labelledby="when-title">
     <div className="section-head">
       <h2 id="when-title">Which services need the original?</h2>
-      <a className="text-link" href="./guides.html#when">Browse all 21 use cases <ArrowUpRightIcon aria-hidden="true" size={16}/></a>
+      <a className="text-link" href="./guides.html#when">Browse all 23 use cases <ArrowUpRightIcon aria-hidden="true" size={16}/></a>
     </div>
     <div className="case-head" aria-hidden="true"><span>Task</span><span>Without the key</span><span>With the key</span></div>
     <ul className="case-list" role="list">
-      {tasks.map(([Icon,title,request,read])=><li key={title}>
-        <h3><Icon size={22} aria-hidden="true"/>{title}</h3>
+      {tasks.map(({field,Icon,title,request,read})=><li key={field.row}>
+        <div>
+          <h3><Icon size={22} aria-hidden="true"/>{title}</h3>
+          {example.ready && <button type="button" aria-label={(example.field===field ? "View current demo" : "Try in demo")+", "+field.scenario.toLowerCase()} aria-controls="demo"
+            aria-current={example.field===field ? "true" : undefined} onClick={()=>show(field)}>
+            {example.field===field ? "View current demo" : "Try in demo"} <ArrowUpIcon aria-hidden="true" size={15}/>
+          </button>}
+        </div>
         <p><strong>Without the key</strong>{request}</p>
         <p><strong>With the key</strong>{read}</p>
       </li>)}
@@ -180,7 +228,7 @@ export function Home() {
       <Intro onUseKey={()=>{ example.play(); focusPlayback() }}/>
       <div className="chapters">
         <FieldExample example={example}/>
-        <UseCases/>
+        <UseCases example={example}/>
         <Limits/>
         <Install/>
       </div>

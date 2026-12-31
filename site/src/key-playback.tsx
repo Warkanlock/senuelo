@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import {
   ArrowCounterClockwiseIcon, ArrowRightIcon, DatabaseIcon, InfoIcon, KeyIcon, LockKeyIcon, TableIcon
 } from "@phosphor-icons/react/ssr"
-import { customerPhone, memberNumber, rowName } from "./demo"
+import { contextFor, memberNumber, rowName } from "./demo"
 import type { Example, Preview } from "./home-demo"
 
 const steps = ["Reference","Find rows","Open rows","Return"]
@@ -102,17 +102,17 @@ function Info({id,label,children}:{id:string,label:string,children:React.ReactNo
 }
 
 export function KeyPlayback({example}:{example:Example}) {
-  const {field,count,result,playback,value} = example
+  const {field,count,result,playback} = example
   const {read,step,playing,returned,select} = playback
   const row = rowName(field)
-  const label = field===memberNumber ? field.name : value!==field.value ? "Value" : field===customerPhone ? "Phone" : field.name
+  const label = field.name
   const opened = step>=2
   const checked = read?.checked ?? []
   const matches = new Set(checked.map(item=>item.id))
   const scene = useRef<HTMLDivElement>(null)
   const captions = [
     "The reference is a random code. It tells you nothing about the value on its own.",
-    `The service combines the key, reference, field name and ${row.toLowerCase()} ID to find ${count+1} rows.`,
+    `The ${field.worker.toLowerCase()} uses its key, the reference and the field details for ${row.toLowerCase()} ${field.id} to find ${count+1} rows.`,
     `The service verifies all ${count+1} rows, then reads the hidden labels. Only one says “real”.`,
     `The service skips ${count} ${count===1?"decoy":"decoys"} and returns your value. A missing or altered row stops the read.`
   ]
@@ -158,7 +158,7 @@ export function KeyPlayback({example}:{example:Example}) {
     <div className="demo-panels">
       <div role="region" aria-labelledby="demo-export" className="film-source">
         <div className="panel-heading"><h3 id="demo-export"><TableIcon size={21} aria-hidden="true"/>{row} export</h3>
-          <Info id="reference" label="About the reference">Each write creates a random 32-byte reference. It is independent of your input. The export shows a shortened copy.</Info>
+          <Info id="reference" label="About the reference">The app saves a random 32-byte reference in <samp>{field.column}</samp>. It is independent of the {label.toLowerCase()}. This view shortens it.</Info>
         </div>
         <dl>
           <dt>{label} reference</dt>
@@ -170,7 +170,7 @@ export function KeyPlayback({example}:{example:Example}) {
       </div>
       <div className="copy-view" role="region" aria-labelledby="demo-copy">
         <div className="panel-heading"><h3 id="demo-copy"><DatabaseIcon size={21} aria-hidden="true"/>{step>=1?"Service lookup":"A copied database"}</h3>
-          <Info id="rows" label="How rows are found">The service derives a lookup token and a separate address key. It uses HMAC-SHA-256 with the token, decoy count and position to calculate each row ID. The codes below show shortened encrypted data.</Info>
+          <Info id="rows" label="How rows are found">The lookup token binds the reference to <samp>{contextFor(field,field.id)}</samp>. With a separate address key, HMAC-SHA-256 maps the token, decoy count and position to each row ID.</Info>
         </div>
         <dl>
           <dt>{row} {field.id} · {label} reference</dt>
@@ -188,7 +188,7 @@ export function KeyPlayback({example}:{example:Example}) {
       </div>
       <div role="region" aria-labelledby="demo-app" className="film-service">
         <div className="panel-heading"><h3 id="demo-app"><KeyIcon size={21} aria-hidden="true"/>{field.worker}</h3>
-          <Info id="service" label="How the service verifies rows">The demo generates a separate 32-byte key. The service uses XChaCha20-Poly1305 to verify and decrypt every row, including its label. Exactly one label must say “real”.</Info>
+          <Info id="service" label="How the service verifies rows">The {field.worker.toLowerCase()} uses XChaCha20-Poly1305 to verify all {count+1} rows and decrypt their labels. Only the {label.toLowerCase()} marked real is returned.</Info>
         </div>
         {opened ? <ol className="film-open" aria-label="Rows opened by the service" tabIndex={count>3 ? 0 : undefined}>
           {checked.map(item=><li key={item.id} data-role={item.original?"real":"decoy"}>

@@ -412,6 +412,8 @@ try {
       ["Pickup alerts","Pickup phone","order_id",84],
       ["Deployments","API token","deploy_id",16],
       ["Membership checks","Member number","member_row",28],
+      ["Supplier payments","Account number","supplier_id",42],
+      ["Credential rotation","Integration token","integration_id",57],
       ["Email delivery","Email","alert_id",31]
     ]) {
       const panel=await select(scenario,cases)
@@ -805,7 +807,7 @@ try {
     assert.equal(await page.locator("#implementation-guide").isVisible(), true)
     await assertFits()
     await page.close()
-    console.log(`Verified secret round trip, four workflows, stack, costs, guides, reference search, vectors and print layout at ${width}px`)
+    console.log(`Verified secret round trip, six workflows, stack, costs, guides, reference search, vectors and print layout at ${width}px`)
   }
   const reader = await browser.newPage({offline:true,javaScriptEnabled:false,viewport:{width:320,height:640}})
   await reader.route("**/*",serve)

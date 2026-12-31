@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { KeyButton, KeyPlayback, usePlayback } from "./key-playback"
-import { add, memberNumber, demoDecoys, describeValues, fields, rowName, short, type Field, type Stored } from "./demo"
+import { add, contextFor, memberNumber, demoDecoys, describeValues, fields, rowName, short, type Field, type Stored } from "./demo"
 import { loadSession, storeSample } from "./guide-session"
 
 type RowPreview = {id:string, entry:string}
@@ -93,6 +93,12 @@ export function useExample() {
     }
   }
 
+  function choose(next:Field) {
+    status.current = "edited"
+    // Returning to the selected case must not replace an edited sample.
+    if (next!==field || !result) write(next.value,{field:next,count})
+  }
+
   function update(value:string) {
     status.current = "edited"
     return write(value,{field,count})
@@ -151,7 +157,7 @@ export function useExample() {
       sample.current?.clear()
     }
   },[])
-  return {value,field,count,ready:!!result || !!error,result,error,handoffError,update,play,playback}
+  return {value,field,count,ready:!!result || !!error,result,error,handoffError,update,choose,play,playback}
 }
 
 export type Example = ReturnType<typeof useExample>
@@ -162,7 +168,8 @@ function ReadExplanation({result}:{result:Preview}) {
   return <details className="demo-read" onToggle={event=>setOpen(event.currentTarget.open)}>
     <summary>See how the key finds your value</summary>
     <p>The reference <code>{reference}</code> is a random code. There’s no hidden message to decode.</p>
-    <p>The service knows to look for one value and {checked.length-1} {checked.length===2?"decoy":"decoys"}. It combines the reference, {rowName(field).toLowerCase()} ID and field name with its secret key to calculate {checked.length} row IDs.</p>
+    <p>The {field.worker.toLowerCase()} reads it from <code>{field.column}</code> for {rowName(field).toLowerCase()} {field.id}. It combines its key, the reference and the field name <code>{contextFor(field,field.id)}</code> to derive a lookup token.</p>
+    <p>The service uses a separate address key, the token and the count of {checked.length-1} {checked.length===2?"decoy":"decoys"} to calculate {checked.length} row IDs, one per position.</p>
     <p>It fetches those {checked.length} rows out of {rows.length}, checks them and decrypts them. Now it can read the labels.</p>
     {open && <ol aria-label="Rows opened by the service" tabIndex={checked.length>6 ? 0 : undefined}>
       {checked.map(({id,entry,input,original})=><li key={id} data-returned={original}>
@@ -179,7 +186,7 @@ export function HomeDemo(example:Example) {
   const custom = value!==field.value
   return <div className="home-demo">
     <div className="demo-input">
-      <label htmlFor="demo-value">{field===memberNumber ? "Member number" : "Sample value"}</label>
+      <label htmlFor="demo-value">{field.name}</label>
       <input id="demo-value" type="text" value={value} disabled={!ready}
         autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={!!error}
         aria-describedby="demo-status demo-privacy" onChange={e=>update(e.target.value)}/>
@@ -195,7 +202,7 @@ export function HomeDemo(example:Example) {
       {count>3 && <span>+{count-3} more</span>}
       {custom && <small>To help you track the decoys, this demo can reuse parts of your input. The library generates decoys independently.</small>}
     </div>}
-    <KeyPlayback example={example}/>
+    <KeyPlayback key={field.row} example={example}/>
     {playback.returned && <ReadExplanation result={playback.returned}/>}
   </div>
 }

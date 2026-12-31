@@ -3,6 +3,33 @@ import { splitRowsV2 } from "./sdk/rows"
 import { sealDemo, verifiedInputs } from "./sdk/demo"
 import { decodeRecord, hex } from "./fixture"
 
+export const memberNumber = {
+  name:"Member number", value:"MBR-2784", decoys:["MBR-5607","MBR-1701","MBR-9825"],
+  extra:(i:number)=>`MBR-${6100+i}`,
+  scenario:"Membership checks", row:"member", id:28, field:"id", column:"members.member_ref",
+  messageKey:"member_row", worker:"Eligibility service",
+  heading:"Keep member numbers out of reports",
+  use:"A benefits team needs to track pending checks. Its report can use an internal ID. Only the eligibility service needs the member number to check coverage with the provider."
+}
+
+export const supplierAccount = {
+  name:"Account number", value:"ACCT-4827", decoys:["ACCT-9136","ACCT-2478","ACCT-6851"],
+  extra:(i:number)=>`ACCT-${7100+i}`,
+  scenario:"Supplier payments", row:"supplier", id:42, field:"account", column:"suppliers.account_ref",
+  messageKey:"supplier_id", worker:"Payment service",
+  heading:"Approve invoices without sharing bank details",
+  use:"Finance approves an invoice by supplier ID and amount. Only the payment service needs the account number to submit the transfer."
+}
+
+export const integrationToken = {
+  name:"Integration token", value:"rot_8Kp2mQ", decoys:["rot_3Jd5bW","rot_9Vs1cT","rot_6Rx4nZ"],
+  extra:(i:number)=>`rot_a${1000+i}B`,
+  scenario:"Credential rotation", row:"integration", id:57, field:"token", column:"integrations.token_ref",
+  messageKey:"integration_id", worker:"Rotation worker",
+  heading:"Keep credentials out of rotation jobs",
+  use:"An engineer schedules a rotation by integration ID. The rotation worker retrieves the current token to request a replacement. The queue and job history never need the token."
+}
+
 // The pickup example uses the same test data and field identity as pickup.rs.
 export const fields = [
   {
@@ -21,14 +48,7 @@ export const fields = [
     heading:"Keep API tokens out of job history",
     use:"A deployment times out. An engineer can inspect the job history and retry by ID. The authorized runner retrieves the API token just before it contacts the deployment service."
   },
-  {
-    name:"Member number", value:"MBR-2784", decoys:["MBR-5607","MBR-1701","MBR-9825"],
-    extra:(i:number)=>`MBR-${6100+i}`,
-    scenario:"Membership checks", row:"member", id:28, field:"id", column:"members.member_ref",
-    messageKey:"member_row", worker:"Eligibility service",
-    heading:"Keep member numbers out of reports",
-    use:"A benefits team needs to track pending checks. Its report can use an internal ID. Only the eligibility service needs the member number to check coverage with the provider."
-  },
+  memberNumber,
   {
     name:"Email", value:"alerts@example.org", decoys:["lee@example.net","jobs@example.com","info@cove.example"],
     extra:(i:number)=>`alias${i+1}@example.org`,
@@ -36,11 +56,11 @@ export const fields = [
     messageKey:"alert_id", worker:"Mail worker",
     heading:"Retry alerts without copying addresses",
     use:"An email provider goes offline. Operators can reschedule failed alerts by ID. The authorized mail worker retrieves each address when the provider comes back online."
-  }
+  },
+  supplierAccount,
+  integrationToken
 ]
 export type Field = typeof fields[number]
-
-export const memberNumber = fields.find(field=>field.row==="member")!
 
 // Keep customer phone samples saved in earlier browsing sessions readable.
 export const customerPhone:Field = {

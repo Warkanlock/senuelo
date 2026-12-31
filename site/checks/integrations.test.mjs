@@ -63,7 +63,7 @@ test("Each exercise is part of its guide before hydration", () => {
 })
 
 test("All use cases and both branch downloads are available before hydration", () => {
-  assert.equal(element("#when").querySelectorAll("details summary").length,21)
+  assert.equal(element("#when").querySelectorAll("details summary").length,23)
   for (const link of document.querySelectorAll('#when a[href^="#"],#store-keys a[href^="#"]')) {
     assert.ok(document.getElementById(link.hash.slice(1)), "Missing guide section " + link.hash)
   }

@@ -37,6 +37,10 @@ Señuelo is in alpha and awaits independent review. The [security goal](https://
 
 ## Follow one field
 
+[Pick a task](https://blog.ignaciobrasca.com/senuelo/#when) or change **Use case** in the demo. Compare a benefits check, a supplier payment and a credential rotation. Each uses a different fictional value, set of decoys and service. Switching tasks keeps the decoy count and creates a fresh reference. The demo stops at recovery. It sends no payments or requests to providers.
+
+Select **Continue in guides** to follow that same reference through all five interactive exercises in this tab. Choose **Try the demo** to bring your changes back.
+
 A benefits team tracks eligibility checks by internal ID. Only the eligibility service needs the member number. In a fresh tab, try `MBR-2784` in the [demo](https://blog.ignaciobrasca.com/senuelo/#demo). The member export shows internal ID 28 and a reference. The shared table holds eight encrypted rows for two members.
 
 1. Select **Recover value**. The service uses a separate key to find the rows and check all four labels. Open **Trace the encrypted rows** and choose [Key lookup](https://blog.ignaciobrasca.com/senuelo/#key-lookup). The service calculates four row IDs for member 28. Select **Real value** or **Decoy** to inspect a row. The demo remembers the inputs for this illustration. A normal read returns only the real value.
