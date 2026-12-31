@@ -1,29 +1,31 @@
 import { useEffect, useRef, useState } from "react"
-import { DatabaseIcon, KeyIcon, TableIcon } from "@phosphor-icons/react/ssr"
+import { KeyButton, KeyPlayback, usePlayback } from "./key-playback"
 import { add, customerPhone, demoDecoys, describeValues, fields, rowName, short, type Field, type Stored } from "./demo"
 import { loadSession, storeSample } from "./guide-session"
 
 type RowPreview = {id:string, entry:string}
 export type CheckedRow = RowPreview & {input:string, original:boolean}
-export type Preview = {
-  field:Field, recovered:string, reference:string, rows:RowPreview[], checked:CheckedRow[]
+export type StoredView = {field:Field, reference:string, rows:RowPreview[], decoys:readonly string[]}
+export type Preview = StoredView & {recovered:string, checked:CheckedRow[]}
+
+function storedView({field,example,decoys}:Stored):StoredView {
+  const rows = example.rows.map(({id,slot})=>({id:short(id),entry:short(slot)}))
+  if (new Set(rows.map(row=>row.id)).size!==rows.length) throw Error()
+  return {field,reference:short(example.reference),rows,decoys}
 }
 
 // Read the same rows for both a new write and a returning guide sample.
-// Match the full IDs before shortening them for display.
-function preview({field,example,decoys,position}:Stored):Preview {
+// Match full IDs, even though the visible row codes are shortened.
+function read({example,decoys,position}:Stored,view:StoredView):Preview {
   const {ids,value:recovered} = example.readRows()
   const inputs = describeValues(decoys,recovered,position)
   const requested = new Map(ids.map((id,index)=>[id,index]))
   const checked:CheckedRow[] = []
-  const rows = example.rows.map(({id,slot})=>{
-    const row = {id:short(id),entry:short(slot)}
+  example.rows.forEach(({id},i)=>{
     const index = requested.get(id)
-    if (index!==undefined) checked.push({...row,input:inputs[index].text,original:index===position})
-    return row
+    if (index!==undefined) checked.push({...view.rows[i],input:inputs[index].text,original:index===position})
   })
-  if (new Set(rows.map(row=>row.id)).size!==rows.length) throw Error()
-  return {field,recovered,reference:short(example.reference),rows,checked}
+  return {...view,recovered,checked}
 }
 
 type Policy = {field:Field,count:number}
@@ -32,19 +34,20 @@ const failure = "Your browser couldn't run the demo. Reload the page to try agai
 
 export function useExample() {
   const [{value,field,count,result,error}, setExample] = useState<Policy & {
-    value:string,result:Preview|null,error:string
+    value:string,result:StoredView|null,error:string
   }>({...initial,value:customerPhone.value,result:null,error:""})
   const sample = useRef<Stored|null>(null)
   const status = useRef<"initial"|"edited"|"carried">("initial")
   const [handoffError,report] = useState("")
 
-  const [playback,setPlayback] = useState<Preview|null>(null)
+  const playback = usePlayback()
 
   function play() {
-    if (!sample.current) return
+    if (!sample.current || !result) return
     try {
-      // Re-read the existing rows. Playback never seals a new sample.
-      setPlayback(preview(sample.current))
+      const verified = read(sample.current,result)
+      if (verified.recovered!==value) throw Error()
+      playback.start(verified)
     } catch {
       display(null,{field,count},value,failure)
     }
@@ -54,12 +57,17 @@ export function useExample() {
     sample.current?.clear()
     sample.current = null
     report("")
-    setPlayback(null)
-    let result:Preview|null = null
+    playback.reset()
+    let result:StoredView|null = null
     if (saved) {
       try {
-        result = preview(saved)
-        if (input && result.recovered!==input) throw Error()
+        // A restored guide sample needs its input back, but remains locked here.
+        if (!input) {
+          const {opened} = saved.read()
+          if (!opened) throw Error()
+          input = opened.value
+        }
+        result = storedView(saved)
         sample.current = saved
       } catch {
         saved.clear()
@@ -67,7 +75,7 @@ export function useExample() {
         error = failure
       }
     }
-    setExample({...policy,value:result?.recovered ?? input,result,error})
+    setExample({...policy,value:input,result,error})
     return result?.reference
   }
 
@@ -143,7 +151,7 @@ export function useExample() {
       sample.current?.clear()
     }
   },[])
-  return {value,field,count,ready:!!result || !!error,result,error,handoffError,update,play,playback,close:()=>setPlayback(null)}
+  return {value,field,count,ready:!!result || !!error,result,error,handoffError,update,play,playback}
 }
 
 export type Example = ReturnType<typeof useExample>
@@ -166,62 +174,28 @@ function ReadExplanation({result}:{result:Preview}) {
   </details>
 }
 
-export function HomeDemo({value,field,count,ready,result,error,handoffError,update,play}:Example) {
-  const row = rowName(field)
+export function HomeDemo(example:Example) {
+  const {value,field,count,ready,result,error,handoffError,update,playback} = example
   const custom = value!==field.value
-  const label = custom ? "Value" : field===customerPhone ? "Phone" : field.name
-  const shared = result?.rows.length ?? 0
-  const decoys = result?.checked.filter(item=>!item.original) ?? []
   return <div className="home-demo">
     <div className="demo-input">
       <label htmlFor="demo-value">Try a value</label>
       <input id="demo-value" type="text" value={value} disabled={!ready}
         autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={!!error}
         aria-describedby="demo-status demo-privacy" onChange={e=>update(e.target.value)}/>
-      {result && <button type="button" className="primary-link" aria-haspopup="dialog" onClick={play}>
-        <KeyIcon size={18} aria-hidden="true"/>Use the key
-      </button>}
+      <KeyButton example={example}/>
       <p className="demo-privacy" id="demo-privacy">Your value stays in this tab.</p>
       <p className="demo-status" id="demo-status" role="status">{error || (handoffError &&
         <>{handoffError} <a href="./guides.html">Open guides without this sample</a>.</>)}</p>
-      <noscript>Support sees a reference. A database copy adds encrypted rows. The messaging service checks all four rows with its key to recover the number. The demo needs JavaScript. <a href="./guides.html#why-decoys">Read the walkthrough</a>.</noscript>
+      <noscript>Support sees a reference. A database copy adds encrypted rows. Use the key to see how the service checks four rows and recovers the number. The demo needs JavaScript. <a href="./guides.html#why-decoys">Read the walkthrough</a>.</noscript>
     </div>
     {result && <div className="demo-decoys">
       <strong>{count} {count===1?"decoy":"decoys"} before encryption</strong>
-      {decoys.slice(0,3).map(item=><code key={item.id} dir="auto">{item.input}</code>)}
+      {result.decoys.slice(0,3).map((item,i)=><code key={i} dir="auto">{item}</code>)}
       {count>3 && <span>+{count-3} more</span>}
       {custom && <small>This demo can reuse part of your text so you can follow each decoy. The library generates decoys independently.</small>}
     </div>}
-    <div className="demo-panels">
-      <div role="region" aria-labelledby="demo-export">
-        <h3 id="demo-export"><TableIcon size={22} aria-hidden="true"/>{row} export</h3>
-        <dl>
-          <dt>{label} reference</dt>
-          <dd><code>{result?.reference}</code></dd>
-          <dt>{row} ID</dt>
-          <dd><code>{field.id}</code></dd>
-        </dl>
-        <small>The export keeps this code in place of your value. The key stays with the service.</small>
-      </div>
-      <div className="copy-view" role="region" aria-labelledby="demo-copy">
-        <h3 id="demo-copy"><DatabaseIcon size={22} aria-hidden="true"/>A copied database</h3>
-        <dl>
-          <dt>{row} {field.id} · {label} reference</dt>
-          <dd><code>{result?.reference}</code></dd>
-          <dt>{shared} encrypted rows for two {row.toLowerCase()}s</dt>
-          <dd className="encrypted">
-            <ol tabIndex={shared>8 ? 0 : undefined} aria-label="Encrypted rows">{result?.rows.map(({id,entry})=><li key={id}><code>{entry}</code></li>)}</ol>
-          </dd>
-        </dl>
-        <small>One row holds your value. The copy hides which one. All codes are shortened here.</small>
-      </div>
-      <div role="region" aria-labelledby="demo-app">
-        <h3 id="demo-app"><KeyIcon size={22} aria-hidden="true"/>{field.worker}</h3>
-        <p>Returned to your app</p>
-        <output className="recovered" htmlFor="demo-value" aria-live="off" dir="auto">{result?.recovered}</output>
-        {result && <small>Using the reference and its key, the service verified all {result.checked.length} rows for {row.toLowerCase()} {field.id}. It returned the value labeled real.</small>}
-      </div>
-    </div>
-    {result && <ReadExplanation result={result}/>}
+    <KeyPlayback example={example}/>
+    {playback.returned && <ReadExplanation result={playback.returned}/>}
   </div>
 }

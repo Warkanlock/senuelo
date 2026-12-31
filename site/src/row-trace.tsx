@@ -3,17 +3,17 @@ import {
   CheckCircleIcon, DatabaseIcon, KeyIcon, LockKeyIcon, TableIcon
 } from "@phosphor-icons/react/ssr"
 import { rowName } from "./demo"
-import type { Example } from "./home-demo"
+import type { Example, Preview } from "./home-demo"
 
 // Render only the visible anchors. Recovery still checks the complete set.
 const pageSize = 8
 type Result = NonNullable<Example["result"]>
-export function tracePage(result:Result,offset:number) {
+export function tracePage(result:Result,offset:number,read:Preview|null) {
   const start = offset<result.rows.length ? offset : 0
   const rows = result.rows.slice(start,start+pageSize)
   const ids = new Set(rows.map(row=>row.id))
-  const checked = result.checked.filter(row=>ids.has(row.id))
-  return {result,start,rows,checked}
+  const checked = read?.checked.filter(row=>ids.has(row.id)) ?? []
+  return {result:{...result,checked:read?.checked ?? [],recovered:read?.recovered},start,rows,checked}
 }
 
 type TracePart = "reference" | "key" | "record" | "open"

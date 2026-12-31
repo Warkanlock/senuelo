@@ -8,7 +8,7 @@ import { Navigation } from "./navigation"
 import { MarshBank } from "./marsh"
 import { Ducks } from "./ducks"
 import { StorageFigure } from "./storage-map"
-import { KeyPlayback } from "./key-playback"
+import { focusPlayback } from "./key-playback"
 import { HomeDemo, useExample, type Example } from "./home-demo"
 import { customerPhone, rowName } from "./demo"
 import { Install } from "./install"
@@ -53,11 +53,11 @@ function FieldExample({example}:{example:Example}) {
     </section>
     <section id="demo" tabIndex={-1} aria-labelledby="try-title">
       <h2 id="try-title">How do you get the value back?</h2>
-      <p>Try a made-up value. Follow the same reference from the {row} record to the service with the key.</p>
+      <p>Enter a made-up value. Select <strong>Use the key</strong> to see which rows the service reads and what it returns.</p>
       <HomeDemo {...example}/>
       <details className="graph-detail">
         <summary>Trace the encrypted rows</summary>
-        <p id="graph-intro">Two {row}s share this table. Each has one value and {count} {count===1?"decoy":"decoys"}. <span>Choose <strong>Key lookup</strong> to see which {count+1} rows the service checks.</span></p>
+        <p id="graph-intro">Two {row}s share this table. Each has one value and {count} {count===1?"decoy":"decoys"}. <span>After you use the key, choose <strong>Key lookup</strong> to trace the {count+1} rows the service checked.</span></p>
         <StorageFigure example={example}/>
       </details>
       <div className="demo-links">
@@ -162,7 +162,7 @@ export function Home() {
     <a href="#main" className="skip">Skip to content</a>
     <Navigation/>
     <main id="main" tabIndex={-1}>
-      <Intro onUseKey={example.play}/>
+      <Intro onUseKey={()=>{ example.play(); focusPlayback() }}/>
       <div className="chapters">
         <FieldExample example={example}/>
         <UseCases/>
@@ -171,6 +171,5 @@ export function Home() {
       </div>
     </main>
     <Footer/>
-    {example.playback && <KeyPlayback result={example.playback} onClose={example.close}/>}
   </div>
 }

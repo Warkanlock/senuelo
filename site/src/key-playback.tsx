@@ -1,133 +1,174 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
-import { ArrowCounterClockwiseIcon, ArrowRightIcon, KeyIcon, LockKeyIcon, XIcon } from "@phosphor-icons/react/ssr"
-import { rowName } from "./demo"
-import type { Preview } from "./home-demo"
+import {
+  ArrowCounterClockwiseIcon, ArrowRightIcon, DatabaseIcon, KeyIcon, LockKeyIcon, TableIcon
+} from "@phosphor-icons/react/ssr"
+import { customerPhone, rowName } from "./demo"
+import type { Example, Preview } from "./home-demo"
 
 const steps = ["Reference","Find rows","Open rows","Return"]
 const durations = [1600,1800,2000]
 const last = steps.length-1
+const reduce = "(prefers-reduced-motion: reduce)"
+type Frame = {read:Preview,step:number,playing:boolean}
 
-// Play a verified read in stages. The database view never receives these labels.
-export function KeyPlayback({result,onClose}:{result:Preview,onClose:()=>void}) {
-  const {reference,field,rows,checked,recovered} = result
-  const dialog = useRef<HTMLDialogElement>(null)
-  const list = useRef<HTMLOListElement>(null)
-  const positions = useRef(new Map<Element,DOMRect>())
-  const [motion] = useState(()=>matchMedia("(prefers-reduced-motion: reduce)"))
-  const [step,go] = useState(motion.matches ? last : 0)
-  const [playing,run] = useState(!motion.matches)
+export function usePlayback() {
+  const [frame,set] = useState<Frame|null>(null)
+  const step = frame?.step ?? -1
+  function select(index:number) {
+    set(current=>current && {...current,step:index,playing:false})
+  }
+  useEffect(()=>{
+    if (!frame?.playing || frame.step===last) return
+    const motion = matchMedia(reduce)
+    function stop() { if (motion.matches) select(last) }
+    motion.addEventListener("change",stop)
+    const timer = window.setTimeout(()=>{
+      // An edit or manual step always wins over the previous sample's timer.
+      set(current=>current===frame ? {...frame,step:step+1} : current)
+    },durations[step])
+    return ()=>{
+      motion.removeEventListener("change",stop)
+      window.clearTimeout(timer)
+    }
+  },[frame,step])
+  return {
+    step,select,read:frame?.read,playing:frame?.playing,
+    returned:frame?.step===last ? frame.read : null,
+    reset:()=>set(null),
+    start(read:Preview) {
+      const reduced = matchMedia(reduce).matches
+      set({read,step:reduced ? last : 0,playing:!reduced})
+    }
+  }
+}
+
+// The pond and the graph have the same destination as the inline control.
+export function focusPlayback() {
+  const action = document.getElementById("use-key")!
+  if (action.hasAttribute("disabled")) {
+    document.getElementById("demo-value")?.focus()
+    return
+  }
+  action.focus({preventScroll:true})
+  const scene = document.getElementById("key-playback")!
+  if (action.getBoundingClientRect().top<96 || scene.getBoundingClientRect().bottom+80>innerHeight) {
+    action.scrollIntoView({block:"start"})
+  }
+}
+
+export function KeyButton({example}:{example:Example}) {
+  const {playback,play,result} = example
+  const {read,returned,select} = playback
+  const manual = returned && matchMedia(reduce).matches
+  return <button type="button" id="use-key" className="primary-link" disabled={!result}
+    aria-controls="key-playback" onClick={()=>{
+      if (read && !returned) select(last)
+      else if (manual) select(0)
+      else play()
+      focusPlayback()
+    }}>
+    {!read ? <><KeyIcon size={18} aria-hidden="true"/>Use the key</> :
+      returned ? <><ArrowCounterClockwiseIcon size={17} aria-hidden="true"/>{manual?"Start over":"Replay"}</> :
+      <>Show result <ArrowRightIcon size={17} aria-hidden="true"/></>}
+  </button>
+}
+
+export function KeyPlayback({example}:{example:Example}) {
+  const {field,count,result,playback,value} = example
+  const {read,step,playing,returned,select} = playback
+  const row = rowName(field)
+  const label = value!==field.value ? "Value" : field===customerPhone ? "Phone" : field.name
   const opened = step>=2
-  const returned = step===last
-  const matches = new Map(checked.map(row=>[row.id,row]))
-  const count = checked.length
+  const checked = read?.checked ?? []
+  const matches = new Set(checked.map(item=>item.id))
+  const scene = useRef<HTMLDivElement>(null)
   const captions = [
     "The reference is a random code. It tells you nothing about the value on its own.",
-    `The service uses its key, the reference, the field name and the ${rowName(field).toLowerCase()} ID. It finds ${count} matching rows out of ${rows.length}.`,
-    `The service verifies all ${count} rows, then reads the encrypted labels. Only one says “real”.`,
-    `The service skips ${count-1} ${count===2?"decoy":"decoys"} and returns the original value. A missing or altered row stops the read.`
+    `The service combines the key, reference, field name and ${row.toLowerCase()} ID to find ${count+1} rows.`,
+    `The service verifies all ${count+1} rows, then reads the hidden labels. Only one says “real”.`,
+    `The service skips ${count} ${count===1?"decoy":"decoys"} and returns your value. A missing or altered row stops the read.`
   ]
 
-  function select(index:number) {
-    run(false)
-    go(index)
-  }
   useLayoutEffect(()=>{
-    const element = dialog.current!
-    element.showModal()
-    function reduce() {
-      if (motion.matches) select(last)
-    }
-    motion.addEventListener("change",reduce)
-    return ()=>{
-      motion.removeEventListener("change",reduce)
-      element.close()
-    }
-  },[motion])
-  useEffect(()=>{
-    if (!playing || returned) return
-    const timer = window.setTimeout(()=>{
-      if (step===1 && count<=4 && !motion.matches) {
-        // Keyed rows keep the same DOM nodes when the other rows drop away.
-        for (const cell of list.current!.querySelectorAll('[data-match="true"] code')) {
-          positions.current.set(cell,cell.getBoundingClientRect())
-        }
+    if (!opened) return
+    const root = scene.current!
+    const list = root.querySelector<HTMLOListElement>(".film-open")!
+    const real = list.querySelector<HTMLElement>('[data-role="real"]')!
+    list.scrollTop = real.offsetTop-(list.clientHeight-real.offsetHeight)/2
+    // On short screens bring the result into view only while the reader is
+    // still at the control. Never pull someone back after they scroll away.
+    const action = document.getElementById("use-key")!
+    if (returned && document.activeElement===action) {
+      const bounds = action.getBoundingClientRect()
+      if (bounds.bottom>0 && bounds.top<innerHeight) {
+        root.querySelector(".film-return")!.scrollIntoView({block:"nearest"})
       }
-      go(step+1)
-    },durations[step])
-    return ()=>window.clearTimeout(timer)
-  },[step,playing,returned,count,motion])
-  useLayoutEffect(()=>{
-    const container = list.current!
-    if (!opened) {
-      container.scrollTop = 0
-      positions.current.clear()
-      return
     }
-    // Keep the original in sight even with the largest guide sample.
-    const real = container.querySelector<HTMLElement>('[data-role="real"]')!
-    container.scrollTop = real.offsetTop-(container.clientHeight-real.offsetHeight)/2
-    if (motion.matches || !playing) return
+    if (!playing || matchMedia(reduce).matches) return
     const moves:Animation[] = []
-    function move(element:Element,from:DOMRect) {
-      const to = element.getBoundingClientRect()
-      const x = from.left-to.left
-      const y = from.top-to.top
-      moves.push(element.animate([
-        {transform:`translate(${x}px,${y}px)`},
+    function move(from:Element,to:Element) {
+      const a = from.getBoundingClientRect(), b = to.getBoundingClientRect()
+      moves.push(to.animate([
+        {transform:`translate(${a.left-b.left}px,${a.top-b.top}px)`},
         {transform:"translate(0,0)"}
       ],{duration:550,easing:"cubic-bezier(.22,1,.36,1)"}))
     }
     if (returned) {
-      move(dialog.current!.querySelector(".film-return code")!,real.querySelector("code:last-of-type")!.getBoundingClientRect())
-    } else {
-      for (const [cell,from] of positions.current) move(cell,from)
-      positions.current.clear()
+      move(real.querySelector("code:last-of-type")!,root.querySelector(".recovered")!)
+    } else if (count<=3) {
+      const sources = root.querySelectorAll('.encrypted [data-match="true"] code')
+      list.querySelectorAll("li code:first-child").forEach((code,i)=>move(sources[i],code))
     }
     return ()=>moves.forEach(animation=>animation.cancel())
-  },[motion,opened,playing,returned])
+  },[opened,playing,returned,count])
 
-  return <dialog className="key-film" ref={dialog} onClose={onClose} aria-labelledby="film-title">
-    <div className="film-head">
-      <h2 id="film-title">Follow the reference</h2>
-      <button type="button" aria-label="Close walkthrough" onClick={()=>dialog.current?.close()}><XIcon size={20}/></button>
-    </div>
+  return <div id="key-playback" ref={scene} data-step={step}>
     <div className="film-steps" role="group" aria-label="Choose a step">
-      {steps.map((label,i)=><button type="button" key={label} aria-current={step===i?"step":undefined}
-        data-complete={i<step} onClick={()=>select(i)}>{label}</button>)}
+      {steps.map((name,i)=><button type="button" key={name} disabled={!read} aria-current={step===i?"step":undefined}
+        data-complete={i<step} onClick={()=>select(i)}>{name}</button>)}
     </div>
-    <div className="film-scene" data-step={step} data-playing={playing}>
-      <div className="film-source">
-        <KeyIcon size={22} weight="bold" aria-hidden="true"/>
-        <div><strong>{rowName(field)} {field.id} · Reference</strong><code>{reference}</code></div>
+    <div className="demo-panels">
+      <div role="region" aria-labelledby="demo-export" className="film-source">
+        <h3 id="demo-export"><TableIcon size={21} aria-hidden="true"/>{row} export</h3>
+        <dl>
+          <dt>{label} reference</dt>
+          <dd><code>{result?.reference}</code></dd>
+          <dt>{row} ID</dt>
+          <dd><code>{field.id}</code></dd>
+        </dl>
+        <small>The export keeps a random code in place of your value. The key stays with the service.</small>
       </div>
-      <div className="film-line" aria-hidden="true"/>
-      <ol ref={list} aria-label={opened?"Rows opened by the service":"Encrypted rows"} tabIndex={count>4?0:undefined}>
-        {(opened ? checked : rows).map(({id,entry})=>{
-          const match = step>0 ? matches.get(id) : undefined
-          const row = opened && match
-          return <li key={id} data-match={step>0?!!match:undefined} data-role={row ? (row.original?"real":"decoy") : undefined}>
-            <code>{entry}</code>
-            {row ? <>
-              <ArrowRightIcon size={16} aria-hidden="true"/>
-              <code dir="auto">{row.input}</code>
-              <strong>{row.original?"Real":"Decoy"}</strong>
-            </> : <>{match && <span className="sr-only">Matched</span>}<LockKeyIcon size={16} aria-hidden="true"/></>}
-          </li>
-        })}
-      </ol>
-      <div className="film-gap" aria-hidden="true"/>
-      <div className="film-return">
-        {returned ? <><strong>Returned to your app</strong><code dir="auto">{recovered}</code></> :
-          <span>Waiting for the real value</span>}
+      <div className="copy-view" role="region" aria-labelledby="demo-copy">
+        <h3 id="demo-copy"><DatabaseIcon size={21} aria-hidden="true"/>{step>=1?"Service lookup":"A copied database"}</h3>
+        <dl>
+          <dt>{row} {field.id} · {label} reference</dt>
+          <dd><code>{result?.reference}</code></dd>
+          <dt>{result?.rows.length ?? 0} encrypted rows for two {row.toLowerCase()}s</dt>
+          <dd className="encrypted">
+            <ol tabIndex={count>3 ? 0 : undefined} aria-label="Encrypted rows">
+              {result?.rows.map(({id,entry})=><li key={id} data-match={step>=1 ? matches.has(id) : undefined}>
+                <code>{entry}</code>{step>=1 && matches.has(id) && <span className="sr-only">Matched</span>}
+              </li>)}
+            </ol>
+          </dd>
+        </dl>
+        <small>{step>=1 ? `The service finds ${count+1} matching rows. The database stores no visible labels.` : "The copy hides which row holds your value. Codes are shortened here."}</small>
+      </div>
+      <div role="region" aria-labelledby="demo-app" className="film-service">
+        <h3 id="demo-app"><KeyIcon size={21} aria-hidden="true"/>{field.worker}</h3>
+        {opened ? <ol className="film-open" aria-label="Rows opened by the service" tabIndex={count>3 ? 0 : undefined}>
+          {checked.map(item=><li key={item.id} data-role={item.original?"real":"decoy"}>
+            <code>{item.entry}</code><code dir="auto">{item.input}</code>
+            <strong>{item.original?"Real":"Decoy"}</strong>
+          </li>)}
+        </ol> : <p className="film-lock"><LockKeyIcon size={20} aria-hidden="true"/>
+          {step<0?"Waiting for the key":step===0?"Reading the reference":"Checking every match"}
+        </p>}
+        {returned && <div className="film-return"><strong>Returned to your app</strong>
+          <output className="recovered" htmlFor="demo-value" dir="auto">{returned.recovered}</output>
+        </div>}
       </div>
     </div>
-    <p role="status" aria-atomic="true">{captions[step]}{returned && <span className="sr-only"> Returned value {recovered}.</span>}</p>
-    <div className="film-controls">
-      <span>Step {step+1} of {steps.length}</span>
-      <button type="button" onClick={()=>{
-        if (!returned) select(last)
-        else { go(0); run(!motion.matches) }
-      }}>{returned ? <><ArrowCounterClockwiseIcon size={17} aria-hidden="true"/>{motion.matches?"Start over":"Replay"}</> : <>Show result <ArrowRightIcon size={17} aria-hidden="true"/></>}</button>
-    </div>
-  </dialog>
+    <p role="status" aria-atomic="true">{step<0 ? "" : captions[step]}</p>
+  </div>
 }

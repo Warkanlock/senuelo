@@ -6,6 +6,7 @@ import {
 } from "@phosphor-icons/react/ssr"
 import { rowName, type Field } from "./demo"
 import type { Example } from "./home-demo"
+import { focusPlayback } from "./key-playback"
 import { RowTrace, tracePage, TracePages, TraceInspector } from "./row-trace"
 
 const graphParts = (field:Field)=>({
@@ -34,22 +35,21 @@ const graphParts = (field:Field)=>({
   }
 })
 type Part = keyof ReturnType<typeof graphParts>
-type AppView = {parts:ReturnType<typeof graphParts>, result:Example["result"], current:Part, select:(part:Part)=>void}
+type AppView = {input:string,returned?:string,parts:ReturnType<typeof graphParts>, result:Example["result"], current:Part, select:(part:Part)=>void}
 
-function StepNode({part,parts,result,current,select}:AppView & {part:Part}) {
+function StepNode({part,parts,result,current,select,input,returned}:AppView & {part:Part}) {
   const {name,icon:Icon} = parts[part]
-  const value = result?.recovered ?? "No value"
   const code = result?.reference
   const contents = {
-    input:<code dir="auto">{value}</code>,
-    decoys:<span>{result ? result.checked.length - 1 : 0} fictional {result?.checked.length===2?"value":"values"}</span>,
+    input:<code dir="auto">{result ? input : "No value"}</code>,
+    decoys:<span>{result ? result.decoys.length : 0} fictional {result?.decoys.length===1?"value":"values"}</span>,
     seal:<span>Encrypt with key</span>,
     reference:<><span>Random reference</span><code>{code && code.slice(0,5)+"…"+code.slice(-5)}</code></>,
     record:<>
       <span>{result ? result.rows.length+" encrypted rows" : "No rows"}</span>
-      {result && <span className="trace-invite">Trace {result.checked.length} rows <ArrowRightIcon aria-hidden="true"/></span>}
+      {result && <span className="trace-invite">Trace {result.decoys.length+1} rows <ArrowRightIcon aria-hidden="true"/></span>}
     </>,
-    open:<><span>Recover with key</span><code dir="auto">{value}</code></>
+    open:returned ? <><span>Recovered with key</span><code dir="auto">{returned}</code></> : <span>Waiting for key</span>
   }
   return <button type="button" aria-pressed={part==="record" ? undefined : current===part}
     className={"flow-step step-"+part} onClick={()=>select(part)}>
@@ -95,11 +95,11 @@ function layout(width:number,vertical:boolean,step:(id:Part,x:number,y:number,wi
   ]
 }
 
-function Inspector({value,error,update,ready,current,result,select,parts}:Example & AppView) {
+function Inspector({value,returned,error,update,ready,current,result,select,parts}:Example & AppView) {
   const part = parts[current]
   const data = {
-    input:[],decoys:result?.checked.filter(row=>!row.original).map(row=>row.input),seal:[],
-    reference:[result?.reference],record:[],open:[result?.recovered]
+    input:[],decoys:result?.decoys,seal:[],
+    reference:[result?.reference],record:[],open:returned ? [returned] : []
   }[current]
   return <div className="flow-inspector">
     <div role="status" aria-atomic="true">
@@ -122,8 +122,10 @@ function Inspector({value,error,update,ready,current,result,select,parts}:Exampl
 }
 
 export function StorageFigure({example}:{example:Example}) {
-  const {result, update} = example
-  const parts = graphParts(example.field)
+  const {result, update, playback, value} = example
+  const returned = playback.returned?.recovered
+  const app = {input:value,returned,parts:graphParts(example.field)}
+  const {parts} = app
   const canvas = useRef<HTMLDivElement>(null)
   const [mode,setMode] = useState<Mode>("flow")
   const [size,setSize] = useState<GraphSize>({width:0,linear:false})
@@ -167,7 +169,8 @@ export function StorageFigure({example}:{example:Example}) {
     show("lookup")
     lookupButton.current?.focus()
   }
-  const trace = result && {...tracePage(result,offset),copy,selected,select:(id:string)=>setRow(id===selected ? undefined : id)}
+  const locked = mode==="lookup" && !returned
+  const trace = result && {...tracePage(result,offset,playback.returned),copy:copy || locked,selected,select:(id:string)=>setRow(id===selected ? undefined : id)}
   return <div id="key-lookup" tabIndex={-1} className="storage-graph" role="region" aria-label="Field storage graph" aria-describedby="graph-intro">
     <div className="flow-toolbar">
       <div role="group" aria-label="View">
@@ -177,7 +180,7 @@ export function StorageFigure({example}:{example:Example}) {
         </button>)}
       </div>
       <button type="button" aria-label="Encrypt again" title="Encrypt again" disabled={!result}
-        onClick={()=>{if(result) setRefreshed(update(result.recovered))}}>
+        onClick={()=>{if(result) setRefreshed(update(value))}}>
         <ArrowsClockwiseIcon aria-hidden="true"/><span>Encrypt again</span>
       </button>
     </div>
@@ -186,10 +189,16 @@ export function StorageFigure({example}:{example:Example}) {
       "Encrypted again. The new reference starts with "+result.reference.slice(0,5)+"."}</span>
     <div className="flow-canvas" ref={canvas} data-view={mode} data-linear={size.linear || undefined}>
       {!size.width ? <img src="./locations.svg" alt={`The ${parts.reference.name.toLowerCase()} holds a reference. A shared table holds a separate encrypted row for each value and decoy. The service needs its key to recover the value.`}/> :
-        mode==="flow" ? <AppFlow key={size.width} {...size} parts={parts} current={current} select={inspect} result={result}/> :
+        mode==="flow" ? <AppFlow key={size.width} {...size} {...app} current={current} select={inspect} result={result}/> :
         trace ? <RowTrace key={size.width+mode} {...size} {...trace}/> :
         <div className="flow-empty" role="status">{example.error} <a href="#demo">Edit the value</a></div>}
     </div>
-    {mode==="flow" ? <Inspector {...example} parts={parts} current={current} select={inspect}/> : trace && <TraceInspector {...trace}/>}
+    {mode==="flow" ? <Inspector {...example} {...app} current={current} select={inspect}/> : trace && (locked ?
+      <div className="flow-inspector">
+        <p>The rows stay encrypted until the service uses its key.</p>
+        <button type="button" className="primary-link" onClick={()=>{if (!playback.read) example.play(); focusPlayback()}}>
+          {playback.read ? "Follow the lookup" : "Use the key"}
+        </button>
+      </div> : <TraceInspector {...trace}/>)}
   </div>
 }
