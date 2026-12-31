@@ -78,14 +78,14 @@ test("All use cases and both branch downloads are available before hydration", (
 })
 
 test("The static guides link to the public example and identify the source checkout", () => {
-  assert.equal(element("#javascript pre code").textContent, source(join(root,"lookup.mjs")))
+  assert.match(element("#javascript pre code").textContent, /lookupV2\(key, context, row.pickup_phone_ref\)/)
   assert.equal(source("lookup.mjs"), source(join(root,"lookup.mjs")))
   assert.ok(source("src/sdk/README.md").includes(source("lookup.mjs")))
   assert.match(element("#javascript").textContent, /order 84/)
   assert.match(element("#javascript").textContent, /\+12025550142/)
   assert.match(element("#start").textContent, /source repository/)
   const rows = source("rows.mjs")
-  assert.equal(element("#separate-rows pre code").textContent, rows)
+  assert.match(element("#separate-rows pre code").textContent, /sealRowsV2\(key, field, "\+12025550142", decoys\)/)
   assert.equal(source(join(root,"rows.mjs")), rows)
   assert.ok(source("src/sdk/README.md").includes(rows))
   assert.equal(element("#independent-stores details pre code").textContent.trim(),
@@ -98,15 +98,15 @@ test("The static guides link to the public example and identify the source check
   assert.ok(element('#store-keys a[href="#recovery"]'))
   assert.ok(element('#recovery a[href="https://arxiv.org/abs/2409.07490"]'))
   const configurable = source("configurable.mjs")
-  assert.equal(element("#configurable pre code").textContent, configurable)
+  assert.match(element("#configurable pre code").textContent, /const decoys = \["\+12025550173", "\+12025550126", "\+12025550191"\]/)
   assert.equal(source(join(root,"configurable.mjs")), configurable)
   assert.ok(source("../README.md").includes(configurable))
   assert.match(element("#start details pre code").textContent, /git clone --branch main/)
   const install = element("#examples pre code").textContent
-  assert.equal(install,'cargo install --locked --path cmd/senuelo\nexport PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"\nsh cmd/senuelo/examples/pickup.sh')
-  assert.ok(source("../README.md").includes(install))
+  assert.equal(install,'cargo install --locked --path cmd/senuelo\nexport PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"\nsh sample_order.sh')
+  assert.ok(source("../README.md").includes(install.replace("sample_order.sh","cmd/senuelo/examples/pickup.sh")))
   assert.equal(element("#examples samp").textContent, "+12025550142")
-  assert.equal(element("#examples samp + .snippet pre code").textContent, readFileSync("../cmd/senuelo/examples/pickup.sh", "utf8"))
+  assert.match(element("#examples samp + .snippet pre code").textContent,/for decoy in \+12025550173 \+12025550126 \+12025550191/)
   const standalone = element("#examples details pre code").textContent
   assert.match(standalone, /^gh release download cli-v\S+ -R Warkanlock\/senuelo -p install-senuelo\.sh &&\n  sh install-senuelo\.sh &&\n  "\$HOME\/\.local\/bin\/senuelo" demo$/)
   assert.ok(source("../README.md").includes(standalone))
@@ -180,24 +180,20 @@ test("Guide tabs show the checked-in examples, explain each diagram and copy com
   win.location.hash = "#start"
   await currentGuide("#start")
   assert.equal(element("#examples details .snippet:last-of-type pre code").textContent, readFileSync("../cmd/senuelo/examples/seat.sh", "utf8"))
-  await tab("#examples", "Rust")
-  checkRust("#examples", "senuelo", "field")
-  assert.equal(element("#examples samp").textContent, "Verified one field in a 1189-byte record.")
-  await tab("#examples", "C")
-  assert.equal(element("#examples samp").textContent, "+12025550142")
-  assert.equal(element("#examples details pre code.language-c").textContent,
-    readFileSync("../crates/senuelo-ffi/examples/pickup.c", "utf8"))
-  await tab("#examples", "SQLite")
-  checkRust("#examples", "senuelo-sqlite", "quickstart")
-  await tab("#examples", "In place")
-  checkRust("#examples", "senuelo", "in_place")
-  await tab("#examples", "Python")
-  assert.equal(element("#examples details pre code").textContent, readFileSync("../bindings/python/example.py", "utf8"))
-  assert.equal(element("#examples samp").textContent, "Verified a 1,189-byte record.")
-  await tab("#examples", "PostgreSQL")
-  const command = element("#examples pre code").textContent
-  assert.ok(source("../CONTRIBUTING.md").split("\n").includes(command))
-  assert.ok(source("../crates/senuelo-postgres/examples/billing.rs").includes(element("#examples samp").textContent))
+  for (const [name,operation,command] of [
+    ["Rust","key.seal_v2(","--example sample_order_rust"],
+    ["C","senuelo_v2_seal(","sample_order.c"],
+    ["SQLite","db.transaction(","--example sample_order_sqlite"],
+    ["In place","seal_in_place_v2(","--example sample_order_buffer"],
+    ["Python","client.seal_v2(","sample_order.py"],
+    ["PostgreSQL","IsolationLevel::RepeatableRead","--example sample_order_postgresql"]
+  ]) {
+    await tab("#examples",name)
+    const code = element("#examples samp + .snippet pre code").textContent
+    assert.ok(code.includes(operation) && code.includes("tenant/7/order/84/pickup-phone"))
+    assert.ok(element("#examples pre code").textContent.includes(command))
+    assert.ok(element("#examples samp").textContent.includes(name==="In place" ? "1189" : "+12025550142"))
+  }
 
   await tab("#examples", "CLI")
   const copy = element('#examples button[aria-label^="Copy code"]')

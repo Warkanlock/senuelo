@@ -210,6 +210,8 @@ See the [JavaScript example](site/src/sdk/README.md#store-each-value-in-a-separa
 
 ## Examples by language
 
+[Choose a use case](https://blog.ignaciobrasca.com/senuelo/#demo), then open [Install Señuelo](https://blog.ignaciobrasca.com/senuelo/#start) in the same tab. For example, select **Supplier payments** to recover `ACCT-4827` in JavaScript, Python, Rust, the CLI, C, SQLite or PostgreSQL. Each program uses the selected field’s fictional inputs and decoy count. It generates a fresh key and reference. Text you type in the demo stays out of the downloaded files.
+
 Start with a [JavaScript phone number](site/phone.mjs), [Python field](bindings/python/README.md#run-the-example), [Rust pickup code](crates/senuelo/examples/configurable.rs), [C locker assignment](crates/senuelo-ffi/examples/roundtrip.c) or [shell seat assignment](cmd/senuelo/#try-a-seat-assignment).
 
 The [packed record examples](https://blog.ignaciobrasca.com/senuelo/guides.html#packed-examples) use three decoys and the configurable writer. They generate a temporary key and recover `+12025550142` for order 84. No texts are sent.

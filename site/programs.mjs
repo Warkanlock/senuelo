@@ -20,11 +20,56 @@ function rust(pkg, name, expected) {
   }
 }
 
-// The landing page shows just the read transaction from each adapter example.
-function readTransaction(program) {
-  const transaction = program.match(/^    let (?:mut )?read = db[\s\S]*?^    read\.commit\(\)\?;/m)
-  if (!transaction) throw Error("Expected a complete read transaction")
-  return transaction[0].replace(/^    /gm, "")
+// Replace only the fixture blocks of the checked-in programs. Fail the build
+// if a source edit moves a boundary or leaves a literal from another case.
+function template(program, changes) {
+  for (const [pattern, replacement] of changes) {
+    const next = program.replace(pattern, replacement)
+    if (next === program) throw Error("Missing example fixture: " + pattern)
+    program = next
+  }
+  if (/12025550|pickup-phone|billing@example|email_ref|tenant\/8\/customer/.test(program)) {
+    throw Error("Unconverted example fixture")
+  }
+  return program
+}
+
+export function templates({pickupExamples:pickup, quickstart, in_place}) {
+  const context = [/tenant\/7\/order\/84\/pickup-phone/g, "@context@"]
+  const value = [/\+12025550142/g, "@value@"]
+  const decoys = [/let decoys: \[&\[u8\]; 3\] = \[[^;]+;/, "let decoys: [&[u8]; @count@] = [@bytes@];"]
+  const database = [
+    [/tenant\/7\/customer\/42\/billing-email/g, "@context@"],
+    [/\bcustomers\b/g, "@table@"], [/\bemail_ref\b/g, "@column@"],
+    [/\b42\b/g, "@id@"], [/billing@example\.org/g, "@value@"]
+  ]
+  return {
+    packed: template(source("site/example.mjs").trim(), [context,value,[/const decoys = .+/, "const decoys = [@strings@]"]]),
+    configurable: template(source("site/configurable.mjs").trim(), [context,value,[/const decoys = .+/, "const decoys = [@strings@]"]]),
+    rows: template(source("site/rows.mjs").trim(), [
+      ["warehouse/7/locker","@context@"],["const count = 2","const count = @count@"],
+      [/const decoys = .+/, "const decoys = [@strings@]"], [/C01/g, "@value@"]
+    ]),
+    python: template(pickup.python, [context,value,[/decoys = \[.*\]/,"decoys = [@bytes@]"],["pickup.py","@name@.py"]]),
+    rust: template(pickup.rust, [context,value,decoys]),
+    c: template(pickup.c, [context,value,[/TEXT\("\+12025550173"\).*TEXT\("\+12025550191"\)/,"@texts@"]]),
+    shell: template(pickup.cli, [context,value,[/    printf [^]*?> three/, `    set --
+    for decoy in @words@; do
+        file="decoy-$#"
+        printf '%s' "$decoy" > "$file"
+        set -- "$@" "$file"
+    done`],["record one two three",'record "$@"']]),
+    sqlite: template(quickstart.source, [...database,decoys,[/\bemail\b/g,"opened"]]),
+    postgresql: template(source("crates/senuelo-postgres/examples/billing.rs"), [
+      ...database, [/^\/\/! .+\n/, ""], [/&\[\s*b"orders@example[^]*?\],/,"&[@bytes@],"],
+      ['println!("Verified the billing email after commit.");','println!("{}", String::from_utf8(recovered)?);'],
+      [/\bemail\b/g, "input"]
+    ]),
+    buffer: template(in_place.source, [
+      ["tenant/8/customer/42/email","@context@"],decoys,["billing@example.org","@value@"],
+      ["mail@example.org","@second@"],[/\bbilling\b/g,"input"]
+    ])
+  }
 }
 
 export function programs() {
@@ -38,8 +83,6 @@ export function programs() {
       cli: source("cmd/senuelo/examples/pickup.sh"),
       c: source("crates/senuelo-ffi/examples/pickup.c")
     },
-    billing: readTransaction(source("crates/senuelo-postgres/examples/billing.rs")),
-    sqlite: readTransaction(quickstart.source),
     stores: rust("senuelo-recovery", "stores", "Custodians 2 and 3 restored the key and verified the original field."),
     field: rust("senuelo", "field", "Verified one field in a 1189-byte record."),
     in_place: rust("senuelo", "in_place", "Rejected empty context. Cleared all 1189 bytes.\nVerified two writes using one record buffer."),

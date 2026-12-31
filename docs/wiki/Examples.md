@@ -4,6 +4,15 @@ Use a reference to retry a pickup text. Support queues an order ID. The messagin
 
 [JavaScript](#javascript) · [Python](#python) · [Rust](#rust) · [Shell](#shell) · [C](#c) · [SQLite](#sqlite) · [PostgreSQL](#postgresql)
 
+## Run the same case in another language
+
+1. In the [demo](https://blog.ignaciobrasca.com/senuelo/#demo), choose **Supplier payments**, then select **Install Señuelo**.
+2. In **JavaScript**, save the module and `sample_supplier_rows.mjs` together. Run `node sample_supplier_rows.mjs`. The service recovers `ACCT-4827` from separate rows.
+3. Choose **SQLite** and follow the setup commands. Save `sample_supplier_sqlite.rs` in `crates/senuelo-sqlite/examples/`. Run the displayed command from the repository root. The read returns the same account number from a packed record.
+4. Open **Integration guides** in that tab. [Change the count](https://blog.ignaciobrasca.com/senuelo/guides.html#sample) and return to the [language examples](https://blog.ignaciobrasca.com/senuelo/guides.html#packed-examples). Download the updated file before running it again.
+
+The code uses the selected case’s fictional value and decoys. Each run generates a new key and reference. Personal edits, browser keys and stored records stay out of copied code and downloads. The examples below use fixed inputs so they also work offline.
+
 ## Choose the writer for new fields
 
 | Task | Entry point |
@@ -57,7 +66,7 @@ To retrieve a stored record by reference, follow the [lookup example](https://bl
 
 ### Store each value in its own row
 
-For the [browser demo](Home.md#follow-one-field), save [`phone.mjs`](https://blog.ignaciobrasca.com/senuelo/phone.mjs) and [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) together. Run `node phone.mjs` with Node.js 22 or later.
+For a standalone phone example, save [`phone.mjs`](https://blog.ignaciobrasca.com/senuelo/phone.mjs) and [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) together. Run `node phone.mjs` with Node.js 22 or later.
 
 ```js
 import { generateKey, encryptAuto, recover } from "./senuelo.mjs"

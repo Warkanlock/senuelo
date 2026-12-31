@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { usePrograms } from "./interfaces"
 import { inputs, type Stage } from "./fixture"
 import { add, demoDecoys, describeValues, fields, resizeSample, sampleDecoys, short, type Attempt, type Stored } from "./demo"
 import { clearSession, loadSession, saveSession } from "./guide-session"
@@ -43,6 +44,7 @@ function useSampleState() {
   const [draftActive, setDraftActive] = useState(false)
   const [saved, save] = useState<Stored | null>(null)
   const current = saved?.field ?? fields[field]
+  const programs = usePrograms(current,count)
   const decoys = useMemo(()=>saved?.decoys ?? variations ?? sampleDecoys(current,count),[saved,variations,current,count])
   const [result, show] = useState<Attempt | null>(null)
   const opened = result?.opened ?? null
@@ -175,7 +177,7 @@ function useSampleState() {
   const candidates = saved ? opened?.candidates : describeValues(decoys,draft,0)
   const selection = {...focus, inspect, sample:saved?.sample ?? preview, candidates}
   return {
-    field, current, count, draft, saved, opened, result, error, stage, selection, ready, resetSample,
+    field, current, programs, count, draft, saved, opened, result, error, stage, selection, ready, resetSample,
     notice:persistent ? message : "This tab couldn’t save changes. Refreshing may lose your sample.",
     changeField:reset, changeCount, advance, run, viewStored,
     edit(text:string) {

@@ -5,14 +5,16 @@ import { ArrowUpRightIcon, CaretLeftIcon, CaretRightIcon, DatabaseIcon, Download
 import { Button } from "./ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 import { Snippet } from "./snippet"
-import { examples, phoneOutput, type Example } from "./interfaces"
+import type { Example } from "./interfaces"
+import { useGuideSample } from "./guide-sample"
+import { ExampleFile, SaveFile } from "./example-file"
 
 function Instructions({example}:{example:Example}) {
   return <div className="run-example">
     <div><h3>{example.title}</h3><p>{example.summary}</p></div>
     <div>
-    {example.command ? <>
-      <p className="hint">Run from the <a href="#start">repository</a> root on <code>main</code>.</p>
+    {example.id!=="javascript" ? <>
+      <SaveFile example={example}/>
       <Snippet language="bash" label="Terminal" code={example.command}/>
       <a className="text-link" href={"https://github.com/Warkanlock/senuelo/wiki/Examples#"+example.id}>
         {example.name} guide <ArrowUpRightIcon size={16}/>
@@ -20,16 +22,17 @@ function Instructions({example}:{example:Example}) {
     </> : <>
       <div className="downloads">
         <Button asChild><a href="./senuelo.mjs" download><DownloadSimpleIcon size={18}/>Download module</a></Button>
-        <a href="./example.mjs" download>Download example</a>
+        <ExampleFile file={example}/>
       </div>
-      <Snippet language="bash" label="Terminal" code="node example.mjs"/>
-      <a className="text-link" href="#javascript">Generate decoys and look up the number <ArrowUpRightIcon size={16}/></a>
+      <Snippet language="bash" label="Terminal" code={example.command}/>
+      <a className="text-link" href="#javascript">Look up the record by ID <ArrowUpRightIcon size={16}/></a>
     </>}
     </div>
   </div>
 }
 
 export function GetStarted() {
+  const {current:field,count,programs:{examples}} = useGuideSample()
   const [current,select] = useState(0)
   const [playing,play] = useState(false)
   const start = useRef<HTMLElement>(null)
@@ -80,23 +83,22 @@ export function GetStarted() {
         <button type="button" aria-label="Next example" onClick={()=>{play(false);move(current+1)}}><CaretRightIcon size={18}/></button>
       </div>
     </div>
-    <p>Choose an interface and run its example. The code uses a fixed sample with three decoys, so you can compare your output with the result below. You can <a href="#configurable">choose a different count</a> or store the candidates in <a href="#separate-rows">separate rows</a>.</p>
+    <p>Choose an interface and run its example. Each program recovers <code>{field.value}</code> for the {field.worker.toLowerCase()}. You can <a href="#configurable">choose a different count</a> or store the candidates in <a href="#separate-rows">separate rows</a>.</p>
     <Tabs value={examples[current].id} onValueChange={id=>{play(false);move(examples.findIndex(e=>e.id===id))}}>
       <TabsList aria-label="Language or database" onFocus={()=>play(false)}>
         {examples.map(e=><TabsTrigger key={e.id} value={e.id}>
-          {e.output && <DatabaseIcon size={16} aria-hidden="true"/>}<span id={"start-"+e.id}>{e.name}</span>
+          {(e.id==="sqlite" || e.id==="postgresql") && <DatabaseIcon size={16} aria-hidden="true"/>}<span id={"start-"+e.id}>{e.name}</span>
         </TabsTrigger>)}
       </TabsList>
-      {examples.map(e=><TabsContent key={e.id} value={e.id} className="spread" onFocus={()=>play(false)}
+      {examples.map(e=><TabsContent key={e.id+field.row+count} value={e.id} className="spread" onFocus={()=>play(false)}
         onPointerDown={()=>play(false)} onWheel={()=>play(false)}>
         <Instructions example={e}/>
         <div className="sample-source" data-example={e.id}>
           <Snippet language={e.language} label={e.label} code={e.source}/>
-          <samp><span>Output</span><b>{e.output ?? phoneOutput}</b></samp>
+          <samp><span>Output</span><b>{e.output}</b></samp>
           <p className="hint">{e.id==="shell" ?
             <>The script removes its temporary files on exit. Keep persistent keys outside the data directory.</> :
-            e.output ? "This example uses a temporary key." :
-            "These numbers are fictional. In your app, supply them at runtime and keep them out of logs."}</p>
+            "This example uses a temporary key. Keep real values out of source code and logs."}</p>
         </div>
       </TabsContent>)}
     </Tabs>

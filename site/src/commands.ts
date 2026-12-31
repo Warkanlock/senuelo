@@ -7,28 +7,28 @@ export const addCrate = {
   postgresql: core + " senuelo-postgres"
 }
 
-export const installCLI = `cargo install --locked --path cmd/senuelo
+export const installCLI = (file:string) => `cargo install --locked --path cmd/senuelo
 export PATH="\${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
-sh cmd/senuelo/examples/pickup.sh`
+sh ${file}`
 
 export const installFixedCLI = `gh release download cli-v1.0.0-alpha.1 -R Warkanlock/senuelo -p install-senuelo.sh &&
   sh install-senuelo.sh &&
   "$HOME/.local/bin/senuelo" demo`
 
 // Run from a checkout of main. Both bindings load the library built by Cargo.
-export const runPython = `cargo build --locked -p senuelo-ffi
+export const runPython = (file:string) => `cargo build --locked -p senuelo-ffi
 lib="\${CARGO_TARGET_DIR:-target}/debug"
 ext=so
 if [ "$(uname)" = Darwin ]; then
   ext=dylib
 fi
-python3 -B bindings/python/pickup.py \\
+PYTHONPATH=bindings/python python3 -B ${file} \\
   "$lib/libsenuelo_ffi.$ext"`
 
-export const runC = `cargo build --locked -p senuelo-ffi
+export const runC = (file:string) => `cargo build --locked -p senuelo-ffi
 lib="\${CARGO_TARGET_DIR:-target}/debug"
 cc -std=c11 -Icrates/senuelo-ffi/include \\
-  crates/senuelo-ffi/examples/pickup.c \\
+  ${file} \\
   -L"$lib" -Wl,-rpath,"$(cd "$lib" && pwd)" \\
-  -lsenuelo_ffi -o "$lib/pickup"
-"$lib/pickup"`
+  -lsenuelo_ffi -o "$lib/${file}.out"
+"$lib/${file}.out"`

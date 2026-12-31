@@ -461,19 +461,16 @@ try {
 
     await exercise("#packed-examples","#start")
     const packed = page.locator("#packed-examples")
-    for (const file of ["senuelo.mjs","example.mjs"]) {
-      await packed.locator(`a[download][href="./${file}"]`).waitFor()
-    }
+    await packed.locator('a[download][href="./senuelo.mjs"]').waitFor()
+    await packed.locator('a[download="sample_alert_packed.mjs"]').waitFor()
     await packed.locator(".snippet pre").first().waitFor()
     for (const name of ["JavaScript", "Python", "Rust", "Shell", "C", "SQLite", "PostgreSQL"]) {
       const panel = await select(name,packed)
       await panel.locator(".sample-source pre code span").first().waitFor()
       await panel.locator(".run-example pre code span").first().waitFor()
       assert.doesNotMatch(await panel.innerText(),/demo_\d{4}|use test data/i)
-      if (!["SQLite","PostgreSQL"].includes(name)) {
-        assert.equal(await panel.locator(".sample-source samp b").innerText(),"+12025550142")
-        assert.ok((await panel.locator(".sample-source pre code").innerText()).includes("tenant/7/order/84/pickup-phone"))
-      }
+      assert.ok((await panel.locator(".sample-source samp b").innerText()).endsWith("alerts@example.org"))
+      assert.ok((await panel.locator(".sample-source pre code").innerText()).includes("tenant/7/alert/31/email"))
       const fits = await panel.locator("pre").evaluateAll(blocks => blocks.every(el => el.scrollWidth <= el.clientWidth + 1))
       assert.ok(fits, name + " code requires horizontal scrolling at " + width + "px")
       if (name === "Shell" && width <= 800) {
@@ -685,7 +682,7 @@ try {
     }
 
     await openGuide("#javascript")
-    await page.locator('#javascript a[download][href="./lookup.mjs"]').waitFor()
+    await page.locator('#javascript a[download$="_lookup.mjs"]').waitFor()
     for (const hash of ["#storage","#permissions","#configurable","#separate-rows","#alternatives",
                         "#when","#store-keys","#independent-stores","#recovery","#uses"]) {
       await openGuide(hash)
@@ -815,7 +812,7 @@ try {
   await assertOnlyGuide(reader,"#storage")
   await reader.locator('.guide-topics a[href="#separate-rows"]').click()
   await assertOnlyGuide(reader,"#separate-rows")
-  await reveal(reader.locator("#separate-rows"),'a[download][href="./rows.mjs"]')
+  await reveal(reader.locator("#separate-rows"),'pre code.language-javascript')
   await reader.close()
   assert.deepEqual(errors, [])
 } finally {

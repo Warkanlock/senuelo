@@ -1,7 +1,9 @@
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
 import { GuideHeader, GuideIndex } from "./guide-index"
 import { GuideSample, SampleControls, useGuideSample } from "./guide-sample"
-import { contextFor } from "./demo"
+import { contextFor, rowName } from "./demo"
+import { storageSizes } from "./fixture"
+import { ExampleFile, ExampleNote, SaveFile } from "./example-file"
 import { Walkthrough } from "./walkthrough"
 import { GetStarted } from "./start"
 import { ValueRows } from "./value-rows"
@@ -13,26 +15,27 @@ import { Examples } from "./examples"
 import { QuestionTabs } from "./questions"
 import { Snippet, RustProgram, programs } from "./snippet"
 import { StoreKeys } from "./store-keys"
-import { addCrate, cloneSource, installCLI, installFixedCLI, repo, runC } from "./commands"
+import { addCrate, cloneSource, installFixedCLI, repo } from "./commands"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 
-declare const LOOKUP: string, CONFIGURABLE: string, ROW_EXAMPLE: string
-
 function JavaScript() {
+  const {current,count,programs:{lookup}} = useGuideSample()
+  const row = rowName(current).toLowerCase()
   return <section id="javascript" className="spread">
     <div>
-      <h2>Find the pickup number by order ID</h2>
-      <p>A support agent queues an order ID. The notification worker uses its key to find the encrypted phone number and recover it. Two JavaScript maps stand in for the database tables.</p>
-      <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./lookup.mjs" download>lookup.mjs</a> in one folder. Run <code>node lookup.mjs</code> with Node.js 22 or later. It prints <code>{programs.pickupExamples.output}</code> and sends no texts.</p>
+      <h2>Find the {current.name.toLowerCase()} by {row} ID</h2>
+      <ExampleNote field={current} count={count}/>
+      <p>{current.use} Two JavaScript maps stand in for the database tables.</p>
+      <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <ExampleFile file={lookup}/> together. Run <code>{lookup.command}</code> with Node.js 22 or later. It prints <code>{current.value}</code> without contacting a service.</p>
       <ol className="steps" role="list">
-        <li><h3>Generate the decoys at checkout</h3><p>This example draws three distinct numbers from a <a href="https://www.nanpa.com/numbering/555-line-numbers">reserved fictional range</a>. Anyone can read the generator. Keep live inputs out of code and logs.</p></li>
-        <li><h3>Save the reference on the order</h3><p>Call <code>sealV2()</code> with the number and your chosen decoys. Save the random reference with order 84 in <code>orders</code>. Index the encrypted record by its lookup token in <code>records</code>.</p></li>
-        <li><h3>Find the record</h3><p>Authorize the job and read the reference from the order. Call <code>lookupV2()</code> with the key, field context and reference to recreate the token. Converting the token to hex lets the map compare its bytes by value.</p></li>
-        <li><h3>Recover the number</h3><p>Pass the full record to <code>openV2()</code>. It checks every slot and returns only the pickup number. Pass it directly to the messaging service. Keep the number out of logs.</p></li>
+        <li><h3>Encrypt the field</h3><p>Call <code>sealV2()</code> with the value and the fictional decoys. Keep real values out of code and logs.</p></li>
+        <li><h3>Save the reference</h3><p>Store the reference in <code>{current.column}</code> for {row} {current.id}. Index the encrypted record by its lookup token.</p></li>
+        <li><h3>Find the record</h3><p>Authorize the job, then read the reference for <code>{current.messageKey}</code>. Call <code>lookupV2()</code> with the key, field context and reference. Converting the token to hex lets the map compare its bytes by value.</p></li>
+        <li><h3>Recover the value</h3><p>The {current.worker.toLowerCase()} passes the complete record to <code>openV2()</code>. It checks all {count+1} slots and returns only the original.</p></li>
       </ol>
     </div>
     <div>
-      <Snippet language="javascript" label="lookup.mjs" code={LOOKUP}/>
+      <Snippet language="javascript" key={lookup.source} label={lookup.label} code={lookup.source}/>
       <p className="hint">Señuelo accepts UTF-8 strings up to 253 bytes per value. The key, reference, token and record are <code>Uint8Array</code> values. JavaScript runtimes cannot guarantee constant-time execution or complete memory erasure.</p>
       <p className="hint">The demo key lasts for one run. Keep persistent keys outside the database. Never embed them in browser code.</p>
     </div>
@@ -98,12 +101,13 @@ function Permissions() {
 }
 
 function Quickstart() {
-  const {saved} = useGuideSample()
+  const {current,count,programs:{examples,buffer}} = useGuideSample()
+  const options = [...examples.filter(item=>item.id!=="javascript"),buffer]
   return <section id="start" className="spread">
     <div>
       <h2>Install Señuelo</h2>
       <SampleControls/>
-      {saved && <p className="hint">The code examples use fixed inputs. <a href="#slots">View your sample and decoys</a>.</p>}
+      <ExampleNote field={current} count={count}/>
       <p>Start with the <a href="#javascript">JavaScript module</a> or clone the <a href={repo}>source repository</a> for the CLI, native libraries and database adapters.</p>
       <details open>
         <summary>Set up the examples</summary>
@@ -117,80 +121,37 @@ function Quickstart() {
       <p className="hint">For existing fixed-count data, read the <a href="./spec/#104-read-and-migration">migration rules</a>.</p>
     </div>
     <div id="examples">
-      <Tabs defaultValue="cli">
+      <Tabs defaultValue="shell">
         <TabsList aria-label="Choose an interface">
-          <TabsTrigger value="cli">CLI</TabsTrigger>
-          <TabsTrigger value="python">Python</TabsTrigger>
-          <TabsTrigger value="field">Rust</TabsTrigger>
-          <TabsTrigger value="c">C</TabsTrigger>
-          <TabsTrigger value="sqlite">SQLite</TabsTrigger>
-          <TabsTrigger value="postgres">PostgreSQL</TabsTrigger>
-          <TabsTrigger value="buffer">In place</TabsTrigger>
+          {options.map(({id,name})=><TabsTrigger key={id} value={id}>{id==="shell" ? "CLI" : name}</TabsTrigger>)}
         </TabsList>
-        <TabsContent value="cli">
-          <h3>Recover a pickup number from the CLI</h3>
-          <p>On macOS or Linux, <a href={repo+"/tree/main/cmd/senuelo#build-from-source-instead"}>install the CLI from source</a> and run the pickup script. It passes three decoy files to <code>seal-v2</code>, reads the number back and deletes its temporary directory.</p>
-          <Snippet language="bash" label="Install and run pickup.sh" code={installCLI}/>
-          <samp>{programs.pickupExamples.output}</samp>
-          <Snippet language="bash" label="pickup.sh" code={programs.pickupExamples.cli}/>
-          <details>
-            <summary>Standalone download for fixed-count records</summary>
-            <p>This older CLI requires three decoys and runs without Rust. Sign in with <code>gh auth login</code>. In an empty directory, install the command in <code>~/.local/bin</code> and run the built-in demo.</p>
-            <Snippet language="bash" label="Install the fixed-count CLI" code={installFixedCLI}/>
-            <samp>demo_8142</samp>
-            <Snippet language="bash" label="Use the standalone CLI in this shell" code={'export PATH="$HOME/.local/bin:$PATH"\nsenuelo --help'}/>
-            <p>After setting <code>PATH</code>, save this as <code>seat.sh</code> and run <code>sh seat.sh</code>. It prints <code>B3</code>.</p>
-            <Snippet language="bash" label="seat.sh" code={programs.cli}/>
-            <p className="hint">The script puts the reference and record in one directory, which reveals their association. It deletes the directory on exit.</p>
-          </details>
-        </TabsContent>
-        <TabsContent value="python">
-          <h3>Look up an email in Python</h3>
-          <p>Build the shared library and pass its path to the <a href={repo+"/tree/main/bindings/python"}>Python binding</a>. Use Python 3.11 or later. On macOS, replace <code>.so</code> with <code>.dylib</code>.</p>
-          <Snippet language="bash" label="Linux" code={'cargo build --locked -p senuelo-ffi\npython3 -B bindings/python/example.py "${CARGO_TARGET_DIR:-target}/debug/libsenuelo_ffi.so"'}/>
-          <samp>Verified a 1,189-byte record.</samp>
-          <details><summary>View example.py</summary><Snippet language="python" label="example.py" code={programs.python}/></details>
-          <p className="hint">The example stores one record in a dictionary. In your project, add <code>bindings/python</code> to the Python import path and import <code>Senuelo</code> from <code>senuelo</code>.</p>
-        </TabsContent>
-        <TabsContent value="c">
-          <h3>Call the C API</h3>
-          <p>Use a C11 compiler on macOS or Linux. The <a href={repo+"/blob/main/crates/senuelo-ffi/include/senuelo.h"}>header</a> defines the buffer sizes and return codes. The example generates a temporary key and prints the pickup number for order 84.</p>
-          <p>Both formats use <code>senuelo_v1_generate_key</code>. The call to <code>senuelo_v2_seal</code> selects the configurable format.</p>
-          <Snippet language="bash" label="Build and run from the repository root" code={runC}/>
-          <samp>{programs.pickupExamples.output}</samp>
-          <details><summary>View pickup.c</summary><Snippet language="c" label="pickup.c" code={programs.pickupExamples.c}/></details>
-        </TabsContent>
-        <TabsContent value="field">
-          <h3>Open a field in memory</h3>
-          <p>Encrypt a billing email with three decoys. Open the resulting record with the original key, context and reference.</p>
-          <RustProgram name="field"/>
-          <details><summary>Add the library to a Rust project</summary>
-            <Snippet language="bash" label="In your Cargo project" code={addCrate.rust}/>
-          </details>
-        </TabsContent>
-        <TabsContent value="sqlite">
-          <h3>Store an address in SQLite</h3>
-          <p>Install a C compiler to build SQLite. This example creates an in-memory database, commits both rows and reads them back in one snapshot.</p>
-          <RustProgram name="quickstart"/>
-          <details><summary>Add SQLite to a Rust project</summary>
-            <Snippet language="bash" label="In your Cargo project" code={addCrate.sqlite}/>
-          </details>
-        </TabsContent>
-        <TabsContent value="postgres">
-          <h3>Read an email after commit</h3>
-          <p>Follow the <a href={repo+"/blob/main/CONTRIBUTING.md#postgresql"}>local database setup</a> to set <code>SENUELO_POSTGRES_URL</code>. Use a disposable database on a loopback IP with test credentials.</p>
-          <Snippet language="bash" label="Run from the repository root" code="cargo run --locked -p senuelo-postgres --example billing"/>
-          <samp>Verified the billing email after commit.</samp>
-          <details><summary>Add PostgreSQL to a Rust project</summary>
-            <Snippet language="bash" label="In your Cargo project" code={addCrate.postgresql}/>
-          </details>
-          <p className="hint">The <a href={repo+"/blob/main/crates/senuelo-postgres/examples/billing.rs"}>billing example</a> uses temporary tables and a read-only <code>REPEATABLE READ</code> transaction.</p>
-        </TabsContent>
-        <TabsContent value="buffer">
-          <h3>Reuse a record buffer</h3>
-          <p>Size the buffer with <code>v2::record_len</code>. With three decoys, <code>MasterKey::seal_in_place_v2</code> writes a 1,189-byte record. A rejected write clears the buffer. Reload the input before retrying.</p>
-          <RustProgram name="in_place"/>
-        </TabsContent>
+        {options.map(example=>{
+          const {id,label,language,command,source,output} = example
+          return <TabsContent key={id+current.row+count} value={id}>
+            <h3>{example.title}</h3>
+            <p>{example.summary}</p>
+            {id==="postgresql" && <p><a href={repo+"/blob/main/CONTRIBUTING.md#postgresql"}>Set up a local database</a> before running the program.</p>}
+            {id==="c" && <p>The <a href={repo+"/blob/main/crates/senuelo-ffi/include/senuelo.h"}>C header</a> defines the buffer sizes and return codes.</p>}
+            <SaveFile example={example}/>
+            <Snippet language="bash" label="Run from the repository root" code={command}/>
+            <samp>{output}</samp>
+            <Snippet language={language} label={label} code={source}/>
+            {(id==="rust" || id==="sqlite" || id==="postgresql") &&
+              <details><summary>Add to an existing Cargo project</summary>
+                <Snippet language="bash" label="In your Cargo project" code={addCrate[id]}/>
+              </details>}
+            {id==="shell" && <details>
+              <summary>Standalone download for fixed-count records</summary>
+              <p>This older CLI requires three decoys and runs without Rust. Sign in with <code>gh auth login</code>. In an empty directory, install the command in <code>~/.local/bin</code> and run the built-in demo.</p>
+              <Snippet language="bash" label="Install the fixed-count CLI" code={installFixedCLI}/>
+              <samp>demo_8142</samp>
+              <Snippet language="bash" label="Use the standalone CLI in this shell" code={'export PATH="$HOME/.local/bin:$PATH"\nsenuelo --help'}/>
+              <p>After setting <code>PATH</code>, save this as <code>seat.sh</code> and run <code>sh seat.sh</code>. It prints <code>B3</code>.</p>
+              <Snippet language="bash" label="seat.sh" code={programs.cli}/>
+              <p className="hint">The script puts the reference and record in one directory, which reveals their association. It deletes the directory on exit.</p>
+            </details>}
+          </TabsContent>
+        })}
       </Tabs>
     </div>
   </section>
@@ -214,6 +175,51 @@ function Alternatives() {
   </section>
 }
 
+function FieldGuides() {
+  const {current,count,programs:{rows,configurable,size}} = useGuideSample()
+  const bytes = storageSizes(count+1)
+  return <>
+    <section className="spread" id="configurable">
+      <div>
+        <h2>Choose a decoy count</h2>
+        <SampleControls/>
+        <Walkthrough/>
+        <h3 id="automatic-decoys">Generate decoys from one input</h3>
+        <p>Try typing <code>Testing</code> in the demo. You might see <code>Tes-7B21C</code> or <code>C91D2-ing</code>. The demo keeps part of your fictional value so you can follow each decoy through the rows. Keep real secrets out of decoys.</p>
+        <p>The <a href="./phone.mjs" download>standalone phone example</a> calls <code>encryptAuto</code> with one value and a phone profile. For a packed record, use <code>sealAutoV2</code> with the same arguments. Both default to three decoys. Set <code>count</code> to change it.</p>
+        <p>Choose <code>phone</code> for fictional US numbers, <code>email</code> for addresses ending in <code>@example.invalid</code> or the default <code>opaque</code> for 32 hexadecimal characters. The <a href="./spec/#25-automatic-decoys">generator</a> draws independently of the input. Repeats are possible. Supply your own list for stricter rules or realistic local distributions.</p>
+        <h3>Supply your own decoys</h3>
+        <p>Pass 1 to 255 fictional values to <code>sealV2</code>. The current count gives the {current.name.toLowerCase()} {count+1} possible positions. The reference stays 32 bytes. The packed record takes {size.toLocaleString("en-US")} bytes.</p>
+        <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <ExampleFile file={configurable}/> together. Run <code>{configurable.command}</code> with Node.js 22 or later. Expect <code>{current.value}</code>. The code uses the preset for this field and excludes your edits.</p>
+        <p>The count is public. Use one count for fields that should look alike. Choose it by storage and read cost. A higher count has <a href="./spec/#105-scope-and-limits">no established confidentiality benefit</a>.</p>
+        <h3 id="cost">Cost per field</h3>
+        <p>For {count} {count===1?"decoy":"decoys"}, a packed record takes {bytes.packed.toLocaleString("en-US")} bytes including the reference and lookup token. Separate rows take {bytes.rows.toLocaleString("en-US")} bytes including the reference and four row IDs. Both totals exclude database overhead.</p>
+        <p>Each extra decoy adds 296 bytes to a packed record, or 328 bytes with <a href="#separate-rows">separate rows</a>. Both require one more check per read. <a href="#benchmarks">Compare sizes and timings</a> or <a href="#workloads">compare direct encryption</a>.</p>
+      </div>
+      <div>
+        <Snippet language="javascript" key={configurable.source} label={configurable.label} code={configurable.source}/>
+        <p className="hint">If you also have fixed-count records, keep a format identifier with each reference. Use <code>lookupV2</code> for configurable records and <code>lookup</code> for fixed-count records. Once fetched, <code>openAny</code> can read either. <a href="./spec/#104-read-and-migration">Read the migration rules</a>.</p>
+      </div>
+    </section>
+    <section className="spread" id="separate-rows">
+      <div>
+        <h2>Keep each value in its own row</h2>
+        <SampleControls/>
+        <p className="guide-intro">A packed record keeps all the values together. Separate rows give each value its own ID. Try both layouts, then remove a row to see why the service checks every decoy.</p>
+        <ValueRows/>
+        <h3 id="row-example">Save and read separate rows</h3>
+        <p>The <a href="./#start">JavaScript quickstart</a> uses <code>encrypt</code> and <code>recover</code>. This version shows how the {current.worker.toLowerCase()} fetches the rows between those calls.</p>
+        <p>Store the reference in <code>{current.column}</code>. Each of the {count+1} encrypted rows has a 32-byte ID and a 296-byte slot. No group ID connects them.</p>
+        <p>After authorization, the service uses its key, the field details, reference and decoy count to calculate all {count+1} IDs. It checks the complete set before returning the {current.name.toLowerCase()}. A missing decoy fails the read.</p>
+        <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <ExampleFile file={rows}/> together. Run <code>{rows.command}</code> with Node.js 22 or later. The example reverses the results and still returns the preset <code>{current.value}</code>.</p>
+        <p>Keep the same count for future reads. In SQL, enforce unique IDs, commit all rows together and read in one snapshot. Someone can still group rows from a query log or their physical location.</p>
+        <p><a href="./spec/#109-sqlite-layout-measurements">Compare SQLite timings</a> or read the <a href="./spec/#108-separate-value-rows">storage rules</a>.</p>
+      </div>
+      <Snippet language="javascript" key={rows.source} label={rows.label} code={rows.source}/>
+    </section>
+  </>
+}
+
 export function Guides() {
   return <div className="guides">
     <GuideHeader/>
@@ -224,44 +230,7 @@ export function Guides() {
       <Storage/>
       <Permissions/>
       <JavaScript/>
-      <section className="spread" id="configurable">
-        <div>
-          <h2>Choose a decoy count</h2>
-          <SampleControls/>
-          <Walkthrough/>
-          <h3 id="automatic-decoys">Generate decoys from one input</h3>
-          <p>Try typing <code>Testing</code> in the demo. You might see <code>Tes-7B21C</code> or <code>C91D2-ing</code>. The demo keeps part of your fictional value so you can follow each decoy through the rows. Keep real secrets out of decoys.</p>
-          <p>The <a href="./#start">phone example</a> calls <code>encryptAuto</code> with one value and a phone profile. For a packed record, use <code>sealAutoV2</code> with the same arguments. Both default to three decoys. Set <code>count</code> to change it.</p>
-          <p>Choose <code>phone</code> for fictional US numbers, <code>email</code> for addresses ending in <code>@example.invalid</code> or the default <code>opaque</code> for 32 hexadecimal characters. The <a href="./spec/#25-automatic-decoys">generator</a> draws independently of the input. Repeats are possible. Supply your own list for stricter rules or realistic local distributions.</p>
-          <h3>Supply your own decoys</h3>
-          <p>Pass 1 to 255 invented values to <code>sealV2</code>. Here two decoys give the pickup number three possible positions. The reference stays 32 bytes. The packed record takes 893 bytes.</p>
-          <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./configurable.mjs" download>configurable.mjs</a> together. Run <code>node configurable.mjs</code> with Node.js 22 or later. Add another fictional number to the list to encrypt a fourth slot.</p>
-          <p>The count is public. Use one count for orders that should look alike. Choose it by storage and read cost. A higher count has <a href="./spec/#105-scope-and-limits">no established confidentiality benefit</a>.</p>
-          <h3 id="cost">Cost per field</h3>
-          <p>With three decoys, a packed record takes 1,253 bytes including the reference and lookup token. Separate rows take 1,344 bytes including the reference and four row IDs. Both totals exclude database overhead.</p>
-          <p>Each extra decoy adds 296 bytes to a packed record, or 328 bytes with <a href="#separate-rows">separate rows</a>. Both require one more check per read. <a href="#benchmarks">Compare sizes and timings</a> or <a href="#workloads">compare direct encryption</a>.</p>
-        </div>
-        <div>
-          <Snippet language="javascript" label="configurable.mjs" code={CONFIGURABLE}/>
-          <p className="hint">If you also have fixed-count records, keep a format identifier with each reference. Use <code>lookupV2</code> for configurable records and <code>lookup</code> for fixed-count records. Once fetched, <code>openAny</code> can read either. <a href="./spec/#104-read-and-migration">Read the migration rules</a>.</p>
-        </div>
-      </section>
-      <section className="spread" id="separate-rows">
-        <div>
-          <h2>Keep each value in its own row</h2>
-          <SampleControls/>
-          <p className="guide-intro">A packed record keeps all the values together. Separate rows give each value its own ID. Try both layouts, then remove a row to see why the service checks every decoy.</p>
-          <ValueRows/>
-          <h3 id="row-example">Save and read separate rows</h3>
-          <p>The <a href="./#start">JavaScript quickstart</a> uses <code>encryptAuto</code> to generate decoys and <code>recover</code> to read the field. Here <code>sealRowsV2</code> takes explicit decoys and <code>openRowsV2</code> reads the same layout.</p>
-          <p>A warehouse stores one assigned locker and two fictional codes in a shared table. Each row contains a 32-byte ID and a 296-byte slot. No group ID connects the rows.</p>
-          <p>Keep the key with the worker, outside the database. After authorization, the worker uses the key, field details, reference and decoy count to calculate all three IDs. It checks the complete set before returning the assigned locker. A missing decoy fails the read.</p>
-          <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./rows.mjs" download>rows.mjs</a> together. Run <code>node rows.mjs</code> with Node.js 22 or later. The example reverses the results to show that row order can change. The worker recovers <code>C01</code>.</p>
-          <p>The field policy fixes two decoys here. Retain that policy for future reads. In SQL, enforce unique IDs, commit all rows together and read in one snapshot. Assume someone can still group the rows from a query log or their physical location.</p>
-          <p><a href="./spec/#109-sqlite-layout-measurements">Compare SQLite timings</a> or read the <a href="./spec/#108-separate-value-rows">storage rules</a>.</p>
-        </div>
-        <Snippet language="javascript" label="rows.mjs" code={ROW_EXAMPLE}/>
-      </section>
+      <FieldGuides/>
       <StoreKeys/>
       <section className="spread" id="independent-stores">
         <div>

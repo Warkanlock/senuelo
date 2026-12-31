@@ -1,5 +1,5 @@
 // Build outside the publish directory. check-docs.py copies only named files.
-import { programs } from "./programs.mjs"
+import { programs, templates } from "./programs.mjs"
 import { buildSync } from "esbuild"
 import { createRequire } from "node:module"
 import { readFileSync, writeFileSync } from "node:fs"
@@ -61,19 +61,10 @@ const settings = {
       license: license && license !== "NOASSERTION" ? license : "MIT",
       version: process.env.SENUELO_VERSION || tag
     }),
-    EXAMPLE: JSON.stringify(text("example.mjs")),
-    PHONE_EXAMPLE: JSON.stringify(text("phone.mjs")),
     BRANCH_EXAMPLE: JSON.stringify(text("branches.mjs")),
-    LOOKUP: JSON.stringify(text("lookup.mjs")),
-    ROW_EXAMPLE: JSON.stringify(text("rows.mjs")),
-    CONFIGURABLE: JSON.stringify(text("configurable.mjs")),
     DIAGRAMS: JSON.stringify(diagrams),
     PROGRAMS: JSON.stringify(examples),
-    // The two selectors only need the pickup scripts and the SQL read excerpts.
-    INTERFACE_EXAMPLES: JSON.stringify({
-      pickupExamples: examples.pickupExamples, sqlite: examples.sqlite,
-      billing: examples.billing, sqliteOutput: examples.quickstart.output
-    }),
+    SOURCE_TEMPLATES: JSON.stringify(templates(examples)),
     ROW_COSTS: execFileSync("python3", ["../scripts/decoy-costs.py", "--rows", "--json"], {encoding:"utf8"}).trim(),
     COUNTS: execFileSync("python3", ["../scripts/decoy-costs.py", "--json"], {encoding: "utf8"}).trim(),
     TIMES: execFileSync("python3", ["../scripts/benchmark-chart.py", "--json"], {encoding: "utf8"}).trim()

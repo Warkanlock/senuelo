@@ -230,7 +230,7 @@ export function Home() {
         <FieldExample example={example}/>
         <UseCases example={example}/>
         <Limits/>
-        <Install/>
+        <Install field={example.field} count={example.count}/>
       </div>
     </main>
     <Footer/>

@@ -2,7 +2,7 @@ import { headerV2, parseRecord, slotSize, type Version } from "./sdk/core"
 
 export const hex = (bytes:Uint8Array) => Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("")
 
-const recordBytes = (slots:number) => headerV2(slots-1).length+slotSize*slots
+export const recordBytes = (slots:number) => headerV2(slots-1).length+slotSize*slots
 
 // Both layouts include the app's reference. Each lookup ID takes 32 bytes.
 export function storageSizes(slots:number) {

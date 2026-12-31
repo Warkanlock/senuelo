@@ -243,7 +243,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.equal(await text.locator('#when a[href="./guides.html#store-keys"]').count(),0)
     assert.equal(await text.locator("#start [role=tab]:visible").count(),0)
     await text.getByRole("link",{name:/View all seven examples/}).waitFor()
-    assert.equal(await text.locator("#start code.language-javascript").textContent(),read("phone.mjs").trim())
+    assert.ok((await text.locator("#start code.language-javascript").textContent()).includes(memberNumber))
     await text.getByRole("link",{name:"Browse all 23 use cases"}).click()
     await text.waitForURL(base+"guides.html#when")
     assert.equal(await text.locator("#case-results summary:visible").count(),23)
@@ -268,13 +268,13 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await tab("Python").press("Home")
     await panel("JavaScript").waitFor()
     const cases = [
-      ["JavaScript","javascript","curl -fsSLO","encryptAuto(",phone],
-      ["Python","python","python3 -B bindings/python/pickup.py","from senuelo import Senuelo",phone],
-      ["Rust","rust","cargo add --git","MasterKey::generate",phone],
-      ["CLI","bash","cargo install --locked --path cmd/senuelo","senuelo open",phone],
-      ["C","c","cc -std=c11","senuelo.h",phone],
-      ["SQLite","rust","senuelo-sqlite --example quickstart","db.transaction","Input  billing@example.org\nRead   billing@example.org"],
-      ["PostgreSQL","rust","senuelo-postgres --example billing","build_transaction()","Verified the billing email after commit."]
+      ["JavaScript","javascript","curl -fsSLO","encrypt(",memberNumber],
+      ["Python","python","python3 -B sample_member.py","from senuelo import Senuelo",memberNumber],
+      ["Rust","rust","cargo add --git","MasterKey::generate",memberNumber],
+      ["CLI","bash","cargo install --locked --path cmd/senuelo","senuelo open",memberNumber],
+      ["C","c","cc -std=c11","senuelo.h",memberNumber],
+      ["SQLite","rust","senuelo-sqlite --example sample_member_sqlite","db.transaction","Input  MBR-2784\nRead   MBR-2784"],
+      ["PostgreSQL","rust","senuelo-postgres --example sample_member_postgresql","build_transaction()",memberNumber]
     ]
     for (const width of [1440,390,320]) {
       await reader.setViewportSize({width,height:850})
@@ -290,7 +290,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
           assert.equal(commands[0],"cargo add --git https://github.com/Warkanlock/senuelo.git --branch main senuelo"+adapter)
         }
         if (name==="SQLite" || name==="PostgreSQL") {
-          await active.getByRole("link",{name:"full example"}).waitFor()
+          await active.locator('a[download^="sample_member_"]').waitFor()
+          await active.locator("details summary").click()
         }
         const code = active.locator(".sample-source code.language-"+language)
         assert.ok((await code.textContent()).includes(source),name)
@@ -1026,8 +1027,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
   const install = await page.locator("#start code.language-bash").textContent()
   assert.equal(install.trim(),"curl -fsSLO https://blog.ignaciobrasca.com/senuelo/senuelo.mjs")
   const sample = await page.locator("#start code.language-javascript").textContent()
-  assert.equal(sample, read("phone.mjs").trim())
-  assert.equal(execFileSync(process.execPath,["--input-type=module"],{cwd:root,input:sample,encoding:"utf8"}).trim(),phone)
+  assert.ok(sample.includes("tenant/7/member/28/id"))
+  assert.equal(execFileSync(process.execPath,["--input-type=module"],{cwd:root,input:sample,encoding:"utf8"}).trim(),memberNumber)
   for (const width of [1440,390]) await t.test("The landing sample follows all five guides at "+width+"px",async t=>{
     const tab = await browser.newPage({offline:true,reducedMotion:"reduce",hasTouch:width===390,viewport:{width,height:844}})
     t.after(()=>tab.close())
@@ -1102,7 +1103,9 @@ test("Visitors can try a value locally, compare the database copy and run the in
     }
     await visit("packed-examples")
     const javascript = tab.locator("#packed-examples").getByRole("tabpanel",{name:"JavaScript"})
-    assert.equal(await javascript.locator(".sample-source pre code").textContent(),read("example.mjs").trim())
+    const code = await javascript.locator(".sample-source pre code").textContent()
+    assert.ok(code.includes(memberNumber) && code.includes("tenant/7/member/28/id"))
+    for (const edit of [value,...decoys]) assert.ok(!code.includes(edit))
     await tab.getByRole("button",{name:"Reset sample",exact:true}).click()
     await tab.reload()
     await tab.goto(guides+"#sample")

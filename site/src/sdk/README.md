@@ -16,7 +16,7 @@ The module includes its dependencies. In that directory, run the example with No
 node phone.mjs
 ```
 
-The [homepage example](../../phone.mjs) prints `+12025550142`. It creates a temporary key and four encrypted rows in memory for one contact. No text messages are sent. See [how to retrieve those rows](#store-each-value-in-a-separate-row) from a shared table.
+The [standalone phone example](../../phone.mjs) prints `+12025550142`. It creates a temporary key and four encrypted rows in memory for one contact. No text messages are sent. See [how to retrieve those rows](#store-each-value-in-a-separate-row) from a shared table.
 
 The field label `shop/15/phone` binds the value to the shop app, contact 15 and the phone field. Build this label from trusted identifiers and use the same label when reading. Keep the key outside the database.
 
@@ -204,6 +204,8 @@ Use these calls for older packed records with exactly three decoys.
 ## Limits
 
 Never embed a persistent master key in a web page. Code running in the same page can access secrets used by that page.
+Choose a scenario in the [demo](https://blog.ignaciobrasca.com/senuelo/#demo), then open [Install Señuelo](https://blog.ignaciobrasca.com/senuelo/#start) in the same tab. The JavaScript example uses `encrypt` and `recover` for separate rows. The [packed examples](https://blog.ignaciobrasca.com/senuelo/guides.html#packed-examples) use the same field and count. Downloads include the preset’s fictional values. They exclude your edits and generate a new key and reference each time you run them.
+
 The [homepage demo](https://blog.ignaciobrasca.com/senuelo/#key-lookup) uses the separate rows profile. By default, two members each contribute one value and three decoys to a shared table. **Key lookup** traces four rows through a successful read. **Database copy** shows the same eight rows without the annotations.
 
 Change **Use case** to **Supplier payments** or **Credential rotation** to follow an account number or integration token. Each switch creates a fresh reference and decoys for that field, keeps the decoy count and clears the previous result. Open **See how the key finds your value** after recovery to inspect the service’s column and field context. The examples run locally and stop at recovery.
