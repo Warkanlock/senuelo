@@ -225,6 +225,7 @@ export function Guides() {
           <SampleControls/>
           <Walkthrough/>
           <h3 id="automatic-decoys">Generate decoys from one input</h3>
+          <p>Try typing <code>Testing</code> in the demo. You might see <code>Tes-7B21C</code> or <code>C91D2-ing</code>. The demo keeps part of your fictional value so you can follow each decoy through the rows. Keep real secrets out of decoys.</p>
           <p>The <a href="./#start">phone example</a> calls <code>encryptAuto</code> with one value and a phone profile. For a packed record, use <code>sealAutoV2</code> with the same arguments. Both default to three decoys. Set <code>count</code> to change it.</p>
           <p>Choose <code>phone</code> for fictional US numbers, <code>email</code> for addresses ending in <code>@example.invalid</code> or the default <code>opaque</code> for 32 hexadecimal characters. The <a href="./spec/#25-automatic-decoys">generator</a> draws independently of the input. Repeats are possible. Supply your own list for stricter rules or realistic local distributions.</p>
           <h3>Supply your own decoys</h3>

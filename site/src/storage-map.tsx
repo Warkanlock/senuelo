@@ -15,7 +15,7 @@ const graphParts = (field:Field)=>({
   },
   decoys: {
     name:"Decoys", icon:StackIcon,
-    detail:"Each fictional value gets its own encrypted row, just like your value."
+    detail:"These are the fake values before encryption. The service reads them alongside yours so the database sees a group of rows."
   },
   seal: {
     name:"Señuelo", icon:LockKeyIcon,
@@ -23,14 +23,14 @@ const graphParts = (field:Field)=>({
   },
   reference: {
     name:rowName(field)+" table", icon:TableIcon,
-    detail:"Other services can pass the reference along without seeing your value. The reference contains no row IDs."
+    detail:"This random code tells the service which value you need. By itself it cannot tell anyone where the rows are or what they contain."
   },
   record: {
     name:"Shared table", icon:DatabaseIcon, detail:""
   },
   open: {
     name:"Service", icon:KeyIcon,
-    detail:`Your app authorizes the request. The ${field.worker.toLowerCase()} uses its key to find and check every matching row before returning your value.`
+    detail:`After authorization, the ${field.worker.toLowerCase()} combines its key, the reference and the field details to calculate the row IDs. It opens every match and returns the value labeled real.`
   }
 })
 type Part = keyof ReturnType<typeof graphParts>

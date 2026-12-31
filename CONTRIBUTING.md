@@ -84,6 +84,8 @@ Edit the write, database read and in-memory open diagrams in `site/src/*.mmd`. T
 
 The [homepage demo](site/src/home-demo.tsx) uses separate rows. **Customer export** shows the customer ID and phone reference. **A copied database** adds the eight encrypted rows for two customers. **Messaging service** shows the recovered value. In the graph, **Key lookup** marks the four rows the service verified and their roles. **Database copy** shows the same rows without those annotations. The duck animation is independent of the lookup.
 
+Type `Testing` and check that the demo shows variations such as `Tes-7B21C` and `C91D2-ing`. Open **See how the key finds your value**. Match the four rows to the database copy and confirm that only `Testing` is returned. Keep these variations in the teaching demo. The library’s automatic generator must stay independent of the input.
+
 Edit [phone.mjs](site/phone.mjs) to update the JavaScript example. The [browser test](site/checks/home.test.mjs) runs the displayed code against the built module. The [link test](site/checks/links.test.mjs) checks Markdown links against repository headings and the staged site.
 
 The [Guides page](site/src/guides.tsx) embeds the exercises in their chapters. Keep direct links working for the decoy count (`#sample`), slot inspection (`#flow`, `#slots`, `#bytes`), layout comparison (`#value-rows`), order lookup (`#use-cases`) and language examples (`#packed-examples` and `#start-*`).

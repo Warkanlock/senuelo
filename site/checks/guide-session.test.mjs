@@ -7,7 +7,7 @@ const {outputFiles} = buildSync({
   stdin:{contents:'export * from "./src/guide-session"; export * from "./src/demo"',resolveDir:resolve(".")},
   target:"es2022",format:"esm",bundle:true,write:false
 })
-const {add,customerPhone,fields,sampleDecoys,resizeSample,loadSession,saveSession,clearSession,storeSample} =
+const {add,customerPhone,fields,sampleDecoys,demoDecoys,resizeSample,loadSession,saveSession,clearSession,storeSample} =
   await import("data:text/javascript;base64,"+Buffer.from(outputFiles[0].contents).toString("base64"))
 
 const draft = {field:3,count:2,draft:"fictional+雪@example.invalid",saved:null,result:null}
@@ -21,6 +21,31 @@ function tab(t) {
   t.after(()=>{delete globalThis.window})
   return data
 }
+
+test("Demo variations fit the field and survive an encrypted draft and a count change",t=>{
+  const data = tab(t)
+  for (const text of ["Testing","A","雪🍏","🍏".repeat(63)+"A","x".repeat(253)]) {
+    const variations = demoDecoys(fields[3],text,255)
+    assert.equal(new Set(variations).size,255)
+    for (const word of variations) {
+      assert.notEqual(word,text)
+      assert.ok(Buffer.byteLength(word)<=253)
+      assert.equal(word,Buffer.from(word).toString())
+    }
+    const state = {...draft,draft:text,count:255,variations}
+    assert.ok(saveSession(state))
+    assert.deepEqual(loadSession(),state)
+    const [raw] = data.values()
+    assert.ok(!raw.includes(JSON.stringify(variations[0])))
+  }
+  const variations = demoDecoys(customerPhone,"Testing",3)
+  const saved = add(customerPhone,"Testing",variations)
+  const expanded = resizeSample(saved,10)
+  assert.deepEqual(expanded.decoys.slice(0,3),variations)
+  for (const word of expanded.decoys) assert.match(word,/^(Tes-[A-F0-9]{5}|[A-F0-9]{5}-ing)$/)
+  saved.clear()
+  expanded.clear()
+})
 
 test("The guide keeps neither plaintext nor placement in its tab entry",t=>{
   const data = tab(t)

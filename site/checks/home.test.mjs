@@ -354,7 +354,44 @@ test("Visitors can try a value locally, compare the database copy and run the in
     }
   })
 
-  await t.test("Keyboard users can tab directly from the value to the live graph", async ()=>{
+  await t.test("The demo follows the typed value and shows which encrypted rows the service read",async ()=>{
+    for (const width of [1440,390]) {
+      await page.setViewportSize({width,height:900})
+      await page.goto(base+"#demo")
+      const graph = demo.locator(".graph-detail[open] summary")
+      if (await graph.count()) await graph.click()
+      await input.fill("Testing")
+      const reference = await compare("Testing")
+      const fake = demo.locator(".demo-decoys code")
+      const values = await fake.allTextContents()
+      assert.equal(new Set(values).size,3)
+      assert.ok(values.some(v=>v.startsWith("Tes-")))
+      assert.ok(values.some(v=>v.endsWith("-ing")))
+      const read = demo.locator(".demo-read")
+      await read.locator("summary").click()
+      await read.locator("li").first().waitFor()
+      assert.ok((await read.innerText()).includes(reference))
+      const rows = await read.locator("li").evaluateAll(items=>items.map(item=>[...item.querySelectorAll("code")].map(el=>el.textContent)))
+      assert.equal(rows.length,4)
+      const encrypted = await copy.locator("li code").allTextContents()
+      for (const [entry,text] of rows) {
+        assert.ok(encrypted.includes(entry))
+        assert.ok(!(await copy.innerText()).includes(text))
+      }
+      assert.deepEqual(rows.map(row=>row[1]).sort(),[...values,"Testing"].sort())
+      assert.equal(await read.locator('[data-returned=true] code:last-of-type').innerText(),"Testing")
+      if (shots) await demo.screenshot({path:join(shots,"read-"+width+".png")})
+      await input.fill("Temporary")
+      assert.ok(!(await read.innerText()).includes(reference))
+      assert.ok((await fake.allTextContents()).every(v=>v.startsWith("Temp-") || v.endsWith("-rary")))
+      await input.fill("")
+      assert.equal(await fake.count(),0)
+      assert.equal(await read.count(),0)
+    }
+    await page.setViewportSize({width:1440,height:900})
+  })
+
+  await t.test("Keyboard users can follow the matching rows before the live graph", async ()=>{
     await page.goto(base)
     await page.keyboard.press("Tab")
     await page.locator(".skip:focus").waitFor()
@@ -366,6 +403,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.ok(await input.evaluate(el=>el===document.activeElement))
     await input.fill("Fictional contact")
     const ref = await compare("Fictional contact")
+    await page.keyboard.press("Tab")
+    assert.ok(await demo.locator(".demo-read summary").evaluate(el=>el===document.activeElement))
     await page.keyboard.press("Tab")
     assert.ok(await trace.evaluate(el=>el===document.activeElement))
     await page.keyboard.press("Enter")
@@ -545,7 +584,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await node("decoys").locator("button").click()
     const generated = await inspector.locator(".inspected-values code").allTextContents()
     assert.equal(generated.length,3)
-    for (const number of generated) assert.match(number,/^\+120255501\d{2}$/)
+    for (const text of generated) assert.match(text,/^(Private-[0-9A-F]{5}|[0-9A-F]{5}-ery note)$/)
     await node("record").locator("button").press("Space")
     const table = await checkLookup(value)
     assert.equal(await graph.getByRole("button",{name:/^Fetched row /}).count(),4)
@@ -559,7 +598,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     for (const decoy of await results.filter({hasText:"Decoy"}).all()) {
       await decoy.click()
       assert.equal(await decoy.getAttribute("aria-pressed"),"true")
-      traced.push((await inspector.innerText()).match(/\+120255501\d{2}/)?.[0])
+      traced.push(await inspector.locator("p code").textContent())
     }
     assert.deepEqual(traced.sort(),generated.sort())
     assert.equal(await inspector.getByRole("link",{name:"How separate rows work"}).getAttribute("href"),"./guides.html#separate-rows")
@@ -963,7 +1002,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.equal(await slots.locator(".snapshot-values code").first().innerText(),next)
     await slots.getByRole("button",{name:"Recover"}).click()
     assert.equal(await slots.locator('[data-real="true"] code').innerText(),draft)
-    assert.equal(await slots.locator('[data-real="false"] code').innerText(),"lee@example.net")
+    assert.match(await slots.locator('[data-real="false"] code').innerText(),/^(return-\d-[0-9A-F]{5}|[0-9A-F]{5}-\.invalid)$/)
     await reset.click()
     await tab.goBack()
     await checkDemo(phone,3)

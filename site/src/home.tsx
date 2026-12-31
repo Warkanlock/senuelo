@@ -44,17 +44,16 @@ function FieldExample() {
   return <>
     <section id="how" className="how" aria-labelledby="how-title">
       <h2 id="how-title">How it works</h2>
-      <p>{customer ? "Support needs to resend a text. If the phone number sits on the customer record, every export can carry it too." : field.use}</p>
+      <p>{customer ? "Support needs to resend a text. Only the service that sends it needs the phone number. What can support pass along instead?" : field.use}</p>
       <ol className="field-steps">
-        <li><h3>Keep a reference</h3>Señuelo replaces the value on the {row} record with a random reference.</li>
-        <li><h3>Add decoys</h3>Señuelo encrypts the real value and its decoys in separate rows. No visible label identifies the real one.</li>
-        <li><h3>{customer ? "Send the text" : "Recover the value"}</h3>Once your app approves the request, the {field.worker.toLowerCase()} uses its key to recover only the real value.</li>
+        <li><h3>Keep a reference</h3>The {row} record gets a random code called a reference. Other services can pass that code along without seeing the value.</li>
+        <li><h3>Mix in decoys</h3>Decoys are made-up values. Señuelo labels each value as real or fake, then encrypts it together with its label. The rows look alike in a database copy.</li>
+        <li><h3>Read the whole group</h3>The {field.worker.toLowerCase()} uses the reference and its key to find the group. The database sees a request for the whole group. The service reads the hidden labels and returns the real value.</li>
       </ol>
     </section>
     <section id="demo" tabIndex={-1} aria-labelledby="try-title">
-      <h2 id="try-title">{customer ? "Who can see the number?" : "Who can see the value?"}</h2>
-      <p>{customer ? "Type a made-up value and compare the three views." :
-        <>{field.name} · {count} {count===1?"decoy":"decoys"}. Editing the value creates a new reference.</>}</p>
+      <h2 id="try-title">How do you get the value back?</h2>
+      <p>Try a made-up value. Follow the same reference from the {row} record to the service with the key.</p>
       <HomeDemo {...example}/>
       <details className="graph-detail">
         <summary>Trace the encrypted rows</summary>
@@ -94,7 +93,7 @@ function UseCases() {
 }
 
 const questions = [
-  ["Why add decoys if the number is encrypted?", <>Encryption hides the number. Decoys hide which encrypted row holds it. The service checks every row in the group, so it never asks the database for just the real one.</>],
+  ["Why does the demo change part of my input?", <>Random beginnings and endings make the decoys easy to follow here. Copying part of a real secret into a decoy could reveal it if the decoy leaked. The library generates decoys independently of your input.</>],
   ["Is this safer than encrypting a column?", <>If support only reads the customer table, its exports leave even the encrypted numbers behind. For a copy of both tables, decoys have no proven advantage over encrypting one fixed-size value. <a href="./guides.html#alternatives">Compare approaches</a>.</>],
   ["Can I choose my own decoys?", <>Yes. Give Señuelo one value and let it generate decoys, or supply 1 to 255 fictional values that fit your field. For a locker code like C01, you could use B23 and D19. <a href="./guides.html#configurable">Choose a count and format</a>.</>],
   ["Do more decoys make the number harder to read?", <>They give the number more possible hiding places. A lucky guess still lands on encrypted data. Each extra decoy costs space and one more check on every read. <a href="./guides.html#cost">See the cost per field</a>.</>],

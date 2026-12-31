@@ -152,7 +152,7 @@ export function TraceInspector({result,copy,selected}:Trace) {
           <>Señuelo encrypted the decoy <code>{checked.input}</code> in this row. If the row changes or goes missing, the service returns nothing.</>}</p>
       </> : <>
         <strong>{count} of {result.rows.length} rows match {noun} {result.field.id}.</strong>
-        <p>The service checks every matching row before returning your value. Select a row to inspect its label. The database stores those labels encrypted.</p>
+        <p>The key, reference and field details give the service the IDs of all {count} rows. It checks them together, then reads the hidden labels to pick the original. Select a row to see its label.</p>
       </>}
     </div>
     <a href="./guides.html#separate-rows">How separate rows work</a>

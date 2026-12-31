@@ -377,6 +377,34 @@
 .demo-input input[aria-invalid=true] { border-color:#a22a36; }
 .demo-input .demo-status { grid-column:2/-1; color:#9e1a2b; }
 .demo-status:empty { position:absolute; }
+.demo-decoys {
+  display:flex; align-items:center; flex-wrap:wrap; gap:.5rem .75rem;
+  margin:-.5rem 0 1.5rem; color:var(--copy); font:var(--body-6);
+}
+.demo-decoys strong,.demo-read strong { font:var(--button-sm); }
+.demo-decoys code {
+  background:white; color:var(--signal); padding:.375rem .625rem; border-radius:.375rem;
+  font:var(--code); overflow-wrap:anywhere; white-space:pre-wrap;
+}
+.demo-decoys small { font:inherit; flex-basis:100%; }
+.demo-read { border-top:1px solid #bfceee; }
+.demo-read[open] { padding-bottom:1.5rem; }
+.demo-read p { max-width:72ch; margin-bottom:.5rem; overflow-wrap:anywhere; }
+.demo-read ol { margin:1rem 0; padding:0; background:white; border-radius:.75rem; overflow:hidden; }
+.demo-read ol[tabindex] { max-height:21rem; overflow:auto; }
+.demo-read li {
+  display:grid; grid-template-columns:auto auto minmax(0,1fr) auto; gap:.5rem 1rem;
+  padding:.875rem 1rem; align-items:center; color:var(--copy);
+}
+.demo-read li+li { border-top:1px solid var(--line); }
+.demo-read [data-returned=true] { background:var(--accent); color:white; }
+.demo-read code { font:var(--code); overflow-wrap:anywhere; white-space:pre-wrap; }
+@container (width < 38rem) {
+  .demo-decoys strong { flex-basis:100%; }
+  .demo-read li { grid-template-columns:minmax(0,1fr) auto; gap:.25rem .5rem; }
+  .demo-read li code:first-child { grid-column:1/-1; font-size:.75rem; }
+  .demo-read li span { display:none; }
+}
 .demo-panels {
   display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr); background:white;
   border-radius:1rem; overflow:hidden; margin-bottom:1.5rem; overflow-wrap:anywhere;
@@ -550,7 +578,7 @@
 .case-cards h3 { font:var(--heading-6); margin-top:.875rem; }
 .case-cards h3 + p { font:var(--body-3); margin-top:.5rem; }
 .graph-detail { border-block:1px solid #bfceee; }
-.graph-detail summary { font:var(--button-md); color:var(--signal); padding:1rem 0; }
+.graph-detail summary,.demo-read summary { font:var(--button-md); color:var(--signal); padding:1rem 0; }
 .graph-detail[open] { padding-bottom:1.5rem; }
 .graph-detail .storage-graph { margin-top:1rem; }
 #limits .text-link { width:fit-content; margin-top:1rem; }

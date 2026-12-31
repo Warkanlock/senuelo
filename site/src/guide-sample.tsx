@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { inputs, type Stage } from "./fixture"
-import { add, describeValues, fields, resizeSample, sampleDecoys, short, type Attempt, type Stored } from "./demo"
+import { add, demoDecoys, describeValues, fields, resizeSample, sampleDecoys, short, type Attempt, type Stored } from "./demo"
 import { clearSession, loadSession, saveSession } from "./guide-session"
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/ssr"
 
@@ -39,10 +39,11 @@ function useSampleState() {
   const [count, setCount] = useState(3)
   const preview = useMemo(()=>inputs(count+1),[count])
   const [draft, edit] = useState(fields[0].value)
+  const [variations,setVariations] = useState<readonly string[]>()
   const [draftActive, setDraftActive] = useState(false)
   const [saved, save] = useState<Stored | null>(null)
   const current = saved?.field ?? fields[field]
-  const decoys = useMemo(()=>saved?.decoys ?? sampleDecoys(current,count),[saved,current,count])
+  const decoys = useMemo(()=>saved?.decoys ?? variations ?? sampleDecoys(current,count),[saved,variations,current,count])
   const [result, show] = useState<Attempt | null>(null)
   const opened = result?.opened ?? null
   const [error, report] = useState("")
@@ -61,6 +62,7 @@ function useSampleState() {
         setField(previous.field)
         setCount(previous.count)
         edit(previous.draft)
+        setVariations(previous.variations)
         save(previous.saved)
         show(previous.result)
         inspect(previous.result?.opened?.position ?? 0)
@@ -89,8 +91,8 @@ function useSampleState() {
   useEffect(()=>{
     // Choosing the pickup example explicitly can produce the same text and
     // count as a reset. Only the former should follow the reader to the demo.
-    if (ready && (saved || draftActive)) persist(saveSession({field,count,draft,saved,result}))
-  },[ready,field,count,draft,saved,result,draftActive])
+    if (ready && (saved || draftActive)) persist(saveSession({field,count,draft,variations,saved,result}))
+  },[ready,field,count,draft,variations,saved,result,draftActive])
 
   function resetSample() {
     // Avoid recreating a record or selecting the old workflow on the next refresh.
@@ -112,18 +114,22 @@ function useSampleState() {
     inspect(0)
     setField(index)
     edit(fields[index].value)
+    setVariations(undefined)
   }
   function changeCount(next:number,retained?:readonly string[]) {
     if (!Number.isInteger(next) || next<1 || next>255 || next===count) return
-    if (saved) {
-      try {
+    try {
+      if (saved) {
         save(resizeSample(saved,next,retained))
         show(null)
-      } catch {
-        report("The count couldn’t change. Your saved sample is unchanged.")
-        return
+      } else {
+        if (variations) setVariations(demoDecoys(current,draft,next,variations))
+        setDraftActive(true)
       }
-    } else setDraftActive(true)
+    } catch {
+      report("The count couldn’t change. Your saved sample is unchanged.")
+      return
+    }
     report("")
     notify("")
     setCount(next)
@@ -142,6 +148,7 @@ function useSampleState() {
         record=add(current,value,decoys)
         save(record)
         edit("")
+        setVariations(undefined)
       }
       if (action==="save") {
         show(null)
@@ -171,6 +178,17 @@ function useSampleState() {
     field, current, count, draft, saved, opened, result, error, stage, selection, ready, resetSample,
     notice:persistent ? message : "This tab couldn’t save changes. Refreshing may lose your sample.",
     changeField:reset, changeCount, advance, run, viewStored,
-    edit(text:string) { edit(text); setDraftActive(true); report(""); notify("") }
+    edit(text:string) {
+      try {
+        setVariations(text && text!==current.value ? demoDecoys(current,text,count) : undefined)
+      } catch {
+        report("Your browser couldn’t generate decoys. Try editing the sample again.")
+        return
+      }
+      edit(text)
+      setDraftActive(true)
+      report("")
+      notify("")
+    }
   }
 }

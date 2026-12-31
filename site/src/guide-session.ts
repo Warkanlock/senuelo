@@ -4,10 +4,11 @@ import { bytesToHex, hexToBytes } from "@noble/ciphers/utils.js"
 import { customerPhone, fields, restore, type Attempt, type Stored } from "./demo"
 import { generateKey, openV2, sealV2 } from "./sdk"
 import { check, checkCountV2, parseRecord } from "./sdk/core"
+import { verifiedInputs } from "./sdk/demo"
 
 const name = "senuelo.guides.sample.1"
 type SampleState = {
-  field:number, count:number, draft:string, saved:Stored|null, result:Attempt|null
+  field:number, count:number, draft:string, variations?:readonly string[], saved:Stored|null, result:Attempt|null
 }
 
 export function clearSession() {
@@ -19,16 +20,16 @@ export function clearSession() {
   }
 }
 
-// A draft has no record yet. Use a separate key and a small fixed-size record
-// so editing a draft never rewrites the sample or scales with the decoy count.
+// A draft uses its own key. Store custom variations inside the encrypted
+// draft so a refresh or a trip to the landing page keeps the same preview.
 function draftContext(field:number,count:number) {
   return "guide/draft/"+fields[field].row+"/"+count
 }
 
-function packDraft(field:number,count:number,draft:string) {
+function packDraft(field:number,count:number,draft:string,variations?:readonly string[]) {
   const key = generateKey()
   try {
-    const {reference,record} = sealV2(key,draftContext(field,count),draft,[""])
+    const {reference,record} = sealV2(key,draftContext(field,count),draft,variations ?? [""])
     return {key:bytesToHex(key),first:[bytesToHex(reference),bytesToHex(record)]}
   } finally {
     key.fill(0)
@@ -43,11 +44,11 @@ export function storeSample(saved:Stored, result:Attempt|null=null) {
   }))
 }
 
-export function saveSession({field,count,draft,saved,result}:SampleState) {
+export function saveSession({field,count,draft,variations,saved,result}:SampleState) {
   try {
     if (saved) storeSample(saved,result)
     else window.sessionStorage.setItem(name,JSON.stringify({
-      field:fields[field].row,count,stage:"draft",...packDraft(field,count,draft)
+      field:fields[field].row,count,stage:variations?"preview":"draft",...packDraft(field,count,draft,variations)
     }))
     return true
   } catch {
@@ -74,7 +75,7 @@ export function loadSession():SampleState|null {
   const {count,stage} = data
   // An imported customer takes the phone workflow until the reader starts over.
   const customer = data.field===customerPhone.row
-  if (customer) check(stage!=="draft")
+  if (customer) check(stage!=="draft" && stage!=="preview")
   const field = customer ? 0 : fields.findIndex(f=>f.row===data.field)
   check(field>=0)
   checkCountV2(count)
@@ -82,8 +83,13 @@ export function loadSession():SampleState|null {
   let saved:Stored|null=null
   try {
     const first = unpack(data.first,stage==="draft"?1:count)
-    if (stage==="draft") {
-      const draft = openV2(key,draftContext(field,count),first.reference,first.record)
+    if (stage==="draft" || stage==="preview") {
+      const context = draftContext(field,count)
+      const draft = openV2(key,context,first.reference,first.record)
+      if (stage==="preview") {
+        const {decoys} = verifiedInputs(key,context,first.reference,first.record)
+        return {field,count,draft,variations:decoys,saved:null,result:null}
+      }
       return {field,count,draft,saved:null,result:null}
     }
     check(stage==="saved" || stage==="match" || stage==="other")

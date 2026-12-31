@@ -33,7 +33,11 @@ Even with three decoys, the configurable and fixed-count formats have different 
 
 ## Check separate rows
 
-In a fresh tab, enter a fictional value in the [landing demo](https://blog.ignaciobrasca.com/senuelo/#demo). Note customer 15's reference and the eight encrypted rows under **A copied database**, then select **Continue in guides**. The tab's `sessionStorage` holds the encrypted sample and its temporary key. Scripts from the same origin can read both. The URL contains neither the value nor the key.
+In a fresh tab, enter `Testing` in the [landing demo](https://blog.ignaciobrasca.com/senuelo/#demo). Look for three variations such as `Tes-7B21C` and `C91D2-ing`. The demo uses fragments of fictional input to make the rows easy to follow. The library generates decoys independently.
+
+Open **See how the key finds your value**. The service combines the reference, customer ID and field name with its key to find four rows. Match those rows to **A copied database**. Only the service view shows which row holds `Testing`. It checks all four rows and returns only `Testing`.
+
+Note customer 15's reference and the eight encrypted rows, then select **Continue in guides**. The tab's `sessionStorage` holds the encrypted sample and its temporary key. Scripts from the same origin can read both. The URL contains neither the value nor the key.
 
 Open the [storage comparison](https://blog.ignaciobrasca.com/senuelo/guides.html#value-rows) in the same tab and refresh. Check that the reference and all eight encrypted rows match the demo. All five interactive guides share the same value and three generated decoys.
 

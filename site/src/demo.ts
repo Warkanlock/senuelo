@@ -65,25 +65,51 @@ function neighbor(field:Field) {
 
 export const short = (id:string) => id.slice(0,8)+"…"+id.slice(-8)
 
-// Fixed fictional examples keep the input list stable as the count changes.
-// Only the SDK chooses the real slot, using fresh randomness on every write.
+// Preset guide examples match the downloadable examples.
 export function sampleDecoys(field:Field, count:number) {
   return Array.from({length:count},(_,i)=>field.decoys[i] ?? field.extra(i-field.decoys.length))
+}
+
+// Teaching aid only. Retain part of a fictional input so readers can follow
+// it. The SDK's automatic decoys are independent of the protected value.
+export function demoDecoys(field:Field, value:string, count:number, retained:readonly string[]=[]) {
+  const result = retained.slice(0,count)
+  if (result.length===count) return result
+  const missing = count-result.length
+  if (!value || value===field.value) {
+    const extra = field===customerPhone ? spawnDecoys({profile:"phone",count:missing})
+      : sampleDecoys(field,count).slice(result.length)
+    return result.concat(extra)
+  }
+  const letters = Array.from(value.trim())
+  const keep = Math.min(8,Math.floor(letters.length/2))
+  const prefix = letters.slice(0,keep).join("").trimEnd()
+  const suffix = letters.slice(letters.length-keep).join("").trimStart()
+  const seen = new Set([value,...result])
+  // Alternate sides from a random starting side, including on small samples.
+  const draws = spawnDecoys({count:missing})
+  const start = parseInt(draws[0][0],16)
+  for (const [index,draw] of draws.entries()) {
+    const left = (start+index)%2===0
+    const seed = parseInt(draw.slice(1,6),16)
+    let variant:string
+    for (let i=0;;i++) {
+      const tag = ((seed+i)%0x100000).toString(16).padStart(5,"0").toUpperCase()
+      variant = !keep ? tag : left ? prefix+"-"+tag : tag+"-"+suffix
+      if (!seen.has(variant)) break
+    }
+    seen.add(variant)
+    result.push(variant)
+  }
+  return result
 }
 
 // A count change is a new write. Keep the surviving decoys in input order.
 export function resizeSample(saved:Stored, count:number, decoys=saved.decoys) {
   const {field} = saved
-  const next = decoys.slice(0,count)
-  if (count>decoys.length) {
-    const extra = field===customerPhone
-      ? spawnDecoys({profile:"phone",count:count-decoys.length})
-      : sampleDecoys(field,count).slice(decoys.length)
-    next.push(...extra)
-  }
   const opened = saved.read().opened
   if (!opened) throw Error()
-  return add(field,opened.value,next)
+  return add(field,opened.value,demoDecoys(field,opened.value,count,decoys))
 }
 
 // Show the writer's input order before saving and its remembered placement after opening.
@@ -147,7 +173,7 @@ export function add(field:Field, input:string, decoys:readonly string[]) {
     const first = sealDemo(key,contextFor(field,field.id),input,decoys)
     const other = neighbor(field)
     const second = sealV2(key,other.context,other.value,
-      field===customerPhone ? spawnDecoys({profile:"phone",count:decoys.length}) : decoys)
+      field===customerPhone ? spawnDecoys({profile:"phone",count:decoys.length}) : sampleDecoys(field,decoys.length))
     return stored(key,field,decoys,first,second,first.position)
   } catch (error) {
     key.fill(0)
