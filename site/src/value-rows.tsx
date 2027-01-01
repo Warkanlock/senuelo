@@ -1,4 +1,4 @@
-import { LessonPath } from "./lesson"
+import { LessonHeader, LessonPath } from "./lesson"
 import { useRef, useState } from "react"
 import { CaretLeftIcon, CaretRightIcon, CheckCircleIcon, XCircleIcon } from "@phosphor-icons/react/ssr"
 import { short, type RowsExample } from "./demo"
@@ -133,6 +133,7 @@ export function ValueRows() {
   const {count,saved,advance,error} = useGuideSample()
   const example = saved?.example
   return <section id="value-rows" className="exercise" aria-labelledby="rows-title">
+    <LessonHeader at="value-rows"/>
     <div className="rows-heading">
       <h3 id="rows-title">Compare the layouts</h3>
       <a href="#row-example">See the code</a>

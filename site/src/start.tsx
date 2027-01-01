@@ -1,4 +1,4 @@
-import { LessonPath } from "./lesson"
+import { LessonHeader, LessonPath } from "./lesson"
 import { useEffect, useRef, useState } from "react"
 import { ArrowUpRightIcon, CaretLeftIcon, CaretRightIcon, DatabaseIcon, DownloadSimpleIcon,
   PauseIcon, PlayIcon } from "@phosphor-icons/react/ssr"
@@ -73,6 +73,7 @@ export function GetStarted({selection}:{selection:ReturnType<typeof useInterface
   },[playing,current])
 
   return <section id="packed-examples" ref={start} className="showcase exercise" aria-labelledby="start-title">
+    <LessonHeader at="packed-examples"/>
     <div className="section-head">
       <h3 id="start-title">One encrypted record per field</h3>
       <div className="cycle">
@@ -84,7 +85,7 @@ export function GetStarted({selection}:{selection:ReturnType<typeof useInterface
         <button type="button" aria-label="Next example" onClick={()=>{play(false);move(current+1)}}><CaretRightIcon size={18}/></button>
       </div>
     </div>
-    <p>Choose an interface and run its example. Each program recovers <code>{field.value}</code> for the {field.worker.toLowerCase()}. You can <a href="#configurable">choose a different count</a> or store the candidates in <a href="#separate-rows">separate rows</a>.</p>
+    <p>Each program recovers <code>{field.value}</code> for the {field.worker.toLowerCase()}. You can <a href="#configurable">choose a different count</a> or store the candidates in <a href="#separate-rows">separate rows</a>.</p>
     <Tabs value={selection.language} onValueChange={id=>{play(false);selection.choose(id,true)}}>
       <TabsList aria-label="Language or database" onFocus={()=>play(false)}>
         {examples.map(e=><TabsTrigger key={e.id} value={e.id}>

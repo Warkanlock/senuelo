@@ -4,7 +4,9 @@ A **decoy** is a fictional value that Señuelo generates or your application sup
 
 ## What a decoy does
 
-Señuelo encrypts each value and its role together in a fixed-size entry called a **slot**. In a database copy, a reader without the key sees equally sized entries. The goal is to hide which one holds the original even when the reader knows the group. [Trace an original and a decoy](Home.md#follow-one-field) in the browser.
+Señuelo encrypts each value and its role together in a fixed-size entry called a **slot**. In a database copy, a reader without the key sees equally sized entries. The goal is to hide which one holds the original even when the reader knows the group.
+
+In the [interactive guide](https://blog.ignaciobrasca.com/senuelo/guides.html#sample), each duck represents one value. Pick a duck to inspect its input. Select **Encrypt** to see the slots without their labels, then **Recover** to see where the original landed. The input order and the encrypted slot order can differ.
 
 Only the original goes to the messaging service. A wrong key or a damaged decoy causes the read to fail. The application gets no substitute number. Copying the database triggers no alert. [The specification](https://blog.ignaciobrasca.com/senuelo/spec/#84-limits) makes no claim that decoys protect the plaintext better than a single padded, authenticated ciphertext.
 

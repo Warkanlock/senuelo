@@ -1,11 +1,11 @@
-import { LessonPath } from "./lesson"
+import { LessonHeader, LessonPath } from "./lesson"
 import { useState } from "react"
 import { MinusIcon, PlusIcon, ArrowRightIcon, ArrowCounterClockwiseIcon, CaretDownIcon,
   CheckCircleIcon, DatabaseIcon, KeyIcon } from "@phosphor-icons/react/ssr"
 import { Button } from "./ui/button"
 import { Stack } from "./stack"
 import { fields, short } from "./demo"
-import { useGuideSample } from "./guide-sample"
+import { SampleControls, useGuideSample } from "./guide-sample"
 import { storageSizes } from "./fixture"
 
 type CountProps = {count:number, changeCount:(count:number)=>void}
@@ -70,10 +70,13 @@ export function Walkthrough() {
   const {sample} = selection
   const input = stage==="field"
   return <section id="sample" className="exercise" aria-label="Compare storage sizes">
+    <SampleControls/>
+    <LessonHeader at="sample"/>
     <div className="walkthrough">
       <div className="intro">
-        <p className="summary">{input ? "Choose a field and 1 to 255 decoys. Select Encrypt to replace the value with a reference." :
-          `One value and ${sample.slots.length-1} ${sample.slots.length===2?"decoy":"decoys"} fit in one packed record or ${sample.slots.length} separate rows.`}</p>
+        <p className="summary">{input ? "Pick a duck to see its value. Choose 1 to 255 decoys, then encrypt the group." :
+          opened ? `The service checked all ${sample.slots.length} values. Slot ${opened.position} held the original.` :
+          "Each duck now represents an encrypted slot. Select one to see a few of its bytes."}</p>
         <form className="try" onSubmit={e=>{e.preventDefault();opened ? changeField(field) : advance()}} autoComplete="off">
           <div className="try-heading">
             {input ? <>
@@ -101,9 +104,11 @@ export function Walkthrough() {
           </div>
           <p id="demo-help" className="hint" role="status">{error || (input ?
             "Use a fictional value. This tab keeps your sample and its temporary key across refreshes." : opened ?
-            `The service recovered the value from slot ${opened.position}. Only this demo tracks where each decoy went.` :
-            "Your table keeps this reference. Select Recover to check every encrypted value with the key.")}</p>
+            "Select any duck to inspect its value. Only this guide shows the decoys after recovery." :
+            "The service uses this reference, the field details and its key to find and check every value.")}</p>
         </form>
+      </div>
+      <div>
         <StorageSizes slots={sample.slots.length}/>
         <div className="demo-links">
           <a className="quick-link" href="#value-rows" onClick={input ? advance : undefined}>Compare tables <ArrowRightIcon size={16}/></a>
@@ -111,8 +116,12 @@ export function Walkthrough() {
           {input && <a className="quick-link" href="#automatic-decoys">Generate decoys <ArrowRightIcon size={16}/></a>}
         </div>
       </div>
-      <Stack {...selection} stage={stage}/>
     </div>
+    <details className="inspect-stack">
+      <summary>Inspect the {input ? "inputs" : "encrypted slots"} in 3D</summary>
+      <p>Each layer represents one duck. {input ? "Select a layer to inspect its input." : "Select a layer and trace its bytes in the packed record."}</p>
+      <Stack {...selection} stage={stage}/>
+    </details>
     <LessonPath at="sample"/>
   </section>
 }

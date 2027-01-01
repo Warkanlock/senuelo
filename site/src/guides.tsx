@@ -9,6 +9,7 @@ import { useInterface } from "./use-interface"
 import { GetStarted } from "./start"
 import { ValueRows } from "./value-rows"
 import { Trace } from "./trace"
+import { DuckArt } from "./ducks"
 import { GuideFlock } from "./guide-flock"
 import { Benchmark } from "./benchmark"
 import { CaseFinder } from "./case-finder"
@@ -51,11 +52,11 @@ function Storage() {
     <GuideFlock/>
     <div className="begin-lesson">
       <a className="doc-action" href="#sample">{saved ? "Continue with your sample" : "Try it step by step"} <ArrowRightIcon aria-hidden="true" size={16}/></a>
-      <p>Follow one value from encryption to recovery. Then try the code in your language.</p>
+      <p>Follow the ducks from input to recovery, then run the example in your language.</p>
     </div>
     <SampleControls/>
     <h3 id="why-decoys">Why add decoys?</h3>
-    <p>A decoy is a made-up value. Each duck stands for one encrypted row. Señuelo puts the original in a random position and encrypts each value with its label. The labels stay hidden in a database copy.</p>
+    <p>A decoy is a made-up value. Señuelo puts the original in a random position and encrypts each value with its label. The ducks look alike because a database copy shows no labels. You can store each duck in its own row or pack them together in one record.</p>
     <p>The {current.worker.toLowerCase()} uses its key and the reference to find the rows. It checks all of them and returns only the original. <a href="#configurable">Choose your decoys</a> or <a href="./#demo">open the demo</a>.</p>
     <details className="practice">
       <summary>Follow the original and its decoys</summary>
@@ -164,15 +165,15 @@ function Quickstart() {
 function Alternatives() {
   return <section id="alternatives">
       <h2>Compare alternatives</h2>
-      <p>For privacy alone, you can pad one number to a fixed size and use authenticated encryption. Decoys hide which encrypted entry the service uses. Each one adds <a href="#cost">storage and an extra check per read</a> without a <a href="./spec/#84-limits">proven gain in confidentiality</a>.</p>
+      <p>For privacy alone, you can pad one value to a fixed size and use authenticated encryption. Decoys hide which encrypted entry the service uses. Each one adds <a href="#cost">storage and an extra check per read</a> without a <a href="./spec/#84-limits">proven gain in confidentiality</a>.</p>
       <table>
         <thead><tr><th scope="col">Approach</th><th scope="col">When to use it</th></tr></thead>
         <tbody>
           <tr><th scope="row">Hashing</th><td>You only need to check a proposed value. A hash cannot recover the original.</td></tr>
-          <tr><th scope="row">Column encryption</th><td>The encrypted number can stay on the order. You only need to store and check one encrypted value.</td></tr>
+          <tr><th scope="row">Column encryption</th><td>The encrypted value can stay in its original column. You only need to store and check one encrypted value.</td></tr>
           <tr><th scope="row">Secrets manager</th><td>Services need a shared credential or a place to keep the master key.</td></tr>
           <tr><th scope="row">Token vault</th><td>A separate service should hold the value and authorize each request to recover it.</td></tr>
-          <tr><th scope="row">Señuelo</th><td>Support can export orders with just a reference. The messaging service can read all four encrypted entries in the same database and select the real number locally.</td></tr>
+          <tr><th scope="row">Señuelo</th><td>Your app passes a reference between services. An authorized worker with the key checks every encrypted value and returns the original.</td></tr>
         </tbody>
       </table>
 
@@ -186,7 +187,6 @@ function FieldGuides() {
     <section className="spread" id="configurable">
       <div>
         <h2>Choose a decoy count</h2>
-        <SampleControls/>
         <Walkthrough/>
         <h3 id="automatic-decoys">Generate decoys from one input</h3>
         <p>Try typing <code>Testing</code> in the demo. You might see <code>Tes-7B21C</code> or <code>C91D2-ing</code>. The demo keeps part of your fictional value so you can follow each decoy through the rows. Keep real secrets out of decoys.</p>
@@ -197,7 +197,7 @@ function FieldGuides() {
         <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <ExampleFile file={configurable}/> together. Run <code>{configurable.command}</code> with Node.js 22 or later. Expect <code>{current.value}</code>. The code uses the preset for this field and excludes your edits.</p>
         <p>The count is public. Use one count for fields that should look alike. Choose it by storage and read cost. A higher count has <a href="./spec/#105-scope-and-limits">no established confidentiality benefit</a>.</p>
         <h3 id="cost">Cost per field</h3>
-        <p>For {count} {count===1?"decoy":"decoys"}, a packed record takes {bytes.packed.toLocaleString("en-US")} bytes including the reference and lookup token. Separate rows take {bytes.rows.toLocaleString("en-US")} bytes including the reference and four row IDs. Both totals exclude database overhead.</p>
+        <p>For {count} {count===1?"decoy":"decoys"}, a packed record takes {bytes.packed.toLocaleString("en-US")} bytes including the reference and lookup token. Separate rows take {bytes.rows.toLocaleString("en-US")} bytes including the reference and {count+1} row IDs. Both totals exclude database overhead.</p>
         <p>Each extra decoy adds 296 bytes to a packed record, or 328 bytes with <a href="#separate-rows">separate rows</a>. Both require one more check per read. <a href="#benchmarks">Compare sizes and timings</a> or <a href="#workloads">compare direct encryption</a>.</p>
       </div>
       <div>
@@ -227,6 +227,7 @@ function FieldGuides() {
 export function Guides() {
   return <div className="guides">
     <GuideHeader/>
+    <svg width="0" height="0" aria-hidden="true" style={{position:"absolute"}}><DuckArt/></svg>
     <GuideSample>
     <div className="guide-book">
       <GuideIndex/>

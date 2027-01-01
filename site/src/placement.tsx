@@ -82,13 +82,13 @@ export function Placement(props:Props) {
         <div><dt>Lookup token</dt><dd><code>{short(sample.token)}</code></dd></div>
       </dl>}
       {input ? <dl className="input-values" aria-label="Values before encryption">
-        {slots.map(({index})=><div key={index} data-real={index===0}>
+        {slots.map(({index})=><div key={index} data-inspected={props.selected===index || undefined} data-real={index===0}>
           <dt>{candidates?.[index].role}</dt><dd><code>{candidates?.[index].text || "Enter a sample"}</code></dd>
         </div>)}
       </dl> :
       <dl className="record-values" aria-label={opened?"Slot order in this example":"Stored slots"}>
         {slots.map(({index,shades})=>
-          <div key={index} data-real={opened ? opened.position===index : undefined}>
+          <div key={index} data-inspected={props.selected===index || undefined} data-real={opened ? opened.position===index : undefined}>
             <dt>Slot {index}</dt>
             <dd>{opened ? <>
               <span>{opened.candidates[index].role}</span>

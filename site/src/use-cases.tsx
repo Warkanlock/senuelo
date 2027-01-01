@@ -1,4 +1,4 @@
-import { LessonPath } from "./lesson"
+import { LessonHeader, LessonPath } from "./lesson"
 import { useEffect, useEffectEvent, useRef } from "react"
 import { ArrowRightIcon, CheckCircleIcon, LockKeyIcon, QueueIcon, XCircleIcon } from "@phosphor-icons/react/ssr"
 import { contextFor, fields, short } from "./demo"
@@ -52,6 +52,7 @@ export function UseCases() {
   }
 
   return <section id="use-cases" className="exercise" aria-labelledby="uses-title">
+    <LessonHeader at="use-cases"/>
     <div className="section-head">
       <h3 id="uses-title">Try a different ID</h3>
       <a className="text-link" href="#storage">How it works <ArrowRightIcon size={16}/></a>

@@ -1,4 +1,6 @@
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
+import { useGuideSample } from "./guide-sample"
+import { FlockArt, SamplePond } from "./guide-flock"
 
 const lessons = [
   ["sample", "Encrypt a value"],
@@ -8,7 +10,34 @@ const lessons = [
   ["packed-examples", "Run the code"],
 ] as const
 
-export function LessonPath({at}:{at:typeof lessons[number][0]}) {
+type Lesson = typeof lessons[number][0]
+
+export function LessonHeader({at}:{at:Lesson}) {
+  const {current,count} = useGuideSample()
+  const captions = {
+    "value-rows": `Pack all ${count+1} encrypted values in one record or give each its own row.`,
+    "use-cases": "The worker needs the original ID to find this group of encrypted values.",
+    "packed-examples": "The code uses the preset value and a fresh key. Your edits stay in this tab."
+  }
+  return <>
+    <nav className="lesson-index" aria-label="Guide steps">
+      {lessons.map(([id,title],i)=>
+        <a key={id} href={"#"+id} aria-current={at===id?"step":undefined}>
+          <span>{i+1}</span> <b>{title}</b>
+        </a>)}
+    </nav>
+    {at==="sample" || at==="flow" ? <SamplePond/> :
+      <div className="lesson-flock">
+        <FlockArt rows={count+1}/>
+        <div>
+          <strong>{current.name} · {count} {count===1?"decoy":"decoys"}</strong>
+          <p>{count>7 && "Showing 8 of "+(count+1)+". "}{captions[at]}</p>
+        </div>
+      </div>}
+  </>
+}
+
+export function LessonPath({at}:{at:Lesson}) {
   const step = lessons.findIndex(([id])=>id===at)
   const next = lessons[step+1]
   return <nav className="lesson-path" aria-label="Interactive guide">

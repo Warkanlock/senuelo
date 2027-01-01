@@ -1,4 +1,4 @@
-import { LessonPath } from "./lesson"
+import { LessonHeader, LessonPath } from "./lesson"
 import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from "react"
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
 import { Placement, SlotWindow, visibleSlots } from "./placement"
@@ -94,11 +94,12 @@ export function Trace() {
   const candidate=opened?.candidates[index]
   const offset=slot.start+24+cell
   return <section id="flow" className="exercise" aria-label="Decoy placement">
+    <LessonHeader at="flow"/>
     <div className="section-head">
       <h3>Where did the original go?</h3>
       <a className="text-link" href="./spec/#101-public-header-and-size">Record format <ArrowRightIcon size={16}/></a>
     </div>
-    <p>One value and {count-1} {count===2?"decoy":"decoys"} fill {count} equal-sized slots. The packed record takes {sample.recordBytes.toLocaleString("en-US")} bytes before the reference and lookup token.</p>
+    <p>Select a duck to highlight its {stage==="field" ? "input" : "slot"} below. Each encrypted value takes one equal-sized slot. The packed record takes {sample.recordBytes.toLocaleString("en-US")} bytes before the reference and lookup token.</p>
     <Placement {...props}/>
     <details id="bytes" hidden={stage==="field"}>
       <summary>Inspect the encrypted bytes</summary>

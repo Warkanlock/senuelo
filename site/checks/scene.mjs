@@ -34,6 +34,7 @@ try {
   assert.equal(await sample.locator(".stack").getAttribute("data-renderer"),null)
   await page.locator('.guide-topics a[href="#configurable"]').click()
   await page.goto(guidesURL+"#sample")
+  await sample.locator(".inspect-stack > summary").click()
   const canvas = sample.locator('.stack[data-renderer="webgl"] > canvas')
   await canvas.waitFor()
   assert.equal(await canvas.getAttribute("aria-hidden"), "true")
