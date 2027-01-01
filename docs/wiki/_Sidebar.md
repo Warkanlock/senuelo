@@ -12,7 +12,7 @@
 - [Separate PostgreSQL logins](Storage.md#try-separate-postgresql-logins)
 - [Search use cases](https://blog.ignaciobrasca.com/senuelo/guides.html#when)
 - [Choose an interface](https://blog.ignaciobrasca.com/senuelo/#start)
-- [Install the CLI](Command-line.md#install-from-main)
+- [Install the CLI](Command-line.md#install-the-cli)
 - [Read and write files](Command-line.md#choose-the-count)
 - [Examples by language](Examples.md)
 - [Install the Rust crates](Getting-started.md)

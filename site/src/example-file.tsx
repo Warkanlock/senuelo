@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react"
 import type { Example } from "./interfaces"
 import type { Field } from "./demo"
+import { installCLI, repo } from "./commands"
+import { Snippet } from "./snippet"
 
 export function ExampleFile({file}:{file:Pick<Example,"source"|"label">}) {
   const {source,label} = file
@@ -14,8 +16,17 @@ export function ExampleFile({file}:{file:Pick<Example,"source"|"label">}) {
 }
 
 export function SaveFile({example}:{example:Example}) {
+  if (example.id==="shell") return <p>Save <ExampleFile file={example}/> in this folder and run it with the installed CLI.</p>
   return <p>Save <ExampleFile file={example}/> in {example.directory ?
     <code>{example.directory}</code> : "the repository root"}. Run from the repository root.</p>
+}
+
+export function InstallCLI() {
+  return <>
+    <p>On macOS or Linux (ARM64 or x86_64), sign in with <code>gh auth login</code>. In a new folder, run the installer. It checks the download and leaves existing binaries in place.</p>
+    <Snippet language="bash" label="Install the CLI and run the demo" code={installCLI}/>
+    <p>Expect <code>demo_8142</code>. If you have an older version, move it aside before installing. See the <a href={repo+"/tree/main/cmd/senuelo"}>CLI guide</a> for upgrade instructions.</p>
+  </>
 }
 
 export function ExampleNote({field,count,home=false}:{field:Field,count:number,home?:boolean}) {

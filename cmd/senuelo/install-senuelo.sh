@@ -1,9 +1,9 @@
 #!/bin/sh
-# Install the tagged v1 CLI for the current user. No system changes or shell profile edits.
+# Install the tagged CLI for the current user. No system changes or shell profile edits.
 set -eu
 umask 077
 
-tag=cli-v1.0.0-alpha.1
+tag=cli-v1.0.0-alpha.2
 platform=$(uname -s)-$(uname -m)
 case "$platform" in
     Darwin-arm64|Darwin-x86_64|Linux-aarch64|Linux-x86_64) ;;

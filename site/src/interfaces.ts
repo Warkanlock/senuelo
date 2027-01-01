@@ -1,7 +1,7 @@
 import { useMemo } from "react"
 import { contextFor, sampleDecoys, type Field } from "./demo"
 import { recordBytes } from "./fixture"
-import { installCLI, runC, runPython } from "./commands"
+import { runC, runPython } from "./commands"
 import type { SnippetLanguage } from "./snippet"
 
 type Native = "python" | "rust" | "shell" | "c" | "sqlite" | "postgresql" | "buffer"
@@ -104,7 +104,7 @@ console.log(openV2(key, context, row.${column}, saved))`)
     },
     {
       id:"shell", name:"Shell", language:"bash", label:name+".sh", source:fill("shell"), output:value,
-      title:"Run the CLI from a shell", command:installCLI(name+".sh"),
+      title:"Run the CLI from a shell", command:`PATH="$HOME/.local/bin:$PATH" sh ${name}.sh`,
       summary:"On macOS or Linux, the script writes one file per decoy and removes the temporary directory on exit."
     },
     {

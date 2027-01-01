@@ -4,19 +4,42 @@ Encrypt a field from standard input and read it back in the terminal. Once insta
 
 ## Install
 
-Build from `main` for automatic decoys, configurable counts and key recovery. The [standalone download](#install-the-fixed-count-binary) supports the fixed-count format only.
+The [CLI prerelease](https://github.com/Warkanlock/senuelo/releases/tag/cli-v1.0.0-alpha.2) runs on macOS (Apple silicon or Intel) and Linux (arm64 or x86_64). It includes automatic decoys, configurable counts and key recovery. It can still read and write fixed-count records.
 
-### Build from source instead
+The installer checks the binary against `SHA256SUMS` and installs it as `~/.local/bin/senuelo` without `sudo`. To upgrade, check the existing executable with `"$HOME/.local/bin/senuelo" --version` and move it aside first. The installer refuses to overwrite a different file.
 
-Install [Rust with Cargo](https://rustup.rs/) and run these commands at the root of a checkout of `main`.
+Sign in to [GitHub CLI](https://cli.github.com/) with `gh auth login` and run these commands in a new directory.
 
 ```sh
-cargo install --locked --path cmd/senuelo
-export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+gh release download cli-v1.0.0-alpha.2 -R Warkanlock/senuelo -p install-senuelo.sh &&
+  sh install-senuelo.sh &&
+  "$HOME/.local/bin/senuelo" demo
+```
+
+`demo` creates a fresh key in memory, encrypts a sample token with three decoys and prints `demo_8142` after opening the record. It writes no files.
+
+Put the download first on your shell’s search path. Check that `--version` reports `1.0.0-alpha.2` and that the help lists `spawn`, `seal-v2`, `backup`, `release` and `restore`.
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+senuelo --version
 senuelo --help
 ```
 
-Check that the help lists `spawn` and `seal-v2`. If you also installed the prebuilt CLI, use the full path to the Cargo binary.
+### Build from source instead
+
+Install [Rust with Cargo](https://rustup.rs/) and a C compiler. To build the same tagged release, run this command.
+
+```sh
+cargo install --locked --git https://github.com/Warkanlock/senuelo.git --tag cli-v1.0.0-alpha.2 senuelo-cli
+```
+
+To build the development version, run `cargo install --locked --path cmd/senuelo` from the root of a checkout of `main`. For either build, put Cargo’s binary directory first.
+
+```sh
+export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+senuelo --help
+```
 
 ## Encrypt one value
 
@@ -93,14 +116,13 @@ An existing key path or output directory stops creation. On failure, check the n
 
 ## Recover a key with two custodians
 
-The source CLI implements [R1](../../protocol/recovery.md). The downloadable binary predates these commands. Build the checkout and rehearse with temporary keys on a Unix filesystem that supports hard links.
+The [R1 recovery drill](../../protocol/recovery.md) uses temporary keys on a Unix filesystem that supports hard links. With the CLI on your `PATH`, run the following command from the repository root.
 
 ```sh
-cargo build --locked -p senuelo-cli --target-dir "$PWD/target" &&
-PATH="$PWD/target/debug:$PATH" sh cmd/senuelo/examples/recovery.sh
+sh cmd/senuelo/examples/recovery.sh
 ```
 
-The [script](examples/recovery.sh) prints `B3`. It deletes its temporary master key and the first holder's package before reading a seat assignment with the other two holders. It simulates all roles in one private directory.
+Without a checkout, save [`recovery.sh`](examples/recovery.sh) and run `sh recovery.sh`. The script prints `B3`. It deletes its temporary master key and the first holder's package before reading a seat assignment with the other two holders. It simulates all roles in one private directory.
 
 ### Back up one key generation
 
@@ -134,31 +156,3 @@ senuelo restore north/epoch/7 pinned two three restored
 The command verifies the releases and the recovered key before creating `restored`. Check a known encrypted field, import the key into the intended epoch and remove the temporary files. Use fresh output paths in a trusted private directory. New files use mode `0600`. An interruption can leave an incomplete set or a private `.senuelo-*` staging file. Inspect and discard incomplete output before retrying. Deleting files does not erase backups or snapshots.
 
 Anyone holding the restored key can read every field it protects. The two approvals apply only to recovery. Use [rotation](../../SPEC.md#74-rotation) to replace an exposed key.
-
-## Install the fixed-count binary
-
-The [CLI prerelease](https://github.com/Warkanlock/senuelo/releases/tag/cli-v1.0.0-alpha.1) runs on macOS with Apple silicon or Intel and Linux on x86_64 or arm64. It supports only records written with `seal`. Sign in to [GitHub CLI](https://cli.github.com/) with `gh auth login` and run these commands in a new directory.
-
-```sh
-gh release download cli-v1.0.0-alpha.1 -R Warkanlock/senuelo -p install-senuelo.sh &&
-  sh install-senuelo.sh &&
-  "$HOME/.local/bin/senuelo" demo
-```
-
-The installer checks the binary against the release’s `SHA256SUMS` and installs it as `~/.local/bin/senuelo` without `sudo`. If a different executable already exists there, the installer stops. Check the existing version and move it aside before retrying.
-
-`demo` creates a fresh key in memory, encrypts a sample token with three decoys and prints `demo_8142` after opening the record. It writes no files.
-
-If needed, add the first line below to your shell profile to keep the command on your `PATH`.
-
-```sh
-export PATH="$HOME/.local/bin:$PATH"
-senuelo --version
-senuelo --help
-```
-
-The [seat script](examples/seat.sh) uses three decoys with the fixed-count writer. To build the same tagged release with Cargo, run this command.
-
-```sh
-cargo install --locked --git https://github.com/Warkanlock/senuelo.git --tag cli-v1.0.0-alpha.1 senuelo-cli
-```

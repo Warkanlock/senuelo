@@ -51,7 +51,7 @@ flowchart LR
 3. Two custodians authorize the request independently. Each verifies its complete package and sends its secret release through a confidential, authenticated channel.
 4. The combiner verifies the releases and restores the key. Verify an existing field before resuming service. The combiner sees the full key. A running service that already has it needs no further approval to read records.
 
-Run the [North billing drill](Use-cases.md#restore-a-branch-key) or the [CLI walkthrough](https://github.com/Warkanlock/senuelo/tree/main/cmd/senuelo#recover-a-key-with-two-custodians) from `main`. Both simulate independent roles on one machine. See the [design rationale](https://github.com/Warkanlock/senuelo/blob/main/docs/adr/0012-threshold-recovery.md), [integration checks](Integration-checks.md#check-key-recovery) and [alpha recovery profile](https://blog.ignaciobrasca.com/senuelo/spec/#recovery) for the assumptions, failure and rotation rules.
+Run the [North billing drill](Use-cases.md#restore-a-branch-key) from `main` or use the [standalone CLI](Command-line.md#install-the-cli) for the [CLI walkthrough](https://github.com/Warkanlock/senuelo/tree/main/cmd/senuelo#recover-a-key-with-two-custodians). Both simulate independent roles on one machine. See the [design rationale](https://github.com/Warkanlock/senuelo/blob/main/docs/adr/0012-threshold-recovery.md), [integration checks](Integration-checks.md#check-key-recovery) and [alpha recovery profile](https://blog.ignaciobrasca.com/senuelo/spec/#recovery) for the assumptions, failure and rotation rules.
 
 ## Prepare readers and writers
 

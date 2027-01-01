@@ -85,14 +85,14 @@ flowchart LR
 
 ## Choose an interface
 
-The [examples by language](Examples.md) use three decoys and accept a configurable count. Download the JavaScript module or build from `main`. The prebuilt CLI and tagged libraries support only the older fixed-count format.
+The [examples by language](Examples.md) use three decoys and accept a configurable count. Download the JavaScript module or CLI, or build from `main`. The v1.0.0 libraries support only the older fixed-count format.
 
 | Interface | Try it |
 | --- | --- |
 | [JavaScript](Examples.md#javascript) | Run the example with Node.js or [find a stored record](https://blog.ignaciobrasca.com/senuelo/guides.html#javascript) with the same module. |
 | [Python](Examples.md#python) | Pass bytes to the shared library with `ctypes`. |
 | [Rust](Examples.md#rust) | Seal a field in memory or [install the crates](Getting-started.md#install-the-rust-crates). |
-| [Shell](Examples.md#shell) | [Build the CLI](Command-line.md#install-from-main) and choose the count per write. |
+| [Shell](Examples.md#shell) | [Install the CLI](Command-line.md#install-the-cli) and choose the count per write. |
 | [C](Examples.md#c) | Call the C ABI with buffers you own. |
 | [SQLite](Examples.md#sqlite) · [PostgreSQL](Examples.md#postgresql) | Read an email by reference in one transaction. |
 

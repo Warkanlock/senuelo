@@ -274,7 +274,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
       ["JavaScript","javascript","curl -fsSLO","encrypt(",memberNumber],
       ["Python","python","python3 -B sample_member.py","from senuelo import Senuelo",memberNumber],
       ["Rust","rust","cargo add --git","MasterKey::generate",memberNumber],
-      ["CLI","bash","cargo install --locked --path cmd/senuelo","senuelo open",memberNumber],
+      ["CLI","bash","gh release download cli-v","senuelo open",memberNumber],
       ["C","c","cc -std=c11","senuelo.h",memberNumber],
       ["SQLite","rust","senuelo-sqlite --example sample_member_sqlite","db.transaction","Input  MBR-2784\nRead   MBR-2784"],
       ["PostgreSQL","rust","senuelo-postgres --example sample_member_postgresql","build_transaction()",memberNumber]
@@ -288,6 +288,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
         assert.equal(await install.getByRole("tabpanel").count(),1)
         const commands = await active.locator(".run-example code.language-bash").allTextContents()
         assert.ok(commands.some(text=>text.includes(command)),name)
+        if (name==="CLI") assert.equal(commands[1],'PATH="$HOME/.local/bin:$PATH" sh sample_member.sh')
         if (name==="Rust" || name==="SQLite" || name==="PostgreSQL") {
           const adapter = name==="Rust" ? "" : name==="SQLite" ? " senuelo-sqlite" : " senuelo-postgres"
           assert.equal(commands[0],"cargo add --git https://github.com/Warkanlock/senuelo.git --branch main senuelo"+adapter)

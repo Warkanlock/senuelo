@@ -21,7 +21,7 @@ Choosing an interface saves the current example and its temporary key in tab sto
 | --- | --- |
 | Store each value in its own row | [JavaScript](#store-each-value-in-its-own-row) `encryptAuto` and `recover` or [Rust](Getting-started.md#run-the-sqlite-example) `Policy::seal_auto` and `rows::resolve` |
 | Pack the values into one record | [JavaScript](https://blog.ignaciobrasca.com/senuelo/guides.html#configurable) `sealV2`, [Python](Integration-checks.md#use-the-python-binding) `seal_v2`, [C](Integration-checks.md#call-the-c-interface) `senuelo_v2_seal` or [Rust](Storage.md#packed-records) `MasterKey::seal_v2` |
-| Encrypt files from the shell | [Build the CLI](Command-line.md#install-from-main) and run `senuelo seal-v2` |
+| Encrypt files from the shell | [Install the CLI](Command-line.md#install-the-cli) and run `senuelo seal-v2` |
 | Report across databases | [Run the invoice report](Use-cases.md#report-across-two-databases) with two independent keys |
 
 Each pickup script prints `+12025550142`. These examples use three decoys. Choose [1 to 255 decoys](Choosing-decoys.md#choose-a-count) for your field. With three, a packed record takes 1,189 bytes. The [database examples](#database-adapters) use the same layout for billing emails.
@@ -86,7 +86,7 @@ The phone profile generates three fictional numbers for each write. The example 
 
 ## Native setup
 
-For the CLI, Python, Rust, C or either database adapter, install Git, [Rust with Cargo](https://rustup.rs/) and a C compiler. Run these examples from a checkout of `main`.
+For Python, Rust, C or either database adapter, install Git, [Rust with Cargo](https://rustup.rs/) and a C compiler. Run these examples from a checkout of `main`.
 
 ```sh
 git clone --branch main https://github.com/Warkanlock/senuelo.git
@@ -157,15 +157,7 @@ For persistent data, load the same key on each run. See [key management](Key-man
 
 ## Shell
 
-From [a checkout of `main`](#native-setup), install the CLI and run [pickup.sh](https://github.com/Warkanlock/senuelo/blob/main/cmd/senuelo/examples/pickup.sh). The script creates a temporary key and deletes its files on exit.
-
-```sh
-cargo install --locked --path cmd/senuelo
-export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
-sh cmd/senuelo/examples/pickup.sh
-```
-
-The script uses `seal-v2`. The [prebuilt CLI](Command-line.md#install-the-cli) only supports the older fixed-count format.
+[Install the CLI](Command-line.md#install-the-cli), then run the script below or save [`pickup.sh`](https://github.com/Warkanlock/senuelo/blob/main/cmd/senuelo/examples/pickup.sh) and run `sh pickup.sh`. The script creates a temporary key and deletes its files on exit.
 
 ```sh
 #!/bin/sh

@@ -3,7 +3,7 @@ import { GuideHeader, GuideIndex } from "./guide-index"
 import { GuideSample, SampleControls, useGuideSample } from "./guide-sample"
 import { contextFor, rowName } from "./demo"
 import { storageSizes } from "./fixture"
-import { ExampleFile, ExampleNote, SaveFile } from "./example-file"
+import { ExampleFile, ExampleNote, InstallCLI, SaveFile } from "./example-file"
 import { Walkthrough } from "./walkthrough"
 import { useInterface } from "./use-interface"
 import { GetStarted } from "./start"
@@ -17,7 +17,7 @@ import { Examples } from "./examples"
 import { QuestionTabs } from "./questions"
 import { Snippet, RustProgram, programs } from "./snippet"
 import { StoreKeys } from "./store-keys"
-import { addCrate, cloneSource, installFixedCLI, repo } from "./commands"
+import { addCrate, buildCLI, cloneSource, repo } from "./commands"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 
 function JavaScript() {
@@ -111,9 +111,9 @@ function Quickstart() {
       <h2>Install Señuelo</h2>
       <SampleControls/>
       <ExampleNote field={current} count={count}/>
-      <p>Start with the <a href="#javascript">JavaScript module</a> or clone the <a href={repo}>source repository</a> for the CLI, native libraries and database adapters.</p>
+      <p>The <a href="#javascript">JavaScript module</a> and <a href="#start-shell">CLI</a> run without Rust. Clone the <a href={repo}>source repository</a> for native libraries and database adapters.</p>
       <details open>
-        <summary>Set up the examples</summary>
+        <summary>Set up the source examples</summary>
         <p>Install Git and <a href="https://rustup.rs/">Rust with Cargo</a>. Run the commands for your interface from the repository root.</p>
         <Snippet language="bash" label="Clone the source" code={cloneSource}/>
       </details>
@@ -133,28 +133,33 @@ function Quickstart() {
           return <TabsContent key={id+current.row+count} value={id}>
             <h3>{example.title}</h3>
             <p>{example.summary}</p>
+            {id==="shell" && <InstallCLI/>}
             {id==="postgresql" && <p><a href={repo+"/blob/main/CONTRIBUTING.md#postgresql"}>Set up a local database</a> before running the program.</p>}
             {id==="c" && <p>The <a href={repo+"/blob/main/crates/senuelo-ffi/include/senuelo.h"}>C header</a> defines the buffer sizes and return codes.</p>}
             {id==="javascript" ?
               <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <ExampleFile file={example}/> together. Run the command in that folder.</p> :
               <SaveFile example={example}/>}
-            <Snippet language="bash" label={id==="javascript" ? "Run with Node.js" : "Run from the repository root"} code={command}/>
+            <Snippet language="bash" label={id==="javascript" ? "Run with Node.js" : id==="shell" ? "Run the example" : "Run from the repository root"} code={command}/>
             <samp>{output}</samp>
             <Snippet language={language} label={label} code={source}/>
             {(id==="rust" || id==="sqlite" || id==="postgresql") &&
               <details><summary>Add to an existing Cargo project</summary>
                 <Snippet language="bash" label="In your Cargo project" code={addCrate[id]}/>
               </details>}
-            {id==="shell" && <details>
-              <summary>Standalone download for fixed-count records</summary>
-              <p>This older CLI requires three decoys and runs without Rust. Sign in with <code>gh auth login</code>. In an empty directory, install the command in <code>~/.local/bin</code> and run the built-in demo.</p>
-              <Snippet language="bash" label="Install the fixed-count CLI" code={installFixedCLI}/>
-              <samp>demo_8142</samp>
-              <Snippet language="bash" label="Use the standalone CLI in this shell" code={'export PATH="$HOME/.local/bin:$PATH"\nsenuelo --help'}/>
-              <p>After setting <code>PATH</code>, save this as <code>seat.sh</code> and run <code>sh seat.sh</code>. It prints <code>B3</code>.</p>
-              <Snippet language="bash" label="seat.sh" code={programs.cli}/>
-              <p className="hint">The script puts the reference and record in one directory, which reveals their association. It deletes the directory on exit.</p>
-            </details>}
+            {id==="shell" && <>
+              <p>This example supplies decoys to <code>seal-v2</code>. Use <code>spawn</code> to generate them or try the <a href="#recovery">key recovery drill</a>.</p>
+              <details>
+                <summary>Build the CLI from source instead</summary>
+                <p>Save <code>{label}</code> in the repository root and run these commands there.</p>
+                <Snippet language="bash" label="Build and run" code={buildCLI(label)}/>
+              </details>
+              <details>
+                <summary>Read and write fixed-count records</summary>
+                <p>For compatibility, <code>seal</code> takes three decoys. Save this as <code>seat.sh</code> and run <code>PATH="$HOME/.local/bin:$PATH" sh seat.sh</code>. It prints <code>B3</code>.</p>
+                <Snippet language="bash" label="seat.sh" code={programs.cli}/>
+                <p className="hint">The script puts the reference and record in one directory, which reveals their association. It deletes the directory on exit.</p>
+              </details>
+            </>}
           </TabsContent>
         })}
       </Tabs>

@@ -2,6 +2,12 @@
 
 The [alpha specification](SPEC.md) defines the v1 and v2 record formats. Software releases and wire versions have separate identifiers.
 
+## CLI 1.0.0-alpha.2
+
+- [Download the CLI](cmd/senuelo/#install) for macOS or Linux on ARM64 or x86_64. The installer leaves an existing binary in place. Move it aside before upgrading.
+- Use `spawn` to generate decoys or `seal-v2` to supply 1 to 255 files. `open` reads both v1 and v2 records. The original `seal` command still writes v1.
+- Rehearse [two-of-three key recovery](cmd/senuelo/#recover-a-key-with-two-custodians) with `backup`, `release` and `restore`.
+
 ## CLI 1.0.0-alpha.1
 
 - [Install the standalone command](cmd/senuelo/#install) on macOS or Linux. The CLI release is separate from the v1.0.0 library release.

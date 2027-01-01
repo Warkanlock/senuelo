@@ -99,7 +99,7 @@ The example simulates both workers in one process with temporary keys. In deploy
 
 ## Getting started
 
-**The current wire format is [v2](SPEC.md#10-configurable-records).** Choose 1 to 255 decoys and store a packed record or separate encrypted rows. Use the [JavaScript module](site/src/sdk/) or [build from source](#install) for configurable decoys. The tagged release and prebuilt CLI support fixed-count records only.
+**The current wire format is [v2](SPEC.md#10-configurable-records).** Choose 1 to 255 decoys and store a packed record or separate encrypted rows. Use the [JavaScript module](site/src/sdk/), [download the CLI](#install-the-cli) for packed records or [build from source](#install). The [v1.0.0 libraries](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) support fixed-count records only.
 
 For a single field, save [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) and [`phone.mjs`](https://blog.ignaciobrasca.com/senuelo/phone.mjs) in one directory. Run `node phone.mjs` on Node.js 22 or later. It recovers `+12025550142` from four encrypted rows.
 
@@ -123,35 +123,27 @@ For a persistent field, load the same key after a restart. The reference and all
 
 ### Install the CLI
 
-From a [checkout of `main`](#install), install the current CLI with [Cargo](https://rustup.rs/). Verify that `senuelo --help` lists `spawn`. [Encrypt one value](cmd/senuelo/#encrypt-one-value) with generated decoys or [try a seat assignment](cmd/senuelo/#try-a-seat-assignment) with two decoy files.
+The [standalone CLI](https://github.com/Warkanlock/senuelo/releases/tag/cli-v1.0.0-alpha.2) runs on macOS (Apple silicon or Intel) and Linux (arm64 or x86_64) without Rust or a database. It can generate decoys, read both record formats and [recover a key with two custodians](cmd/senuelo/#recover-a-key-with-two-custodians).
 
-```sh
-cargo install --locked --path cmd/senuelo
-export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
-senuelo --help
-```
-
-<details>
-<summary>Standalone download for fixed-count records</summary>
-
-Run Señuelo directly on macOS (Apple silicon or Intel) or Linux (x86_64 or arm64).
-The standalone command needs no source checkout, Rust toolchain, library setup or database.
+The installer checks the binary against `SHA256SUMS` and installs it as `~/.local/bin/senuelo` without `sudo`. To upgrade, check the existing executable with `"$HOME/.local/bin/senuelo" --version` and move it aside first. The installer refuses to overwrite a different file.
 
 Sign in to [GitHub CLI](https://cli.github.com/) with `gh auth login`. In a new directory, run these commands.
 
 ```sh
-gh release download cli-v1.0.0-alpha.1 -R Warkanlock/senuelo -p install-senuelo.sh &&
+gh release download cli-v1.0.0-alpha.2 -R Warkanlock/senuelo -p install-senuelo.sh &&
   sh install-senuelo.sh &&
   "$HOME/.local/bin/senuelo" demo
 ```
 
-The installer verifies the binary’s SHA-256 checksum and installs it in `~/.local/bin` without `sudo`.
-The built-in demo checks the installation in memory. Run the [fixed-count seat script](cmd/senuelo/examples/seat.sh) to recover `B3`.
+The demo prints `demo_8142`. Use the new command in this shell and check that `--version` reports `1.0.0-alpha.2`.
 
-If `senuelo` is missing from your shell’s search path, run `export PATH="$HOME/.local/bin:$PATH"`.
-Try `senuelo --help` or [encrypt a field from standard input](#command-line).
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+senuelo --version
+senuelo --help
+```
 
-</details>
+[Encrypt one value](cmd/senuelo/#encrypt-one-value) with generated decoys, [try a seat assignment](#command-line) with decoy files or [build the CLI from source](cmd/senuelo/#build-from-source-instead).
 
 ## Choose a decoy count
 
@@ -306,13 +298,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 <details>
 <summary>Shell · Unix CLI</summary>
 
-From the repository root, build the CLI and run [`pickup.sh`](cmd/senuelo/examples/pickup.sh). It uses a temporary directory and removes it on exit.
-
-```sh
-cargo install --locked --path cmd/senuelo
-export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
-sh cmd/senuelo/examples/pickup.sh
-```
+[Install the CLI](#install-the-cli), then run the script below or save it as [`pickup.sh`](cmd/senuelo/examples/pickup.sh) and run `sh pickup.sh`. It uses a temporary directory and removes it on exit.
 
 ```sh
 #!/bin/sh
@@ -553,7 +539,7 @@ revision=$(git -C /path/to/senuelo rev-parse HEAD) &&
 <details>
 <summary>Reproduce a fixed-count deployment</summary>
 
-The [tagged libraries](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) include Rust, SQL and C. The [standalone CLI](https://github.com/Warkanlock/senuelo/releases/tag/cli-v1.0.0-alpha.1) has its own prerelease. Check the Git revision when comparing builds. The workspace and the tagged libraries report the same package version.
+The [tagged libraries](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) include Rust, SQL and C. For compatibility with these libraries, use [`senuelo seal`](cmd/senuelo/#exchange-a-field) with three decoy files. Check the Git revision when comparing builds. The workspace and the tagged libraries report the same package version.
 
 ```sh
 git clone --branch v1.0.0 https://github.com/Warkanlock/senuelo.git
@@ -563,7 +549,7 @@ git clone --branch v1.0.0 https://github.com/Warkanlock/senuelo.git
 
 ## Command line
 
-Use the [source CLI](#install-the-cli) to protect a seat assignment in a temporary directory. For the standalone binary, run the [fixed-count seat script](cmd/senuelo/examples/seat.sh).
+Use the [CLI](#install-the-cli) to protect a seat assignment in a temporary directory. The example writes a packed v2 record. For older readers, use the [fixed-count seat script](cmd/senuelo/examples/seat.sh).
 
 ```sh
 (
@@ -605,7 +591,7 @@ Custodians 2 and 3 restored the key and verified the original field.
 
 The drill rejects two copies of the same release. [Shamir sharing](protocol/recovery.md#release-and-restore) requires two distinct shares here. Decoys hide each share’s position. A lost billing record still needs a database backup. One process simulates all three custodians.
 
-The [source CLI](cmd/senuelo/#recover-a-key-with-two-custodians) also supports `backup`, `release` and `restore`. The [alpha recovery profile](protocol/recovery.md) requires a trusted manifest and separate wrapping keys. Ordinary reads still use one master key.
+The [CLI](cmd/senuelo/#recover-a-key-with-two-custodians) also supports `backup`, `release` and `restore`. The [alpha recovery profile](protocol/recovery.md) requires a trusted manifest and separate wrapping keys. Ordinary reads still use one master key.
 
 ## Protect a field in Rust
 

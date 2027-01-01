@@ -177,16 +177,16 @@ test("Guide tabs show the checked-in examples, explain each diagram and copy com
   win.location.hash = "#start"
   await currentGuide("#start")
   await tab("#examples","CLI")
-  const install = element("#examples pre code").textContent
-  assert.equal(install,'cargo install --locked --path cmd/senuelo\nexport PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"\nsh sample_order.sh')
-  assert.ok(source("../README.md").includes(install.replace("sample_order.sh","cmd/senuelo/examples/pickup.sh")))
+  const standalone = element("#examples pre code").textContent
+  const version = source("../cmd/senuelo/Cargo.toml").match(/^version = "([^"]+)"/m)[1]
+  assert.equal(standalone,`gh release download cli-v${version} -R Warkanlock/senuelo -p install-senuelo.sh &&\n  sh install-senuelo.sh &&\n  "$HOME/.local/bin/senuelo" demo`)
+  assert.ok(source("../README.md").includes(standalone))
+  assert.equal(element("#examples .snippet:has(+ samp) pre code").textContent,'PATH="$HOME/.local/bin:$PATH" sh sample_order.sh')
   assert.equal(element("#examples samp").textContent, "+12025550142")
   assert.match(element("#examples samp + .snippet pre code").textContent,/for decoy in \+12025550173 \+12025550126 \+12025550191/)
-  const standalone = element("#examples details pre code").textContent
-  assert.match(standalone, /^gh release download cli-v\S+ -R Warkanlock\/senuelo -p install-senuelo\.sh &&\n  sh install-senuelo\.sh &&\n  "\$HOME\/\.local\/bin\/senuelo" demo$/)
-  assert.ok(source("../README.md").includes(standalone))
-  assert.equal(element("#examples details samp").textContent, "demo_8142")
-  assert.equal(element("#examples details .snippet:last-of-type pre code").textContent, readFileSync("../cmd/senuelo/examples/seat.sh", "utf8"))
+  assert.match(element("#examples").textContent,/demo_8142/)
+  assert.equal(element("#examples details pre code").textContent,'cargo install --locked --path cmd/senuelo\nexport PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"\nsh sample_order.sh')
+  assert.equal(element("#examples details + details pre code").textContent, readFileSync("../cmd/senuelo/examples/seat.sh", "utf8"))
   for (const [name,operation,command] of [
     ["Rust","key.seal_v2(","--example sample_order_rust"],
     ["C","senuelo_v2_seal(","sample_order.c"],

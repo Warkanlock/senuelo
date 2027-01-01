@@ -7,11 +7,11 @@ export const addCrate = {
   postgresql: core + " senuelo-postgres"
 }
 
-export const installCLI = (file:string) => `cargo install --locked --path cmd/senuelo
+export const buildCLI = (file:string) => `cargo install --locked --path cmd/senuelo
 export PATH="\${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
 sh ${file}`
 
-export const installFixedCLI = `gh release download cli-v1.0.0-alpha.1 -R Warkanlock/senuelo -p install-senuelo.sh &&
+export const installCLI = `gh release download cli-v1.0.0-alpha.2 -R Warkanlock/senuelo -p install-senuelo.sh &&
   sh install-senuelo.sh &&
   "$HOME/.local/bin/senuelo" demo`
 

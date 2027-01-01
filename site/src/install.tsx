@@ -3,7 +3,7 @@ import { addCrate, cloneSource, repo } from "./commands"
 import { useInterface } from "./use-interface"
 import { usePrograms, type Example } from "./interfaces"
 import type { Field } from "./demo"
-import { ExampleFile, ExampleNote, SaveFile } from "./example-file"
+import { ExampleFile, ExampleNote, InstallCLI, SaveFile } from "./example-file"
 import { Snippet } from "./snippet"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 
@@ -20,6 +20,12 @@ function Setup({example}:{example:Example}) {
     <p>Run this in a new Cargo binary project.</p>
     <Snippet language="bash" label="Add the library" code={addCrate.rust}/>
     <p>Save <ExampleFile file={example}/> as <code>src/main.rs</code> and run <code>cargo run</code>.</p>
+  </>
+  if (id==="shell") return <>
+    <h3>{example.title}</h3>
+    <InstallCLI/>
+    <SaveFile example={example}/>
+    <Snippet language="bash" label="Run the example" code={command}/>
   </>
   return <>
     <h3>{example.title}</h3>

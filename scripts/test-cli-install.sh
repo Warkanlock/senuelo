@@ -47,7 +47,14 @@ install_cli
 install_cli
 cmp "$bin" "$dest"
 test "$("$dest" demo)" = demo_8142
-PATH="$HOME/.local/bin:$PATH" sh cmd/senuelo/examples/seat.sh > "$work/output"
+export PATH="$HOME/.local/bin:$PATH"
+sh cmd/senuelo/examples/seat.sh > "$work/output"
 printf B3 | cmp - "$work/output"
+sh cmd/senuelo/examples/recovery.sh > "$work/output"
+printf B3 | cmp - "$work/output"
+"$dest" keygen "$work/key"
+printf %s alex@example.invalid | "$dest" spawn "$work/key" customer/42/email "$work/field" 2 email
+"$dest" open "$work/key" customer/42/email "$work/field" > "$work/output"
+printf %s alex@example.invalid | cmp - "$work/output"
 test -z "$(find "$HOME/.local/bin" -name '.senuelo.*' -print)"
 echo "Verified CLI installation and round trips for $asset"

@@ -29,7 +29,7 @@ Pick the same count for fields that should blend together. If only priority orde
 
 ## Generate the values
 
-The [one-input phone example](Examples.md#store-each-value-in-its-own-row) uses `encryptAuto(key, field, phone, { profile: "phone" })`. The default count is three. Change the public count with `{ profile: "phone", count: 7 }` and use the same count for recovery. The source CLI offers [the same operation](Command-line.md#generate-decoys-automatically).
+The [one-input phone example](Examples.md#store-each-value-in-its-own-row) uses `encryptAuto(key, field, phone, { profile: "phone" })`. The default count is three. Change the public count with `{ profile: "phone", count: 7 }` and use the same count for recovery. The CLI offers [the same operation](Command-line.md#generate-decoys-automatically).
 
 Choose `opaque` for 32 hexadecimal characters, `email` for fictional addresses at `example.invalid` or `phone` for fictional US numbers. The [profiles](https://blog.ignaciobrasca.com/senuelo/spec/#25-automatic-decoys) draw independently of the input and allow repeats. They do not check your business rules. Keep explicit decoys when values must be unique or reflect a particular population.
 
