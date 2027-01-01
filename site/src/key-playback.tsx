@@ -13,8 +13,12 @@ type Frame = {read:Preview,step:number,playing:boolean}
 
 export function usePlayback() {
   const [frame,set] = useState<Frame|null>(null)
+  const [choice,pick] = useState<{opened:boolean,index:number}>()
   const step = frame?.step ?? -1
+  const opened = step>=2
+  const selected = choice?.opened===opened ? choice.index : opened && frame ? frame.read.opened.position : 0
   function select(index:number) {
+    if ((index>=2)!==opened) pick(undefined)
     set(current=>current && {...current,step:index,playing:false})
   }
   useEffect(()=>{
@@ -32,10 +36,11 @@ export function usePlayback() {
     }
   },[frame,step])
   return {
-    step,select,read:frame?.read,playing:frame?.playing,
+    step,select,selected,inspect:(index:number)=>pick({opened,index}),read:frame?.read,playing:frame?.playing,
     returned:frame?.step===last ? frame.read : null,
-    reset:()=>set(null),
+    reset() { pick(undefined); set(null) },
     start(read:Preview) {
+      pick(undefined)
       const reduced = matchMedia(reduce).matches
       set({read,step:reduced ? last : 0,playing:!reduced})
     }
@@ -103,11 +108,12 @@ function Info({id,label,children}:{id:string,label:string,children:React.ReactNo
 
 export function KeyPlayback({example}:{example:Example}) {
   const {field,count,result,playback} = example
-  const {read,step,playing,returned,select} = playback
+  const {read,step,playing,returned,select,selected} = playback
   const row = rowName(field)
   const label = field.name
   const opened = step>=2
   const checked = read?.checked ?? []
+  const inspected = opened ? checked.find(item=>item.index===selected)?.id : undefined
   const matches = new Set(checked.map(item=>item.id))
   const scene = useRef<HTMLDivElement>(null)
   const captions = [
@@ -117,12 +123,22 @@ export function KeyPlayback({example}:{example:Example}) {
     `The service skips ${count} ${count===1?"decoy":"decoys"} and returns your value. A missing or altered row stops the read.`
   ]
 
+  // Row order in the database differs from slot order in the pond.
+  useLayoutEffect(()=>{
+    if (!inspected) return
+    for (const item of scene.current!.querySelectorAll<HTMLElement>("[data-inspected]")) {
+      const list = item.parentElement!
+      if (list.scrollHeight>list.clientHeight) {
+        list.scrollTop = item.offsetTop-(list.clientHeight-item.offsetHeight)/2
+      }
+    }
+  },[inspected])
+
   useLayoutEffect(()=>{
     if (!opened) return
     const root = scene.current!
     const list = root.querySelector<HTMLOListElement>(".film-open")!
     const real = list.querySelector<HTMLElement>('[data-role="real"]')!
-    list.scrollTop = real.offsetTop-(list.clientHeight-real.offsetHeight)/2
     // On short screens bring the result into view only while the reader is
     // still at the control. Never pull someone back after they scroll away.
     const action = document.getElementById("use-key")!
@@ -178,7 +194,7 @@ export function KeyPlayback({example}:{example:Example}) {
           <dt>{result?.rows.length ?? 0} encrypted rows for two {row.toLowerCase()}s</dt>
           <dd className="encrypted">
             <ol tabIndex={count>3 ? 0 : undefined} aria-label="Encrypted rows">
-              {result?.rows.map(({id,entry})=><li key={id} data-match={step>=1 ? matches.has(id) : undefined}>
+              {result?.rows.map(({id,entry})=><li key={id} data-inspected={id===inspected || undefined} data-match={step>=1 ? matches.has(id) : undefined}>
                 <code>{entry}</code>{step>=1 && matches.has(id) && <span className="sr-only">Matched</span>}
               </li>)}
             </ol>
@@ -191,7 +207,7 @@ export function KeyPlayback({example}:{example:Example}) {
           <Info id="service" label="How the service verifies rows">The {field.worker.toLowerCase()} uses XChaCha20-Poly1305 to verify all {count+1} rows and decrypt their labels. Only the {label.toLowerCase()} marked real is returned.</Info>
         </div>
         {opened ? <ol className="film-open" aria-label="Rows opened by the service" tabIndex={count>3 ? 0 : undefined}>
-          {checked.map(item=><li key={item.id} data-role={item.original?"real":"decoy"}>
+          {checked.map(item=><li key={item.id} data-inspected={item.id===inspected || undefined} data-role={item.original?"real":"decoy"}>
             <code>{item.entry}</code><code dir="auto">{item.input}</code>
             <strong>{item.original?"Real":"Decoy"}</strong>
           </li>)}

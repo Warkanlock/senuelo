@@ -374,3 +374,55 @@
 @media (scripting:none) {
   .showcase :is(.cycle,[role=tablist],.snippet button) { display:none; }
 }
+
+/* One duck per value in the landing demo and guide exercises. */
+.sample-pond {
+  --bill:#ffbf39; background:#e5efff; border-radius:.875rem; padding:1.25rem 1.5rem;
+  color:var(--ink); margin:0 0 1.5rem; font:var(--title-3);
+}
+.pond-ducks button { color:var(--signal); }
+.ripples { color:#7893dd; }
+.pond-title,.sample-pond figcaption,.pond-ducks {
+  display:flex; align-items:center; flex-wrap:wrap; gap:.625rem 1rem;
+}
+.pond-title { justify-content:space-between; min-height:2.5rem; }
+.pond-title > span { font:var(--body-6); color:var(--copy); }
+.pond-title .slot-window { margin:0; }
+.pond-title .slot-window :is(button,select) { background:#ffffffbd; }
+.pond-ducks { justify-content:center; gap:.25rem; margin:.875rem auto 1rem; }
+.pond-ducks button {
+  display:grid; justify-items:center; width:calc(25% - .25rem); max-width:12rem;
+  font:var(--button-sm); border-radius:.625rem; padding:.25rem 0;
+}
+.pond-ducks svg { width:100%; max-width:11rem; }
+.pond-ducks span { line-height:1.45; padding:.125rem .625rem; border-radius:1rem; }
+.pond-ducks button[aria-pressed=true] span { color:white; background:var(--signal); }
+.pond-ducks button[data-original] { color:var(--ink); }
+.pond-ducks button[data-original] span { outline:2px solid var(--ink); outline-offset:1px; }
+.pond-ducks button[data-original][aria-pressed=true] span { background:var(--ink); }
+.pond-ducks button:hover { background:#ffffff80; }
+.sample-pond figcaption {
+  padding:.625rem 1rem; color:var(--copy); font:var(--body-6); border-radius:.6rem;
+  background:#ffffffbd; gap:.25rem .875rem;
+}
+.sample-pond figcaption strong { color:var(--ink); font:var(--button-sm); }
+.sample-pond figcaption code { font:var(--code); color:var(--signal); white-space:pre-wrap; overflow-wrap:anywhere; }
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes settle { from { opacity:0; translate:0 -7px; } }
+  .pond-ducks svg { transition:transform .25s var(--ease); }
+  .pond-ducks button:is(:hover,:focus-visible) svg { transform:translateY(-.25rem) rotate(-3deg); }
+  .pond-ducks [data-original] svg { animation:settle .4s var(--ease); }
+}
+@media (forced-colors:active) {
+  .pond-ducks [aria-pressed=true] span { outline:2px solid Highlight; }
+}
+@container (width < 38rem) {
+  .sample-pond { padding:1rem; margin-bottom:1rem; }
+  .pond-title { min-height:0; }
+  .pond-ducks span { font-size:.75rem; padding:.15rem .25rem; }
+  .sample-pond figcaption { padding:.625rem; }
+}
+@container (width < 22rem) {
+  .pond-ducks button { width:calc(50% - .25rem); }
+  .pond-ducks svg { max-width:5rem; }
+}

@@ -15,7 +15,7 @@ import { Install } from "./install"
 
 declare const REPO_INFO: { stars:number|null, license:string, version:string }
 
-function Intro({onUseKey}:{onUseKey:()=>void}) {
+function Intro({example}:{example:Example}) {
   const {stars, license, version} = REPO_INFO
   return <section className="hero first-look" id="storage">
     <div>
@@ -33,7 +33,12 @@ function Intro({onUseKey}:{onUseKey:()=>void}) {
         <span>Latest {version}</span>
       </a>
     </div>
-    <figure className="habitat"><Ducks onUseKey={onUseKey}/></figure>
+    <figure className="habitat"><Ducks key={example.result?.reference} count={example.count} ready={!!example.result}
+      onUseKey={()=>{
+        const position = example.play()
+        focusPlayback()
+        return position
+      }}/></figure>
   </section>
 }
 
@@ -85,7 +90,7 @@ function FieldExample({example}:{example:Example}) {
         <StorageFigure key={field.row} example={example}/>
       </details>
       <div className="demo-links">
-        {example.result && <a className="primary-link" data-continue href="./guides.html#slots" aria-describedby="carry-note">Continue in guides <ArrowUpRightIcon weight="bold" size={17} aria-hidden="true"/></a>}
+        {example.result && <a className="primary-link" data-continue href="./guides.html#flow" aria-describedby="carry-note">Continue in guides <ArrowUpRightIcon weight="bold" size={17} aria-hidden="true"/></a>}
         <a className="text-link" href="#start">Install Señuelo <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
       </div>
       {example.result && <p id="carry-note">Choosing an interface or continuing to the guides saves this sample and its temporary key in this tab. Reset the sample in Guides to clear it.</p>}
@@ -225,7 +230,7 @@ export function Home() {
     <a href="#main" className="skip">Skip to content</a>
     <Navigation/>
     <main id="main" tabIndex={-1}>
-      <Intro onUseKey={()=>{ example.play(); focusPlayback() }}/>
+      <Intro example={example}/>
       <div className="chapters">
         <FieldExample example={example}/>
         <UseCases example={example}/>

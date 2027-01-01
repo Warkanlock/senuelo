@@ -1,7 +1,8 @@
 import { LessonHeader, LessonPath } from "./lesson"
 import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from "react"
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
-import { Placement, SlotWindow, visibleSlots } from "./placement"
+import { Placement } from "./placement"
+import { SlotWindow, visibleSlots } from "./slot-window"
 import { useGuideSample } from "./guide-sample"
 import type { StackProps } from "./stack"
 

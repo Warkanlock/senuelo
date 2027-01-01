@@ -1,6 +1,7 @@
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
 import { useGuideSample } from "./guide-sample"
-import { FlockArt, SamplePond } from "./guide-flock"
+import { FlockArt } from "./guide-flock"
+import { SamplePond } from "./sample-pond"
 
 const lessons = [
   ["sample", "Encrypt a value"],
@@ -13,7 +14,7 @@ const lessons = [
 type Lesson = typeof lessons[number][0]
 
 export function LessonHeader({at}:{at:Lesson}) {
-  const {current,count} = useGuideSample()
+  const {current,count,selection,stage,opened} = useGuideSample()
   const captions = {
     "value-rows": `Pack all ${count+1} encrypted values in one record or give each its own row.`,
     "use-cases": "The worker needs the original ID to find this group of encrypted values.",
@@ -26,7 +27,7 @@ export function LessonHeader({at}:{at:Lesson}) {
           <span>{i+1}</span> <b>{title}</b>
         </a>)}
     </nav>
-    {at==="sample" || at==="flow" ? <SamplePond/> :
+    {at==="sample" || at==="flow" ? <SamplePond {...selection} stage={stage} original={opened?.position}/> :
       <div className="lesson-flock">
         <FlockArt rows={count+1}/>
         <div>

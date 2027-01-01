@@ -22,7 +22,7 @@ export function inputs(slotCount:number):Sample {
   return {
     code:"", token:"", recordBytes:recordBytes(slotCount),
     slots:Array.from({length:slotCount},(_,index)=>({
-      index,start:0,ciphertext:"",shades:patterns[index%patterns.length]
+      index,start:0,preview:"",ciphertext:"",shades:patterns[index%patterns.length]
     }))
   }
 }
@@ -34,7 +34,10 @@ export function decodeRecord({record,reference,token}:{record:Uint8Array,referen
     slots:Array.from({length:slots}, (_,index) => {
       const start = header.length + slotSize * index
       const bytes = record.subarray(start+24,start+280)
-      return {index, start, ciphertext:hex(bytes), shades:Array.from(bytes,byte=>byte>>6)}
+      // Match the shortened complete entry shown in the separate-row table.
+      const end = start+slotSize
+      const preview = hex(record.subarray(start,start+4))+"…"+hex(record.subarray(end-4,end))
+      return {index, start, preview, ciphertext:hex(bytes), shades:Array.from(bytes,byte=>byte>>6)}
     })
   }
 }

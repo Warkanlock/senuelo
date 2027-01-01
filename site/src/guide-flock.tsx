@@ -1,13 +1,5 @@
-import { short } from "./demo"
 import { useGuideSample } from "./guide-sample"
-import { SlotWindow, visibleSlots } from "./placement"
-
-function Duck() {
-  return <>
-    <use className="ripples" href="#wake"/>
-    <use href="#duck"/><use href="#wing"/>
-  </>
-}
+import { Duck } from "./sample-pond"
 
 export function FlockArt({rows}:{rows:number}) {
   const visible = Math.min(8,rows)
@@ -45,41 +37,6 @@ export function GuideFlock() {
     <figcaption aria-live="polite" aria-atomic="true">
       <strong>{rows} encrypted rows</strong>
       <span>{rows>visible && "Showing 8 of "+rows+" rows. "}Each duck represents one value. Only one holds the real value.</span>
-    </figcaption>
-  </figure>
-}
-
-// Show input order before the write. Only a successful read supplies the
-// mapping from encrypted positions back to inputs.
-export function SamplePond() {
-  const {stage,selection,opened} = useGuideSample()
-  const {selected,inspect,candidates,sample} = selection
-  const slots = visibleSlots(selection)
-  const input = stage==="field"
-  const item = candidates?.[selected]
-  const label = input ? "Input" : "Slot"
-  return <figure className="sample-pond" data-stage={stage}>
-    <div className="pond-title">
-      <strong>{input ? "Before encryption" : opened ? "After recovery" : "Encrypted values"}</strong>
-      {slots.length<sample.slots.length && <span>Showing {slots.length} of {sample.slots.length}</span>}
-      <SlotWindow {...selection} stage={stage}/>
-    </div>
-    <div className="pond-ducks" role="group" aria-label={input ? "Inspect an input" : "Inspect a slot"}>
-      {slots.map(({index})=>{
-        const role = candidates?.[index].role
-        return <button type="button" key={index} aria-pressed={index===selected}
-          onClick={()=>inspect(index)} data-original={opened?.position===index || undefined}
-          aria-label={label+" "+index+", "+(role ?? "encrypted")}>
-          <svg viewBox="-23 -5 254 165" aria-hidden="true" fill="none" stroke="currentColor" strokeLinejoin="round" strokeLinecap="round">
-            <Duck/>
-          </svg>
-          <span>{role ?? "Slot "+index}</span>
-        </button>
-      })}
-    </div>
-    <figcaption aria-live="polite" aria-atomic="true">
-      <strong>{label} {selected}</strong>
-      {item ? <code>{item.text || "Enter a value"}</code> : <code aria-label="Shortened ciphertext">{short(sample.slots[selected].ciphertext)}</code>}
     </figcaption>
   </figure>
 }

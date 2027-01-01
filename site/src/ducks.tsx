@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { ArrowCounterClockwiseIcon, CursorClickIcon, KeyIcon } from "@phosphor-icons/react/ssr"
 import { Marsh } from "./marsh"
 
@@ -52,30 +52,22 @@ function Pond() {
   </svg>
 }
 
-// Pick once per round. The illustration is independent of the field demo and its key.
-function pickDuck() {
-  return crypto.getRandomValues(new Uint8Array(1))[0] % ducks.length
-}
-
-export function Ducks({onUseKey}:{onUseKey:()=>void}) {
+// The four-duck illustration can reveal a position only for a four-slot sample.
+export function Ducks({ready,count,onUseKey}:{ready:boolean,count:number,onUseKey:()=>number|undefined}) {
   const first = useRef<HTMLButtonElement>(null)
   const [attempts,tryDuck] = useState(0)
-  const [chosen,choose] = useState<number | null>(null)
-  const [revealed,reveal] = useState(false)
-  useEffect(()=>choose(pickDuck()),[])
-  const ready = chosen!==null
-  const real = revealed ? chosen : null
+  const [real,reveal] = useState<number | null>(null)
+  const playable = ready && count+1===ducks.length
   function reset() {
-    choose(pickDuck())
-    reveal(false)
+    reveal(null)
     tryDuck(0)
     requestAnimationFrame(()=>first.current?.focus())
   }
-  return <div role={ready ? "group" : "img"} aria-label={ready ? "Find the real duck" : "Four identical ducks on a pond"}>
+  return <div role={playable ? "group" : undefined} aria-label={playable ? "Find the real duck" : undefined}>
     <div className="pond">
       <Pond/>
       {ducks.map(([x,y],i)=><button type="button" key={i} ref={i===0 ? first : undefined}
-        aria-label={"Duck "+(i+1)} disabled={!ready || real!==null} onClick={()=>tryDuck(n=>n+1)}
+        aria-label={"Duck "+(i+1)} disabled={!playable || real!==null} onClick={()=>tryDuck(n=>n+1)}
         style={{left:x/640*100+"%", top:y/490*100+"%"}} className={i===real ? "alive" : undefined}>
         <svg viewBox="0 0 200 120" aria-hidden="true">
           <ellipse className="ripple" cx="98" cy="104" rx="93" ry="14"/>
@@ -86,15 +78,17 @@ export function Ducks({onUseKey}:{onUseKey:()=>void}) {
       </button>)}
     </div>
     <div className="duck-prompt">
-      {attempts===0 && <CursorClickIcon size={18} aria-hidden="true"/>}
-      <span role="status" aria-atomic="true">
-        <span key={attempts}>{real!==null ? `Duck ${real+1} is the real one.` :
-          attempts ? "You can’t tell without the key." : "Can you spot the real duck?"}</span>
-      </span>
-      {attempts>0 && <button type="button" onClick={revealed ? reset : ()=>{ reveal(true); onUseKey() }}>
-        {real===null ? <><KeyIcon size={18} aria-hidden="true"/>Use the key</> :
-          <><ArrowCounterClockwiseIcon size={18} aria-hidden="true"/>Reset</>}
-      </button>}
+      {count+1!==ducks.length ? <a href="#demo">Follow all {count+1} ducks in your sample</a> : <>
+        {attempts===0 && <CursorClickIcon size={18} aria-hidden="true"/>}
+        <span role="status" aria-atomic="true">
+          <span key={attempts}>{real!==null ? `Duck ${real+1} is the real one.` :
+            attempts ? "You can’t tell without the key." : "Can you spot the real duck?"}</span>
+        </span>
+        {attempts>0 && <button type="button" onClick={real!==null ? reset : ()=>reveal(onUseKey() ?? null)}>
+          {real===null ? <><KeyIcon size={18} aria-hidden="true"/>Use the key</> :
+            <><ArrowCounterClockwiseIcon size={18} aria-hidden="true"/>Reset</>}
+        </button>}
+      </>}
     </div>
   </div>
 }

@@ -39,7 +39,9 @@ Señuelo is in alpha and awaits independent review. The [security goal](https://
 
 [Pick a task](https://blog.ignaciobrasca.com/senuelo/#when) or change **Use case** in the demo. Compare a benefits check, a supplier payment and a credential rotation. Each uses a different fictional value, set of decoys and service. Switching tasks keeps the decoy count and creates a fresh reference. The demo stops at recovery. It sends no payments or requests to providers.
 
-Select **Continue in guides** to follow that same reference through all five interactive exercises in this tab. Choose **Try the demo** to bring your changes back.
+Each duck represents one value. Select a duck to inspect an input, then choose **Recover value**. The ducks now appear in storage order. Select one to highlight its encrypted row and the value the service read. Picking a decoy never changes what the app receives.
+
+Choose **Continue in guides** to inspect the same encrypted rows in this tab. They start with their labels hidden. Select **Recover** to see where the original landed. Choose **Try the demo** to bring your changes back.
 
 A benefits team tracks eligibility checks by internal ID. Only the eligibility service needs the member number. In a fresh tab, try `MBR-2784` in the [demo](https://blog.ignaciobrasca.com/senuelo/#demo). The member export shows internal ID 28 and a reference. The shared table holds eight encrypted rows for two members.
 

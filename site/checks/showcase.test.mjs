@@ -1,3 +1,4 @@
+import { inspectDecoys } from "./pond.mjs"
 // Verify the staged download, source selection and clipboard without touching the system clipboard.
 import {execFileSync} from "node:child_process"
 import assert from "node:assert/strict"
@@ -126,7 +127,7 @@ test("Changing the use case updates every file across the landing page and guide
     await page.locator(".case-picker select:enabled").selectOption(row)
     const value=await page.locator("#demo-value").inputValue()
     const context=await page.locator("#tip-rows samp").textContent()
-    const decoys=await page.locator(".demo-decoys code").allTextContents()
+    const decoys=await inspectDecoys(page)
     await page.locator("#demo-value").fill(edited)
     const expected=new Map()
     for(const name of interfaces) expected.set(name,await check(install,name,context,value,decoys))
@@ -201,7 +202,7 @@ for(const width of [1440,390]) test("The interface follows a use case across pag
   await active("#start","Python")
   await page.locator(".case-picker select").selectOption("integration")
   await page.locator("#demo").getByRole("link",{name:"Continue in guides"}).click()
-  await page.waitForURL("**/guides.html#slots")
+  await page.waitForURL("**/guides.html#flow")
   await page.goto(origin+"/guides.html#packed-examples")
   await guide("Python")
   assert.equal(await page.locator("#examples samp").first().innerText(),"rot_8Kp2mQ")

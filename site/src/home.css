@@ -429,16 +429,22 @@
 .demo-input input[aria-invalid=true] { border-color:#a22a36; }
 .demo-input .demo-status { grid-column:2/-1; color:#9e1a2b; }
 .demo-status:empty { position:absolute; }
-.demo-decoys {
-  display:flex; align-items:center; flex-wrap:wrap; gap:.5rem .75rem;
-  margin:-.5rem 0 1.5rem; color:var(--copy); font:var(--body-6);
+.demo-flock { margin:0 0 1.25rem; }
+.demo-flock .sample-pond {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(14rem,32%);
+  align-items:center; gap:.5rem 1.5rem; margin:0; background:#ffffffab;
 }
-.demo-decoys strong,.demo-read strong { font:var(--button-sm); }
-.demo-decoys code {
-  background:white; color:var(--signal); padding:.375rem .625rem; border-radius:.375rem;
-  font:var(--code); overflow-wrap:anywhere; white-space:pre-wrap;
+.demo-flock .pond-ducks { grid-column:1; grid-row:1/3; margin:0; }
+.demo-flock .pond-title { min-height:0; }
+.demo-flock .pond-title .slot-window { width:100%; }
+.demo-flock .sample-pond figcaption { background:var(--frost); }
+.demo-flock p { max-width:none; font:var(--body-6); color:var(--copy); margin-top:.625rem; }
+@container (width < 48rem) {
+  .demo-flock .sample-pond { display:block; }
+  .demo-flock .pond-ducks { margin:.625rem auto; }
+  .demo-flock .pond-ducks svg { max-width:7rem; }
 }
-.demo-decoys small { font:inherit; flex-basis:100%; }
+.demo-read strong { font:var(--button-sm); }
 .demo-read { border-top:1px solid #bfceee; }
 .demo-read[open] { padding-bottom:1.5rem; }
 .demo-read p { max-width:72ch; margin-bottom:.5rem; overflow-wrap:anywhere; }
@@ -452,7 +458,6 @@
 .demo-read [data-returned=true] { background:var(--accent); color:white; }
 .demo-read code { font:var(--code); overflow-wrap:anywhere; white-space:pre-wrap; }
 @container (width < 38rem) {
-  .demo-decoys strong { flex-basis:100%; }
   .demo-read li { grid-template-columns:minmax(0,1fr) auto; gap:.25rem .5rem; }
   .demo-read li code:first-child { grid-column:1/-1; font-size:.75rem; }
   .demo-read li span { display:none; }
@@ -487,7 +492,7 @@
 .copy-view .panel-heading { border-color:#718df4; }
 .copy-view svg { color:inherit; }
 .copy-view dt,.copy-view small { color:#e0e7ff; }
-.encrypted ol { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.375rem; min-height:3rem; max-width:72ch; font:var(--code); }
+.encrypted ol { position:relative; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.375rem; min-height:3rem; max-width:72ch; font:var(--code); }
 .encrypted ol:has(li:nth-child(9)) { max-height:13rem; overflow:auto; overscroll-behavior:contain; }
 .encrypted ol:focus-visible { outline:2px solid white; outline-offset:3px; }
 @container (width < 60rem) {
@@ -745,6 +750,9 @@
 .film-open li[data-role=real] { background:var(--accent); color:white; }
 .film-open li code { font:var(--data); white-space:pre-wrap; min-width:0; }
 .film-open li code:first-child { grid-column:1/-1; }
+.demo-panels li[data-inspected] {
+  box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px #ffbf39;
+}
 .film-open strong,.film-return strong { font:var(--button-sm); }
 .film-return { margin-top:.75rem; scroll-margin-bottom:1rem; }
 .film-return .recovered { color:var(--signal); width:fit-content; max-width:100%; }
@@ -765,11 +773,17 @@
   .film-source dd { grid-row:2; }
   .film-source dd code,.encrypted li code { font:var(--data); }
   .film-open { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  /* Keep the verified values next to the ducks on a single-column screen. */
+  .film-service:has(.film-open) { grid-row:1; }
   .film-open li { display:flex; flex-direction:column; align-items:start; }
   .film-open li code { max-width:100%; }
   .film-open li code:first-child { font-size:.6875rem; }
   .film-steps { margin-bottom:.5rem; }
   .film-steps button { font-size:.75rem; }
+}
+@container (18rem <= width < 22rem) {
+  .demo-flock .pond-ducks button { width:calc(25% - .25rem); }
+  .demo-flock .pond-ducks span { font-size:.7rem; padding:.15rem .125rem; }
 }
 @container (width < 38rem) {
   .home-demo { display:flex; flex-direction:column; margin-top:1rem; }
@@ -777,7 +791,8 @@
   .demo-input input { margin-top:.5rem; }
   .demo-input .demo-privacy { margin-top:.25rem; }
   .demo-input .primary-link { order:1; width:100%; min-width:0; }
-  .demo-decoys { margin:1rem 0; }
+  .demo-flock { margin:1rem 0; order:1; }
+  .demo-input .demo-privacy { margin-bottom:.75rem; }
   #key-playback,.demo-read { order:2; }
   .film-steps { margin-bottom:.375rem; }
   .film-open li { gap:0 .25rem; padding:.25rem; }

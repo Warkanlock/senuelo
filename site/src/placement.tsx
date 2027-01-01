@@ -1,5 +1,6 @@
 import { memo } from "react"
-import { ArrowClockwiseIcon, ArrowRightIcon, CaretLeftIcon, CaretRightIcon, LockKeyIcon } from "@phosphor-icons/react/ssr"
+import { ArrowClockwiseIcon, ArrowRightIcon, LockKeyIcon } from "@phosphor-icons/react/ssr"
+import { pageSize, SlotWindow, visibleSlots } from "./slot-window"
 import { Button } from "./ui/button"
 import { customerPhone, short, type Opened } from "./demo"
 import { useGuideSample } from "./guide-sample"
@@ -7,36 +8,6 @@ import type { StackProps } from "./stack"
 
 type Props = Pick<StackProps,"stage"|"sample"|"candidates"|"selected"|"inspect"> & {
   opened:Opened|null, advance:()=>void, viewStored:()=>void, error:string
-}
-
-// Both lists follow the slot selected in the stack, including after a read.
-const pageSize=4
-const pageStart=(selected:number)=>selected-selected%pageSize
-export function visibleSlots({sample,selected}:Pick<StackProps,"sample"|"selected">) {
-  const start=pageStart(selected)
-  return sample.slots.slice(start,start+pageSize)
-}
-
-type WindowProps = Pick<StackProps,"stage"|"sample"|"selected"|"inspect">
-
-export function SlotWindow({sample,stage,selected,inspect}:WindowProps) {
-  const count=sample.slots.length
-  if (count<=pageSize) return null
-  const first=pageStart(selected)
-  const noun=stage==="field"?"input":"slot"
-  const label=stage==="field"?"Input":"Slot"
-  return <div className="slot-window">
-    <button type="button" aria-label={"Previous "+noun+"s"} disabled={!first}
-      onClick={()=>inspect(first-pageSize)}><CaretLeftIcon size={16}/></button>
-    <select aria-label={"Show "+noun+"s"} value={first} onChange={e=>inspect(Number(e.target.value))}>
-      {Array.from({length:Math.ceil(count/pageSize)},(_,i)=>{
-        const start=i*pageSize, end=Math.min(count,start+pageSize)-1
-        return <option key={start} value={start}>{start===end?`${label} ${start}`:`${label}s ${start}–${end}`}</option>
-      })}
-    </select>
-    <button type="button" aria-label={"Next "+noun+"s"} disabled={first+pageSize>=count}
-      onClick={()=>inspect(first+pageSize)}><CaretRightIcon size={16}/></button>
-  </div>
 }
 
 // One bar per ciphertext byte, using the same intensity levels as the 3D stack.

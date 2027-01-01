@@ -72,7 +72,6 @@
 .flock figcaption span { flex:1 1 19rem; }
 @media (prefers-reduced-motion:no-preference) {
   .flock > svg > g { animation:settle .35s var(--ease); }
-  @keyframes settle { from { opacity:0; translate:0 -7px; } }
 }
 @media (forced-colors:active) {
   .flock-setting [aria-pressed=true],.guide-topics a[aria-current] { outline:2px solid Highlight; }
@@ -343,49 +342,13 @@
   }
   .lesson-index [aria-current] { flex:auto; }
 }
-.sample-pond,.lesson-flock {
+.lesson-flock {
   --bill:#ffbf39; background:#e5efff; border-radius:.875rem; padding:1.25rem 1.5rem;
   color:var(--ink); margin:0 0 1.5rem; font:var(--title-3);
 }
 .lesson-flock { display:flex; gap:1.5rem; align-items:center; }
-.lesson-flock svg { flex:none; width:36%; }
-.lesson-flock svg,.pond-ducks button { color:var(--signal); }
+.lesson-flock svg { flex:none; width:36%; color:var(--signal); }
 .lesson-flock p { font:var(--body-6); margin-top:.25rem; color:var(--copy); }
-.ripples { color:#7893dd; }
-.pond-title,.sample-pond figcaption,.pond-ducks {
-  display:flex; align-items:center; flex-wrap:wrap; gap:.625rem 1rem;
-}
-.pond-title { justify-content:space-between; min-height:2.5rem; }
-.pond-title > span { font:var(--body-6); color:var(--copy); }
-.pond-title .slot-window { margin:0; }
-#flow .placement-demo [data-inspected] { box-shadow:inset 3px 0 var(--signal); }
-.pond-title .slot-window :is(button,select) { background:#ffffffbd; }
-.pond-ducks { justify-content:center; gap:.25rem; margin:.875rem auto 1rem; }
-.pond-ducks button {
-  display:grid; justify-items:center; width:calc(25% - .25rem); max-width:12rem;
-  font:var(--button-sm); border-radius:.625rem; padding:.25rem 0;
-}
-.pond-ducks svg { width:100%; max-width:11rem; }
-.pond-ducks span { line-height:1.45; padding:.125rem .625rem; border-radius:1rem; }
-.pond-ducks button[aria-pressed=true] span { color:white; background:var(--signal); }
-.pond-ducks button[data-original] { color:var(--ink); }
-.pond-ducks button[data-original] span { outline:2px solid var(--ink); outline-offset:1px; }
-.pond-ducks button[data-original][aria-pressed=true] span { background:var(--ink); }
-.pond-ducks button:hover { background:#ffffff80; }
-.sample-pond figcaption {
-  padding:.625rem 1rem; color:var(--copy); font:var(--body-6); border-radius:.6rem;
-  background:#ffffffbd; gap:.25rem .875rem;
-}
-.sample-pond figcaption strong { color:var(--ink); font:var(--button-sm); }
-.sample-pond figcaption code { font:var(--code); color:var(--signal); white-space:pre-wrap; overflow-wrap:anywhere; }
-@media (prefers-reduced-motion:no-preference) {
-  .pond-ducks svg { transition:transform .25s var(--ease); }
-  .pond-ducks button:is(:hover,:focus-visible) svg { transform:translateY(-.25rem) rotate(-3deg); }
-  .pond-ducks [data-original] svg { animation:settle .4s var(--ease); }
-}
-@media (forced-colors:active) {
-  .pond-ducks [aria-pressed=true] span { outline:2px solid Highlight; }
-}
 #sample .walkthrough { align-items:start; gap:1.5rem 2.25rem; }
 #sample .try { margin-top:1rem; max-width:none; }
 #sample .storage-sizes { margin:0; max-width:none; }
@@ -395,14 +358,7 @@
 .inspect-stack p { font:var(--body-6); }
 .inspect-stack .stack { width:min(100%,32rem); margin:1rem auto 2rem; }
 @container (width < 38rem) {
-  .sample-pond,.lesson-flock { padding:1rem; margin-bottom:1rem; }
-  .lesson-flock { display:grid; gap:.625rem; }
+  .lesson-flock { display:grid; gap:.625rem; padding:1rem; margin-bottom:1rem; }
   .lesson-flock svg { width:min(100%,21rem); justify-self:center; }
-  .pond-title { min-height:0; }
-  .pond-ducks span { font-size:.75rem; padding:.15rem .25rem; }
-  .sample-pond figcaption { padding:.625rem; }
 }
-@container (width < 22rem) {
-  .pond-ducks button { width:calc(50% - .25rem); }
-  .pond-ducks svg { max-width:5rem; }
-}
+#flow .placement-demo [data-inspected] { box-shadow:inset 3px 0 var(--signal); }

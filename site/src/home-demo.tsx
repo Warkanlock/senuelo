@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from "react"
 import { KeyButton, KeyPlayback, usePlayback } from "./key-playback"
-import { add, contextFor, memberNumber, demoDecoys, describeValues, fields, rowName, short, type Field, type Stored } from "./demo"
+import { add, contextFor, memberNumber, demoDecoys, describeValues, fields, rowName, short, type Field, type Stored, type Opened } from "./demo"
+import { SamplePond } from "./sample-pond"
 import { loadSession, storeSample } from "./guide-session"
 
 type RowPreview = {id:string, entry:string}
-export type CheckedRow = RowPreview & {input:string, original:boolean}
-export type StoredView = {field:Field, reference:string, rows:RowPreview[], decoys:readonly string[]}
-export type Preview = StoredView & {recovered:string, checked:CheckedRow[]}
+export type CheckedRow = RowPreview & {index:number, input:string, original:boolean}
+export type StoredView = {sample:Stored["sample"], field:Field, reference:string, rows:RowPreview[], decoys:readonly string[]}
+export type Preview = StoredView & {opened:Opened, recovered:string, checked:CheckedRow[]}
 
-function storedView({field,example,decoys}:Stored):StoredView {
+function storedView({field,example,decoys,sample}:Stored):StoredView {
   const rows = example.rows.map(({id,slot})=>({id:short(id),entry:short(slot)}))
   if (new Set(rows.map(row=>row.id)).size!==rows.length) throw Error()
-  return {field,reference:short(example.reference),rows,decoys}
+  return {field,sample,reference:short(example.reference),rows,decoys}
 }
 
 // Read the same rows for both a new write and a returning guide sample.
@@ -23,9 +24,9 @@ function read({example,decoys,position}:Stored,view:StoredView):Preview {
   const checked:CheckedRow[] = []
   example.rows.forEach(({id},i)=>{
     const index = requested.get(id)
-    if (index!==undefined) checked.push({...view.rows[i],input:inputs[index].text,original:index===position})
+    if (index!==undefined) checked.push({...view.rows[i],index,input:inputs[index].text,original:index===position})
   })
-  return {...view,recovered,checked}
+  return {...view,recovered,checked,opened:{value:recovered,position,candidates:inputs}}
 }
 
 type Policy = {field:Field,count:number}
@@ -48,6 +49,7 @@ export function useExample() {
       const verified = read(sample.current,result)
       if (verified.recovered!==value) throw Error()
       playback.start(verified)
+      return verified.opened.position
     } catch {
       display(null,{field,count},value,failure)
     }
@@ -195,7 +197,9 @@ function ReadExplanation({result}:{result:Preview}) {
 }
 
 export function HomeDemo(example:Example) {
-  const {value,field,count,ready,result,error,handoffError,update,playback} = example
+  const {value,field,ready,result,error,handoffError,update,playback} = example
+  const stage = playback.step<0 ? "field" : playback.step<2 ? "stored" : "lookup"
+  const opened = stage==="lookup" ? playback.read?.opened : undefined
   const custom = value!==field.value
   return <div className="home-demo">
     <div className="demo-input">
@@ -209,11 +213,14 @@ export function HomeDemo(example:Example) {
         <>{handoffError} <a href="./guides.html">Open guides without this sample</a>.</>)}</p>
       <noscript>The report holds a reference. The eligibility service uses its key to check all four encrypted rows and recover the member number. The demo needs JavaScript. <a href="./guides.html#why-decoys">Read the walkthrough</a>.</noscript>
     </div>
-    {result && <div className="demo-decoys">
-      <strong>{count} {count===1?"decoy":"decoys"} before encryption</strong>
-      {result.decoys.slice(0,3).map((item,i)=><code key={i} dir="auto">{item}</code>)}
-      {count>3 && <span>+{count-3} more</span>}
-      {custom && <small>To help you track the decoys, this demo can reuse parts of your input. The library generates decoys independently.</small>}
+    {result && <div className="demo-flock">
+      <SamplePond stage={stage} sample={result.sample} selected={playback.selected}
+        inspect={playback.inspect} original={opened?.position}
+        candidates={stage==="field" ? describeValues(result.decoys,value,0) : opened?.candidates}/>
+      <p>{stage==="field" ? "Pick a duck to see its value. Señuelo puts the original in a random position and encrypts each value with its label." :
+        opened ? "Pick a duck to trace its row. Only the real value goes back to your app." :
+        "The labels are hidden. Pick a duck to inspect its encrypted bytes."}
+        {custom && stage==="field" && " The demo reuses parts of your input. The library generates decoys independently."}</p>
     </div>}
     <KeyPlayback key={field.row} example={example}/>
     {playback.returned && <ReadExplanation result={playback.returned}/>}
