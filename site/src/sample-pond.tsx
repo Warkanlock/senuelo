@@ -1,3 +1,4 @@
+import { useDuckMotion } from "./duck-motion"
 import type { Sample, Stage } from "./fixture"
 import { SlotWindow, visibleSlots } from "./slot-window"
 
@@ -12,13 +13,14 @@ export function Duck() {
 // mapping from encrypted positions back to inputs.
 type PondProps = {
   stage:Stage, sample:Sample, selected:number, inspect:(index:number)=>void,
-  candidates?:{role:string,text:string}[], original?:number
+  pageSize?:number, candidates?:{role:string,text:string}[], original?:number
 }
 
 export function SamplePond(props:PondProps) {
   const {stage,selected,inspect,candidates,sample,original} = props
   const slots = visibleSlots(props)
   const input = stage==="field"
+  const pond = useDuckMotion(sample.slots.length,slots[0].index,input)
   const item = candidates?.[selected]
   const label = input ? "Input" : "Slot"
   return <figure className="sample-pond" data-stage={stage}>
@@ -27,7 +29,7 @@ export function SamplePond(props:PondProps) {
       {slots.length<sample.slots.length && <span>Showing {slots.length} of {sample.slots.length}</span>}
       <SlotWindow {...props}/>
     </div>
-    <div className="pond-ducks" role="group" aria-label={input ? "Inspect an input" : "Inspect a slot"}>
+    <div ref={pond} className="pond-ducks" role="group" aria-label={input ? "Inspect an input" : "Inspect a slot"}>
       {slots.map(({index})=>{
         const role = candidates?.[index].role
         return <button type="button" key={index} aria-pressed={index===selected}

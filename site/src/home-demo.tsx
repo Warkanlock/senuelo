@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { KeyButton, KeyPlayback, usePlayback } from "./key-playback"
-import { add, contextFor, memberNumber, demoDecoys, describeValues, fields, rowName, short, type Field, type Stored, type Opened } from "./demo"
+import { add, contextFor, memberNumber, demoDecoys, resizeSample, describeValues, fields, rowName, short, type Field, type Stored, type Opened } from "./demo"
+import { DecoyCount } from "./decoy-count"
 import { SamplePond } from "./sample-pond"
 import { loadSession, storeSample } from "./guide-session"
 
@@ -55,11 +56,11 @@ export function useExample() {
     }
   }
 
-  function display(saved:Stored|null,policy:Policy,input:string,error="") {
+  function display(saved:Stored|null,policy:Policy,input:string,error="",selected=0) {
     sample.current?.clear()
     sample.current = null
     report("")
-    playback.reset()
+    playback.reset(selected)
     let result:StoredView|null = null
     if (saved) {
       try {
@@ -106,6 +107,20 @@ export function useExample() {
       // Leave the tabs usable. An explicit handoff can retry the write.
       report("This tab couldn’t save the sample. Refreshing may change it.")
     }
+  }
+
+  function changeCount(next:number,retained?:readonly string[]) {
+    const saved = sample.current
+    if (!saved || next===count || !Number.isInteger(next) || next<1 || next>255) return
+    let resized:Stored
+    try {
+      resized = resizeSample(saved,next,retained)
+    } catch {
+      report("The count couldn’t change. Your saved sample is unchanged.")
+      return
+    }
+    status.current = "edited"
+    if (display(resized,{field,count:next},value,undefined,next)) continueExample()
   }
 
   function choose(next:Field) {
@@ -172,7 +187,7 @@ export function useExample() {
       sample.current?.clear()
     }
   },[])
-  return {value,field,count,ready:!!result || !!error,result,error,handoffError,update,choose,continueExample,play,playback}
+  return {value,field,count,ready:!!result || !!error,result,error,handoffError,update,choose,changeCount,continueExample,play,playback}
 }
 
 export type Example = ReturnType<typeof useExample>
@@ -207,14 +222,17 @@ export function HomeDemo(example:Example) {
       <input id="demo-value" type="text" value={value} disabled={!ready}
         autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={!!error}
         aria-describedby="demo-status demo-privacy" onChange={e=>update(e.target.value)}/>
-      <KeyButton example={example}/>
+      <div className="demo-actions">
+        {result && <DecoyCount count={example.count} decoys={result.decoys} changeCount={example.changeCount}/>}
+        <KeyButton example={example}/>
+      </div>
       <p className="demo-privacy" id="demo-privacy">Your value stays in this tab.</p>
       <p className="demo-status" id="demo-status" role="status">{error || (handoffError &&
         <>{handoffError} <a href="./guides.html">Open guides without this sample</a>.</>)}</p>
       <noscript>The report holds a reference. The eligibility service uses its key to check all four encrypted rows and recover the member number. The demo needs JavaScript. <a href="./guides.html#why-decoys">Read the walkthrough</a>.</noscript>
     </div>
     {result && <div className="demo-flock">
-      <SamplePond stage={stage} sample={result.sample} selected={playback.selected}
+      <SamplePond pageSize={8} stage={stage} sample={result.sample} selected={playback.selected}
         inspect={playback.inspect} original={opened?.position}
         candidates={stage==="field" ? describeValues(result.decoys,value,0) : opened?.candidates}/>
       <p>{stage==="field" ? "Pick a duck to see its value. Señuelo puts the original in a random position and encrypts each value with its label." :

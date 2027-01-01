@@ -93,7 +93,7 @@ function FieldExample({example}:{example:Example}) {
         {example.result && <a className="primary-link" data-continue href="./guides.html#flow" aria-describedby="carry-note">Continue in guides <ArrowUpRightIcon weight="bold" size={17} aria-hidden="true"/></a>}
         <a className="text-link" href="#start">Install Señuelo <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
       </div>
-      {example.result && <p id="carry-note">Choosing an interface or continuing to the guides saves this sample and its temporary key in this tab. Reset the sample in Guides to clear it.</p>}
+      {example.result && <p id="carry-note">Changing the count creates a new reference. This tab saves the sample and temporary key when you change the count, choose an interface or continue to the guides. Reset the sample in Guides to clear it.</p>}
     </section>
   </>
 }

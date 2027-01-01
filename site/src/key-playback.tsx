@@ -38,7 +38,7 @@ export function usePlayback() {
   return {
     step,select,selected,inspect:(index:number)=>pick({opened,index}),read:frame?.read,playing:frame?.playing,
     returned:frame?.step===last ? frame.read : null,
-    reset() { pick(undefined); set(null) },
+    reset(index=0) { pick({opened:false,index}); set(null) },
     start(read:Preview) {
       pick(undefined)
       const reduced = matchMedia(reduce).matches

@@ -1,14 +1,13 @@
 import { LessonHeader, LessonPath } from "./lesson"
 import { useState } from "react"
-import { MinusIcon, PlusIcon, ArrowRightIcon, ArrowCounterClockwiseIcon, CaretDownIcon,
+import { ArrowRightIcon, ArrowCounterClockwiseIcon, CaretDownIcon,
   CheckCircleIcon, DatabaseIcon, KeyIcon } from "@phosphor-icons/react/ssr"
+import { DecoyCount } from "./decoy-count"
 import { Button } from "./ui/button"
 import { Stack } from "./stack"
 import { fields, short } from "./demo"
 import { SampleControls, useGuideSample } from "./guide-sample"
 import { storageSizes } from "./fixture"
-
-type CountProps = {count:number, changeCount:(count:number)=>void}
 
 function StorageSizes({slots}:{slots:number}) {
   const sizes = storageSizes(slots)
@@ -21,45 +20,16 @@ function StorageSizes({slots}:{slots:number}) {
   </div>
 }
 
-function DecoyCount({count,changeCount}:CountProps) {
-  const [blank,setBlank] = useState(false)
-  function update(value:number) {
-    setBlank(false)
-    changeCount(Math.min(255,Math.max(1,Math.round(value))))
-  }
-  return <div className="decoy-count">
-    <button type="button" aria-label="Remove decoy" disabled={count===1} onClick={()=>update(count-1)}>
-      <MinusIcon size={14} weight="bold"/>
-    </button>
-    <label>
-      <input id="decoy-count" type="number" inputMode="numeric" min={1} max={255} required
-        title="Choose 1 to 255 decoys" aria-label="Decoy count" value={blank?"":count}
-        style={{width:(String(count).length+.35)+"ch"}}
-        onFocus={e=>e.currentTarget.select()} onBlur={()=>setBlank(false)}
-        onChange={e=>e.currentTarget.value==="" ? setBlank(true) : update(e.currentTarget.valueAsNumber)}/>
-      {count===1?"decoy":"decoys"}
-    </label>
-    <button type="button" aria-label="Add decoy" disabled={count===255} onClick={()=>update(count+1)}>
-      <PlusIcon size={14} weight="bold"/>
-    </button>
-  </div>
-}
-
 function SavedCount() {
   const {count,changeCount,saved} = useGuideSample()
-  const [retained,keep] = useState<readonly string[]|null>(null)
+  const [editing,setEditing] = useState(false)
   if (!saved) return null
   return <>
-    <button type="button" className="quick-link" aria-expanded={!!retained} onClick={()=>keep(retained ? null : saved.decoys)}>
-      {retained ? "Done" : "Change decoy count"}
+    <button type="button" className="quick-link" aria-expanded={editing} onClick={()=>setEditing(!editing)}>
+      {editing ? "Done" : "Change decoy count"}
     </button>
-    {retained && <div className="saved-count">
-      <DecoyCount count={count} changeCount={next=>{
-        // Typing 10 passes through 1. Keep the original inputs through that edit.
-        const pool = saved.decoys.length>retained.length ? saved.decoys : retained
-        keep(pool)
-        changeCount(next,pool)
-      }}/>
+    {editing && <div className="saved-count">
+      <DecoyCount count={count} decoys={saved.decoys} changeCount={changeCount}/>
       <p className="hint">Each change keeps your value and creates a new reference.</p>
     </div>}
   </>
@@ -104,7 +74,7 @@ export function Walkthrough() {
           </div>
           <p id="demo-help" className="hint" role="status">{error || (input ?
             "Use a fictional value. This tab keeps your sample and its temporary key across refreshes." : opened ?
-            "Select any duck to inspect its value. Only this guide shows the decoys after recovery." :
+            "Select any duck to inspect its value. The demo shows the decoys too. Your app receives only the original." :
             "The service uses this reference, the field details and its key to find and check every value.")}</p>
         </form>
       </div>

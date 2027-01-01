@@ -389,7 +389,8 @@
 .pond-title > span { font:var(--body-6); color:var(--copy); }
 .pond-title .slot-window { margin:0; }
 .pond-title .slot-window :is(button,select) { background:#ffffffbd; }
-.pond-ducks { justify-content:center; gap:.25rem; margin:.875rem auto 1rem; }
+.pond-ducks .duck-leaving { position:absolute; pointer-events:none; color:var(--signal); }
+.pond-ducks { position:relative; justify-content:center; gap:.25rem; margin:.875rem auto 1rem; }
 .pond-ducks button {
   display:grid; justify-items:center; width:calc(25% - .25rem); max-width:12rem;
   font:var(--button-sm); border-radius:.625rem; padding:.25rem 0;
