@@ -58,7 +58,7 @@ function useSampleState() {
   useEffect(()=>{
     const target = location.hash.slice(1)
     // A previously visited workflow may point to a field the reader has since changed.
-    const workflow = window.history.state?.guideWorkflow ? -1 : fields.findIndex(item=>target==="workflow-"+item.row)
+    const workflow = window.history.state?.guideWorkflow===location.hash ? -1 : fields.findIndex(item=>target==="workflow-"+item.row || target==="run-"+item.row)
     try {
       const previous = loadSession()
       if (previous && (workflow<0 || workflow===previous.field)) {
@@ -100,7 +100,7 @@ function useSampleState() {
   function resetSample() {
     // Avoid recreating a record or selecting the old workflow on the next refresh.
     const hash = location.hash
-    const chapter = hash.startsWith("#workflow-") ? "#use-cases" :
+    const chapter = hash.startsWith("#workflow-") ? "#use-cases" : hash.startsWith("#run-") ? "#quickstart" :
       hash==="#bytes" ? "#flow" : hash==="#value-rows" || hash==="#row-costs" ? "#separate-rows" : null
     if (chapter) window.history.replaceState(window.history.state,"",chapter)
     reset(0,false)

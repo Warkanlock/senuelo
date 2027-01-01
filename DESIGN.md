@@ -39,17 +39,17 @@ Avoid floating navigation, decorative gradients, interchangeable feature cards a
 
 ## Reading order
 
-1. Show the practical benefit, project status and a direct route to the demo.
-2. Explain why the field leaves the export. Show the same shortened reference as the demo.
-3. Let the reader follow the reference to the encrypted rows. Keep the result hidden until the key is used.
-4. Compare who can start a task with who needs the value. State the limits before installation.
-5. Pair each install command with its tested example. Keep implementation details in the guides.
+1. Lead with order 84. Support retries the text, finance sees $120 and the notification worker needs the phone number.
+2. Let the visitor run the same preset in the browser and Node.js. Show the report and queue before running. Return a value only to the worker. Show what changes when the ID is wrong or one row is missing.
+3. Keep editable samples separate from runnable presets. Carry the selected case to the guides. Keep personal edits, keys and references out of source files and URLs.
+4. Pair each installation command with its output. Distinguish the source revision, record format, tagged libraries and CLI. Use separate rows in both JavaScript quickstarts. Label the packed variant.
+5. Keep the project status near the headline and link to the limits, comparison and specification.
 
 ## Guides and specification
 
 Use the same page width, typefaces, ink, paper and navigation controls across all three pages. Keep the specification readable without scripts and preserve its section links. Separate navigation aids from the protocol text.
 
-Follow one fictional sample through encryption, placement, storage and a read with a different ID. The final step uses fixed code examples so readers can reproduce their output. Label the internal ID, protected member number and random reference separately. Explain the service key without showing its bytes.
+Follow one sample through encryption, placement, storage and a read with a different ID. The final step uses fixed code examples so readers can reproduce their output. Label the order ID, pickup phone and random reference separately. Explain the service key without showing its bytes.
 
 ## Checks
 

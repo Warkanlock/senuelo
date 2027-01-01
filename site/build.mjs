@@ -59,7 +59,8 @@ const settings = {
     REPO_INFO: JSON.stringify({
       stars: Number.isSafeInteger(stars) && stars >= 0 ? stars : null,
       license: license && license !== "NOASSERTION" ? license : "MIT",
-      version: process.env.SENUELO_VERSION || tag
+      version: process.env.SENUELO_VERSION || tag,
+      revision: /^[0-9a-f]{40}$/.test(process.env.GITHUB_SHA || "") ? process.env.GITHUB_SHA : null
     }),
     BRANCH_EXAMPLE: JSON.stringify(text("branches.mjs")),
     DIAGRAMS: JSON.stringify(diagrams),

@@ -35,10 +35,7 @@ function Intro({example}:{example:Example}) {
           <span>{license}</span>
 
         </a>
-        <a className="release-link" href="#compatibility" onClick={()=>{
-          const details=document.querySelector<HTMLDetailsElement>("#compatibility")
-          if (details) details.open=true
-        }}>Libraries {version} · Examples v2</a>
+        <a className="release-link" href="#compatibility">Libraries {version} · Examples v2</a>
         <a className="read-spec" href="./spec/"><BookOpenIcon size={17} aria-hidden="true"/>Read the spec</a>
       </div>
     </div>
@@ -151,7 +148,7 @@ function UseCases({example}:{example:Example}) {
                 aria-current={active ? "true" : undefined} onClick={()=>show(field)}>
                 {action}
               </button>}
-              <a className="inspect-job" data-continue={active || undefined} href={"./guides.html#workflow-"+field.row}>Follow the workflow <ArrowUpRightIcon aria-hidden="true" size={16}/></a>
+              <a className="inspect-job" data-continue={active || undefined} href={"./guides.html#run-"+field.row}>Follow the workflow <ArrowUpRightIcon aria-hidden="true" size={16}/></a>
             </Workflow>
           </article>
         </Fragment>

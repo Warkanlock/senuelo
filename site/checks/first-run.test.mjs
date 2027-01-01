@@ -98,7 +98,7 @@ test("From a new tab to a local run and a fresh sample", async t=>{
     choice.click()
     assert.equal(reference(),before)
     const panel = document.getElementById(choice.getAttribute("aria-controls"))
-    assert.equal(panel.querySelector("a").getAttribute("href"),"./guides.html#workflow-"+row)
+    assert.equal(panel.querySelector("a").getAttribute("href"),"./guides.html#run-"+row)
     assert.ok(!panel.textContent.includes(expected))
     panel.querySelector(".run-job").click()
     await wait(()=>assert.equal(panel.querySelector(".check-results b")?.textContent,expected))
@@ -109,6 +109,10 @@ test("From a new tab to a local run and a fresh sample", async t=>{
     assert.equal(snippet.split("\n").at(-1).trim(),"node workflow.mjs "+row)
     const trace = execFileSync(process.execPath,["workflow.mjs",row],{cwd:root,encoding:"utf8"}).trim().split("\n")
     assert.equal(trace.length,5)
+    if (row==="order") {
+      assert.deepEqual(JSON.parse(trace[0].slice(8)),{order_id:84,amount_usd:120})
+      assert.ok(readFileSync("../README.md","utf8").includes(trace.join("\n")))
+    }
     assert.deepEqual(JSON.parse(trace[1].slice(8)),JSON.parse(panel.querySelector(".receipt code").textContent))
     assert.ok(!trace[0].includes(expected) && !trace[1].includes(expected))
     assert.ok(trace[2].endsWith(expected))

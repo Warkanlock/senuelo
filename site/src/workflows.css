@@ -42,7 +42,7 @@
   background:var(--ink); color:white; margin:1rem -1.5rem 0; padding:1.25rem 1.5rem;
   border-top:2px dashed #9bb5f2; min-height:10.5rem;
 }
-.receipt-worker .receipt-head { color:#cbdcff; }
+.receipt-worker .receipt-head { color:#cbdcff; text-transform:none; letter-spacing:0; font:var(--button-md); }
 .receipt-worker .receipt-head svg { color:#ffca56; }
 .receipt-worker .receipt-line { border:0; padding:.25rem 0; }
 .receipt-worker .receipt-line span,.receipt .receipt-worker p { color:#dce6ff; }
@@ -62,6 +62,7 @@
 .local-run .snippet :is(pre,code) { white-space:pre-wrap; overflow-wrap:anywhere; }
 .local-run p,.local-run a { overflow-wrap:anywhere; }
 .local-run > p { max-width:70ch; margin-top:.625rem; }
+.workflow-anchor { display:block; height:0; }
 #quickstart { container-type:inline-size; margin:1.25rem 0 2rem; }
 #quickstart .workflow { border-radius:1rem; gap:1.5rem; }
 #quickstart h3 { font:var(--heading-4); }

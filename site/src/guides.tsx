@@ -2,7 +2,7 @@ import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
 import { Workflow, Compatibility } from "./workflows"
 import { GuideHeader, GuideIndex } from "./guide-index"
 import { GuideSample, SampleControls, useGuideSample } from "./guide-sample"
-import { contextFor, rowName } from "./demo"
+import { contextFor, fields, rowName } from "./demo"
 import { storageSizes } from "./fixture"
 import { ExampleFile, ExampleNote, InstallCLI, NodeSetup, SaveFile } from "./example-file"
 import { Walkthrough } from "./walkthrough"
@@ -56,9 +56,12 @@ function Storage() {
       <a href="#sample">2. Edit the field</a>
       <a href="#start">3. Integrate it</a>
     </div>
-    <div id="quickstart"><Workflow key={current.row} field={current}>
-      <a className="inspect-job" href="#use-cases">Try another ID</a>
-    </Workflow></div>
+    <div id="quickstart">
+      {fields.map(item=><span key={item.row} id={"run-"+item.row} className="workflow-anchor"/>)}
+      <Workflow key={current.row} field={current}>
+        <a className="inspect-job" href="#use-cases">Compare a packed record</a>
+      </Workflow>
+    </div>
     <h3>How the lookup works</h3>
     <p>{current.use}</p>
     <GuideFlock/>

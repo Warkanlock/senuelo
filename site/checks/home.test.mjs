@@ -252,7 +252,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.equal(await text.getByRole("radio").and(text.locator("#when input")).count(),6)
     await text.locator("#when .case-choice").filter({hasText:"Supplier payments"}).click()
     assert.match(await text.locator("#when article:visible").innerText(),/Payment service/)
-    assert.equal(await text.locator("#when article:visible a.inspect-job").getAttribute("href"),"./guides.html#workflow-supplier")
+    assert.equal(await text.locator("#when article:visible a.inspect-job").getAttribute("href"),"./guides.html#run-supplier")
     assert.equal(await text.locator('#when a[href="./guides.html#store-keys"]').count(),0)
     assert.equal(await text.locator("#start [role=tab]:visible").count(),0)
     await text.getByRole("link",{name:/View all seven examples/}).waitFor()

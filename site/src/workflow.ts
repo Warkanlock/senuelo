@@ -11,7 +11,7 @@ export function runWorkflow(preset:Preset) {
   const {reference, rows} = encrypt(key, context(id), value, decoys)
   const table = new Map(rows.map(entry => [entry.id.join(","), entry]))
   const job = { [messageKey]: id }
-  const report = { ...job, status:reportStatus(row) }
+  const report = { ...job, ...reportDetails(row) }
 
   // The worker receives an authorized job. The mismatch test changes only its ID.
   function read(requested:number) {
@@ -43,10 +43,11 @@ export function transcript(preset:Preset) {
   ].join("\n")
 }
 
-export function reportStatus(row:string) {
-  const details:Record<string,string> = {
-    order:"$120 sale", supplier:"$860 approved", member:"Eligibility pending",
-    integration:"Rotation scheduled", deploy:"Retry scheduled", alert:"Delivery pending"
+export function reportDetails(row:string) {
+  const details:Record<string,Record<string,string|number>> = {
+    order:{amount_usd:120}, supplier:{amount_usd:860, status:"Approved"},
+    member:{status:"Eligibility pending"}, integration:{status:"Rotation scheduled"},
+    deploy:{status:"Retry scheduled"}, alert:{status:"Delivery pending"}
   }
   return details[row]
 }

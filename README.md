@@ -27,7 +27,7 @@ curl -fsSLO https://blog.ignaciobrasca.com/senuelo/senuelo.mjs &&
 ```
 
 ```text
-Report  {"order_id":84,"status":"$120 sale"}
+Report  {"order_id":84,"amount_usd":120}
 Queue   {"order_id":84}
 Notification worker  +12025550142
 Wrong ID 85  No value returned

@@ -1,4 +1,3 @@
-import { LocalRun } from "./workflows"
 import { LessonHeader, LessonPath } from "./lesson"
 import { useEffect, useEffectEvent, useRef } from "react"
 import { ArrowRightIcon, CheckCircleIcon, LockKeyIcon, QueueIcon, XCircleIcon } from "@phosphor-icons/react/ssr"
@@ -11,7 +10,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 // should show the current sample, even if the reader changed fields elsewhere.
 function markWorkflow(row:string) {
   const history = window.history
-  history.replaceState({...history.state,guideWorkflow:true},"","#workflow-"+row)
+  const prefix = location.hash.startsWith("#run-") ? "#run-" : "#workflow-"
+  const hash = prefix+row
+  history.replaceState({...history.state,guideWorkflow:hash},"",hash)
 }
 
 export function UseCases() {
@@ -27,9 +28,9 @@ export function UseCases() {
   const outcome=opened ? "opened" : missed ? "miss" : sample ? "stored" : "idle"
   const output=useRef<HTMLDivElement>(null)
   const followWorkflow = useEffectEvent(()=>{
-    const index = fields.findIndex(item=>location.hash==="#workflow-"+item.row)
+    const index = fields.findIndex(item=>location.hash==="#workflow-"+item.row || location.hash==="#run-"+item.row)
     if (index<0) return
-    if (window.history.state?.guideWorkflow) {
+    if (window.history.state?.guideWorkflow===location.hash) {
       if (index!==field) markWorkflow(workflow.row)
       return
     }
@@ -113,7 +114,7 @@ export function UseCases() {
         </div>
       </TabsContent>)}
     </Tabs>
-    <LocalRun key={current.row} field={current}/>
+    <p><a href="#javascript">Run the packed lookup in JavaScript</a> or <a href="#quickstart">compare the separate rows workflow</a>.</p>
     <LessonPath at="use-cases"/>
   </section>
 }

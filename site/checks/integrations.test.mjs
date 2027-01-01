@@ -263,5 +263,21 @@ test("Guide tabs show the checked-in examples, explain each diagram and copy com
   await feedback("Use the copy shortcut")
   assert.equal(win.getSelection().toString(), commands)
 
+  await t.test("Shared workflow links keep the preview, the local command and the install sample together", async ()=>{
+    for (const [row,expected] of [["supplier","ACCT-4827"],["integration","rot_8Kp2mQ"],["order","+12025550142"]]) {
+      win.location.hash = "#run-"+row
+      await currentGuide("#storage")
+      await waitFor(()=>assert.match(element("#quickstart pre").textContent,new RegExp("node workflow.mjs "+row+"$")))
+      element("#quickstart .run-job").click()
+      await waitFor(()=>assert.equal(element("#quickstart .check-results b").textContent,expected))
+      await waitFor(()=>assert.equal(element("#examples samp").textContent,expected))
+    }
+    win.location.hash = "#versions"
+    await currentGuide("#start")
+    assert.equal(element("#versions").open,true)
+    assert.ok(element(".compatibility").textContent.includes(version))
+    assert.ok(element(".compatibility").textContent.includes("v1.0.0"))
+  })
+
   assert.deepEqual(errors, [])
 })

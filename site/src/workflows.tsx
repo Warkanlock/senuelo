@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from "react"
 import { ArrowRightIcon, CheckCircleIcon, DatabaseIcon, LockKeyIcon, TerminalWindowIcon } from "@phosphor-icons/react/ssr"
 import { type Field } from "./demo"
-import { runWorkflow, reportStatus } from "./workflow"
+import { runWorkflow, reportDetails } from "./workflow"
 import { Snippet } from "./snippet"
 import { repo, cliTag } from "./commands"
 
-declare const REPO_INFO:{version:string}
+declare const REPO_INFO:{version:string,revision:string|null}
 
 const stories:Record<string,{report:string, action:string, lead:string}> = {
   order:{report:"Finance export",action:"Retry the pickup text",
@@ -23,7 +23,7 @@ const stories:Record<string,{report:string, action:string, lead:string}> = {
 }
 
 const base = "https://blog.ignaciobrasca.com/senuelo/"
-export function LocalRun({field}:{field:Field}) {
+function LocalRun({field}:{field:Field}) {
   if (field.row==="customer") return null
   const command = "curl -fsSLO "+base+"senuelo.mjs &&\n  curl -fsSLO "+base+"workflow.mjs &&\n  node workflow.mjs "+field.row
   return <details className="local-run">
@@ -47,9 +47,10 @@ export function Workflow({field,children}:{field:Field,children?:ReactNode}) {
   }
   const result = trace==="failed" ? null : trace
   const job = result?.job ?? {[field.messageKey]:field.id}
+  const report = result?.report ?? {...job, ...reportDetails(field.row)}
   return <div className="workflow">
     <div className="workflow-story">
-      <span className="workflow-kicker">{field.row} {field.id} · v2 separate rows</span>
+      <span className="workflow-kicker">{field.row} {field.id} · v2 · 3 decoys</span>
       <h3>{story.action}</h3>
       <p>{story.lead}</p>
       <div className="workflow-actions">
@@ -62,8 +63,8 @@ export function Workflow({field,children}:{field:Field,children?:ReactNode}) {
     </div>
     <div className="receipt">
       <div className="receipt-head"><DatabaseIcon size={19} aria-hidden="true"/>{story.report}</div>
-      <div className="receipt-line"><span>{field.messageKey}</span><b>{field.id}</b></div>
-      <div className="receipt-line"><span>status</span><b>{result?.report.status ?? reportStatus(field.row)}</b></div>
+      {Object.entries(report).map(([label,value])=>
+        <div className="receipt-line" key={label}><span>{label}</span><b>{label==="amount_usd" ? "$"+value : value}</b></div>)}
       <div className="receipt-line"><span>Queue</span><code>{JSON.stringify(job)}</code></div>
       <div className="receipt-worker" role="status" aria-live="polite" aria-atomic="true">
         <div className="receipt-head"><LockKeyIcon size={19} aria-hidden="true"/>{field.worker}</div>
@@ -80,12 +81,12 @@ export function Workflow({field,children}:{field:Field,children?:ReactNode}) {
 }
 
 export function Compatibility({guide=false}:{guide?:boolean}) {
-  const version = REPO_INFO.version
-  return <div className="compatibility">
-    <div><strong>Examples</strong><a href={repo+"/tree/main"}>main</a><span>v2 format · 1–255 decoys</span></div>
+  const {version,revision} = REPO_INFO
+  return <div className="compatibility" id={guide ? undefined : "compatibility"}>
+    <div><strong>Examples</strong><a href={repo+"/tree/"+(revision ?? "main")}>main{revision && " · "+revision.slice(0,7)}</a><span>v2 format · 1–255 decoys</span></div>
     <div><strong>Libraries</strong><a href={repo+"/releases/tag/"+version}>{version}</a><span>v1 format · 3 decoys</span></div>
     <div><strong>CLI</strong><a href={repo+"/releases/tag/"+cliTag}>{cliTag.slice(5)}</a><span>Reads v1 and v2</span></div>
-    <details id={guide?"versions":"compatibility"}>
+    <details id={guide?"versions":undefined}>
       <summary>Which version should I use?</summary>
       <p>Use the <a href="./senuelo.mjs" download>current JavaScript module</a> or the <a href={repo+"/tree/main"}>main branch</a> for these examples. The v2 label describes the <a href="./spec/#10-configurable-records">record format</a>. The tagged {version} libraries only support v1.</p>
       <p>The CLI has its own releases. Check yours with <code>senuelo --version</code>. Use <code>seal-v2</code> for v2 or <code>seal</code> for v1. The <code>open</code> command reads both.</p>
