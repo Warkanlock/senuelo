@@ -16,7 +16,8 @@ export const buildCLI = (file:string) => `cargo install --locked --path cmd/senu
 export PATH="\${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
 sh ${file}`
 
-export const installCLI = `gh release download cli-v1.0.0-alpha.2 -R Warkanlock/senuelo -p install-senuelo.sh &&
+export const cliTag = "cli-v1.0.0-alpha.2"
+export const installCLI = `gh release download ${cliTag} -R Warkanlock/senuelo -p install-senuelo.sh &&
   sh install-senuelo.sh &&
   "$HOME/.local/bin/senuelo" demo`
 

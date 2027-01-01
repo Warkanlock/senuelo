@@ -16,17 +16,33 @@ Support can request a pickup text for **order 84**. Finance can add **$120** to 
 
 ## Try one field
 
-In the [browser demo](https://blog.ignaciobrasca.com/senuelo/#demo), select **Recover value**. The export keeps a random reference for member 28. The eligibility service checks four encrypted rows and returns `MBR-2784`. Choose **Replay** to follow the lookup, or **View steps** if you prefer reduced motion.
+In [Use cases](https://blog.ignaciobrasca.com/senuelo/#when), select **Pickup alerts** and **Run workflow**. Compare the finance export with the queue and the notification worker’s result. Your app checks permission before the worker starts. The example runs locally and sends no texts.
 
-To try a phone number locally, run this in an empty directory with curl and Node.js 22 or later.
+To reproduce it in an empty folder, use Node.js 22 or later and curl.
 
 ```sh
 curl -fsSLO https://blog.ignaciobrasca.com/senuelo/senuelo.mjs &&
-  curl -fsSLO https://blog.ignaciobrasca.com/senuelo/phone.mjs &&
-  node phone.mjs
+  curl -fsSLO https://blog.ignaciobrasca.com/senuelo/workflow.mjs &&
+  node workflow.mjs order
 ```
 
-The [example](site/phone.mjs) prints `+12025550142`. It uses a temporary key and sends no texts. [Read the code](#getting-started) or [try another language](https://blog.ignaciobrasca.com/senuelo/#start).
+```text
+Report  {"order_id":84,"status":"$120 sale"}
+Queue   {"order_id":84}
+Notification worker  +12025550142
+Wrong ID 85  No value returned
+Missing row  No value returned
+```
+
+The [program](site/src/workflow.ts) creates a fresh key and four encrypted rows, then repeats the lookup with a different order ID and with one row missing. Try `node workflow.mjs supplier` for an invoice or `node workflow.mjs integration` for a rotation job. The other presets are `member`, `deploy` and `alert`.
+
+[Edit the pickup phone](https://blog.ignaciobrasca.com/senuelo/#demo), [run a language example](https://blog.ignaciobrasca.com/senuelo/#start) or [test separate PostgreSQL logins](docs/architecture.md#separate-postgresql-permissions).
+
+| What you use | Version | Record support |
+| --- | --- | --- |
+| [Current source](https://github.com/Warkanlock/senuelo/tree/main) and browser module | `main` | v1 and v2. These examples use v2. |
+| [Tagged libraries](https://github.com/Warkanlock/senuelo/releases/tag/v1.0.0) | `v1.0.0` | v1 with three decoys |
+| [Command line](https://github.com/Warkanlock/senuelo/releases/tag/cli-v1.0.0-alpha.2) | `1.0.0-alpha.2` | `seal` writes v1, `seal-v2` writes v2, `open` reads both |
 
 ## How it works
 
@@ -120,7 +136,7 @@ For a single field, save [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/
 import { generateKey, encryptAuto, recover } from "./senuelo.mjs"
 
 const key = generateKey()
-const field = "shop/15/phone"
+const field = "tenant/7/order/84/pickup-phone"
 const phone = "+12025550142"
 
 const { reference, rows } = encryptAuto(key, field, phone, { profile: "phone" })
@@ -148,7 +164,7 @@ gh release download cli-v1.0.0-alpha.2 -R Warkanlock/senuelo -p install-senuelo.
   "$HOME/.local/bin/senuelo" demo
 ```
 
-The demo prints `demo_8142`. Use the new command in this shell and check that `--version` reports `1.0.0-alpha.2`.
+The CLI installation check prints `demo_8142`. [Run the order 84 example](#command-line) to check the pickup workflow. Use the new command in this shell and check that `--version` reports `1.0.0-alpha.2`.
 
 ```sh
 export PATH="$HOME/.local/bin:$PATH"
@@ -217,7 +233,7 @@ See the [JavaScript example](site/src/sdk/README.md#store-each-value-in-a-separa
 
 [Choose a use case](https://blog.ignaciobrasca.com/senuelo/#demo), then open [Install Señuelo](https://blog.ignaciobrasca.com/senuelo/#start) in the same tab. For example, select **Supplier payments** to recover `ACCT-4827` in JavaScript, Python, Rust, the CLI, C, SQLite or PostgreSQL. The installer and guides remember your interface in this tab. Each program uses the selected field’s preset and decoy count. It generates a fresh key and reference. Text you type in the demo stays out of the downloaded files.
 
-Start with a [JavaScript phone number](site/phone.mjs), [Python field](bindings/python/README.md#run-the-example), [Rust pickup code](crates/senuelo/examples/configurable.rs), [C locker assignment](crates/senuelo-ffi/examples/roundtrip.c) or [shell seat assignment](cmd/senuelo/#try-a-seat-assignment).
+Follow order 84 in [JavaScript](site/example.mjs), [Python](bindings/python/pickup.py), [Rust](crates/senuelo/examples/pickup_phone.rs), [C](crates/senuelo-ffi/examples/pickup.c) or the [CLI](cmd/senuelo/examples/pickup.sh).
 
 The [packed record examples](https://blog.ignaciobrasca.com/senuelo/guides.html#packed-examples) follow your selected case. The pickup scripts below use three decoys and recover `+12025550142` for order 84. No texts are sent.
 

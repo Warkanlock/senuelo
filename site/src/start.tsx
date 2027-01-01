@@ -17,7 +17,7 @@ function Instructions({example}:{example:Example}) {
     {example.id!=="javascript" ? <>
       <SaveFile example={example}/>
       <Snippet language="bash" label="Terminal" code={example.command}/>
-      <a className="text-link" href={"https://github.com/Warkanlock/senuelo/wiki/Examples#"+example.id}>
+      <a className="text-link" href={"https://github.com/Warkanlock/senuelo/blob/main/docs/wiki/Examples.md#"+example.id}>
         {example.name} guide <ArrowUpRightIcon size={16}/>
       </a>
     </> : <>

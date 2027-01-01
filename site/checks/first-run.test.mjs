@@ -33,7 +33,7 @@ test("From a new tab to a local run and a fresh sample", async t=>{
   }
   const reference = ()=>find(".film-source dd code")?.textContent
   const initial = reference()
-  assert.equal(input.value,"MBR-2784")
+  assert.equal(input.value,"+12025550142")
   assert.ok(initial)
   assert.ok(!find(".recovered"))
   assert.equal(sessionStorage.length,0)
@@ -42,7 +42,7 @@ test("From a new tab to a local run and a fresh sample", async t=>{
   assert.ok(find("#use-key").disabled)
   assert.equal(reference(),undefined)
   find("#demo-status button").click()
-  await wait(()=>assert.equal(input.value,"MBR-2784"))
+  await wait(()=>assert.equal(input.value,"+12025550142"))
   assert.ok(document.activeElement===input)
   const preset = reference()
   const draft = "Fictional-東京"
@@ -90,8 +90,8 @@ test("From a new tab to a local run and a fresh sample", async t=>{
   }
   const picker = find(".case-picker select")
   for (const [row,expected] of [
-    ["member","MBR-2784"],["supplier","ACCT-4827"],["integration","rot_8Kp2mQ"],
-    ["deploy","deploy_7mQ2kL"],["order","+12025550142"],["alert","alerts@example.org"]
+    ["order","+12025550142"],["supplier","ACCT-4827"],["integration","rot_8Kp2mQ"],
+    ["deploy","deploy_7mQ2kL"],["member","MBR-2784"],["alert","alerts@example.org"]
   ]) {
     const before = reference()
     const choice = find('#when input[value="'+row+'"]')
@@ -100,10 +100,23 @@ test("From a new tab to a local run and a fresh sample", async t=>{
     const panel = document.getElementById(choice.getAttribute("aria-controls"))
     assert.equal(panel.querySelector("a").getAttribute("href"),"./guides.html#workflow-"+row)
     assert.ok(!panel.textContent.includes(expected))
-    panel.querySelector("button").click()
+    panel.querySelector(".run-job").click()
+    await wait(()=>assert.equal(panel.querySelector(".check-results b")?.textContent,expected))
+    assert.deepEqual([...panel.querySelectorAll(".check-results b")].map(b=>b.textContent),
+      [expected,"No value returned","No value returned"])
+    assert.ok(!panel.querySelector(".workflow").textContent.includes(draft))
+    const snippet = panel.querySelector(".local-run pre").textContent
+    assert.equal(snippet.split("\n").at(-1).trim(),"node workflow.mjs "+row)
+    const trace = execFileSync(process.execPath,["workflow.mjs",row],{cwd:root,encoding:"utf8"}).trim().split("\n")
+    assert.equal(trace.length,5)
+    assert.deepEqual(JSON.parse(trace[1].slice(8)),JSON.parse(panel.querySelector(".receipt code").textContent))
+    assert.ok(!trace[0].includes(expected) && !trace[1].includes(expected))
+    assert.ok(trace[2].endsWith(expected))
+    for (const line of trace.slice(3)) assert.ok(line.endsWith("No value returned"))
+    panel.querySelector('button[aria-controls="demo"]').click()
     await wait(()=>assert.equal(picker.value,row))
     assert.equal(location.hash,"#demo")
-    if (row==="member") {
+    if (row==="order") {
       assert.equal(input.value,draft)
       assert.equal(reference(),before)
     } else {
@@ -127,7 +140,7 @@ test("From a new tab to a local run and a fresh sample", async t=>{
   rust.dispatchEvent(new win.MouseEvent("mousedown",{button:0,bubbles:true}))
   await wait(()=>assert.equal(rust.getAttribute("aria-selected"),"true"))
   find("#demo .reset-sample").click()
-  await wait(()=>assert.equal(input.value,"MBR-2784"))
+  await wait(()=>assert.equal(input.value,"+12025550142"))
   assert.equal(find("#decoy-count").value,"3")
   assert.notEqual(reference(),saved)
   assert.ok(!find(".recovered"))
@@ -141,6 +154,6 @@ test("From a new tab to a local run and a fresh sample", async t=>{
   assert.equal(sessionStorage.length,1)
   assert.ok(!find("#demo-status a"))
   find("#use-key").click()
-  await wait(()=>assert.equal(find(".recovered")?.textContent,"MBR-2784"))
+  await wait(()=>assert.equal(find(".recovered")?.textContent,"+12025550142"))
   assert.deepEqual(errors,[])
 })

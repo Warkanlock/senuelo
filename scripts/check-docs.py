@@ -72,6 +72,7 @@ def check_bundle(output):
         "senuelo.mjs",
         "example.mjs",
         "phone.mjs",
+        "workflow.mjs",
         "branches.mjs",
         "lookup.mjs",
         "configurable.mjs",
@@ -241,7 +242,7 @@ def stage(output):
         reference(output, build)
         for name in (
             "index.html", "home.js", "explorer.html", "storage.html", "style.css", "locations.svg", "write.svg", "read.svg", "open.svg",
-            "guides.html", "guides.js", "senuelo.mjs", "example.mjs", "phone.mjs", "branches.mjs", "lookup.mjs", "configurable.mjs", "rows.mjs",
+            "guides.html", "guides.js", "senuelo.mjs", "example.mjs", "phone.mjs", "workflow.mjs", "branches.mjs", "lookup.mjs", "configurable.mjs", "rows.mjs",
         ):
             (output / name).write_bytes(public_bytes(build / name))
     stage_assets(output)

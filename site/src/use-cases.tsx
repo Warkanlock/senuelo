@@ -1,3 +1,4 @@
+import { LocalRun } from "./workflows"
 import { LessonHeader, LessonPath } from "./lesson"
 import { useEffect, useEffectEvent, useRef } from "react"
 import { ArrowRightIcon, CheckCircleIcon, LockKeyIcon, QueueIcon, XCircleIcon } from "@phosphor-icons/react/ssr"
@@ -60,7 +61,7 @@ export function UseCases() {
       <h3 id="uses-title">Try a different ID</h3>
       <a className="text-link" href="#storage">How it works <ArrowRightIcon size={16}/></a>
     </div>
-    <p className="use-lead">Change the ID in the queue message. The same reference only works with the original ID. Switching workflows resets the example. <a href="#when">Search more use cases</a>.</p>
+    <p className="use-lead">This exercise uses one packed v2 record. Change the ID in the queue message. The same reference only works with the original ID. Switching workflows resets the example. <a href="#when">Search more use cases</a>.</p>
     <Tabs value={workflow.row} onValueChange={chooseWorkflow}>
       <TabsList aria-label="Choose a workflow">
         {fields.map(item=><TabsTrigger key={item.row} value={item.row}><span id={"workflow-"+item.row}>{item===workflow ? current.scenario : item.scenario}</span></TabsTrigger>)}
@@ -112,6 +113,7 @@ export function UseCases() {
         </div>
       </TabsContent>)}
     </Tabs>
+    <LocalRun key={current.row} field={current}/>
     <LessonPath at="use-cases"/>
   </section>
 }

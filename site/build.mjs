@@ -1,6 +1,6 @@
 // Build outside the publish directory. check-docs.py copies only named files.
 import { programs, templates } from "./programs.mjs"
-import { buildSync } from "esbuild"
+import { buildSync, transformSync } from "esbuild"
 import { createRequire } from "node:module"
 import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
@@ -93,6 +93,22 @@ for (const [file, expected] of Object.entries({
 const home = join(output, "home.cjs")
 buildSync({...settings, entryPoints: ["src/home-render.tsx"], platform: "node", outfile: home})
 const landing = createRequire(import.meta.url)(home)
+// Publish the same six workflows the browser executes. Only checked-in presets enter the file.
+const workflow = transformSync(text("src/workflow.ts").replace('from "./sdk"', 'from "./senuelo.mjs"'),
+  {loader:"ts", target:"es2022", format:"esm"}).code
+const runner = join(output, "workflow.mjs")
+writeFileSync(runner, workflow + `
+const presets = ${JSON.stringify(landing.presets,null,2)}
+const selected = presets.find(item => item.row === (process.argv[2] ?? "order"))
+if (!selected) throw new Error("Choose " + presets.map(item => item.row).join(", "))
+console.log(transcript(selected))
+`)
+for (const item of landing.presets) {
+  const trace = execFileSync(process.execPath, [runner,item.row], {encoding:"utf8"})
+  if (!trace.includes(item.worker+"  "+item.value) || trace.split("No value returned").length!==3) {
+    throw Error("Workflow failed for " + item.row)
+  }
+}
 writeFileSync(join(output, "locations.svg"), landing.locations)
 writeFileSync(join(output, "index.html"), text("index.html").replace("<!--home-->", () => landing.html))
 buildSync({...settings, entryPoints: ["src/home-client.tsx"], outfile: join(output, "home.js"),
@@ -108,4 +124,4 @@ const rendered = createRequire(import.meta.url)(guides)
 writeFileSync(join(output,"guides.html"),text("guides.html").replace("<!--guides-->",()=>rendered.html))
 buildSync({...settings, entryPoints:["src/guide-client.tsx"], outfile:join(output,"guides.js"),
   banner:{js:text("src/https.js")}})
-writeFileSync(join(output,"style.css"),["style.css","src/demo.css","src/value-rows.css","src/costs.css","src/snippet.css"].map(text).join("\n"))
+writeFileSync(join(output,"style.css"),["style.css","src/demo.css","src/value-rows.css","src/costs.css","src/snippet.css","src/workflows.css"].map(text).join("\n"))

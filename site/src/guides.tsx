@@ -1,4 +1,5 @@
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
+import { Workflow, Compatibility } from "./workflows"
 import { GuideHeader, GuideIndex } from "./guide-index"
 import { GuideSample, SampleControls, useGuideSample } from "./guide-sample"
 import { contextFor, rowName } from "./demo"
@@ -26,6 +27,7 @@ function JavaScript() {
   return <section id="javascript" className="spread">
     <div>
       <h2>Find the {current.name.toLowerCase()} by {row} ID</h2>
+      <p>Here the worker fetches one packed v2 record. For the original flow, <a href="#quickstart">run the separate rows example</a>.</p>
       <ExampleNote field={current} count={count}/>
       <p>{current.use} Two JavaScript maps stand in for the database tables.</p>
       <h3>Run with Node.js 22 or later</h3>
@@ -49,7 +51,16 @@ function Storage() {
   const {current,saved} = useGuideSample()
   return <section id="storage">
     <h2>{current.heading}</h2>
-    <p className="guide-intro">{current.use}</p>
+    <div className="guide-route">
+      <a href="#quickstart">1. Run the example</a>
+      <a href="#sample">2. Edit the field</a>
+      <a href="#start">3. Integrate it</a>
+    </div>
+    <div id="quickstart"><Workflow key={current.row} field={current}>
+      <a className="inspect-job" href="#use-cases">Try another ID</a>
+    </Workflow></div>
+    <h3>How the lookup works</h3>
+    <p>{current.use}</p>
     <GuideFlock/>
     <div className="begin-lesson">
       <a className="doc-action" href="#sample">{saved ? "Continue with your sample" : "Try it step by step"} <ArrowRightIcon aria-hidden="true" size={16}/></a>
@@ -104,23 +115,24 @@ function Permissions() {
 }
 
 function Quickstart() {
-  const {current,count,continueExample,programs:{examples,buffer}} = useGuideSample()
-  const options = [...examples,buffer]
+  const {current,count,continueExample,programs:{examples,buffer,separate}} = useGuideSample()
+  const options = [...examples.map(item=>item.id==="javascript" ? {...item,...separate} : item),buffer]
   const selection = useInterface(examples,continueExample,true)
   const native = selection.language!=="javascript" && selection.language!=="shell"
   return <section id="start" className="spread">
     <div>
       <h2>Install Señuelo</h2>
+      <Compatibility guide/>
       <SampleControls/>
       <ExampleNote field={current} count={count}/>
-      <p>These examples use one packed record per field. <a href="#separate-rows">Compare separate rows</a>.</p>
+      <p>{selection.selected==="javascript" ? <>This is the <a href="#separate-rows">separate row</a> example from the homepage. For a single packed record, follow the <a href="#javascript">JavaScript walkthrough</a>.</> : <>This example stores one packed v2 record per field. <a href="#separate-rows">Compare separate rows</a>.</>}</p>
       <details key={String(native)} open={native}>
         <summary>Set up the source examples</summary>
         <p>Install Git and <a href="https://rustup.rs/">Rust with Cargo</a>. Clone the <a href={repo}>source repository</a> and run the commands for your interface from its root.</p>
         <Snippet language="bash" label="Clone the source" code={cloneSource}/>
       </details>
       <details className="practice">
-        <summary>Compare seven runnable examples</summary>
+        <summary>Compare seven runnable examples using packed records</summary>
         <GetStarted selection={selection}/>
       </details>
       <p className="hint">For existing fixed-count data, read the <a href="./spec/#104-read-and-migration">migration rules</a>.</p>

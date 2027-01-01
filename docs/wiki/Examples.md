@@ -6,9 +6,11 @@ Use a reference to retry a pickup text. Support queues an order ID. The messagin
 
 ## Run the same case in another language
 
-1. In the [demo](https://blog.ignaciobrasca.com/senuelo/#demo), choose **Supplier payments**, then select **Install Señuelo**.
-2. In **JavaScript**, save the module and `sample_supplier_rows.mjs` together. Run `node sample_supplier_rows.mjs`. The service recovers `ACCT-4827` from separate rows.
-3. Choose **SQLite** and follow the setup commands. Save `sample_supplier_sqlite.rs` in `crates/senuelo-sqlite/examples/`. Run the displayed command from the repository root. The read returns the same account number from a packed record.
+Start with [Run workflow](https://blog.ignaciobrasca.com/senuelo/#when). Save [workflow.mjs](https://blog.ignaciobrasca.com/senuelo/workflow.mjs) and [senuelo.mjs](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) together and run `node workflow.mjs order` on Node.js 22 or later. Finance sees the $120 sale. The queue carries order 84. The worker returns the phone number for 84. An attempt with ID 85 or an incomplete set of rows returns no value.
+
+1. In the [demo](https://blog.ignaciobrasca.com/senuelo/#demo), choose **Pickup alerts**, then select **Install Señuelo**.
+2. In **JavaScript**, save the module and `sample_order_rows.mjs` together. Run `node sample_order_rows.mjs`. The service recovers `+12025550142` from separate rows.
+3. Choose **SQLite** and follow the setup commands. Save `sample_order_sqlite.rs` in `crates/senuelo-sqlite/examples/`. Run the displayed command from the repository root. The read returns the same pickup phone from a packed record.
 4. Open **Integration guides** in that tab. SQLite stays selected. [Change the count](https://blog.ignaciobrasca.com/senuelo/guides.html#sample) and return to the [language examples](https://blog.ignaciobrasca.com/senuelo/guides.html#packed-examples). Download the updated file before running it again.
 
 Both pages remember your last interface in this tab, including after a refresh or a trip back to the demo. A direct link to a [Python example](https://blog.ignaciobrasca.com/senuelo/guides.html#start-python) selects Python. **Reset sample** clears the saved example and keeps the interface. The **In place** tab uses Rust on the landing page.
@@ -74,7 +76,7 @@ For a standalone phone example, save [`phone.mjs`](https://blog.ignaciobrasca.co
 import { generateKey, encryptAuto, recover } from "./senuelo.mjs"
 
 const key = generateKey()
-const field = "shop/15/phone"
+const field = "tenant/7/order/84/pickup-phone"
 const phone = "+12025550142"
 
 const { reference, rows } = encryptAuto(key, field, phone, { profile: "phone" })
@@ -82,7 +84,7 @@ const value = recover(key, field, reference, 3, rows)
 console.log(value)
 ```
 
-The phone profile generates three fictional numbers for each write. The example stores four encrypted rows in memory. `shop/15/phone` binds the field to one shop contact. For stored data, load a persistent key, derive the context from trusted IDs and keep the configured decoy count in your field policy. [Fetch the rows by reference](https://blog.ignaciobrasca.com/senuelo/guides.html#separate-rows) in one read transaction.
+The phone profile generates three fictional numbers for each write. The example stores four encrypted rows in memory. `tenant/7/order/84/pickup-phone` binds the field to the pickup phone on order 84. For stored data, load a persistent key, derive the context from trusted IDs and keep the configured decoy count in your field policy. [Fetch the rows by reference](https://blog.ignaciobrasca.com/senuelo/guides.html#separate-rows) in one read transaction.
 
 ## Native setup
 

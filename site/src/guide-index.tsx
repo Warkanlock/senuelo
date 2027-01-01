@@ -4,9 +4,9 @@ import { useGuideSample } from "./guide-sample"
 
 const groups = [
   ["Start here", [
-    ["storage", "How it works"],
+    ["storage", "Quickstart"],
     ["start", "Install Señuelo"],
-    ["javascript", "JavaScript walkthrough"],
+    ["javascript", "JavaScript · packed records"],
     ["when", "Use cases"],
   ]],
   ["Protect a field", [
@@ -30,6 +30,7 @@ const groups = [
 const topics = groups.flatMap(([group,items])=>items.map(([id,title])=>({id,title,group})))
 const normalize = (value:string) => value.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"")
 const exercises = [
+  ["versions","Versions and compatibility","versions version release formats v1 v2 cli library"],
   ["security","What stays private?","security limits threat model"],
   ["use-cases","Test another ID","wrong id field context"],
   ["value-rows","Try a missing row","compare layouts packed record"],

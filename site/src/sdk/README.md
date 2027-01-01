@@ -8,6 +8,10 @@ Choose [1 to 255 decoys](../../../SPEC.md#10-configurable-records) for each fiel
 
 ## Run the example
 
+Start with the [pickup workflow](https://blog.ignaciobrasca.com/senuelo/#when). Save [workflow.mjs](https://blog.ignaciobrasca.com/senuelo/workflow.mjs) and [senuelo.mjs](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) together. With Node.js 22 or later, run `node workflow.mjs order`. Check the $120 report, the order ID in the queue and the result for order 84. Both order 85 and an incomplete read return no value.
+
+### Generate the phone decoys automatically
+
 Save [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) and
 [`phone.mjs`](https://blog.ignaciobrasca.com/senuelo/phone.mjs) in the same directory.
 The module includes its dependencies. In that directory, run the example with Node.js 22 or later.
@@ -16,9 +20,9 @@ The module includes its dependencies. In that directory, run the example with No
 node phone.mjs
 ```
 
-The [standalone phone example](../../phone.mjs) prints `+12025550142`. It creates a temporary key and four encrypted rows in memory for one contact. No text messages are sent. See [how to retrieve those rows](#store-each-value-in-a-separate-row) from a shared table.
+The [standalone phone example](../../phone.mjs) prints `+12025550142`. It creates a temporary key and four encrypted rows in memory for order 84. No text messages are sent. See [how to retrieve those rows](#store-each-value-in-a-separate-row) from a shared table.
 
-The field label `shop/15/phone` binds the value to the shop app, contact 15 and the phone field. Build this label from trusted identifiers and use the same label when reading. Keep the key outside the database.
+The field label `tenant/7/order/84/pickup-phone` binds the value to tenant 7, order 84 and the pickup phone field. Build this label from trusted identifiers and use the same label when reading. Keep the key outside the database.
 
 The example uses `encryptAuto` and `recover` for separate rows. Pass the configured number of decoys to `recover`, even if the database returns fewer rows than expected.
 
@@ -36,7 +40,7 @@ Choose a [profile](../../../SPEC.md#25-automatic-decoys) that fits your field. B
 import { generateKey, encryptAuto, recover } from "./senuelo.mjs"
 
 const key = generateKey()
-const field = "shop/15/phone"
+const field = "tenant/7/order/84/pickup-phone"
 const policy = { profile: "phone", count: 3 }
 const { reference, rows } = encryptAuto(key, field, "+12025550142", policy)
 console.log(recover(key, field, reference, policy.count, rows))

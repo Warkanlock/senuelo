@@ -45,10 +45,10 @@ Each duck represents one value. Select a duck to inspect an input, then choose *
 
 Choose **Continue in guides** to inspect the same encrypted rows in this tab. They start with their labels hidden. Select **Recover** to see where the original landed. Choose **Try the demo** to bring your changes back.
 
-A benefits team tracks eligibility checks by internal ID. Only the eligibility service needs the member number. In a fresh tab, try `MBR-2784` in the [demo](https://blog.ignaciobrasca.com/senuelo/#demo). The member export shows internal ID 28 and a reference. The shared table holds eight encrypted rows for two members.
+In a fresh tab, the [demo](https://blog.ignaciobrasca.com/senuelo/#demo) opens on order 84. The order export shows the ID and a reference. The shared table holds eight encrypted rows for two orders.
 
-1. Select **Recover value**. The service uses a separate key to find the rows and check all four labels. Open **Trace the encrypted rows** and choose [Key lookup](https://blog.ignaciobrasca.com/senuelo/#key-lookup). The service calculates four row IDs for member 28. Select **Real value** or **Decoy** to inspect a row. The demo remembers the inputs for this illustration. A normal read returns only the real value.
-2. Choose **Database copy**. The same eight rows remain. The demo removes the labels and links it drew for the service. The database stores no list of rows for the member.
+1. Select **Recover value**. The service uses a separate key to find the rows and check all four labels. Open **Trace the encrypted rows** and choose [Key lookup](https://blog.ignaciobrasca.com/senuelo/#key-lookup). The service calculates four row IDs for order 84. Select **Real value** or **Decoy** to inspect a row. The demo remembers the inputs for this illustration. A normal read returns only the real value.
+2. Choose **Database copy**. The same eight rows remain. The demo removes the labels and links it drew for the service. The database stores no list of rows for the order.
 3. Choose **Encrypt again**, then **Recover value** and **Key lookup**. The reference and row IDs change. The recovered number stays the same.
 
 The demo uses [separate value rows](Storage.md#separate-value-rows). You can also pack every encrypted value for one field into one record. Both layouts support [1 to 255 decoys](Choosing-decoys.md#choose-a-count). [Compare the layouts](https://blog.ignaciobrasca.com/senuelo/guides.html#value-rows).
@@ -61,17 +61,17 @@ The demo uses [separate value rows](Storage.md#separate-value-rows). You can als
 
 ## Run the phone example
 
-Save [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) and [`phone.mjs`](https://blog.ignaciobrasca.com/senuelo/phone.mjs) in one folder. Run the example there with Node.js 22 or later.
+Save [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) and [`workflow.mjs`](https://blog.ignaciobrasca.com/senuelo/workflow.mjs) in one folder. Run the example there with Node.js 22 or later.
 
 ```sh
-node phone.mjs
+node workflow.mjs order
 ```
 
-Expect `+12025550142`. The example uses a temporary key and keeps all four rows in memory. It sends no texts.
+Expect a $120 report, a queue with order ID 84 and a worker result of `+12025550142`. A different ID or a missing row returns no value. The example uses a temporary key and keeps all four rows in memory. It sends no texts.
 
 ```mermaid
 flowchart LR
-    Input["One phone number"] --> Write["encryptAuto generates three phone decoys"]
+    Input["One phone number"] --> Write["encrypt with three phone decoys"]
     Write --> Ref["Random reference"]
     Write --> Rows["Four encrypted rows"]
     Ref --> Read["recover"]
@@ -81,7 +81,7 @@ flowchart LR
     Read --> Value["One verified number"]
 ```
 
-[Read the source](Examples.md#store-each-value-in-its-own-row) or [run the two-branch report](Use-cases.md#report-across-two-databases). The report combines invoice totals while each billing service keeps its own database and key.
+[Read the source](https://github.com/Warkanlock/senuelo/blob/main/site/src/workflow.ts) or [run the two-branch report](Use-cases.md#report-across-two-databases). The report combines invoice totals while each billing service keeps its own database and key.
 
 ## Choose an interface
 

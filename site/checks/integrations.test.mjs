@@ -106,8 +106,14 @@ test("The static guides link to the public example and identify the source check
   assert.equal(source(join(root,"configurable.mjs")), configurable)
   assert.ok(source("../README.md").includes(configurable))
   assert.match(element("#start details pre code").textContent, /git clone --branch main/)
-  assert.match(element("#examples").textContent,/node sample_order_packed\.mjs/)
-  assert.equal(element("#examples pre code").textContent,source("example.mjs"))
+  assert.match(element("#examples").textContent,/node sample_order_rows\.mjs/)
+  assert.match(element("#examples pre code").textContent,/encrypt\(key, field,/)
+  assert.match(element("#examples pre code").textContent,/recover\(key, field,/)
+  const home = new Window({settings:{disableJavaScriptFileLoading:true,disableCSSFileLoading:true}})
+  home.document.write(source(join(root,"index.html")))
+  assert.equal(element("#examples pre code").textContent,home.document.querySelector("#start pre code").textContent)
+  assert.equal(element("#quickstart pre").textContent,home.document.querySelector("#case-order pre").textContent)
+  home.close()
   for (const area of ["#examples","#javascript"]) {
     const block = element(area+" pre.language-bash").textContent
     assert.ok(block.includes("node --input-type=module <<'JS'\n"+element(area+" pre code").textContent+"\nJS"))

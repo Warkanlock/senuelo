@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { focusPlayback, KeyButton, KeyPlayback, usePlayback } from "./key-playback"
-import { add, contextFor, memberNumber, demoDecoys, resizeSample, describeValues, fields, rowName, short, type Field, type Stored, type Opened } from "./demo"
+import { add, contextFor, demoDecoys, resizeSample, describeValues, fields, rowName, short, type Field, type Stored, type Opened } from "./demo"
 import { DecoyCount } from "./decoy-count"
 import { SamplePond } from "./sample-pond"
 import { clearSession, loadSession, storeSample } from "./guide-session"
@@ -31,7 +31,7 @@ function read({example,decoys,position}:Stored,view:StoredView):Preview {
 }
 
 type Policy = {field:Field,count:number}
-const initial:Policy = {field:memberNumber,count:3}
+const initial:Policy = {field:fields[0],count:3}
 const failure = "Your browser couldn’t run the demo. Reload the page to try again."
 
 export function useExample() {
@@ -149,7 +149,7 @@ export function useExample() {
       try { previous = loadSession() } catch {
         status.current = "initial"
         write(initial.field.value,initial)
-        report(clearSession() ? "The saved sample was invalid. The member example is ready." :
+        report(clearSession() ? "The saved sample was invalid. The pickup example is ready." :
           "Tab storage is unavailable. You can still recover a value here.")
         return
       }
@@ -256,7 +256,7 @@ export function HomeDemo(example:Example) {
           document.getElementById("demo-value")?.focus()
         }}>Use example value</button>}
       </div>
-      <noscript>The report holds a reference. The eligibility service uses its key to check all four encrypted rows and recover the member number. The demo needs JavaScript. <a href="./guides.html#why-decoys">Read the walkthrough</a>.</noscript>
+      <noscript>The order holds a reference. The notification worker checks all four encrypted rows to recover the pickup phone. The demo needs JavaScript. <a href="./guides.html#why-decoys">Read the walkthrough</a>.</noscript>
     </div>
     {result && <div className="demo-flock">
       <SamplePond pageSize={8} stage={stage} sample={result.sample} selected={playback.selected}

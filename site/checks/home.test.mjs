@@ -76,9 +76,9 @@ test("Visitors can try a value locally, compare the database copy and run the in
   await page.route("**/*",serve)
   if (shots) mkdirSync(shots,{recursive:true})
   const demo = page.locator("#demo")
-  const input = demo.getByRole("textbox",{name:"Member number"})
-  const memberExport = demo.getByRole("region",{name:"Member export"})
-  const service = demo.getByRole("region",{name:"Eligibility service"})
+  const input = demo.getByRole("textbox",{name:"Pickup phone"})
+  const orderExport = demo.getByRole("region",{name:"Order export"})
+  const service = demo.getByRole("region",{name:"Notification worker"})
   const copy = demo.locator(".copy-view")
   const trigger = demo.locator("#use-key")
   const graph = page.locator(".storage-graph")
@@ -93,17 +93,16 @@ test("Visitors can try a value locally, compare the database copy and run the in
   const results = node("open").locator(".trace-result")
   const preview = /^[0-9a-f]{8}…[0-9a-f]{8}$/
   const phone = "+12025550142"
-  const memberNumber = "MBR-2784"
   const promise = "Keep secrets out of reports and queues."
 
   async function compare(value) {
-    await memberExport.locator("dd code").first().waitFor()
+    await orderExport.locator("dd code").first().waitFor()
     assert.equal(await input.inputValue(),value)
-    const exported = await memberExport.innerText()
-    assert.match(exported,/Internal ID\s+28/)
+    const exported = await orderExport.innerText()
+    assert.match(exported,/Order ID\s+84/)
     assert.ok(!exported.includes(value))
     const text = await copy.innerText()
-    assert.match(text,/Member 28/)
+    assert.match(text,/Order 84/)
     assert.ok(!text.includes(value))
     assert.doesNotMatch(text,/\breal\b/i)
     const reference = await copy.locator("dd code").first().innerText()
@@ -130,7 +129,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
       assert.equal(await heading.evaluate(el=>el.getAnimations({subtree:true}).length),0)
       assert.equal(await page.locator("#storage > div button").count(),0)
       assert.match(await page.locator(".purpose").innerText(),/Alpha/)
-      const metadata = await page.locator(".repository").innerText()
+      const metadata = await page.locator(".hero-resources").innerText()
       assert.match(metadata,/MIT/)
       assert.match(metadata,/v[0-9]/)
       if (Number(process.env.SENUELO_STARS)>0) assert.ok(metadata.includes(process.env.SENUELO_STARS+" star"))
@@ -175,7 +174,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
   })
 
   await t.test("Every duck gives the same answer until the key reveals one", async ()=>{
-    const reference = await compare(memberNumber)
+    const reference = await compare(phone)
     const pond = page.getByRole("group",{name:"Find the real duck"})
     const ducks = pond.getByRole("button",{name:/^Duck [1-4]$/})
     const status = pond.getByRole("status")
@@ -191,7 +190,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.equal(await status.innerText(),"You can’t tell without the key.")
     await pond.getByRole("button",{name:"Use the key"}).press("Enter")
     const lookup = demo.locator("#key-playback")
-    assert.equal(await lookup.locator(".recovered").innerText(),memberNumber)
+    assert.equal(await lookup.locator(".recovered").innerText(),phone)
     assert.equal(await lookup.locator(".film-source code").first().innerText(),reference)
     assert.equal(await lookup.evaluate(el=>el.getAnimations({subtree:true}).length),0)
     assert.ok(await trigger.evaluate(el=>el===document.activeElement))
@@ -204,7 +203,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await pond.getByRole("button",{name:"Reset"}).click()
     await pond.locator(".pond button:focus").waitFor()
     assert.equal(await pond.locator(".alive").count(),0)
-    assert.equal(await compare(memberNumber),reference)
+    assert.equal(await compare(phone),reference)
   })
 
   await t.test("Section links keep headings below the sticky header", async ()=>{
@@ -246,18 +245,18 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.match(await steps.innerText(),/key/i)
     assert.equal(await text.getByRole("link",{name:/separate permissions in PostgreSQL/}).getAttribute("href"),"./guides.html#permissions")
     await text.locator(".graph-detail summary").click()
-    await text.getByRole("img",{name:/member table holds a reference/i}).waitFor()
+    await text.getByRole("img",{name:/order table holds a reference/i}).waitFor()
     await text.getByRole("link",{name:"Read the walkthrough"}).waitFor()
     assert.equal(await text.locator("#key-lookup button:visible,#demo input:visible").count(),0)
     assert.equal(await text.locator("#when button:visible").count(),0)
     assert.equal(await text.getByRole("radio").and(text.locator("#when input")).count(),6)
     await text.locator("#when .case-choice").filter({hasText:"Supplier payments"}).click()
     assert.match(await text.locator("#when article:visible").innerText(),/Payment service/)
-    assert.equal(await text.locator("#when article:visible a").getAttribute("href"),"./guides.html#workflow-supplier")
+    assert.equal(await text.locator("#when article:visible a.inspect-job").getAttribute("href"),"./guides.html#workflow-supplier")
     assert.equal(await text.locator('#when a[href="./guides.html#store-keys"]').count(),0)
     assert.equal(await text.locator("#start [role=tab]:visible").count(),0)
     await text.getByRole("link",{name:/View all seven examples/}).waitFor()
-    assert.ok((await text.locator("#start code.language-javascript").textContent()).includes(memberNumber))
+    assert.ok((await text.locator("#start code.language-javascript").textContent()).includes(phone))
     await text.getByRole("link",{name:"Browse all 23 use cases"}).click()
     await text.waitForURL(base+"guides.html#when")
     assert.equal(await text.locator("#case-results summary:visible").count(),23)
@@ -282,13 +281,13 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await tab("Python").press("Home")
     await panel("JavaScript").waitFor()
     const cases = [
-      ["JavaScript","javascript","curl -fsSLO","encrypt(",memberNumber],
-      ["Python","python","python3 -B sample_member.py","from senuelo import Senuelo",memberNumber],
-      ["Rust","rust","cargo add --git","MasterKey::generate",memberNumber],
-      ["CLI","bash","gh release download cli-v","senuelo open",memberNumber],
-      ["C","c","cc -std=c11","senuelo.h",memberNumber],
-      ["SQLite","rust","senuelo-sqlite --example sample_member_sqlite","db.transaction","Input  MBR-2784\nRead   MBR-2784"],
-      ["PostgreSQL","rust","senuelo-postgres --example sample_member_postgresql","build_transaction()",memberNumber]
+      ["JavaScript","javascript","curl -fsSLO","encrypt(",phone],
+      ["Python","python","python3 -B sample_order.py","from senuelo import Senuelo",phone],
+      ["Rust","rust","cargo add --git","MasterKey::generate",phone],
+      ["CLI","bash","gh release download cli-v","senuelo open",phone],
+      ["C","c","cc -std=c11","senuelo.h",phone],
+      ["SQLite","rust","senuelo-sqlite --example sample_order_sqlite","db.transaction","Input  +12025550142\nRead   +12025550142"],
+      ["PostgreSQL","rust","senuelo-postgres --example sample_order_postgresql","build_transaction()",phone]
     ]
     for (const width of [1440,390,320]) {
       await reader.setViewportSize({width,height:850})
@@ -299,13 +298,13 @@ test("Visitors can try a value locally, compare the database copy and run the in
         assert.equal(await install.getByRole("tabpanel").count(),1)
         const commands = await active.locator(".language-bash").allTextContents()
         assert.ok(commands.some(text=>text.includes(command)),name)
-        if (name==="CLI") assert.equal(commands[1],'PATH="$HOME/.local/bin:$PATH" sh sample_member.sh')
+        if (name==="CLI") assert.equal(commands[1],'PATH="$HOME/.local/bin:$PATH" sh sample_order.sh')
         if (name==="Rust" || name==="SQLite" || name==="PostgreSQL") {
           const adapter = name==="Rust" ? "" : name==="SQLite" ? " senuelo-sqlite" : " senuelo-postgres"
           assert.equal(commands[0],"cargo add --git https://github.com/Warkanlock/senuelo.git --branch main senuelo"+adapter)
         }
         if (name==="SQLite" || name==="PostgreSQL") {
-          await active.locator('a[download^="sample_member_"]').waitFor()
+          await active.locator('a[download^="sample_order_"]').waitFor()
           await active.locator("details summary").click()
         }
         const code = active.locator(".sample-source code.language-"+language)
@@ -349,11 +348,18 @@ test("Visitors can try a value locally, compare the database copy and run the in
       const panel = tab.locator("#when article:visible")
       assert.equal(await panel.count(),1)
       assert.ok(await tab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-      assert.deepEqual(JSON.parse(await panel.locator("code").textContent()),{[message]:id})
+      assert.deepEqual(JSON.parse(await panel.locator(".receipt code").textContent()),{[message]:id})
       assert.ok((await panel.innerText()).includes(service))
       assert.ok(!(await panel.innerText()).includes(value))
       assert.equal(await ref.innerText(),previous,"Previewing a task must preserve the current demo")
-      const action = panel.getByRole("button",{name:"Try this example, "+scenario.toLowerCase()})
+      await panel.getByRole("button",{name:"Run workflow",exact:true}).click()
+      await panel.locator(".check-results").waitFor()
+      assert.deepEqual(await panel.locator(".check-results b").allTextContents(),[value,"No value returned","No value returned"])
+      assert.ok(!(await panel.locator(".receipt > .receipt-line").allInnerTexts()).join(" ").includes(value))
+      await panel.locator("summary").click()
+      assert.ok((await panel.locator("pre").textContent()).endsWith("node workflow.mjs "+context.split("/")[2]))
+      await panel.locator("summary").click()
+      const action = panel.getByRole("button",{name:"Edit the sample, "+scenario.toLowerCase()})
       if (width===390) await action.tap()
       else await action.press("Enter")
       await tab.waitForURL(base+"#demo")
@@ -657,7 +663,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.equal(await tab.locator("#key-playback code, #key-playback output").count(),0)
     assert.equal(await tab.locator(".pond .alive").count(),0)
     await tab.getByRole("button",{name:"Use example value"}).click()
-    assert.equal(await editor.inputValue(),memberNumber)
+    assert.equal(await editor.inputValue(),phone)
     assert.ok(await editor.evaluate(el=>el===document.activeElement))
     await editor.fill("New sample")
     await editor.press("Enter")
@@ -845,8 +851,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
     const matched = await rows.evaluateAll(nodes=>nodes.filter(row=>row.dataset.matched==="true").map(row=>row.dataset.id))
     assert.equal(matched.length,4)
     const reference = node("reference")
-    assert.match(await reference.innerText(),/Member 28/)
-    assert.equal(await reference.locator("code").textContent(),await memberExport.locator("dd code").first().textContent())
+    assert.match(await reference.innerText(),/Order 84/)
+    assert.equal(await reference.locator("code").textContent(),await orderExport.locator("dd code").first().textContent())
     assert.equal(await results.count(),4)
     assert.deepEqual(new Set(await results.evaluateAll(nodes=>nodes.map(row=>row.dataset.id))),new Set(matched))
     // Compare in screen coordinates. Each encrypted row must lead to its own result,
@@ -873,7 +879,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await trace.click()
     await checkLayout(ids)
     const inspector = graph.locator(".flow-inspector")
-    const labels = ["Input value","Decoys","Señuelo","Member table","Shared table","Service"]
+    const labels = ["Input value","Decoys","Señuelo","Order table","Shared table","Service"]
     for (const [i,id] of ids.entries()) {
       const step = node(id).getByRole("button",{name:labels[i]})
       await step.waitFor()
@@ -1006,7 +1012,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await page.goto(base)
     await trace.click()
     await checkLayout(ids)
-    const reference = await compare(memberNumber)
+    const reference = await compare(phone)
     const original = await node("input").boundingBox()
     await control("Zoom in").click()
     const zoomed = await node("input").boundingBox()
@@ -1057,7 +1063,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     const focused = await node("open").boundingBox()
     assert.ok(focused.x>=frame.x && focused.x+focused.width<=frame.x+frame.width,
       "Keyboard focus on the service must stay inside the zoomed graph")
-    assert.equal(await compare(memberNumber),reference)
+    assert.equal(await compare(phone),reference)
   })
 
   for (const width of [1440,1024,768,390,320]) {
@@ -1080,7 +1086,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.equal(await page.getByRole("link",{name:"Read the spec",exact:true}).getAttribute("href"), "./spec/")
     await control("Key lookup").click()
     await control("Recover value").click()
-    const table = await checkLookup(memberNumber)
+    const table = await checkLookup(phone)
     if (shots) await graph.screenshot({path:join(shots,"lookup-"+width+".png")})
     await control("Database copy").click()
     await checkLayout(["reference","record"])
@@ -1090,8 +1096,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await checkLayout(ids)
     await start.click()
     await page.waitForURL(base+"#demo")
-    assert.equal(await input.inputValue(),memberNumber)
-    const first = await compare(memberNumber)
+    assert.equal(await input.inputValue(),phone)
+    const first = await compare(phone)
     if (shots) await demo.screenshot({path:join(shots,"demo-"+width+".png")})
     const unexpected = request => {
       if (request.resourceType()==="other" && request.method()==="GET" && request.url()===base+"senuelo.svg") return
@@ -1105,11 +1111,11 @@ test("Visitors can try a value locally, compare the database copy and run the in
       await input.fill(invalid)
       assert.equal(await input.getAttribute("aria-invalid"),"true")
       assert.ok(!(await service.innerText()).includes(custom))
-      assert.doesNotMatch(await memberExport.innerText(),/[0-9a-f]{8}…/)
+      assert.doesNotMatch(await orderExport.innerText(),/[0-9a-f]{8}…/)
       assert.doesNotMatch(await copy.innerText(),/[0-9a-f]{8}…/)
     }
-    await input.fill(memberNumber)
-    assert.notEqual(await compare(memberNumber),first)
+    await input.fill(phone)
+    assert.notEqual(await compare(phone),first)
     assert.ok(await page.evaluate(()=>!localStorage.length && !sessionStorage.length && !document.cookie))
     page.off("request",unexpected)
     await demo.getByRole("link",{name:/install/i}).click()
@@ -1127,8 +1133,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
   const install = await page.locator("#start pre.language-bash").textContent()
   const sample = await page.locator("#start code.language-javascript").textContent()
   assert.equal(install,"curl -fsSLO https://blog.ignaciobrasca.com/senuelo/senuelo.mjs &&\nnode --input-type=module <<'JS'\n"+sample+"\nJS")
-  assert.ok(sample.includes("tenant/7/member/28/id"))
-  assert.equal(execFileSync(process.execPath,["--input-type=module"],{cwd:root,input:sample,encoding:"utf8"}).trim(),memberNumber)
+  assert.ok(sample.includes("tenant/7/order/84/pickup-phone"))
+  assert.equal(execFileSync(process.execPath,["--input-type=module"],{cwd:root,input:sample,encoding:"utf8"}).trim(),phone)
   for (const width of [1440,390]) await t.test("Resize the flock and keep the sample across guides at "+width+"px",async t=>{
     const touch = width===390
     const tab = await browser.newPage({offline:true,hasTouch:touch,viewport:{width,height:844}})
@@ -1143,7 +1149,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     const remove = landing.getByRole("button",{name:"Remove decoy"})
     const pond = landing.locator(".pond-ducks")
     const reference = landing.locator(".demo-panels code").first()
-    const value = "Test member "+width
+    const value = "Test order "+width
     await landing.locator("#demo-value:enabled").fill(value)
     const initial = await reference.innerText()
     const before = await inspectDecoys(landing)
@@ -1229,8 +1235,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
     tab.on("pageerror",error=>errors.push(error.message))
     await tab.route("**/*",serve)
     const landing = tab.locator("#demo")
-    const editor = landing.getByRole("textbox",{name:"Member number"})
-    const exported = landing.getByRole("region",{name:"Member export"}).locator("dd code").first()
+    const editor = landing.getByRole("textbox",{name:"Pickup phone"})
+    const exported = landing.getByRole("region",{name:"Order export"}).locator("dd code").first()
     const value = "Fictional 東京 "+width
     await tab.goto(base)
     await editor.fill(value)
@@ -1288,16 +1294,16 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.deepEqual(fetched.sort(),matched.sort())
     await visit("use-cases")
     const job = tab.locator("#use-cases").getByRole("tabpanel")
-    for (const [attempt,id,answer] of [["other",29,"No value returned"],["match",28,value]]) {
+    for (const [attempt,id,answer] of [["other",85,"No value returned"],["match",84,value]]) {
       await job.locator('[data-attempt="'+attempt+'"]').click()
-      assert.deepEqual(JSON.parse(await job.locator(".queue-payload").textContent()),{member_row:id})
+      assert.deepEqual(JSON.parse(await job.locator(".queue-payload").textContent()),{order_id:id})
       assert.equal(await job.locator(".stores dd").first().innerText(),reference)
       assert.equal(await job.locator(".worker-value").innerText(),answer)
     }
     await visit("packed-examples")
     const javascript = tab.locator("#packed-examples").getByRole("tabpanel",{name:"JavaScript"})
     const code = await javascript.locator(".sample-source pre code").textContent()
-    assert.ok(code.includes(memberNumber) && code.includes("tenant/7/member/28/id"))
+    assert.ok(code.includes(phone) && code.includes("tenant/7/order/84/pickup-phone"))
     for (const edit of [value,...decoys]) assert.ok(!code.includes(edit))
     await tab.getByRole("button",{name:"Reset sample",exact:true}).click()
     await tab.reload()
@@ -1439,7 +1445,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.match(await slots.locator('[data-real="false"] code').innerText(),/^(return-\d-[0-9A-F]{5}|[0-9A-F]{5}-\.invalid)$/)
     await reset.click()
     await tab.goBack()
-    await checkDemo(memberNumber,3)
+    await checkDemo(phone,3)
     assert.notEqual(await exported.innerText(),next)
     assert.equal(await tab.evaluate(()=>sessionStorage.length),0)
 

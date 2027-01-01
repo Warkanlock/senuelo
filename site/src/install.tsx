@@ -1,5 +1,6 @@
 import { ArrowUpRightIcon, DatabaseIcon, TerminalWindowIcon } from "@phosphor-icons/react/ssr"
 import { addCrate, cloneSource, repo, runNode } from "./commands"
+import { Compatibility } from "./workflows"
 import { useInterface } from "./use-interface"
 import { usePrograms, type Example } from "./interfaces"
 import type { Field } from "./demo"
@@ -48,7 +49,7 @@ export function Install({field,count,onSelect}:{field:Field,count:number,onSelec
       <h2 id="install-title">Install Señuelo</h2>
       <a className="text-link" data-continue href="./guides.html#start">Integration guides <ArrowUpRightIcon size={16} aria-hidden="true"/></a>
     </div>
-    <p className="install-note">These examples use the v2 format. The <a href={repo+"/releases/tag/v1.0.0"}>v1.0.0 libraries</a> support fixed-count records only.</p>
+    <Compatibility/>
     <ExampleNote field={field} count={count} home/>
     <Tabs value={language} onValueChange={id=>choose(id)}>
       <TabsList aria-label="Language, CLI or database">
@@ -78,6 +79,6 @@ export function Install({field,count,onSelect}:{field:Field,count:number,onSelec
         </TabsContent>
       })}
     </Tabs>
-    <noscript><p><a href={repo+"/wiki/Examples"}>View all seven examples and install commands</a></p></noscript>
+    <noscript><p><a href={repo+"/blob/main/docs/wiki/Examples.md"}>View all seven examples and install commands</a></p></noscript>
   </section>
 }

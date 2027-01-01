@@ -42,11 +42,11 @@ Even with three decoys, the configurable and fixed-count formats have different 
 
 In a fresh tab, enter `Testing` in the [landing demo](https://blog.ignaciobrasca.com/senuelo/#demo). Look for three variations such as `Tes-7B21C` and `C91D2-ing`. The demo uses fragments of your input to make the rows easy to follow. The library generates decoys independently.
 
-Before you select **Recover value**, confirm the service shows **Ready to recover** and the graph hides the labels. Select **Recover value** to start the animation in place. Select **Find rows** to pause on the matches. **Open rows** shows which values are decoys after verification. **Return** sends only `Testing` to the app. Replay the read and confirm the same rows match. With reduced motion enabled, the walkthrough starts at the result and you can select any step.
+Before you select **Recover value**, confirm the service shows **Ready to recover** and the graph hides the labels. Select **Recover value** to see the result. Choose **Replay** to follow the read. Select **Find rows** to pause on the matches. **Open rows** shows which values are decoys after verification. **Return** sends only `Testing` to the app. Replay the read and confirm the same rows match. With reduced motion enabled, the walkthrough starts at the result and you can select any step.
 
-At **Return**, open **See how the key finds your value** below the animation. The service combines the reference, internal member ID and field name with its key to find four rows. Match those rows to the highlighted codes in **Service lookup**. Only the service view shows which row holds `Testing`. It checks all four rows and returns only `Testing`.
+At **Return**, open **See how the key finds your value** below the animation. The service combines the reference, order ID and field name with its key to find four rows. Match those rows to the highlighted codes in **Service lookup**. Only the service view shows which row holds `Testing`. It checks all four rows and returns only `Testing`.
 
-Note member 28's reference and the eight encrypted rows, then select **Continue in guides**. The tab's `sessionStorage` holds the encrypted sample and its temporary key. Scripts from the same origin can read both. The URL contains neither the value nor the key.
+Note order 84's reference and the eight encrypted rows, then select **Continue in guides**. The tab's `sessionStorage` holds the encrypted sample and its temporary key. Scripts from the same origin can read both. The URL contains neither the value nor the key.
 
 Open the [storage comparison](https://blog.ignaciobrasca.com/senuelo/guides.html#value-rows) in the same tab and refresh. Check that the reference and all eight encrypted rows match the demo. All five interactive guides share the same value and three generated decoys.
 

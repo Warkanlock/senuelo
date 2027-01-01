@@ -177,7 +177,7 @@ export function CaseFinder() {
     <div className="case-layout">
       <div>
         <h2 id="cases-title">What do you need to protect?</h2>
-        <p>Choose a task to see which service needs the value and what you can leave out of queues, logs and exports.</p>
+        <p>Explore 23 scenarios. Each links to a related example. The six runnable workflows on the <a href="./#when">homepage</a> include browser and Node.js checks.</p>
       </div>
       <div className="case-directory">
         <div role="search" aria-label="Use cases" className="case-search">
