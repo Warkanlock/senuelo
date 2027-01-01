@@ -37,9 +37,9 @@ Señuelo is in alpha and awaits independent review. The [security goal](https://
 
 ## Follow one field
 
-[Pick a task](https://blog.ignaciobrasca.com/senuelo/#when) or change **Use case** in the demo. Compare a benefits check, a supplier payment and a credential rotation. Each uses a different fictional value, set of decoys and service. Switching tasks keeps the decoy count and creates a fresh reference. The demo stops at recovery. It sends no payments or requests to providers.
+[Pick a task](https://blog.ignaciobrasca.com/senuelo/#when) or change **Use case** in the demo. Compare a benefits check, a supplier payment and a credential rotation. Each uses a different value, set of decoys and service. Switching tasks keeps the decoy count and creates a fresh reference. The demo stops at recovery. It sends no payments or requests to providers.
 
-Use **+** or **−** next to the value, or type a count from 1 to 255. Each change keeps your value and remaining decoys, creates a fresh reference and saves the sample and temporary key in this tab. Use fictional values. Reset the sample in Guides to clear it.
+Use **+** or **−** next to the value, or type a count from 1 to 255. Each change keeps your value and remaining decoys, creates a fresh reference and saves the sample and temporary key in this tab. Choose **Reset sample** in the demo or Guides to clear both.
 
 Each duck represents one value. Select a duck to inspect an input, then choose **Recover value**. The ducks now appear in storage order. Select one to highlight its encrypted row and the value the service read. Picking a decoy never changes what the app receives.
 

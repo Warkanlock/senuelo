@@ -16,6 +16,9 @@ const read = name => readFileSync(join(root,name), "utf8")
 test("The public page links to the project and omits sample keys", () => {
   const page = read("index.html")
   assert.match(page, /independent review/i)
+  for (const html of [page, read("guides.html")]) {
+    assert.doesNotMatch(html, /fictional data only|use (?:a )?fictional (?:data|value|input)/i)
+  }
   assert.ok(!page.includes('href="https://github.com/Warkanlock"'))
   assert.doesNotMatch(page, /href="[^"]*(?:explorer|storage)\.html/)
   for (const path of ["./guides.html","./spec/","./licenses.txt","https://github.com/Warkanlock/senuelo"]) {
@@ -864,7 +867,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await editor.fill("")
     assert.equal(await editor.getAttribute("aria-invalid"),"true")
     assert.equal(await editor.getAttribute("aria-describedby"),"graph-error")
-    assert.match(await inspector.getByRole("status").filter({hasText:/Enter a fictional value/}).innerText(),/Enter a fictional value/)
+    assert.match(await inspector.getByRole("status").filter({hasText:/Enter a value to start/}).innerText(),/Enter a value to start/)
     assert.ok(await control("Encrypt again").isDisabled())
     assert.ok(!(await graph.innerText()).includes("Fictional 508"))
     await control("Key lookup").click()

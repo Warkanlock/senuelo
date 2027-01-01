@@ -45,7 +45,7 @@ senuelo --help
 
 `spawn` reads the value from standard input and generates three [decoys](../../docs/decoys.md) in memory by default. This example chooses the `email` profile. The reader needs only the key, the same field context and the output directory.
 
-Use fictional inputs. The example creates a temporary directory and removes it on exit. Anyone with access during the run can read the inputs and the key.
+The example creates a temporary directory and removes it on exit. Anyone with access during the run can read the inputs and the key.
 
 ```sh
 (

@@ -73,7 +73,7 @@ export function Walkthrough() {
             </Button>
           </div>
           <p id="demo-help" className="hint" role="status">{error || (input ?
-            "Use a fictional value. This tab keeps your sample and its temporary key across refreshes." : opened ?
+            "This tab keeps your sample and its temporary key across refreshes." : opened ?
             "Select any duck to inspect its value. The demo shows the decoys too. Your app receives only the original." :
             "The service uses this reference, the field details and its key to find and check every value.")}</p>
         </form>

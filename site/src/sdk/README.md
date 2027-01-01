@@ -204,7 +204,7 @@ Use these calls for older packed records with exactly three decoys.
 ## Limits
 
 Never embed a persistent master key in a web page. Code running in the same page can access secrets used by that page.
-Choose a scenario in the [demo](https://blog.ignaciobrasca.com/senuelo/#demo), then open [Install Señuelo](https://blog.ignaciobrasca.com/senuelo/#start) in the same tab. The JavaScript example uses `encrypt` and `recover` for separate rows. The [packed examples](https://blog.ignaciobrasca.com/senuelo/guides.html#packed-examples) use the same field and count. Downloads include the preset’s fictional values. They exclude your edits and generate a new key and reference each time you run them.
+Choose a scenario in the [demo](https://blog.ignaciobrasca.com/senuelo/#demo), then open [Install Señuelo](https://blog.ignaciobrasca.com/senuelo/#start) in the same tab. The JavaScript example uses `encrypt` and `recover` for separate rows. The [packed examples](https://blog.ignaciobrasca.com/senuelo/guides.html#packed-examples) use the same field and count. Downloads use the preset values. They exclude your edits and generate a new key and reference each time you run them.
 
 The [homepage demo](https://blog.ignaciobrasca.com/senuelo/#key-lookup) uses the separate rows profile. By default, two members each contribute one value and three decoys to a shared table. **Key lookup** traces four rows through a successful read. **Database copy** shows the same eight rows without the annotations.
 
@@ -212,7 +212,7 @@ Change **Use case** to **Supplier payments** or **Credential rotation** to follo
 
 Try typing `Testing`. The demo adds random text to the beginning or end of part of your input, giving you decoys such as `Tes-7B21C` and `C91D2-ing`. The service panel stays locked until you select **Recover value**. Follow the highlights from the reference to the matching rows in the same demo. Choose **Open rows** to inspect the labels or **Return** to see what reaches the app. Replay keeps the reference. Editing the input generates a new reference and hides the previous result. This is a teaching aid. The module’s automatic generator uses only the profile and count. Keep real secrets out of decoys.
 
-Use a fictional value in the [demo](https://blog.ignaciobrasca.com/senuelo/#demo) and select **Continue in guides**. All five interactive guides keep the same reference, decoys and encrypted rows across refreshes in that tab. The browser stores the encrypted sample and temporary key in `sessionStorage`. **Reset sample** clears the saved data and restores the pickup example.
+Open the [demo](https://blog.ignaciobrasca.com/senuelo/#demo) and select **Continue in guides**. All five interactive guides keep the same reference, decoys and encrypted rows across refreshes in that tab. The browser stores the encrypted sample and temporary key in `sessionStorage`. **Reset sample** clears the saved data and restores the pickup example.
 
 In [Choose decoys](https://blog.ignaciobrasca.com/senuelo/guides.html#sample), choose a field and 1 to 255 decoys. Select **Encrypt**, then **Try the demo** in the same tab. The demo reuses the value, decoys, reference and encrypted rows. If you return with a valid draft, the demo creates its first reference.
 

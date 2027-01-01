@@ -31,7 +31,7 @@ function JavaScript() {
       <h3>Run with Node.js 22 or later</h3>
       <NodeSetup example={lookup}>print <code>{current.value}</code> after the lookup</NodeSetup>
       <ol className="steps" role="list">
-        <li><h3>Encrypt the field</h3><p>Call <code>sealV2()</code> with the value and the fictional decoys. Keep real values out of code and logs.</p></li>
+        <li><h3>Encrypt the field</h3><p>Call <code>sealV2()</code> with the value and its decoys. Keep real values out of code and logs.</p></li>
         <li><h3>Save the reference</h3><p>Store the reference in <code>{current.column}</code> for {row} {current.id}. Index the encrypted record by its lookup token.</p></li>
         <li><h3>Find the record</h3><p>Authorize the job, then read the reference for <code>{current.messageKey}</code>. Call <code>lookupV2()</code> with the key, field context and reference. Converting the token to hex lets the map compare its bytes by value.</p></li>
         <li><h3>Recover the value</h3><p>The {current.worker.toLowerCase()} passes the complete record to <code>openV2()</code>. It checks all {count+1} slots and returns only the original.</p></li>
@@ -113,7 +113,7 @@ function Quickstart() {
       <h2>Install Señuelo</h2>
       <SampleControls/>
       <ExampleNote field={current} count={count}/>
-      <p>Use fictional data while Señuelo is in alpha. The examples here use one packed record per field. <a href="#separate-rows">Compare separate rows</a>.</p>
+      <p>These examples use one packed record per field. <a href="#separate-rows">Compare separate rows</a>.</p>
       <details key={String(native)} open={native}>
         <summary>Set up the source examples</summary>
         <p>Install Git and <a href="https://rustup.rs/">Rust with Cargo</a>. Clone the <a href={repo}>source repository</a> and run the commands for your interface from its root.</p>
@@ -199,11 +199,11 @@ function FieldGuides() {
         <h2>Choose a decoy count</h2>
         <Walkthrough/>
         <h3 id="automatic-decoys">Generate decoys from one input</h3>
-        <p>Try typing <code>Testing</code> in the demo. You might see <code>Tes-7B21C</code> or <code>C91D2-ing</code>. The demo keeps part of your fictional value so you can follow each decoy through the rows. Keep real secrets out of decoys.</p>
+        <p>Try typing <code>Testing</code> in the demo. You might see <code>Tes-7B21C</code> or <code>C91D2-ing</code>. The demo keeps part of your input so you can follow each decoy through the rows. Keep real secrets out of decoys.</p>
         <p>The <a href="./phone.mjs" download>standalone phone example</a> calls <code>encryptAuto</code> with one value and a phone profile. For a packed record, use <code>sealAutoV2</code> with the same arguments. Both default to three decoys. Set <code>count</code> to change it.</p>
         <p>Choose <code>phone</code> for fictional US numbers, <code>email</code> for addresses ending in <code>@example.invalid</code> or the default <code>opaque</code> for 32 hexadecimal characters. The <a href="./spec/#25-automatic-decoys">generator</a> draws independently of the input. Repeats are possible. Supply your own list for stricter rules or realistic local distributions.</p>
         <h3>Supply your own decoys</h3>
-        <p>Pass 1 to 255 fictional values to <code>sealV2</code>. The current count gives the {current.name.toLowerCase()} {count+1} possible positions. The reference stays 32 bytes. The packed record takes {size.toLocaleString("en-US")} bytes.</p>
+        <p>Pass 1 to 255 decoys to <code>sealV2</code>. The current count gives the {current.name.toLowerCase()} {count+1} possible positions. The reference stays 32 bytes. The packed record takes {size.toLocaleString("en-US")} bytes.</p>
         <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <ExampleFile file={configurable}/> together. Run <code>{configurable.command}</code> with Node.js 22 or later. Expect <code>{current.value}</code>. The code uses the preset for this field and excludes your edits.</p>
         <p>The count is public. Use one count for fields that should look alike. Choose it by storage and read cost. A higher count has <a href="./spec/#105-scope-and-limits">no established confidentiality benefit</a>.</p>
         <h3 id="cost">Cost per field</h3>

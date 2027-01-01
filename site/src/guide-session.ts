@@ -1,5 +1,5 @@
 // Tab-local teaching data. Same-origin scripts can read the temporary key too.
-// Use fictional inputs. Applications need a separate key store.
+// Applications need a separate key store.
 import { bytesToHex, hexToBytes } from "@noble/ciphers/utils.js"
 import { customerPhone, fields, restore, type Attempt, type Stored } from "./demo"
 import { generateKey, openV2, sealV2 } from "./sdk"

@@ -19,7 +19,7 @@ function Intro({example}:{example:Example}) {
   const {stars, license, version} = REPO_INFO
   return <section className="hero first-look" id="storage">
     <div>
-      <span className="purpose"><DatabaseIcon size={18} aria-hidden="true"/>Database field encryption <span>Alpha · fictional data only</span></span>
+      <span className="purpose"><DatabaseIcon size={18} aria-hidden="true"/>Database field encryption <span>Alpha</span></span>
       <h1>Keep secrets out of reports and queues.</h1>
       <p>Store a random reference in place of a member number or API token. Señuelo encrypts the value alongside decoys. Your service uses its key to read it back.</p>
       <div className="hero-action">
@@ -161,7 +161,7 @@ function UseCases({example}:{example:Example}) {
 const questions = [
   ["What do decoys add?", <>They hide which encrypted row contains the original. The service reads the whole group and checks the labels locally. Even someone who guesses the right row still needs the key to read it. Encryption protects the contents.</>],
   ["Is this safer than encrypting a column?", <>Column encryption may be enough. A reference lets you export the member table without including the encrypted number. If someone copies both tables, decoys have no proven advantage over encrypting one fixed-size value. <a href="./guides.html#alternatives">Compare approaches</a>.</>],
-  ["Can I choose my own decoys?", <>Yes. Give Señuelo one value and let it generate decoys, or supply 1 to 255 fictional values that fit your field. For a locker code like C01, you could use B23 and D19. <a href="./guides.html#configurable">Choose a count and format</a>.</>],
+  ["Can I choose my own decoys?", <>Yes. Give Señuelo one value and let it generate decoys, or supply 1 to 255 decoys that fit your field. For a locker code like C01, you could use B23 and D19. <a href="./guides.html#configurable">Choose a count and format</a>.</>],
   ["What does each extra decoy cost?", <>In the demo’s layout, each decoy adds one encrypted row. Every read fetches and checks that extra row. More decoys do not change the strength of the encryption. <a href="./guides.html#cost">See the cost per field</a>.</>],
   ["What if someone knows my decoys?", <>Knowing a decoy doesn’t reveal its encrypted row. If the values leak in plain text, someone who recognizes the decoys may spot the original. Keep real secrets out of decoys.</>],
   ["Can a decoy reach my provider?", <>A successful read returns only the original. The demo shows the other labels to explain the lookup. If any row is missing or damaged, the worker must stop. <a href="./guides.html#value-rows">Try a missing row</a>.</>],
@@ -178,7 +178,7 @@ function Limits() {
   return <section id="limits" className="spread">
     <div>
       <h2>Limits and FAQ</h2>
-      <p>Señuelo is in alpha and awaits independent review. Use fictional data only.</p>
+      <p>Señuelo is in alpha and awaits independent review.</p>
       <p>Each decoy adds storage and another row to check. Decoys have no proven confidentiality advantage over encrypting one fixed-size value. <a href="./guides.html#alternatives">Compare approaches</a>.</p>
       <p>The <a href="./guides.html#security">security goal</a> covers one database copy without the key. Row counts and sizes stay visible. Watching live queries can reveal which rows belong together.</p>
       <a className="text-link" href="./guides.html#faq">Explore the guide FAQ <ArrowUpRightIcon aria-hidden="true" size={16}/></a>

@@ -63,7 +63,7 @@ The example keeps its temporary key, decoy files and output in one private direc
 
 ## Write and read one field
 
-Use `seal` for compatibility with fixed-count readers. Use fictional values. The file commands keep the random reference (the code word), lookup token and encrypted record in one directory. This makes the group visible. The original seat and all three [decoys](Choosing-decoys.md#what-a-decoy-does) have encrypted roles inside the record. For application storage, follow the [database guide](Storage.md).
+Use `seal` for compatibility with fixed-count readers. The file commands keep the random reference (the code word), lookup token and encrypted record in one directory. This makes the group visible. The original seat and all three [decoys](Choosing-decoys.md#what-a-decoy-does) have encrypted roles inside the record. For application storage, follow the [database guide](Storage.md).
 
 The seat is `B3`. The three other seats are decoys. Both operations use the same public UTF-8 context, `booking/42/seat`.
 

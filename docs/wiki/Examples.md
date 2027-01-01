@@ -1,6 +1,6 @@
 # Examples by language
 
-Use a reference to retry a pickup text. Support queues an order ID. The messaging worker checks the encrypted values and gets the phone number. The examples use fictional data and send no texts.
+Use a reference to retry a pickup text. Support queues an order ID. The messaging worker checks the encrypted values and gets the phone number. The examples send no texts.
 
 [JavaScript](#javascript) · [Python](#python) · [Rust](#rust) · [Shell](#shell) · [C](#c) · [SQLite](#sqlite) · [PostgreSQL](#postgresql)
 
@@ -13,7 +13,7 @@ Use a reference to retry a pickup text. Support queues an order ID. The messagin
 
 Both pages remember your last interface in this tab, including after a refresh or a trip back to the demo. A direct link to a [Python example](https://blog.ignaciobrasca.com/senuelo/guides.html#start-python) selects Python. **Reset sample** clears the saved example and keeps the interface. The **In place** tab uses Rust on the landing page.
 
-Choosing an interface saves the current example and its temporary key in tab storage. Use fictional data. The code uses the selected case’s fictional value and decoys. Each run generates a new key and reference. Personal edits, browser keys and stored records stay out of copied code and downloads. The examples below use fixed inputs so they also work offline.
+Choosing an interface saves the current example and its temporary key in tab storage. The code uses the selected case’s preset value and decoys. Each run generates a new key and reference. Personal edits, browser keys and stored records stay out of copied code and downloads. The examples below use fixed inputs so they also work offline.
 
 ## Choose the writer for new fields
 

@@ -48,7 +48,7 @@ export function Install({field,count,onSelect}:{field:Field,count:number,onSelec
       <h2 id="install-title">Install Señuelo</h2>
       <a className="text-link" data-continue href="./guides.html#start">Integration guides <ArrowUpRightIcon size={16} aria-hidden="true"/></a>
     </div>
-    <p className="install-note">Use fictional data only. These alpha examples use the current v2 format. The <a href={repo+"/releases/tag/v1.0.0"}>v1.0.0 libraries</a> support fixed-count records only.</p>
+    <p className="install-note">These examples use the v2 format. The <a href={repo+"/releases/tag/v1.0.0"}>v1.0.0 libraries</a> support fixed-count records only.</p>
     <ExampleNote field={field} count={count} home/>
     <Tabs value={language} onValueChange={id=>choose(id)}>
       <TabsList aria-label="Language, CLI or database">

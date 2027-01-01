@@ -83,7 +83,7 @@ export function useExample() {
   }
 
   function write(value:string,policy:Policy,variations?:readonly string[]) {
-    if (!value.trim()) return display(null,policy,value,"Enter a fictional value to start.")
+    if (!value.trim()) return display(null,policy,value,"Enter a value to start.")
     if (value.length>253) {
       return display(null,policy,value,"Shorten the value to 253 UTF-8 bytes or fewer.")
     }
@@ -248,7 +248,7 @@ export function HomeDemo(example:Example) {
         {result && <DecoyCount count={example.count} decoys={result.decoys} changeCount={example.changeCount}/>}
         <KeyButton example={example}/>
       </div>
-      <p className="demo-privacy" id="demo-privacy">Use fictional data only. This demo runs in your tab.</p>
+      <p className="demo-privacy" id="demo-privacy">This demo runs in your tab.</p>
       <div className="demo-status" id="demo-status" role="status">
         {error || notice}
         {error && error!==failure && <button type="button" onClick={()=>{

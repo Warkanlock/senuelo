@@ -33,14 +33,14 @@ Even with three decoys, the configurable and fixed-count formats have different 
 
 ## Follow a supplier payment
 
-1. Choose **Issue a supplier payment** in the [use cases](https://blog.ignaciobrasca.com/senuelo/#when). Note the reference for supplier 42 and the fictional account number `ACCT-4827`.
+1. Choose **Issue a supplier payment** in the [use cases](https://blog.ignaciobrasca.com/senuelo/#when). Note the reference for supplier 42 and the account number `ACCT-4827`.
 2. Select **Recover value**. Open **See how the key finds your value** and check that the payment service reads `suppliers.account_ref` and uses `tenant/7/supplier/42/account`.
 3. Select **Continue in guides** in the same tab. Compare the reference and decoys, then open [Try a different ID](https://blog.ignaciobrasca.com/senuelo/guides.html#use-cases). Supplier 43 should return no value. Supplier 42 should return `ACCT-4827`.
 4. Choose **Try the demo**. The reference should match. Change **Use case** to **Credential rotation**. Expect an integration token, new decoys and a different reference. The rotation worker waits for **Recover value**.
 
 ## Check separate rows
 
-In a fresh tab, enter `Testing` in the [landing demo](https://blog.ignaciobrasca.com/senuelo/#demo). Look for three variations such as `Tes-7B21C` and `C91D2-ing`. The demo uses fragments of fictional input to make the rows easy to follow. The library generates decoys independently.
+In a fresh tab, enter `Testing` in the [landing demo](https://blog.ignaciobrasca.com/senuelo/#demo). Look for three variations such as `Tes-7B21C` and `C91D2-ing`. The demo uses fragments of your input to make the rows easy to follow. The library generates decoys independently.
 
 Before you select **Recover value**, confirm the service shows **Ready to recover** and the graph hides the labels. Select **Recover value** to start the animation in place. Select **Find rows** to pause on the matches. **Open rows** shows which values are decoys after verification. **Return** sends only `Testing` to the app. Replay the read and confirm the same rows match. With reduced motion enabled, the walkthrough starts at the result and you can select any step.
 
@@ -54,7 +54,7 @@ Choose **Save and compare** if prompted. Select **Separate rows** and then **Rea
 
 In [Choose decoys](https://blog.ignaciobrasca.com/senuelo/guides.html#sample), select **Change decoy count** and increase the count to five. The guide keeps the value and the first three decoys, adds two more and writes a new reference. Select **Try the demo** in the same tab. Check that the new reference matches and the two records share a table of 12 encrypted rows. In **Trace the encrypted rows**, select **Decoys** to compare all five values.
 
-To switch fields, select **Reset sample** in any interactive guide. Choose **API token**, enter a fictional value and select **Encrypt**. Return to the demo and check the reference again. If you return with a valid draft before selecting **Encrypt**, the demo creates its first reference.
+To switch fields, select **Reset sample** in any interactive guide. Choose **API token**, enter `demo_8142` and select **Encrypt**. Return to the demo and check the reference again. If you return with a valid draft before selecting **Encrypt**, the demo creates its first reference.
 
 Repeat the test in your integration. Read the [reference and rows in one snapshot](Storage.md#separate-value-rows). Omit a decoy from a synthetic example and require the same public failure as for a missing original. Keep all stored rows intact.
 
