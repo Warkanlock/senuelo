@@ -93,10 +93,21 @@ test("From a new tab to a local run and a fresh sample", async t=>{
     ["member","MBR-2784"],["supplier","ACCT-4827"],["integration","rot_8Kp2mQ"],
     ["deploy","deploy_7mQ2kL"],["order","+12025550142"],["alert","alerts@example.org"]
   ]) {
-    if (picker.value!==row) {
-      picker.value = row
-      picker.dispatchEvent(new win.Event("change",{bubbles:true}))
-      await wait(()=>assert.equal(input.value,expected))
+    const before = reference()
+    const choice = find('#when input[value="'+row+'"]')
+    choice.click()
+    assert.equal(reference(),before)
+    const panel = document.getElementById(choice.getAttribute("aria-controls"))
+    assert.equal(panel.querySelector("a").getAttribute("href"),"./guides.html#workflow-"+row)
+    assert.ok(!panel.textContent.includes(expected))
+    panel.querySelector("button").click()
+    await wait(()=>assert.equal(picker.value,row))
+    assert.equal(location.hash,"#demo")
+    if (row==="member") {
+      assert.equal(input.value,draft)
+      assert.equal(reference(),before)
+    } else {
+      assert.equal(input.value,expected)
       assert.ok(!find(".recovered"))
     }
     const block = await copy()

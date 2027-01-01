@@ -1,7 +1,8 @@
+import { Fragment } from "react"
 import {
   ArrowCounterClockwiseIcon, ArrowDownIcon, ArrowUpIcon, ArrowUpRightIcon, BookOpenIcon, DatabaseIcon,
   BankIcon, GithubLogoIcon, TerminalWindowIcon, IdentificationCardIcon,
-  StarIcon
+  CaretRightIcon, EnvelopeSimpleIcon, KeyIcon, ChatTextIcon, RocketLaunchIcon, StarIcon
 } from "@phosphor-icons/react/ssr"
 import { repo } from "./commands"
 import { Navigation } from "./navigation"
@@ -21,17 +22,20 @@ function Intro({example}:{example:Example}) {
     <div>
       <span className="purpose"><DatabaseIcon size={18} aria-hidden="true"/>Database field encryption <span>Alpha</span></span>
       <h1>Keep secrets out of reports and queues.</h1>
-      <p>Store a random reference in place of a member number or API token. Señuelo encrypts the value alongside decoys. Your service uses its key to read it back.</p>
+      <p>Share a reference in place of a member number, bank account number or API token. Señuelo encrypts the value alongside decoys. Your service recovers it with a key.</p>
       <div className="hero-action">
         <a className="primary-link" href="#demo">Try it in your browser <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
-        <a className="read-spec" href="./spec/"><BookOpenIcon size={20} aria-hidden="true"/>Read the spec</a>
+        <a className="explore-link" href="#when">Explore use cases</a>
       </div>
-      <a className="repository" href={repo}>
-        <span><GithubLogoIcon size={18} weight="fill" aria-hidden="true"/> GitHub</span>
-        {stars!==null && <span><StarIcon size={15} aria-hidden="true"/>{stars} {stars===1 ? "star" : "stars"}</span>}
-        <span>{license}</span>
-        <span>Library release {version}</span>
-      </a>
+      <div className="hero-resources">
+        <a className="repository" href={repo}>
+          <span><GithubLogoIcon size={18} weight="fill" aria-hidden="true"/>GitHub</span>
+          {stars!==null && stars>0 && <span><StarIcon size={15} aria-hidden="true"/>{stars} {stars===1 ? "star" : "stars"}</span>}
+          <span>{license}</span>
+          <span title="Library release">{version}</span>
+        </a>
+        <a className="read-spec" href="./spec/"><BookOpenIcon size={17} aria-hidden="true"/>Read the spec</a>
+      </div>
     </div>
     <figure className="habitat"><Ducks reference={example.result?.reference} count={example.count}
       onUseKey={()=>{
@@ -75,10 +79,6 @@ function FieldExample({example}:{example:Example}) {
           }}>
             {field===customerPhone && <option value={field.row}>{field.scenario}</option>}
             {tasks.map(({field})=><option key={field.row} value={field.row}>{field.scenario}</option>)}
-            <optgroup label="More from the guides">
-              {fields.filter(item=>!tasks.some(task=>task.field===item)).map(item=>
-                <option key={item.row} value={item.row}>{item.scenario}</option>)}
-            </optgroup>
           </select>
         </label>
       </div>
@@ -103,25 +103,46 @@ function FieldExample({example}:{example:Example}) {
 
 const tasks = [
   {
-    field:memberNumber, Icon:IdentificationCardIcon, title:"Check benefits eligibility",
+    field:memberNumber, Icon:IdentificationCardIcon, title:"Check coverage without sharing member numbers",
     heading:"Recover a member number",
     intro:"The report shows a reference for member 28. Use the eligibility service’s key to see what it gets back.",
-    request:"An analyst reviews pending claims by internal ID. The report omits member numbers.",
-    read:"The eligibility service retrieves the member number when it submits a coverage check."
+    source:"Benefits report", request:"Analysts track pending checks by internal ID.",
+    read:"The service retrieves the member number when it checks coverage."
   },
   {
-    field:supplierAccount, Icon:BankIcon, title:"Issue a supplier payment",
+    field:supplierAccount, Icon:BankIcon, title:"Approve invoices without sharing bank details",
     heading:"Recover an account number",
-    intro:"The payment service uses its key to retrieve the approved supplier’s account number. No money moves.",
-    request:"Finance approves the invoice amount and supplier ID without exporting bank details.",
-    read:"After approval, the payment service retrieves the account number for the transfer."
+    intro:"Finance approved the invoice for supplier 42. Use the payment service’s key to recover the account number.",
+    source:"Invoice approval", request:"Finance approves the invoice by supplier ID.",
+    read:"The service reads the account number after approval to pay the supplier."
   },
   {
-    field:integrationToken, Icon:TerminalWindowIcon, title:"Rotate deployment credentials",
+    field:integrationToken, Icon:KeyIcon, title:"Rotate credentials without logging the token",
     heading:"Recover an integration token",
-    intro:"Before a rotation, the worker uses its key to retrieve the current API token. This demo stops before replacing it.",
-    request:"An engineer schedules a rotation by integration ID. Job history contains no API token.",
-    read:"The rotation worker retrieves the current token and saves the replacement under a fresh reference."
+    intro:"The job identifies integration 57. Use the rotation worker’s key to recover its current API token.",
+    source:"Rotation job", request:"An engineer schedules a rotation by integration ID.",
+    read:"The worker reads the current token to request a replacement."
+  },
+  {
+    field:fields.find(f=>f.row==="order")!, Icon:ChatTextIcon, title:"Retry a pickup text without copying the phone number",
+    heading:"Recover a pickup phone number",
+    intro:"Support retries the text for order 84. Use the notification worker’s key to recover the phone number.",
+    source:"Message queue", request:"Support reschedules a failed text by order ID.",
+    read:"The worker retrieves the phone number when it sends the text."
+  },
+  {
+    field:fields.find(f=>f.row==="deploy")!, Icon:RocketLaunchIcon, title:"Keep API tokens out of deployment history",
+    heading:"Recover a deployment token",
+    intro:"An engineer retries deployment 16. Use the runner’s key to retrieve the API token.",
+    source:"Deployment job", request:"Engineers retry a failed deployment by ID.",
+    read:"The runner reads the API token just before contacting the provider."
+  },
+  {
+    field:fields.find(f=>f.row==="alert")!, Icon:EnvelopeSimpleIcon, title:"Resend an alert without sharing the email address",
+    heading:"Recover an email address",
+    intro:"The mail provider is back online. Use the mail worker’s key to find the recipient of alert 31.",
+    source:"Retry queue", request:"Operators requeue undelivered mail by alert ID.",
+    read:"The worker looks up the email address when the provider is available."
   }
 ]
 
@@ -135,26 +156,53 @@ function UseCases({example}:{example:Example}) {
       demo.scrollIntoView({block:"start"})
     })
   }
+  // Browsing a scenario never replaces the visitor's work in the demo.
+  const current = tasks.find(task=>task.field===example.field) ?? tasks[0]
   return <section id="when" aria-labelledby="when-title">
     <div className="section-head">
-      <h2 id="when-title">Which services need the original?</h2>
+      <h2 id="when-title">Use cases</h2>
       <a className="text-link" href="./guides.html#when">Browse all 23 use cases <ArrowUpRightIcon aria-hidden="true" size={16}/></a>
     </div>
-    <div className="case-head" aria-hidden="true"><span>Task</span><span>Without the key</span><span>With the key</span></div>
-    <ul className="case-list" role="list">
-      {tasks.map(({field,Icon,title,request,read})=><li key={field.row}>
-        <div>
-          <h3><Icon size={22} aria-hidden="true"/>{title}</h3>
-          {example.ready && <button type="button" aria-label={(example.field===field ? "View current demo" : "Try in demo")+", "+field.scenario.toLowerCase()} aria-controls="demo"
-            aria-current={example.field===field ? "true" : undefined} onClick={()=>show(field)}>
-            {example.field===field ? "View current demo" : "Try in demo"} <ArrowUpIcon aria-hidden="true" size={15}/>
-          </button>}
-        </div>
-        <p><strong>Without the key</strong>{request}</p>
-        <p><strong>With the key</strong>{read}</p>
-      </li>)}
-    </ul>
-    <a className="text-link" href="./guides.html#permissions">Try separate permissions in PostgreSQL <ArrowUpRightIcon size={16} aria-hidden="true"/></a>
+    <div key={example.field.row} className="case-browser" role="group" aria-label="Preview a use case">
+      {tasks.map(({field,Icon,title,source,request,read})=>{
+        const id = "case-"+field.row
+        const active = field===example.field
+        const action = active && (example.playback.read || example.value!==field.value || example.count!==3)
+          ? "Return to demo" : "Try this example"
+        return <Fragment key={field.row}>
+          <label className="case-choice">
+            <input type="radio" className="sr-only" name="case-preview" value={field.row}
+              defaultChecked={field===current.field} aria-controls={id}/>
+            <Icon size={22} aria-hidden="true"/>{field.scenario}
+            <CaretRightIcon size={16} weight="bold" aria-hidden="true"/>
+          </label>
+          <article className="case-preview" id={id} aria-labelledby={id+"-title"}>
+            <h3 id={id+"-title"}>{title}</h3>
+            <div className="case-ticket">
+              <div className="case-public">
+                <h4>{source}</h4>
+                <code>{'{ "'+field.messageKey+'": '+field.id+' }'}</code>
+                <p>{request}</p>
+              </div>
+              <div className="case-private">
+                <h4><KeyIcon aria-hidden="true" size={20} weight="bold"/>{field.worker}</h4>
+                <span>{field.name}</span>
+                <p>{read}</p>
+              </div>
+            </div>
+            <div className="case-action">
+              {example.ready && <button type="button" className="primary-link" aria-controls="demo"
+                aria-label={action+", "+field.scenario.toLowerCase()}
+                aria-current={active ? "true" : undefined} onClick={()=>show(field)}>
+                {action}
+                <ArrowDownIcon aria-hidden="true" weight="bold" size={16}/>
+              </button>}
+              <a className="text-link" data-continue={active || undefined} href={"./guides.html#workflow-"+field.row}>Follow the workflow <ArrowUpRightIcon aria-hidden="true" size={16}/></a>
+            </div>
+          </article>
+        </Fragment>
+      })}
+    </div>
   </section>
 }
 
@@ -202,6 +250,7 @@ function Footer() {
         <div>
           <h3>Build</h3>
           <a href="#when">Use cases</a>
+          <a href="./guides.html#permissions">Try separate permissions in PostgreSQL</a>
           <a href="./guides.html">Guides</a>
         </div>
         <div>
@@ -236,8 +285,8 @@ export function Home() {
     <main id="main" tabIndex={-1}>
       <Intro example={example}/>
       <div className="chapters">
-        <FieldExample example={example}/>
         <UseCases example={example}/>
+        <FieldExample example={example}/>
         <Limits/>
         <Install field={example.field} count={example.count} onSelect={example.continueExample}/>
       </div>

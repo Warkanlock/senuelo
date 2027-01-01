@@ -33,7 +33,7 @@ Even with three decoys, the configurable and fixed-count formats have different 
 
 ## Follow a supplier payment
 
-1. Choose **Issue a supplier payment** in the [use cases](https://blog.ignaciobrasca.com/senuelo/#when). Note the reference for supplier 42 and the account number `ACCT-4827`.
+1. Choose **Supplier payments** in [Use cases](https://blog.ignaciobrasca.com/senuelo/#when) and select **Try this example**. Note the reference for supplier 42 and the account number `ACCT-4827`.
 2. Select **Recover value**. Open **See how the key finds your value** and check that the payment service reads `suppliers.account_ref` and uses `tenant/7/supplier/42/account`.
 3. Select **Continue in guides** in the same tab. Compare the reference and decoys, then open [Try a different ID](https://blog.ignaciobrasca.com/senuelo/guides.html#use-cases). Supplier 43 should return no value. Supplier 42 should return `ACCT-4827`.
 4. Choose **Try the demo**. The reference should match. Change **Use case** to **Credential rotation**. Expect an integration token, new decoys and a different reference. The rotation worker waits for **Recover value**.
