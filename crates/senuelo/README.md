@@ -1,8 +1,6 @@
 # Señuelo for Rust
 
-Use `senuelo` when you already know the row ID. A warehouse can put an order ID on the dispatch queue and keep a random reference on the order. The authorized worker uses its key to recover the pickup code.
-
-Your app can generate or supply [decoys](https://github.com/Warkanlock/senuelo/blob/main/docs/decoys.md). Señuelo picks a random position for the real code and encrypts each value with its role. The reader verifies the whole record before returning the pickup code. The [alpha specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) claims no additional confidentiality over a single padded, authenticated ciphertext.
+Use `senuelo` to read a field by its known row ID. A dispatch queue can carry order 84 while the order holds a random reference to its pickup code. The authorized worker uses its key to recover the code.
 
 ## Try a field in memory
 
@@ -13,7 +11,7 @@ cargo run --locked -p senuelo --example configurable
 cargo test --locked -p senuelo
 ```
 
-The tests check the [configurable format](tests/v2.json), [separate row IDs](tests/rows-v2.json), and [fixed-count compatibility](tests/v1.json).
+The [alpha specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) awaits independent review. It claims no extra confidentiality over one padded, authenticated ciphertext. The tests check the [configurable format](tests/v2.json), [separate row IDs](tests/rows-v2.json), and [fixed-count compatibility](tests/v1.json).
 
 ## Generate decoys automatically
 
@@ -28,12 +26,43 @@ Import `senuelo::v2::DecoyProfile`. Choose `Opaque` for hexadecimal strings, `Em
 3. Save the 32-byte reference on the application row. Store the encrypted record under its 32-byte lookup token in a separate table. Commit both rows together.
 4. Read the reference and record from one snapshot. For a custom store, use `MasterKey::resolve_with_v2` to fetch the record by token. If the caller already has the record, use `MasterKey::open_v2`.
 
-The [email example](examples/field.rs) seals and verifies an address with three decoys.
+## Verify a packed v2 billing email
+
+Run `cargo run --locked -p senuelo --example field` from `main`. [field.rs](examples/field.rs) uses three supplied decoys, a temporary key and one packed v2 record. It prints `Verified one field in a 1189-byte record.`
+
+```rust
+use senuelo::{Error, MasterKey};
+
+fn main() -> Result<(), Error> {
+    let key = MasterKey::generate()?;
+    let context = b"tenant/8/customer/42/email";
+    let field = key.seal_v2(
+        context,
+        b"billing@example.org",
+        &[
+            b"orders@example.org",
+            b"support@example.org",
+            b"sales@example.org",
+        ],
+    )?;
+    let value = key.open_v2(context, &field.code, &field.record)?;
+    assert_eq!(value, b"billing@example.org");
+    println!(
+        "Verified one field in a {}-byte record.",
+        field.record.len()
+    );
+    Ok(())
+}
+```
+
+For a persistent field, load the same key at the next read. For a reusable buffer, follow [in_place.rs](examples/in_place.rs) and the [original in-place write decision](https://github.com/Warkanlock/senuelo/blob/main/docs/adr/0007-in-place-writes.md).
 
 ## Choose a layout on `main`
 
-For [separate value rows](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md#108-separate-value-rows), use `senuelo::v2::rows::Policy` with one public decoy count per field policy. Call `policy.seal` and store all the rows with the reference in one transaction. A single missing decoy prevents recovery.
+The [packed lookup decision](https://github.com/Warkanlock/senuelo/blob/main/docs/adr/0004-record-resolution.md) explains why the reader derives a token. For [separate value rows](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md#108-separate-value-rows), use `senuelo::v2::rows::Policy` with one public decoy count per field policy. Call `policy.seal` and store all the rows with the reference in one transaction. A single missing decoy prevents recovery.
 
-For compatibility, `MasterKey::seal` still takes exactly three decoys and produces a 1,188-byte packed record. `open_any` accepts either packed format and selects one parser from the prefix.
+## Fixed-count v1 compatibility
+
+The [original record profile](https://github.com/Warkanlock/senuelo/blob/main/docs/adr/0003-v1-record-profile.md) uses a different header. `MasterKey::seal` still takes exactly three decoys and produces a 1,188-byte packed record. `open_any` accepts either packed format and selects one parser from the prefix.
 
 See the [Rust API](https://github.com/Warkanlock/senuelo/blob/main/docs/rust-api.md) for in-place encryption, key rotation, and SQL adapters. A search by plaintext needs a separate index.

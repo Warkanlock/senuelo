@@ -4,6 +4,23 @@ Use Señuelo when a service must recover a value later and other systems can wor
 
 [Search use cases by task or field](https://blog.ignaciobrasca.com/senuelo/guides.html#when) or jump to the [runnable examples](#run-an-example).
 
+## Run the six presets
+
+Choose an example in the [queue test](https://blog.ignaciobrasca.com/senuelo/#when). Select **Test message** to compare the report and queue with the worker’s result. Edit the JSON or try a failure. For pickup alerts, **Include phone** stops the job before lookup. **Try ID 85** finds no matching rows. **Omit one row** finds three of four. Each failure offers a retry.
+
+Run the original preset locally with `node workflow.mjs` and the argument below. [Get both files](Home.md#run-the-phone-example) first. Each example checks a wrong ID and a missing row without contacting an external service.
+
+| Preset | Argument | What only the worker needs |
+| --- | --- | --- |
+| [Pickup alerts](https://blog.ignaciobrasca.com/senuelo/guides.html#run-order) | `order` | Pickup phone |
+| [Supplier payments](https://blog.ignaciobrasca.com/senuelo/guides.html#run-supplier) | `supplier` | Account number |
+| [Membership checks](https://blog.ignaciobrasca.com/senuelo/guides.html#run-member) | `member` | Member number |
+| [Credential rotation](https://blog.ignaciobrasca.com/senuelo/guides.html#run-integration) | `integration` | Integration token |
+| [Deployments](https://blog.ignaciobrasca.com/senuelo/guides.html#run-deploy) | `deploy` | API token |
+| [Email delivery](https://blog.ignaciobrasca.com/senuelo/guides.html#run-alert) | `alert` | Email address |
+
+The other scenarios below illustrate design choices. [Check when another approach fits](#when-to-choose-another-design).
+
 ## Decide who needs the value
 
 For each workflow, identify what a queue, report or export can carry and which service needs the original. These are application designs. The examples below show the storage and lookup code.

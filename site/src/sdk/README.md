@@ -1,30 +1,43 @@
 # Señuelo for JavaScript
 
-Use this ES module to keep a UTF-8 field out of routine application queries. A pickup queue can carry an order ID. The order keeps a random reference. The notification worker uses its key to look up and recover the phone number.
-
-Pass the phone number to `encryptAuto` with the `phone` profile. Señuelo generates fictional numbers as [decoys](../../../docs/decoys.md), chooses a random position for the real number and encrypts each number with its role. A copy of the record has no visible marker for the real entry. The worker verifies every entry before returning one number. If a decoy is missing or damaged, the read fails.
-
-Choose [1 to 255 decoys](../../../SPEC.md#10-configurable-records) for each field policy. The decoys give the real number other encrypted values to sit among. The [alpha specification](../../../SPEC.md) makes no claim of stronger confidentiality than encrypting one padded value.
+Keep a pickup phone number out of reports and queues. This example stores one reference on order 84 and four encrypted entries in separate rows. Only the worker needs the number.
 
 ## Run the example
 
-Start with the [pickup workflow](https://blog.ignaciobrasca.com/senuelo/#when). Save [workflow.mjs](https://blog.ignaciobrasca.com/senuelo/workflow.mjs) and [senuelo.mjs](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) together. With Node.js 22 or later, run `node workflow.mjs order`. Check the $120 report, the order ID in the queue and the result for order 84. Both order 85 and an incomplete read return no value.
-
-### Generate the phone decoys automatically
-
-Save [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) and
-[`phone.mjs`](https://blog.ignaciobrasca.com/senuelo/phone.mjs) in the same directory.
-The module includes its dependencies. In that directory, run the example with Node.js 22 or later.
+Use Node.js 22 or later. Save [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) and [`phone.mjs`](https://blog.ignaciobrasca.com/senuelo/phone.mjs) together in a new folder. The module includes its dependencies.
 
 ```sh
 node phone.mjs
 ```
 
-The [standalone phone example](../../phone.mjs) prints `+12025550142`. It creates a temporary key and four encrypted rows in memory for order 84. No text messages are sent. See [how to retrieve those rows](#store-each-value-in-a-separate-row) from a shared table.
+Expect `+12025550142`. The program creates a fresh key, runs in memory and sends no text.
 
-The field label `tenant/7/order/84/pickup-phone` binds the value to tenant 7, order 84 and the pickup phone field. Build this label from trusted identifiers and use the same label when reading. Keep the key outside the database.
+### Generate the phone decoys automatically
 
-The example uses `encryptAuto` and `recover` for separate rows. Pass the configured number of decoys to `recover`, even if the database returns fewer rows than expected.
+[`phone.mjs`](../../phone.mjs) generates three fictional numbers with the `phone` profile. The worker passes the configured count to `recover` and checks all four rows. A missing row stops the read.
+
+```js
+import { generateKey, encryptAuto, recover } from "./senuelo.mjs"
+
+const key = generateKey()
+const field = "tenant/7/order/84/pickup-phone"
+const phone = "+12025550142"
+
+const { reference, rows } = encryptAuto(key, field, phone, { profile: "phone" })
+const value = recover(key, field, reference, 3, rows)
+console.log(value)
+```
+
+Build the field context from trusted tenant, row and field identifiers. Keep the key outside the database. For persistent storage, [fetch each row by its ID](#store-each-value-in-a-separate-row) using the same field policy.
+
+| To compare | Run beside `senuelo.mjs` |
+| --- | --- |
+| Report, queue, worker and two failed reads | `node workflow.mjs order` with [workflow.mjs](https://blog.ignaciobrasca.com/senuelo/workflow.mjs). Compare the five lines with **Run order 84** on the [homepage](https://blog.ignaciobrasca.com/senuelo/). |
+| A separate-row example with supplied decoys | `node sample_order_rows.mjs` after downloading the [order 84 JavaScript sample](https://blog.ignaciobrasca.com/senuelo/#start). |
+| A packed lookup by order ID | [`node lookup.mjs`](#find-the-pickup-number-by-order-id) |
+| Two independent stores | [`node branches.mjs`](#report-across-two-databases) on Node.js 22.13 or later |
+
+All four use v2. The [alpha specification](../../../SPEC.md) claims no extra confidentiality over encrypting one padded value. For older packed records see [fixed-count v1 compatibility](#fixed-count-compatibility).
 
 ## Generate decoys when writing
 
@@ -36,19 +49,11 @@ Choose a [profile](../../../SPEC.md#25-automatic-decoys) that fits your field. B
 | `email` | An opaque string followed by `@example.invalid`. |
 | `phone` | A fictional number from `+12025550100` through `+12025550199`. |
 
-```js
-import { generateKey, encryptAuto, recover } from "./senuelo.mjs"
-
-const key = generateKey()
-const field = "tenant/7/order/84/pickup-phone"
-const policy = { profile: "phone", count: 3 }
-const { reference, rows } = encryptAuto(key, field, "+12025550142", policy)
-console.log(recover(key, field, reference, policy.count, rows))
-```
+For example, pass `{ profile: "phone", count: 3 }` to set both options explicitly.
 
 Generation uses fresh Web Crypto draws and never inspects the real value. Repeats and matches with the real value are possible. The writers return only the usual storage objects. Readers verify all entries without regenerating decoys or needing the profile.
 
-These values may be recognizable in plaintext. Check that your application accepts them. If your field requires distinct values or specific business rules, supply your own list to `encrypt` or `sealV2` as in the next example.
+These values may be recognizable in plaintext. Check that your application accepts them. If your field requires distinct values or specific business rules, supply your own list to `encrypt` or `sealV2` as in the [packed lookup](#find-the-pickup-number-by-order-id).
 
 ## Find the pickup number by order ID
 
@@ -104,7 +109,18 @@ Run [`example.mjs`](https://blog.ignaciobrasca.com/senuelo/example.mjs) beside t
 
 Pass one string per decoy. Run [`configurable.mjs`](https://blog.ignaciobrasca.com/senuelo/configurable.mjs) with Node.js to recover the same pickup number from a packed record with two decoys.
 
-To compare the two layouts, try the same locker assignment in both. Only `C01` is assigned. The two fictional lockers are decoys. The packed record below takes 893 bytes, including the public count and three 296-byte slots.
+```js
+import { generateKey, sealV2, openAny } from "./senuelo.mjs"
+
+const key = generateKey()
+const field = "tenant/7/order/84/pickup-phone"
+const decoys = ["+12025550173", "+12025550126"]
+const { reference, record } = sealV2(key, field, "+12025550142", decoys)
+
+console.log(openAny(key, field, reference, record))
+```
+
+`node configurable.mjs` prints `+12025550142`. Here `openAny` reads the packed record directly. To compare the two layouts, try the same locker assignment in both. Only `C01` is assigned. The two fictional lockers are decoys. The packed record below takes 893 bytes, including the public count and three 296-byte slots.
 
 ```js
 import { generateKey, sealV2, lookupV2, openV2 } from "./senuelo.mjs"
@@ -165,6 +181,8 @@ This layout makes no additional confidentiality claim.
 
 Save [`branches.mjs`](https://blog.ignaciobrasca.com/senuelo/branches.mjs) beside the module. Run `node branches.mjs` with Node.js 22.13 or later for built-in SQLite support.
 
+Both branches have a customer 42. The [invoice exercise](https://blog.ignaciobrasca.com/senuelo/guides.html#store-keys) shows why the worker checks its branch before opening a database. The script verifies that rejected jobs perform zero lookups.
+
 North bills $120 and South bills $80. Finance can add the totals without either branch key. The example prints `Total (USD) 200`, then reads both fictional billing addresses with their own keys and checks that swapping the keys fails.
 
 The example runs both branches in one process. In a deployment, give each worker only its own branch key and send Finance just the totals. Each branch commits locally. The report has no shared snapshot across databases.
@@ -208,17 +226,16 @@ Use these calls for older packed records with exactly three decoys.
 ## Limits
 
 Never embed a persistent master key in a web page. Code running in the same page can access secrets used by that page.
-Choose a scenario in the [demo](https://blog.ignaciobrasca.com/senuelo/#demo), then open [Install Señuelo](https://blog.ignaciobrasca.com/senuelo/#start) in the same tab. The JavaScript example uses `encrypt` and `recover` for separate rows. The [packed examples](https://blog.ignaciobrasca.com/senuelo/guides.html#packed-examples) use the same field and count. Downloads use the preset values. They exclude your edits and generate a new key and reference each time you run them.
 
-The [homepage demo](https://blog.ignaciobrasca.com/senuelo/#key-lookup) uses the separate rows profile. By default, two members each contribute one value and three decoys to a shared table. **Key lookup** traces four rows through a successful read. **Database copy** shows the same eight rows without the annotations.
+Use synthetic data in the [demo](https://blog.ignaciobrasca.com/senuelo/#demo). A fresh tab opens on order 84. Select **Recover value** to see the phone number, then **Replay** or **View steps** to follow the read. Open **Trace the encrypted rows**. **Key lookup** traces four of the eight rows shared by two orders. **Database copy** removes the service annotations.
 
-Change **Use case** to **Supplier payments** or **Credential rotation** to follow an account number or integration token. Each switch creates a fresh reference and decoys for that field, keeps the decoy count and clears the previous result. Open **See how the key finds your value** after recovery to inspect the service’s column and field context. The examples run locally and stop at recovery.
+Changing the value creates a fresh reference and hides the previous result. The demo may use fragments of your input for teaching. The [module generator](../../../docs/adr/0013-automatic-decoys.md) uses only the profile and count.
 
-Try typing `Testing`. The demo adds random text to the beginning or end of part of your input, giving you decoys such as `Tes-7B21C` and `C91D2-ing`. The service panel stays locked until you select **Recover value**. Follow the highlights from the reference to the matching rows in the same demo. Choose **Open rows** to inspect the labels or **Return** to see what reaches the app. Replay keeps the reference. Editing the input generates a new reference and hides the previous result. This is a teaching aid. The module’s automatic generator uses only the profile and count. Keep real secrets out of decoys.
+**Continue in guides** saves the encrypted sample and temporary key in `sessionStorage` for this tab. Changing the count or selecting an interface can also save it. Same-origin scripts can read both. **Reset sample** clears them and restores the pickup example.
 
-Open the [demo](https://blog.ignaciobrasca.com/senuelo/#demo) and select **Continue in guides**. All five interactive guides keep the same reference, decoys and encrypted rows across refreshes in that tab. The browser stores the encrypted sample and temporary key in `sessionStorage`. **Reset sample** clears the saved data and restores the pickup example.
+[Install Señuelo](https://blog.ignaciobrasca.com/senuelo/#start) uses the selected preset and count. Copied code and downloads exclude your edits. Each run generates a new key and reference. The JavaScript sample uses separate rows. The [packed examples](https://blog.ignaciobrasca.com/senuelo/guides.html#packed-examples) cover the other layout.
 
-In [Choose decoys](https://blog.ignaciobrasca.com/senuelo/guides.html#sample), choose a field and 1 to 255 decoys. Select **Encrypt**, then **Try the demo** in the same tab. The demo reuses the value, decoys, reference and encrypted rows. If you return with a valid draft, the demo creates its first reference.
+In [Choose decoys](https://blog.ignaciobrasca.com/senuelo/guides.html#sample), choose a field and 1 to 255 decoys. Select **Encrypt**, then **Try the demo** in the same tab. The demo reuses the reference and rows. If you return with a valid draft, the demo creates its first reference.
 
 For a saved sample, select **Change decoy count**. Increasing the count adds decoys and decreasing it drops the last ones. Each change creates a new reference. Following a link or refreshing the page keeps that reference.
 

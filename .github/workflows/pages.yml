@@ -11,7 +11,7 @@ on:
       - protocol/recovery.md
       - docs/implementation-guide.md
       - docs/benchmarks.md
-      - docs/wiki/Examples.md
+      - docs/wiki/**
       - docs/assets/senuelo.svg
       - docs/threat-model.md
       - docs/prior-art.md
@@ -24,6 +24,7 @@ on:
       - scripts/check-interfaces.sh
       - cmd/senuelo/**
       - bindings/python/**
+      - crates/senuelo/README.md
       - crates/senuelo/examples/field.rs
       - crates/senuelo/examples/pickup_phone.rs
       - crates/senuelo-ffi/examples/pickup.c
@@ -63,6 +64,8 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
+            .github/workflows
+            fuzz/fuzz_targets
             site
             vectors
             docs

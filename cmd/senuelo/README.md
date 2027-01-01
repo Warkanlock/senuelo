@@ -6,7 +6,7 @@ Encrypt a field from standard input and read it back in the terminal. Once insta
 
 The [CLI prerelease](https://github.com/Warkanlock/senuelo/releases/tag/cli-v1.0.0-alpha.2) runs on macOS (Apple silicon or Intel) and Linux (arm64 or x86_64). It includes automatic decoys, configurable counts and key recovery. It can still read and write fixed-count records.
 
-The installer checks the binary against `SHA256SUMS` and installs it as `~/.local/bin/senuelo` without `sudo`. To upgrade, check the existing executable with `"$HOME/.local/bin/senuelo" --version` and move it aside first. The installer refuses to overwrite a different file.
+The installer checks the binary against `SHA256SUMS` and installs it as `~/.local/bin/senuelo` without `sudo`. For an upgrade, [check the existing binary](#check-an-existing-binary) first.
 
 Sign in to [GitHub CLI](https://cli.github.com/) with `gh auth login` and run these commands in a new directory.
 
@@ -15,6 +15,8 @@ gh release download cli-v1.0.0-alpha.2 -R Warkanlock/senuelo -p install-senuelo.
   sh install-senuelo.sh &&
   "$HOME/.local/bin/senuelo" demo
 ```
+
+### Verify the install
 
 `demo` creates a fresh key in memory, encrypts a sample token with three decoys and prints `demo_8142` after opening the record. It writes no files.
 
@@ -25,6 +27,16 @@ export PATH="$HOME/.local/bin:$PATH"
 senuelo --version
 senuelo --help
 ```
+
+The [pickup script](examples/pickup.sh) checks a real field operation with fictional data. Run `sh cmd/senuelo/examples/pickup.sh` from a checkout of `main`. Expect `+12025550142`.
+
+### Check an existing binary
+
+Run `command -v senuelo` to find the active command. Check the standalone copy with `"$HOME/.local/bin/senuelo" --version`. If the version matches, run `"$HOME/.local/bin/senuelo" demo`.
+
+### Upgrade
+
+The installer refuses to replace a different file. Move the existing executable to an unused backup path, run the installer in a fresh folder and [verify the result](#verify-the-install). Keep the previous copy until the check passes.
 
 ### Build from source instead
 
@@ -42,6 +54,14 @@ senuelo --help
 ```
 
 ## Encrypt one value
+
+| Command | Decoys | Packed record |
+| --- | --- | --- |
+| `spawn` | Generated, three by default | v2 |
+| `seal-v2` | 1 to 255 files | v2 |
+| `seal` | Exactly three files | v1 compatibility |
+
+`open` reads both packed formats. [Check the files and lengths](#exchange-a-field) before exchanging records.
 
 `spawn` reads the value from standard input and generates three [decoys](../../docs/decoys.md) in memory by default. This example chooses the `email` profile. The reader needs only the key, the same field context and the output directory.
 

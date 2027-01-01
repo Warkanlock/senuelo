@@ -50,7 +50,7 @@ Both interfaces also check the [fixed-count fixtures](vectors/v1.json). Their ex
 
 ### Test a distribution
 
-Run [the package check](scripts/check-packages.py) from a clean checkout after `cargo fetch --locked`. It builds all four archives offline, checks their licenses, READMEs and fixtures, then runs the packaged core tests and a separate consumer with SQLite and in-place writes. It publishes nothing.
+Run [the package check](scripts/check-packages.py) from a clean checkout after `cargo fetch --locked`. It builds the five publishable crate archives offline, checks their licenses, READMEs and fixtures, then runs the packaged core tests and a separate consumer with SQLite and in-place writes. It publishes nothing.
 
 The source tree uses relative symbolic links to the shared [MIT notice](LICENSE) and the [configurable](vectors/v2.json), [value row](vectors/rows-v2.json) and [fixed-count](vectors/v1.json) fixtures. Use a Git checkout that preserves symlinks. Cargo puts regular files in the archives. The test keys and tokens in the fixture files are public examples. Never use them with application data.
 
@@ -68,13 +68,23 @@ Start with the action an application needs to take and who may see the original.
 
 Lead with [configurable records](SPEC.md#10-configurable-records). State the example’s decoy count and where a reader gets it. Label fixed-count examples as compatibility material. Preserve exact API names, format identifiers and release tags. For [independent databases](docs/implementation-guide.md#independent-data-sources), explain which worker has each key and which data crosses the branch boundary.
 
+| Public example | Authoritative source | Where to update it |
+| --- | --- | --- |
+| Report, queue, worker and two failed reads | [Workflow](site/src/workflow.ts) and [presets](site/src/demo.ts) | Browser, `workflow.mjs` and the five output lines in [Try one field](README.md#try-one-field) |
+| Pickup phone and billing reads | The five programs and two adapter transactions listed in [the wiki tests](scripts/test_wiki.py) | [Examples](docs/wiki/Examples.md) owns the code. The README links to all seven headings. |
+| Standalone JavaScript | [Phone](site/phone.mjs), [lookup](site/lookup.mjs), [configurable count](site/configurable.mjs) and [rows](site/rows.mjs) | [SDK guide](site/src/sdk/README.md). Preserve the final newline inside each fence. |
+| Billing email in Rust | [field.rs](crates/senuelo/examples/field.rs) | [Packed v2 example](crates/senuelo/README.md#verify-a-packed-v2-billing-email) |
+| CLI install and demo | [CLI manifest](cmd/senuelo/Cargo.toml) and [setup commands](site/src/commands.ts) | README, [command guide](docs/wiki/Command-line.md) and [CLI README](cmd/senuelo/README.md) |
+
+Run `python3 -B scripts/test_wiki.py` before rendering. Keep the [published links](site/checks/public-links.json) working even after moving examples. The [link test](site/checks/links.test.mjs) checks current links and historical destinations against the staged site. Keep headings as useful entry points. When a new document links to another repository directory, check the Pages sparse checkout as well.
+
 Edit the guides in `docs/wiki/`. Use relative Markdown links between pages. To stage a preview with GitHub wiki URLs, run `python3 scripts/wiki.py --output /tmp/senuelo-guides` with an unused output path.
 
 The owner can save a first `Home` page in the GitHub wiki to trigger initial publication. The [Wiki workflow](.github/workflows/wiki.yml) checks for a single initial commit and a single `Home.md`. For later updates, review any wiki edits and run the workflow manually from `main`. It replaces matching guide pages and leaves unrelated files in place.
 
 The [Pages workflow](.github/workflows/pages.yml) builds the guide from TypeScript, runnable examples and benchmark output. The [example list](site/programs.mjs) names each public source file. The build runs each Rust example with Cargo and rejects unexpected output. The browser tests compare displayed code with the files in the checkout. When adding a sample, update the workflow path filters, source list and guide tests together.
 
-The [install selector](site/src/install.tsx) and [packed record examples](site/src/start.tsx) share [case-specific programs](site/src/interfaces.ts) and [setup commands](site/src/commands.ts). The build takes native code from the repository and checks its [fixture boundaries](site/programs.mjs). When a source file changes, check the generated downloads, displayed commands and output together. The [browser tests](site/checks/showcase.test.mjs) compare the static examples with the README and wiki and exercise all six cases across the seven interfaces.
+The [install selector](site/src/install.tsx) and [packed record examples](site/src/start.tsx) share [case-specific programs](site/src/interfaces.ts) and [setup commands](site/src/commands.ts). The build takes native code from the repository and checks its [fixture boundaries](site/programs.mjs). When a source file changes, check the generated downloads, displayed commands and output together. The [browser tests](site/checks/showcase.test.mjs) compare the wiki recipes with source, verify README links and exercise all six cases across the seven interfaces.
 
 Edit the [storage graph](site/src/storage-map.tsx) and [row lookup](site/src/row-trace.tsx) together. The site draws the connections with SVG. Keep the app flow in sync with the [static graph](site/src/storage-static.tsx), which the build renders as `locations.svg` for visitors without JavaScript.
 
@@ -82,9 +92,9 @@ Check the landing with keyboard navigation, reduced motion and doubled text size
 
 Edit the write, database read and in-memory open diagrams in `site/src/*.mmd`. The build renders Mermaid locally and uses node positions for buttons on these diagrams. Keep the node explanations in [examples.tsx](site/src/examples.tsx) in sync. Run `node site/checks/mermaid.mjs` to render the diagrams in the README, architecture guide and wiki.
 
-The [homepage demo](site/src/home-demo.tsx) starts with order 84. Choose **Membership checks** to inspect separate rows for a member. **Member export** shows internal ID 28 and a reference in place of the member number. **A copied database** adds the eight encrypted rows for two members. **Eligibility service** waits for **Recover value** before showing verified labels and returning the value. In the graph, **Key lookup** marks the four rows the service verified and their roles. **Database copy** shows the same rows without those annotations. With three decoys, the four-duck game shows the original’s position in the current sample after verification. Other counts link to the full sample. Its **Use the key** button shows the same verified result and moves focus to the demo.
+The [homepage demo](site/src/home-demo.tsx) starts with order 84. Choose **Membership checks** to inspect separate rows for a member. **Member export** shows internal ID 28 and a reference in place of the member number. **A copied database** adds the eight encrypted rows for two members. **Eligibility service** waits for **Recover value** before showing verified labels and returning the value. Open **Trace the encrypted rows**. **Key lookup** marks the four rows the service verified and their roles. **Database copy** shows the same rows without those annotations. With three decoys, the four-duck game shows the original’s position in the current sample after verification. Other counts link to the full sample. Its **Use the key** button shows the same verified result and moves focus to the demo.
 
-Choose **Run order 84** with the keyboard and by touch. Check the finance export, queue, worker result, wrong ID and missing row together. Preview each [use case](site/src/home.tsx), run it, then choose **Edit the sample**. Check the value, decoys, service and lookup explanation against the same [field definition](site/src/demo.ts) in the guides. Previewing a different preset preserves edits. Editing a different case keeps the interface and count, creates a new reference and clears any open result. Switching interfaces keeps the reference. Check both guide selectors, browser history, refresh and a direct language bookmark. Resetting the sample must keep the last manual interface selection. Returning to the selected case keeps edits. Follow **Continue in guides** and verify the same reference and encrypted rows after a refresh.
+Choose **Run order 84** with the keyboard and by touch. Check the finance export, queue, worker result, wrong ID and missing row together. Preview each [use case](site/src/home.tsx), run it, then choose **Edit the sample** or **Return to demo** for the active case. Check the value, decoys, service and lookup explanation against the same [field definition](site/src/demo.ts) in the guides. Previewing a different preset preserves edits. Editing a different case keeps the interface and count, creates a new reference and clears any open result. Switching interfaces keeps the reference. Check both guide selectors, browser history, refresh and a direct language bookmark. Resetting the sample must keep the last manual interface selection. Returning to the selected case keeps edits. Follow **Continue in guides** and verify the same reference and encrypted rows after a refresh.
 
 Type `Testing` and check that the demo shows variations such as `Tes-7B21C` and `C91D2-ing`. Select **Recover value**. The demo immediately shows the four matching rows, reveals their labels and returns only `Testing`. Choose **Replay** for the animation or select a step. Editing the input during playback must stop the animation and clear the result in both the demo and the graph. With reduced motion enabled, **View steps** should open the first step without autoplay. Compare the rows with **See how the key finds your value**. Keep these variations in the teaching demo. The library’s automatic generator must stay independent of the input.
 
@@ -92,7 +102,7 @@ Type `Testing` and check that the demo shows variations such as `Tes-7B21C` and 
 
 The [Guides page](site/src/guides.tsx) embeds the exercises in their chapters. Keep direct links working for the decoy count (`#sample`), slot inspection (`#flow`, `#slots`, `#bytes`), layout comparison (`#value-rows`), ID checks (`#use-cases`) and language examples (`#packed-examples` and `#start-*`).
 
-Choose **Continue in guides** below the demo. Check that the [guide sample](site/src/guide-sample.tsx) keeps order 84’s reference, generated decoys and all eight encrypted rows across the five chapters and a same-tab refresh. Keep the value and temporary key out of URLs. Install snippets follow the selected field and count. Use only public fixtures in executable code. Never insert edits, generated variations of typed input, keys or references from the browser session.
+Use **Reset sample** to restore order 84. Choose **Continue in guides** in the demo. Check that the [guide sample](site/src/guide-sample.tsx) keeps order 84’s reference, generated decoys and all eight encrypted rows across the five chapters and a same-tab refresh. Keep the value and temporary key out of URLs. Install snippets follow the selected field and count. Use only public fixtures in executable code. Never insert edits, generated variations of typed input, keys or references from the browser session.
 
 Change the guide sample and decoy count. After **Encrypt**, return via **Try the demo** or the browser's Back button. Check that the field, value, decoys, reference and encrypted rows survive the return and a refresh. A valid draft gets its first reference when the demo opens. **Reset sample** in any chapter must remove only the guide's `sessionStorage` entry and restore the pickup example with three decoys.
 
@@ -104,7 +114,7 @@ The [WebGL 2 renderer](site/src/scene.ts) shows up to eight copies of the [plate
 
 The React controls use adapted [shadcn/ui](https://ui.shadcn.com/) tabs, buttons and accordions. The site hosts its own Manrope and Geist Mono fonts, Phosphor icons and scripts.
 
-Edit [SPEC.md](SPEC.md) for protocol requirements. Put application choices and SQL examples in the [implementation guide](docs/implementation-guide.md). The [reference renderer](site/spec/render.mjs) reads those files and both companion documents from the same archive that visitors download. Keep the numbered section headings stable for links. The [reference tests](site/checks/reference.test.mjs) compare headings, code blocks and vector contents with their sources. The [database checks](scripts/check-wiki-examples.py) create each guide schema, prepare the nine SQL statements and check their parameter counts on SQLite and PostgreSQL.
+Edit [SPEC.md](SPEC.md) for protocol requirements. Put application choices and SQL examples in the [implementation guide](docs/implementation-guide.md). The [reference renderer](site/spec/render.mjs) reads the inputs from the same archive that visitors download. Keep the numbered section headings stable for links. The [reference tests](site/checks/reference.test.mjs) compare headings, code blocks and vector contents with their sources. The [database checks](scripts/check-wiki-examples.py) create each guide schema, prepare the nine SQL statements and check their parameter counts on SQLite and PostgreSQL.
 
 The [public reference](https://blog.ignaciobrasca.com/senuelo/spec/) includes only the documents and test inputs listed in [the kit](protocol/README.md). The Pages build checks the archive allowlist, site files and local links before publication. Review any new text or file in that list as public content.
 
@@ -124,7 +134,7 @@ node checks/layout.mjs
 node checks/scene.mjs
 ```
 
-Regenerate the README animation with `uv run scripts/field-flow.py` after installing the fonts with npm. Keep the diagram consistent with the synthetic email fixture.
+Regenerate the [field animation](docs/assets/field-flow.gif) with `uv run scripts/field-flow.py` after installing the fonts with npm. Keep the diagram consistent with the synthetic email fixture.
 
 To change the social preview, replace `site/share.png` with a 1200 × 630 PNG and update both image descriptions in `site/index.html`. Leave the template URLs ending in `/share.png`. The build adds the first 16 hexadecimal digits of the image's SHA-256 digest to the published filename for Open Graph and Twitter. Changing the image gives it a new cache key. The original URL remains available for existing links.
 

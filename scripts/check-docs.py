@@ -33,8 +33,12 @@ def check_examples():
     if f"gh release download {cli_tag} " not in readme:
         raise SystemExit(f"Update the CLI installation instructions for {cli_tag}")
     field = root / "crates/senuelo/examples/field.rs"
-    if field.read_text(encoding="utf-8").strip() not in readme:
-        raise SystemExit("Update the README field example")
+    guide = "crates/senuelo/README.md"
+    if f"]({guide}#verify-a-packed-v2-billing-email)" not in readme:
+        raise SystemExit("Restore the README link to the Rust field example")
+    block = "```rust\n" + field.read_text(encoding="utf-8") + "```"
+    if block not in (root / guide).read_text(encoding="utf-8"):
+        raise SystemExit(f"Update the field example in {guide}")
     if f"git clone --branch {tag} " not in readme:
         raise SystemExit(f"Update installation instructions for {tag}")
 

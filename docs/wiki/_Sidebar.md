@@ -8,6 +8,8 @@
 
 **Try it**
 
+- [Run order 84 in Node.js](Home.md#run-the-phone-example)
+- [Run the six presets](Use-cases.md#run-the-six-presets)
 - [Browser demo](https://blog.ignaciobrasca.com/senuelo/#demo)
 - [Separate PostgreSQL logins](Storage.md#try-separate-postgresql-logins)
 - [Search use cases](https://blog.ignaciobrasca.com/senuelo/guides.html#when)
@@ -15,7 +17,8 @@
 - [Install the CLI](Command-line.md#install-the-cli)
 - [Read and write files](Command-line.md#choose-the-count)
 - [Examples by language](Examples.md)
-- [Install the Rust crates](Getting-started.md)
+- [Billing email in SQLite](Getting-started.md)
+- [Install the Rust crates](Getting-started.md#install-the-rust-crates)
 
 **Store a field**
 
@@ -33,7 +36,9 @@
 
 **Check your integration**
 
+- [Versions and compatibility](https://blog.ignaciobrasca.com/senuelo/#compatibility)
 - [Troubleshooting](Troubleshooting.md)
+- [Report a concern privately](https://github.com/Warkanlock/senuelo/blob/main/SECURITY.md#report-a-concern)
 - [Integration checks](Integration-checks.md)
 - [Protocol kit](Integration-checks.md#build-the-offline-protocol-kit)
 - [Field specification](https://blog.ignaciobrasca.com/senuelo/spec/)

@@ -9,18 +9,28 @@ import {chromium} from "playwright-core"
 
 const root = resolve(process.env.GUIDE_PATH || "dist")
 const read = path => readFileSync(path,"utf8")
-const docs = [read("../README.md"), read("../docs/wiki/Examples.md")]
 
-test("The README and wiki still reproduce the checked-in programs and adapter reads",()=>{
-  for (const [lang,path] of [
-    ["js","example.mjs"],["python","../bindings/python/pickup.py"],["rust","../crates/senuelo/examples/pickup_phone.rs"],
-    ["sh","../cmd/senuelo/examples/pickup.sh"],["c","../crates/senuelo-ffi/examples/pickup.c"],
-    ["rust","../crates/senuelo-sqlite/examples/quickstart.rs"],["rust","../crates/senuelo-postgres/examples/billing.rs"]
+test("The README sends each reader to the checked program or transaction in Examples",()=>{
+  const readme = read("../README.md")
+  const examples = read("../docs/wiki/Examples.md")
+  for (const [heading,lang,path] of [
+    ["JavaScript","js","example.mjs"],["Python","python","../bindings/python/pickup.py"],
+    ["Rust","rust","../crates/senuelo/examples/pickup_phone.rs"],["Shell","sh","../cmd/senuelo/examples/pickup.sh"],
+    ["C","c","../crates/senuelo-ffi/examples/pickup.c"],
+    ["SQLite","rust","../crates/senuelo-sqlite/examples/quickstart.rs"],
+    ["PostgreSQL","rust","../crates/senuelo-postgres/examples/billing.rs"]
   ]) {
-    const program=read(path).trimEnd()
-    const excerpt=program.match(/^    let (?:mut )?read = db[\s\S]*?^    read\.commit\(\)\?;/m)
-    const code=excerpt ? excerpt[0].replace(/^    /gm,"") : program
-    for(const doc of docs) assert.ok(doc.includes("```"+lang+"\n"+code+"\n```"),path)
+    let code = read(path)
+    if (heading==="SQLite" || heading==="PostgreSQL") {
+      const excerpt=code.match(/^    let (?:mut )?read = db[\s\S]*?^    read\.commit\(\)\?;\n/m)
+      assert.ok(excerpt,"Missing transaction in "+path)
+      code=excerpt[0].replace(/^    /gm,"")
+    }
+    const block = "```"+lang+"\n"+code+"```"
+    const section = examples.split("\n## "+heading+"\n")[1]?.split("\n## ")[0]
+    assert.ok(section?.includes(block),path)
+    assert.ok(readme.includes("](docs/wiki/Examples.md#"+heading.toLowerCase()+")"),heading)
+    assert.ok(!readme.includes(block),"Duplicate example in README for "+heading)
   }
 })
 

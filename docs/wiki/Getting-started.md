@@ -1,5 +1,7 @@
 # Protect a billing email in SQLite
 
+This tutorial switches from the [order 84 phone example](Home.md#run-the-phone-example) to a billing email for customer 42. It uses Rust and an in-memory SQLite database. For a persistent service, [plan for restarts](#keep-data-across-restarts).
+
 A finance report can group invoices by customer ID. The billing service also needs an email address. Store a random reference in `customers.email_ref` and encrypt the address with three decoys. Two customers will share eight encrypted rows.
 
 Use [Node.js for the two-branch report](Use-cases.md#report-across-two-databases) or follow the Rust steps below. For terminal commands, see [the CLI guide](Command-line.md).

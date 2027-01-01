@@ -6,14 +6,14 @@ Use a reference to retry a pickup text. Support queues an order ID. The messagin
 
 ## Run the same case in another language
 
-Start with [Run workflow](https://blog.ignaciobrasca.com/senuelo/#when). Save [workflow.mjs](https://blog.ignaciobrasca.com/senuelo/workflow.mjs) and [senuelo.mjs](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) together and run `node workflow.mjs order` on Node.js 22 or later. Finance sees the $120 sale. The queue carries order 84. The worker returns the phone number for 84. An attempt with ID 85 or an incomplete set of rows returns no value.
+Choose **Run order 84** on the [homepage](https://blog.ignaciobrasca.com/senuelo/). Save [workflow.mjs](https://blog.ignaciobrasca.com/senuelo/workflow.mjs) and [senuelo.mjs](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) together and run `node workflow.mjs order` on Node.js 22 or later. Finance sees the $120 sale. The queue carries order 84. The worker returns the phone number for 84. An attempt with ID 85 or an incomplete set of rows returns no value.
 
 1. In the [demo](https://blog.ignaciobrasca.com/senuelo/#demo), choose **Pickup alerts**, then select **Install Señuelo**.
 2. In **JavaScript**, save the module and `sample_order_rows.mjs` together. Run `node sample_order_rows.mjs`. The service recovers `+12025550142` from separate rows.
 3. Choose **SQLite** and follow the setup commands. Save `sample_order_sqlite.rs` in `crates/senuelo-sqlite/examples/`. Run the displayed command from the repository root. The read returns the same pickup phone from a packed record.
 4. Open **Integration guides** in that tab. SQLite stays selected. [Change the count](https://blog.ignaciobrasca.com/senuelo/guides.html#sample) and return to the [language examples](https://blog.ignaciobrasca.com/senuelo/guides.html#packed-examples). Download the updated file before running it again.
 
-Both pages remember your last interface in this tab, including after a refresh or a trip back to the demo. A direct link to a [Python example](https://blog.ignaciobrasca.com/senuelo/guides.html#start-python) selects Python. **Reset sample** clears the saved example and keeps the interface. The **In place** tab uses Rust on the landing page.
+With tab storage available, both pages remember your last interface in this tab, including after a refresh or a trip back to the demo. A direct link to a [Python example](https://blog.ignaciobrasca.com/senuelo/guides.html#start-python) selects Python. **Reset sample** clears the saved example and keeps the interface. The guides also offer **In place**. On the landing page that choice appears as **Rust**.
 
 Choosing an interface saves the current example and its temporary key in tab storage. The code uses the selected case’s preset value and decoys. Each run generates a new key and reference. Personal edits, browser keys and stored records stay out of copied code and downloads. The examples below use fixed inputs so they also work offline.
 
@@ -49,7 +49,7 @@ flowchart LR
 
 ### Pack the values into one record
 
-Save [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) and [`example.mjs`](https://blog.ignaciobrasca.com/senuelo/example.mjs) in the same folder. Run the example there with Node.js 22 or later. The module includes its dependencies.
+Save [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) and [`example.mjs`](https://blog.ignaciobrasca.com/senuelo/example.mjs) in the same folder. Run the example there with Node.js 22 or later. The module includes its dependencies. [example.mjs](https://github.com/Warkanlock/senuelo/blob/main/site/example.mjs) prints `+12025550142` from one packed v2 record.
 
 ```sh
 node example.mjs
@@ -70,7 +70,7 @@ To retrieve a stored record by reference, follow the [lookup example](https://bl
 
 ### Store each value in its own row
 
-For a standalone phone example, save [`phone.mjs`](https://blog.ignaciobrasca.com/senuelo/phone.mjs) and [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) together. Run `node phone.mjs` with Node.js 22 or later.
+The [standalone phone example](https://github.com/Warkanlock/senuelo/blob/main/site/phone.mjs) prints `+12025550142` from four separate rows. Save [`phone.mjs`](https://blog.ignaciobrasca.com/senuelo/phone.mjs) and [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) together. Run `node phone.mjs` with Node.js 22 or later.
 
 ```js
 import { generateKey, encryptAuto, recover } from "./senuelo.mjs"
@@ -94,11 +94,11 @@ For Python, Rust, C or either database adapter, install Git, [Rust with Cargo](h
 git clone --branch main https://github.com/Warkanlock/senuelo.git
 ```
 
-Open the cloned `senuelo` directory in your terminal. Run the source examples there. The Python and C commands use `CARGO_TARGET_DIR` if set, otherwise `target`.
+Open the cloned `senuelo` directory in your terminal. Run the source examples there. All examples use synthetic values and temporary keys. The Python and C commands use `CARGO_TARGET_DIR` if set, otherwise `target`.
 
 ## Python
 
-With Python 3.11 or later, [pickup.py](https://github.com/Warkanlock/senuelo/blob/main/bindings/python/pickup.py) loads the shared library through `ctypes`. This command selects the Linux or macOS library.
+With Python 3.11 or later, [pickup.py](https://github.com/Warkanlock/senuelo/blob/main/bindings/python/pickup.py) loads the shared library through `ctypes`. Run the commands from [native setup](#native-setup) on Linux or macOS. Expect `+12025550142`.
 
 ```sh
 cargo build --locked -p senuelo-ffi
@@ -134,7 +134,7 @@ Keep [`senuelo.py`](https://github.com/Warkanlock/senuelo/blob/main/bindings/pyt
 
 ## Rust
 
-Run [pickup_phone.rs](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo/examples/pickup_phone.rs) in memory with the `senuelo` crate.
+Run [pickup_phone.rs](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo/examples/pickup_phone.rs) in memory with the `senuelo` crate from [native setup](#native-setup). Expect `+12025550142`.
 
 ```sh
 cargo run --locked --quiet -p senuelo --example pickup_phone
@@ -159,7 +159,7 @@ For persistent data, load the same key on each run. See [key management](Key-man
 
 ## Shell
 
-[Install the CLI](Command-line.md#install-the-cli), then run the script below or save [`pickup.sh`](https://github.com/Warkanlock/senuelo/blob/main/cmd/senuelo/examples/pickup.sh) and run `sh pickup.sh`. The script creates a temporary key and deletes its files on exit.
+[Install the CLI](Command-line.md#install-the-cli), then run the script below or save [`pickup.sh`](https://github.com/Warkanlock/senuelo/blob/main/cmd/senuelo/examples/pickup.sh) and run `sh pickup.sh`. Put `senuelo` on your `PATH`. The script prints `+12025550142` and deletes its temporary files on exit.
 
 ```sh
 #!/bin/sh
@@ -184,7 +184,7 @@ The command writes the reference, token and record together. This reveals their 
 
 ## C
 
-Build the shared library and link [pickup.c](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-ffi/examples/pickup.c) with a C11 compiler on Linux or macOS.
+Build the shared library and link [pickup.c](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-ffi/examples/pickup.c) with a C11 compiler on Linux or macOS. Run from the [checkout](#native-setup) and expect `+12025550142`.
 
 ```sh
 cargo build --locked -p senuelo-ffi
@@ -257,7 +257,7 @@ The two examples below store a billing email by reference. Each command runs the
 
 ## SQLite
 
-Run [quickstart.rs](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-sqlite/examples/quickstart.rs) in an in-memory database. The read below fetches the reference and resolves it in one transaction.
+Run [quickstart.rs](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-sqlite/examples/quickstart.rs) from the [checkout](#native-setup) in an in-memory database. The read below fetches the reference and resolves it in one transaction.
 
 ```sh
 cargo run --locked -p senuelo-sqlite --example quickstart
@@ -277,7 +277,7 @@ The example prints `billing@example.org` twice, once on input and once after com
 
 ## PostgreSQL
 
-Set `SENUELO_POSTGRES_URL` for a [disposable local database](https://github.com/Warkanlock/senuelo/blob/main/CONTRIBUTING.md#postgresql). [billing.rs](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-postgres/examples/billing.rs) uses temporary tables and a read-only repeatable-read transaction.
+From the [checkout](#native-setup), set `SENUELO_POSTGRES_URL` for a [disposable local database](https://github.com/Warkanlock/senuelo/blob/main/CONTRIBUTING.md#postgresql). [billing.rs](https://github.com/Warkanlock/senuelo/blob/main/crates/senuelo-postgres/examples/billing.rs) uses temporary tables and a read-only repeatable-read transaction.
 
 ```sh
 cargo run --locked -p senuelo-postgres --example billing

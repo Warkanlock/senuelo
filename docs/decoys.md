@@ -1,5 +1,7 @@
 # Why use decoys?
 
+For application choices, start with [Choosing decoys](wiki/Choosing-decoys.md). This page uses a seat assignment to explain the [64-seat model](#a-decoy-model-for-64-seats). It assumes independent draws with replacement. [Check where that assumption stops](#where-the-model-stops) before applying it to real bookings.
+
 A booking worker needs a seat assignment to print a ticket. A queue can carry just the booking ID. The booking row holds a random reference, and the worker keeps its key outside the database.
 
 The reference keeps the seat out of the booking row. **Decoys give the real seat several possible positions in the encrypted record.** Suppose the app assigns `B3` and supplies `C4`, `A2` and `D5` as decoys. Only `B3` reserves a seat.

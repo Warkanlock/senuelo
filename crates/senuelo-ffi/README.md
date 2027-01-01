@@ -6,17 +6,20 @@ Store a random reference on the application row. The [decoys](https://github.com
 
 ## Build and run
 
-From the repository root on Linux or macOS, use Cargo and a C11 compiler. The default build emits a shared library and a static archive.
+Use Rust with Cargo and a C11 compiler on Linux or macOS. Run from a checkout of `main`. Point the linker and runtime at Cargo’s release output.
 
 ```sh
 cargo build --locked --release -p senuelo-ffi
+target_dir="${CARGO_TARGET_DIR:-target}"
+lib=$(cd "$target_dir/release" && pwd)
 cc -std=c11 -Icrates/senuelo-ffi/include crates/senuelo-ffi/examples/roundtrip.c \
-    -Ltarget/release -Wl,-rpath,"$PWD/target/release" -lsenuelo_ffi \
-    -o target/roundtrip
-./target/roundtrip
+    -L"$lib" -Wl,-rpath,"$lib" -lsenuelo_ffi -o "$target_dir/roundtrip"
+"$target_dir/roundtrip"
 ```
 
-The example prints a success message and discards its ephemeral key. For persistent data, provision the key once and keep it in an external key manager.
+Expect `Señuelo C round trip passed`. The example discards its temporary key. For persistent data, provision the key once and keep it in an external key manager.
+
+The caller owns the input and output buffers. Check the return code before using the returned length. See [Integration](#integration) for buffer sizes and the failure contract.
 
 ## Choose a wire format
 

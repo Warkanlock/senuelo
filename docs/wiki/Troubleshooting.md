@@ -2,6 +2,22 @@
 
 Reproduce the problem with the [synthetic SQLite example](Getting-started.md). Keep keys, tokens, plaintext and decoys out of logs and issue reports.
 
+## The sample or the selected interface disappears
+
+If you see **Tab storage is unavailable**, keep working on the current page. A reload or a move to Guides may start a new sample. With storage available, use **Continue in guides** in the same tab. **Reset sample** clears the saved example and temporary key. The interface selection has its own setting.
+
+When a value is invalid, use **Use example value** or enter a shorter synthetic value. After editing, choose **Recover value** again. The previous result no longer applies.
+
+## The copy button asks for a shortcut
+
+If clipboard access fails, the page selects the example. Use Command+C on macOS or Ctrl+C on Linux and Windows. On touch devices, select the text and choose **Copy**. Check whether you need the shell commands or the source file before pasting. You can also download the example.
+
+## The installer finds an existing CLI
+
+Follow [Check an existing installation](Command-line.md#check-an-existing-installation). A different binary stays in place. If the shell cannot find `gh` or the download fails, check [GitHub CLI](https://cli.github.com/), `gh auth status` and the release tag. Use an empty download directory.
+
+## Find the failing step
+
 ```mermaid
 flowchart TD
     Stage{"Which step failed?"} -->|Fetch| Git["Check revision and access"]

@@ -1,18 +1,24 @@
 # Señuelo for Python
 
-Protect one application field through the [C ABI](../../crates/senuelo-ffi/include/senuelo.h).
-The [alpha specification](../../SPEC.md) defines the bytes. Rust handles key
-generation and cryptography. The binding uses only Python 3.11+ and `ctypes`.
+Use Python 3.11 or later on macOS or Linux. The binding loads the [C ABI](../../crates/senuelo-ffi/include/senuelo.h) with `ctypes`. For this checkout of `main`, install Rust with Cargo and a C compiler. The [alpha specification](../../SPEC.md) defines the record formats.
 
 ## Run the example
 
-From the repository root, build the shared library and pass its path explicitly.
-Load only a library you trust. On macOS, replace `.so` with `.dylib`.
+Build the native library from the repository root. Pass the path to a library you trust. This uses Cargo’s debug output and honors `CARGO_TARGET_DIR`.
 
 ```sh
 cargo build --locked -p senuelo-ffi
-lib="${CARGO_TARGET_DIR:-target}/debug/libsenuelo_ffi.so"
+ext=so
+if [ "$(uname)" = Darwin ]; then
+  ext=dylib
+fi
+lib="${CARGO_TARGET_DIR:-target}/debug/libsenuelo_ffi.$ext"
+python3 -B bindings/python/pickup.py "$lib"
 ```
+
+[pickup.py](pickup.py) prints `+12025550142`. It opens the packed v2 field for order 84. Keep [senuelo.py](senuelo.py) beside it.
+
+### Try a locker with two decoys
 
 This example stores a locker assignment and two fictional alternatives in
 one 893-byte record. Only `C01` is assigned. The [decoys](../../docs/decoys.md)

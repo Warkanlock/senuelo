@@ -36,6 +36,8 @@ The reporter gets no key. The writer and messenger share a temporary key. The wr
 
 PostgreSQL enforces column access across all orders. In a deployment the messaging service must still check who can request a text for each order. See the [permission matrix](https://github.com/Warkanlock/senuelo/blob/main/docs/architecture.md#separate-postgresql-permissions).
 
+The [storage consistency decision](https://github.com/Warkanlock/senuelo/blob/main/docs/adr/0008-storage-consistency.md) explains why readers need one snapshot and writers must handle ambiguous changes before rotating keys.
+
 ## Separate value rows
 
 **Does the table name matter?** The [threat model](https://blog.ignaciobrasca.com/senuelo/spec/#81-observer) assumes the reader knows your schema and which entries belong together. Every entry has an encrypted role. Renaming a table changes neither property.
@@ -70,6 +72,8 @@ cargo run --locked -p senuelo-sqlite --example separate_rows
 ```
 
 Expect `Verified one billing email from 8 value rows shared by two customers.` Logs, timing and physical placement can still group the rows. Choose one layout per field. Keeping the same encrypted entries in both layouts lets a reader match the bytes.
+
+See the [separate-row design decision](https://github.com/Warkanlock/senuelo/blob/main/docs/adr/0011-separate-value-rows.md) for the reasons behind this second layout.
 
 ## Packed records
 

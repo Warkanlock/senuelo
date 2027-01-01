@@ -6,7 +6,7 @@
 
 The [standalone download](https://github.com/Warkanlock/senuelo/releases/tag/cli-v1.0.0-alpha.2) runs on macOS (Apple silicon or Intel) and Linux (arm64 or x86_64). You can also [build from source](#install-from-main).
 
-The installer checks the binary against `SHA256SUMS` and installs it as `~/.local/bin/senuelo` without `sudo`. To upgrade, check the existing executable with `"$HOME/.local/bin/senuelo" --version` and move it aside first. The installer refuses to overwrite a different file.
+The installer verifies the binary against `SHA256SUMS` and writes `~/.local/bin/senuelo` without `sudo`. Already have the CLI? [Check the existing installation](#check-an-existing-installation) first.
 
 Sign in to [GitHub CLI](https://cli.github.com/) with `gh auth login`. Start in a new directory.
 
@@ -16,7 +16,9 @@ gh release download cli-v1.0.0-alpha.2 -R Warkanlock/senuelo -p install-senuelo.
   "$HOME/.local/bin/senuelo" demo
 ```
 
-The in-memory demo prints `demo_8142`. Put the download first on your shell’s search path and check that `--version` reports `1.0.0-alpha.2`.
+### Verify the download
+
+The in-memory demo prints `demo_8142`. The [order 84 script](Examples.md#shell) is a separate test and prints `+12025550142`. Put the download first on your shell’s search path and check that `--version` reports `1.0.0-alpha.2`.
 
 ```sh
 export PATH="$HOME/.local/bin:$PATH"
@@ -25,6 +27,12 @@ senuelo --help
 ```
 
 Look for `spawn`, `seal-v2`, `backup`, `release` and `restore`. Follow the [CLI walkthrough](https://github.com/Warkanlock/senuelo/tree/main/cmd/senuelo#recover-a-key-with-two-custodians) to back up and restore a key.
+
+### Check an existing installation
+
+Run `command -v senuelo` to see which copy the shell will use. Run `"$HOME/.local/bin/senuelo" --version` to check the standalone copy. If the expected version is already there, run its `demo` command.
+
+To upgrade, move the old executable to an unused backup path and rerun the installer in a fresh folder. It refuses to replace a different file. Keep the backup until the new binary passes the version and demo checks.
 
 ## Generate decoys automatically
 
@@ -109,6 +117,7 @@ If you already have a checkout of `main`, run the final command from its root. C
 
 ```sh
 export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+senuelo --version
 senuelo --help
 ```
 

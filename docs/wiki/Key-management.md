@@ -4,6 +4,8 @@ Give the master key only to services that need to write or recover protected val
 
 To read a field after a restart, reload the same key you used to write it. Keep the key in an external key manager. Store its public version number, the **epoch**, beside the [reference](Storage.md). For [separate rows](Storage.md#separate-value-rows), retain each field's layout and decoy count with its trusted policy.
 
+[Rotate a field](#rotate-one-field) while you still have the current key. [Restoring a lost key](#recover-a-lost-master-key) requires a backup made before the loss. These are separate procedures.
+
 ## Keep branch keys independent
 
 In the [two-database example](Use-cases.md#report-across-two-databases), North and South each generate a full key. Authorize a worker for its own branch only. Bind that branch to the database, key and field context in trusted configuration. A request cannot choose an arbitrary key or database.

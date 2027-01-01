@@ -2,6 +2,8 @@
 
 A **decoy** is a fictional value that Señuelo generates or your application supplies alongside the original. For a phone number, the decoys could be other numbers in the same format. Your customer row holds a random **reference**, called a code word in the specification. It carries no phone number and does not count as a decoy.
 
+For v2, [choose 1 to 255 decoys](#choose-a-count). Start by comparing the cost of three. Each additional decoy adds one slot to write and verify. [Generate values](#generate-the-values) when a profile fits, or supply values that meet your field rules. Decoys hide a position and offer [no proven confidentiality gain](https://blog.ignaciobrasca.com/senuelo/spec/#84-limits) over encrypting one padded value.
+
 ## What a decoy does
 
 Señuelo encrypts each value and its role together in a fixed-size entry called a **slot**. In a database copy, a reader without the key sees equally sized entries. The goal is to hide which one holds the original even when the reader knows the group.

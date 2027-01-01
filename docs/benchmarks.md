@@ -2,6 +2,8 @@
 
 For a field you locate by ID, choose a [decoy count](#decoy-counts) and compare [packed records with separate rows](#separate-value-rows-in-sqlite) at that count. A [historical comparison](#fixed-count-records-and-direct-encryption) shows how much work the fixed-count writer added over direct encryption. Timings measure cost per field. They give no measure of confidentiality.
 
+The v2 tables report microseconds per field and bytes of storage for the stated decoy count. The Rust count comparison runs in memory on an Apple M6 with macOS 27.2.1. The SQLite comparison also includes database size in KiB. Check the workload and run ranges under each table before comparing results. The [fixed-count comparison](#fixed-count-records-and-direct-encryption) covers v1.
+
 ## Decoy counts
 
 With three decoys, storing a packed record, reference and lookup token takes **1,253 bytes**. Moving to seven decoys doubles the number of slots from four to eight. The extra **1,184 bytes** per field add up to 1.184 GB per million fields before database overhead. [Compare the measured counts](https://blog.ignaciobrasca.com/senuelo/guides.html#decoy-costs).

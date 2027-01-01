@@ -83,15 +83,10 @@ test("All use cases and both branch downloads are available before hydration", (
 
 test("The static guides link to the public example and identify the source checkout", () => {
   assert.match(element("#javascript pre code").textContent, /lookupV2\(key, context, row.pickup_phone_ref\)/)
-  assert.equal(source("lookup.mjs"), source(join(root,"lookup.mjs")))
-  assert.ok(source("src/sdk/README.md").includes(source("lookup.mjs")))
   assert.match(element("#javascript").textContent, /order 84/)
   assert.match(element("#javascript").textContent, /\+12025550142/)
   assert.match(element("#start").textContent, /source repository/)
-  const rows = source("rows.mjs")
   assert.match(element("#separate-rows pre code").textContent, /sealRowsV2\(key, field, "\+12025550142", decoys\)/)
-  assert.equal(source(join(root,"rows.mjs")), rows)
-  assert.ok(source("src/sdk/README.md").includes(rows))
   assert.equal(element("#independent-stores details pre code").textContent.trim(),
     source("../crates/senuelo-sqlite/examples/independent_stores.rs"))
   assert.match(element("#independent-stores samp").textContent, /rejected both cross-store key swaps/)
@@ -101,10 +96,12 @@ test("The static guides link to the public example and identify the source check
   assert.ok(element('#storage a[href="https://www.researchgate.net/publication/328615812_Information_Encryption_Using_Temporary_Decoy_Key_Generation"]'))
   assert.ok(element('#store-keys a[href="#recovery"]'))
   assert.ok(element('#recovery a[href="https://arxiv.org/abs/2409.07490"]'))
-  const configurable = source("configurable.mjs")
   assert.match(element("#configurable pre code").textContent, /const decoys = \["\+12025550173", "\+12025550126", "\+12025550191"\]/)
-  assert.equal(source(join(root,"configurable.mjs")), configurable)
-  assert.ok(source("../README.md").includes(configurable))
+  for (const name of ["phone.mjs","configurable.mjs","lookup.mjs","rows.mjs"]) {
+    const program = readFileSync(name,"utf8")
+    assert.equal(readFileSync(join(root,name),"utf8"),program)
+    assert.ok(source("src/sdk/README.md").includes("```js\n"+program+"```"), name)
+  }
   assert.match(element("#start details pre code").textContent, /git clone --branch main/)
   assert.match(element("#examples").textContent,/node sample_order_rows\.mjs/)
   assert.match(element("#examples pre code").textContent,/encrypt\(key, field,/)
@@ -230,6 +227,7 @@ test("Guide tabs show the checked-in examples, explain each diagram and copy com
   const version = source("../cmd/senuelo/Cargo.toml").match(/^version = "([^"]+)"/m)[1]
   assert.equal(standalone,`gh release download cli-v${version} -R Warkanlock/senuelo -p install-senuelo.sh &&\n  sh install-senuelo.sh &&\n  "$HOME/.local/bin/senuelo" demo`)
   assert.ok(source("../README.md").includes(standalone))
+  assert.ok(source("../docs/wiki/Command-line.md").includes(standalone))
   assert.equal(element("#examples .snippet:has(+ samp) pre code").textContent,'PATH="$HOME/.local/bin:$PATH" sh sample_order.sh')
   assert.equal(element("#examples samp b").textContent, "+12025550142")
   assert.match(element("#examples samp + .snippet pre code").textContent,/for decoy in \+12025550173 \+12025550126 \+12025550191/)

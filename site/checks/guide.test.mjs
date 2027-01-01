@@ -70,7 +70,7 @@ test("The packed example supplies the exact runnable source without an account",
   assert.equal(element("#packed-examples .sample-source pre code").textContent,source("example.mjs"))
   assert.ok(element("#packed-examples .language-javascript .hljs-keyword"))
   assert.equal(source(join(root,"example.mjs")),source("example.mjs"))
-  assert.ok(source("../README.md").includes(source("example.mjs")))
+  assert.ok(source("../docs/wiki/Examples.md").includes(source("example.mjs")))
   assert.equal(element("#packed-examples a[download]").getAttribute("href"), "./senuelo.mjs")
   assert.doesNotMatch(element("#packed-examples").textContent,/cargo run|verify-email|Customer 42|Download Rust|use test data|demo_\d{4}/i)
 })

@@ -1,14 +1,18 @@
 # Señuelo
 
-These terms follow the [current specification](SPEC.md#11-terminology). In the [billing example](docs/implementation-guide.md#independent-data-sources), Finance can total invoices across two databases. Each branch keeps a reference on the customer row and encrypts the address alongside decoys. To resend an invoice, the authorized worker uses its own branch key, the reference and the original field context to find and verify the complete record.
+[Señuelo](docs/adr/0001-project-name-and-language.md) means “decoy”. The package and command use `senuelo`. These terms follow the [current specification](SPEC.md#11-terminology). In the [billing example](docs/implementation-guide.md#independent-data-sources), Finance can total invoices across two databases. Each branch keeps a reference on the customer row and encrypts the address alongside decoys. To resend an invoice, the authorized worker uses its own branch key, the reference and the original field context to find and verify the complete record.
 
 ## Language
 
+**Application ID**
+
+The identifier the application already knows, such as order 84. A queue can carry this ID. It differs from the reference and the derived IDs of encrypted rows.
+
 **Reference (code word)**
 
-A fresh 32-byte public value that replaces the field on the application row. Possession of the reference grants no access.
+A fresh 32-byte public value that replaces the field on the application row. Possession of the reference grants no access. The [original proposal](docs/prior-art.md#from-three-tables-to-a-computed-lookup) called it a code word.
 
-**Key (master key)**
+**Key (master key or service key)**
 
 The secret the service keeps outside the database. The service uses it to locate and open the record.
 
@@ -35,6 +39,10 @@ The **slots** for one write of a protected field. Exactly one holds the real val
 **Record**
 
 The complete representation of a constellation. A [packed record](SPEC.md#101-public-header-and-size) includes a format prefix and a public decoy count. A reader can reconstruct the same record from separate value rows and the field policy. Older [fixed-count records](SPEC.md#95-versioning) always hold three decoys and omit the count byte.
+
+**Record format**
+
+The rules for encoding and reading a field. v1 uses three decoys. v2 allows a configurable count. A [software release](README.md#getting-started) may read more than one format.
 
 **Field policy**
 

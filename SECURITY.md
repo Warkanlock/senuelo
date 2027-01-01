@@ -1,18 +1,18 @@
 # Security and upgrades
 
-The Señuelo specification is in alpha. Use synthetic fields for interoperability testing. The [implementation review](docs/engineering-review.md) and automated checks cover specific behaviors. The protocol still awaits independent review.
-
-## What the design covers
-
-The [threat model](docs/threat-model.md#what-a-copy-reveals) assumes a reader has one database copy without the key. The reader may know which encrypted entries belong to a customer. The design aims to keep the field and its position private even then. [Decoys](docs/decoys.md) give the field several possible positions. The protocol claims no extra confidentiality over one padded, authenticated ciphertext.
-
-Treat [key or service compromise](docs/threat-model.md#beyond-a-single-copy) as exposure of every field recoverable with that access. Changing the key cannot protect earlier copies made with the compromised key.
+The Señuelo specification is in alpha. Use synthetic fields for interoperability testing. The [historical v1 implementation review](docs/engineering-review.md) and automated checks cover specific behaviors. The protocol still awaits independent review.
 
 ## Report a concern
 
 Keep suspected vulnerabilities out of issues, discussions and pull requests. Use [GitHub’s private reporting form](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/report-privately) if **Report a vulnerability** appears under [Security](https://github.com/Warkanlock/senuelo/security). Otherwise, [email the maintainer](mailto:hello@txxnano.anonaddy.me?subject=Se%C3%B1uelo%20security%20contact) to arrange a private channel. Include only the project name and a reply address in that first message.
 
 In the private report, include the affected tag or Git commit, interface, operating system, expected behavior, observed result and a minimal example using synthetic data. Omit customer records, keys, tokens, database files and unredacted logs.
+
+## What the design covers
+
+The [threat model](docs/threat-model.md#what-a-copy-reveals) assumes a reader has one database copy without the key. The reader may know which encrypted entries belong to a customer. The design aims to keep the field and its position private even then. [Decoys](docs/decoys.md) give the field several possible positions. The protocol claims no extra confidentiality over one padded, authenticated ciphertext.
+
+Treat [key or service compromise](docs/threat-model.md#beyond-a-single-copy) as exposure of every field recoverable with that access. Changing the key cannot protect earlier copies made with the compromised key.
 
 ## Identify your build
 

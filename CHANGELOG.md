@@ -1,6 +1,6 @@
 # Changes
 
-The [alpha specification](SPEC.md) defines the v1 and v2 record formats. Software releases and wire versions have separate identifiers.
+The [alpha specification](SPEC.md) defines the v1 and v2 record formats. Software releases and wire versions have separate identifiers. [Check current setup and compatibility](README.md#getting-started).
 
 ## CLI 1.0.0-alpha.2
 

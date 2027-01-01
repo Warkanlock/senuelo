@@ -1,5 +1,7 @@
 # Señuelo release review
 
+This is the release record for the [first-run revision](https://github.com/Warkanlock/senuelo/commit/a0e8394). Its member example reflects that build. The [current walkthrough](README.md#try-one-field) starts with order 84.
+
 ## Decision · 2027-01-01
 
 **[Public alpha live and verified](https://blog.ignaciobrasca.com/senuelo/).** The release covers the Pages site and developer quickstart. The protocol still awaits independent review.

@@ -1,10 +1,12 @@
 # Señuelo for PostgreSQL
 
-Keep a random reference on a customer row. The `senuelo-postgres` adapter uses a synchronous PostgreSQL client or transaction to fetch the encrypted billing address and its [decoys](../../docs/decoys.md) together. A successful read returns only the address. Use the [alpha specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) with synthetic data for interoperability testing.
+Start with [three PostgreSQL logins](#try-separate-postgresql-logins) to separate a writer, reporter and messenger. Then switch to a [billing email](#try-a-billing-email). Keep a random reference on the customer row. The `senuelo-postgres` adapter uses a synchronous PostgreSQL client or transaction to fetch the encrypted billing address and its [decoys](../../docs/decoys.md) together. A successful read returns only the address. Use the [alpha specification](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) with synthetic data for interoperability testing.
 
 ## Try separate PostgreSQL logins
 
 From the repository root, with Docker running and Rust installed, run `bash scripts/permissions.sh`. The [script](../../scripts/permissions.sh) starts a temporary PostgreSQL 16 container and creates three logins. The [example](examples/permissions.rs) saves order 84, reads the $120 sale without a key and recovers its phone number in a separate process. It fails if PostgreSQL lets the reporter read the phone reference or encrypted rows. See the [full grants and limits](../../docs/architecture.md#separate-postgresql-permissions).
+
+The script binds the disposable server to a loopback port and removes the container on exit. PostgreSQL enforces the grants. The application still authorizes each job and chooses which key the worker can use.
 
 ## Integrate an application
 
@@ -32,6 +34,8 @@ Call `senuelo_postgres::v2::init` once per schema to create `senuelo_records_v2`
 2. Use one transaction for `v2::insert` and the application row write. Duplicate inserts abort the PostgreSQL transaction. Roll back on every error, including a rejected operation on an incompatible table.
 3. Read the reference and call `v2::resolve` in one `REPEATABLE READ` transaction so the two queries agree during key rotation.
 
+The [statement handling decision](https://github.com/Warkanlock/senuelo/blob/main/docs/adr/0006-database-statements.md) explains the difference between the two database drivers.
+
 ## Migrate a fixed-count record
 
 The top-level functions target `senuelo_records` and require three decoys. The same token uniqueness constraint applies to this table.
@@ -46,4 +50,4 @@ Start a [disposable local PostgreSQL server](https://github.com/Warkanlock/senue
 cargo run --locked -p senuelo-postgres --example billing
 ```
 
-The [billing example](examples/billing.rs) packs the address and three decoys into a single record. It creates temporary tables, commits both rows and reads the address back in a read-only repeatable-read transaction. Closing the connection drops the tables.
+The [billing example](examples/billing.rs) packs the address and three decoys into a single record. It creates temporary tables, commits both rows and reads the address back in a read-only repeatable-read transaction. It prints `Verified the billing email after commit.` Closing the connection drops the tables.

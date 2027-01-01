@@ -6,6 +6,12 @@ Use the `senuelo_sqlite::rusqlite` re-export from a checkout of `main`. The exam
 
 ## Try an in-memory database
 
+From the workspace root, run `cargo run --locked -p senuelo-sqlite --example quickstart`. The [packed v2 example](examples/quickstart.rs) prints `billing@example.org` on both the `Input` and `Read` lines.
+
+The data disappears when the connection closes. Before using a database file, [plan for a restart](https://github.com/Warkanlock/senuelo/blob/main/docs/wiki/Getting-started.md#keep-data-across-restarts). Keep the key available outside SQLite and retain the field policy. Compare [separate rows](#store-each-value-in-a-separate-row), [packed storage](#store-a-packed-record) and [v1 migration](#migrate-a-fixed-count-record).
+
+### Keep branch data separate
+
 Run the [two-branch example](examples/independent_stores.rs). Both branches have a customer with ID 42. Each branch keeps a different key, field context, and database.
 
 ```sh
@@ -39,7 +45,7 @@ The [email](examples/quickstart.rs) and [pickup](examples/pickup.rs) examples ea
 
 ## Migrate a fixed-count record
 
-The top-level `init`, `insert`, `resolve`, and `remove` functions operate on `senuelo_records`. This compatibility interface requires three decoys.
+The top-level `init`, `insert`, `resolve`, and `remove` functions operate on `senuelo_records`. This compatibility interface requires three decoys. The [v2 design decision](https://github.com/Warkanlock/senuelo/blob/main/docs/adr/0010-configurable-decoys.md) explains the separate format.
 
 Run the [migration example](examples/migrate_v2.rs) with an in-memory database.
 

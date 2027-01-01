@@ -1,14 +1,16 @@
 # Señuelo key recovery
 
-Back up a random 32-byte master key so any two of three custodians can restore it. This is the [alpha R1 profile](https://github.com/Warkanlock/senuelo/blob/main/protocol/recovery.md). It has no independent security review. The existing field formats stay unchanged.
+This optional two-of-three drill uses three independent custodian stores. Back up a random 32-byte master key so any two of three custodians can restore it. This is the [alpha R1 profile](https://github.com/Warkanlock/senuelo/blob/main/protocol/recovery.md). It has no independent security review. The existing field formats stay unchanged.
 
 ## Run a recovery drill
 
-From the repository root, run the example with Rust and Cargo.
+From a checkout of `main`, use Rust, Cargo and a C compiler for the bundled SQLite databases. The drill needs no external database.
 
 ```sh
 cargo run --locked -p senuelo-recovery --example stores
 ```
+
+Expect `Custodians 2 and 3 restored the key and verified the original field.` Restoring a key still leaves the service responsible for retrieving and checking the encrypted field with its original context. See the [recovery decision](https://github.com/Warkanlock/senuelo/blob/main/docs/adr/0012-threshold-recovery.md).
 
 North must resend an invoice after losing its billing key. The [example](examples/stores.rs) keeps the encrypted address and backs up the key in three in-memory SQLite databases. It drops the key, deletes one row from the first database and checks that the first custodian cannot release a share.
 
