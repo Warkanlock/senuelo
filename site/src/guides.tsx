@@ -218,6 +218,9 @@ function FieldGuides() {
         <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <ExampleFile file={rows}/> together. Run <code>{rows.command}</code> with Node.js 22 or later. The example reverses the results and still returns the preset <code>{current.value}</code>.</p>
         <p>Keep the same count for future reads. In SQL, enforce unique IDs, commit all rows together and read in one snapshot. Someone can still group rows from a query log or their physical location.</p>
         <p><a href="./spec/#109-sqlite-layout-measurements">Compare SQLite timings</a> or read the <a href="./spec/#108-separate-value-rows">storage rules</a>.</p>
+        <h3 id="locker-example">Open a parcel locker</h3>
+        <p>This standalone example stores locker code <code>C01</code> and two decoys in separate rows. The reader uses the same count as the writer.</p>
+        <p>Save <a href="./rows.mjs" download>rows.mjs</a> and <a href="./senuelo.mjs" download>senuelo.mjs</a> together. Run <code>node rows.mjs</code> with Node.js 22 or later. It prints <code>C01</code>.</p>
       </div>
       <Snippet language="javascript" key={rows.source} label={rows.label} code={rows.source}/>
     </section>

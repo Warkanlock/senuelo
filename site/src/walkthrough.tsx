@@ -36,7 +36,7 @@ function SavedCount() {
 }
 
 export function Walkthrough() {
-  const {field,changeField,changeCount,draft,edit,opened,error,advance,stage,selection} = useGuideSample()
+  const {field,changeField,changeCount,draft,decoys,edit,opened,error,advance,stage,selection} = useGuideSample()
   const {sample} = selection
   const input = stage==="field"
   return <section id="sample" className="exercise" aria-label="Compare storage sizes">
@@ -56,7 +56,7 @@ export function Walkthrough() {
                 </select>
                 <CaretDownIcon size={14} weight="bold" aria-hidden="true"/>
               </div>
-              <DecoyCount count={sample.slots.length-1} changeCount={changeCount}/>
+              <DecoyCount count={sample.slots.length-1} decoys={decoys} changeCount={changeCount}/>
             </> : <>
               <label htmlFor="result">{opened?"Recovered value":"Saved reference"}</label>
               <a href="#slots">{opened?"See placement":"See stored values"} →</a>

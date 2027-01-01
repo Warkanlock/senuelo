@@ -13,7 +13,7 @@ function Setup({example}:{example:Example}) {
     <h3>One file. Runs on Node.js 22 or later.</h3>
     <p>Download <a href="./senuelo.mjs" download>senuelo.mjs</a> or run this command in an empty folder.</p>
     <Snippet language="bash" label="Download the module" code="curl -fsSLO https://blog.ignaciobrasca.com/senuelo/senuelo.mjs"/>
-    <p>Save <ExampleFile file={example}/> beside the module. Run <code>{command}</code> to recover the original from separate encrypted rows.</p>
+    <p>Save <ExampleFile file={example}/> beside the module. Run <code>{command}</code> to recover the original from separate encrypted rows. The reader uses the count from <code>decoys.length</code>.</p>
   </>
   if (id==="rust") return <>
     <h3>Add the Rust crate</h3>
@@ -60,6 +60,7 @@ export function Install({field,count,onSelect}:{field:Field,count:number,onSelec
           <div className="spread" key={field.row+count}>
             <div className="run-example">
               <Setup example={example}/>
+              {!js && <p className="hint">This example uses one packed record. Its header stores the decoy count.</p>}
               <a className="text-link" data-continue href={js ? "./guides.html#separate-rows" : "./guides.html#start-"+item.id}>
                 {js ? "Find the rows in a shared table" : item.name+" guide"} <ArrowUpRightIcon size={16} aria-hidden="true"/>
               </a>

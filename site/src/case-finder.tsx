@@ -19,7 +19,7 @@ const examples = {
   token: ["Try the deployment workflow", "#workflow-deploy"],
   supplier: ["Try a supplier payment", "#workflow-supplier"],
   rotation: ["Try credential rotation", "#workflow-integration"],
-  locker: ["Run the locker example", "#separate-rows"],
+  locker: ["Run the locker example", "#locker-example"],
   billing: ["See the billing example", "#uses"],
   field: ["Store a field by reference", "#storage"],
   sources: ["Try separate keys", "#store-keys"],

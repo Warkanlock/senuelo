@@ -68,6 +68,10 @@ test("All use cases and both branch downloads are available before hydration", (
     assert.ok(document.getElementById(link.hash.slice(1)), "Missing guide section " + link.hash)
   }
   assert.equal(element('#when a[href="#store-keys"]').textContent.trim(),"Try separate keys")
+  assert.equal(element('#when a[href="#locker-example"]').textContent.trim(),"Run the locker example")
+  assert.match(element("#locker-example").textContent,/parcel locker/)
+  assert.equal(element('#separate-rows a[href="./rows.mjs"][download]').textContent,"rows.mjs")
+  assert.match(element("#separate-rows").textContent,/node rows\.mjs.*prints C01/)
   for (const name of ["branches.mjs","senuelo.mjs"]) {
     assert.equal(element(`#store-keys a[download][href="./${name}"]`).textContent,name)
   }

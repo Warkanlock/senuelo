@@ -504,7 +504,7 @@ read.commit()?;
 
 **Can someone copy the decoys from my code?** Yes. Anyone can read the fictional numbers in these examples.
 The [snapshot model](SPEC.md#81-observer) allows known examples. A reader still needs the key to open the record.
-See how the [worker example](https://blog.ignaciobrasca.com/senuelo/guides.html#javascript) generates decoys at runtime. Keep [values, slot positions and keys](SPEC.md#1-scope) out of source and logs.
+See how the [worker example](site/lookup.mjs) generates decoys at runtime. Keep [values, slot positions and keys](SPEC.md#1-scope) out of source and logs.
 
 **Could I just hash the number?** A worker needs the original number to send a text.
 A [hash](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) can check a proposed number. It cannot supply the destination.

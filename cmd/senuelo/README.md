@@ -96,7 +96,7 @@ An existing key path or output directory stops creation. On failure, check the n
 The source CLI implements [R1](../../protocol/recovery.md). The downloadable binary predates these commands. Build the checkout and rehearse with temporary keys on a Unix filesystem that supports hard links.
 
 ```sh
-cargo build --locked -p senuelo-cli
+cargo build --locked -p senuelo-cli --target-dir "$PWD/target" &&
 PATH="$PWD/target/debug:$PATH" sh cmd/senuelo/examples/recovery.sh
 ```
 
@@ -124,6 +124,8 @@ senuelo release c north/epoch/7 pinned 3 set/holder-3 three
 `two` and `three` are **secret files**. Send them to the authorized combiner over confidential, authenticated channels. Never attach releases to a ticket or store them with the manifest. A pair can recover the key again.
 
 ### Restore and verify
+
+At the combiner, save each release as a regular file with exactly 65 raw bytes and mode `0600`. The CLI rejects releases with any group or other permissions.
 
 ```sh
 senuelo restore north/epoch/7 pinned two three restored

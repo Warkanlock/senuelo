@@ -57,7 +57,8 @@ function useSampleState() {
   // Restore after hydration, before enabling writes or seeding a direct link.
   useEffect(()=>{
     const target = location.hash.slice(1)
-    const workflow = fields.findIndex(item=>target==="workflow-"+item.row)
+    // A previously visited workflow may point to a field the reader has since changed.
+    const workflow = window.history.state?.guideWorkflow ? -1 : fields.findIndex(item=>target==="workflow-"+item.row)
     try {
       const previous = loadSession()
       if (previous && (workflow<0 || workflow===previous.field)) {
@@ -125,7 +126,7 @@ function useSampleState() {
         save(resizeSample(saved,next,retained))
         show(null)
       } else {
-        if (variations) setVariations(demoDecoys(current,draft,next,variations))
+        if (variations) setVariations(demoDecoys(current,draft,next,retained ?? variations))
         setDraftActive(true)
       }
     } catch {
@@ -177,7 +178,7 @@ function useSampleState() {
   const candidates = saved ? opened?.candidates : describeValues(decoys,draft,0)
   const selection = {...focus, inspect, sample:saved?.sample ?? preview, candidates}
   return {
-    field, current, programs, count, draft, saved, opened, result, error, stage, selection, ready, resetSample,
+    field, current, programs, count, draft, decoys, saved, opened, result, error, stage, selection, ready, resetSample,
     notice:persistent ? message : "This tab couldn’t save changes. Refreshing may lose your sample.",
     // The guides and landing page start with different examples. A reader
     // can pick a language before ever editing the initial guide draft.

@@ -108,6 +108,9 @@ test("Changing the use case updates every file across the landing page and guide
   async function check(scope,language,context,value,decoys) {
     await scope.getByRole("tab",{name:language,exact:true}).click()
     const panel=scope.getByRole("tabpanel")
+    if (scope===install) {
+      assert.match(await panel.innerText(), language==="JavaScript" ? /separate encrypted rows/ : /one packed record/)
+    }
     const link=panel.locator('a[download^="sample_"]')
     const source=await panel.locator(".sample-source pre code").textContent()
     assert.equal(await link.evaluate(async a=>(await fetch(a.href)).text()),source)

@@ -14,7 +14,7 @@ function markWorkflow(row:string) {
 }
 
 export function UseCases() {
-  const {field, current, changeField, saved, count, result, error, viewStored, run:attempt} = useGuideSample()
+  const {field, current, changeField, saved, count, result, error, viewStored, run:attempt, ready, continueExample} = useGuideSample()
   const sample = saved?.sample
   const slotCount = count+1
   const workflow=fields[field]
@@ -25,22 +25,25 @@ export function UseCases() {
   const missed=result?.opened===null
   const outcome=opened ? "opened" : missed ? "miss" : sample ? "stored" : "idle"
   const output=useRef<HTMLDivElement>(null)
-  const followWorkflow = useEffectEvent((initial:boolean)=>{
+  const followWorkflow = useEffectEvent(()=>{
     const index = fields.findIndex(item=>location.hash==="#workflow-"+item.row)
     if (index<0) return
-    if (!initial && window.history.state?.guideWorkflow) {
+    if (window.history.state?.guideWorkflow) {
       if (index!==field) markWorkflow(workflow.row)
       return
     }
     markWorkflow(fields[index].row)
     if (index!==field) changeField(index)
+    else continueExample()
   })
   useEffect(()=>{
-    followWorkflow(true)
-    const follow = ()=>followWorkflow(false)
+    // Let the sample restore before marking a fresh bookmark as visited.
+    if (!ready) return
+    const follow = ()=>followWorkflow()
+    follow()
     window.addEventListener("hashchange",follow)
     return ()=>window.removeEventListener("hashchange",follow)
-  },[])
+  },[ready])
   function chooseWorkflow(value:string) {
     if (location.hash.startsWith("#workflow-")) markWorkflow(value)
     changeField(fields.findIndex(item=>item.row===value))
