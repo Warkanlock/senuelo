@@ -166,41 +166,45 @@ export function KeyPlayback({example}:{example:Example}) {
     return ()=>moves.forEach(animation=>animation.cancel())
   },[opened,playing,returned,count])
 
-  return <div id="key-playback" ref={scene} data-step={step} hidden={!!example.error}>
-    <div className="film-steps" role="group" aria-label="Choose a step">
+  return <div id="key-playback" ref={scene} data-step={step}>
+    {!example.error && <div className="film-steps" role="group" aria-label="Choose a step">
       {steps.map((name,i)=><button type="button" key={name} disabled={!read} aria-current={step===i?"step":undefined}
         data-complete={i<step} onClick={()=>select(i)}>{name}</button>)}
-    </div>
+    </div>}
     <div className="demo-panels">
       <div role="region" aria-labelledby="demo-export" className="film-source">
         <div className="panel-heading"><h3 id="demo-export"><TableIcon size={21} aria-hidden="true"/>{row} export</h3>
           <Info id="reference" label="About the reference">The app saves a random 32-byte reference in <samp>{field.column}</samp>. It is independent of the {label.toLowerCase()}. This view shortens it.</Info>
         </div>
-        <dl>
-          <dt>{label} reference</dt>
-          <dd><code>{result?.reference}</code></dd>
-          <dt>{field===memberNumber ? "Internal ID" : row+" ID"}</dt>
-          <dd><code>{field.id}</code></dd>
-        </dl>
-        <small>The export keeps a random code in place of your value. The key stays with the service.</small>
+        {example.error ? <p>No reference to export.</p> : <>
+          <dl>
+            <dt>{label} reference</dt>
+            <dd><code>{result?.reference}</code></dd>
+            <dt>{field===memberNumber ? "Internal ID" : row+" ID"}</dt>
+            <dd><code>{field.id}</code></dd>
+          </dl>
+          <small>The export keeps a random code in place of your value. The key stays with the service.</small>
+        </>}
       </div>
       <div className="copy-view" role="region" aria-labelledby="demo-copy">
         <div className="panel-heading"><h3 id="demo-copy"><DatabaseIcon size={21} aria-hidden="true"/>{step>=1?"Service lookup":"A copied database"}</h3>
           <Info id="rows" label="How rows are found">The lookup token binds the reference to <samp>{contextFor(field,field.id)}</samp>. With a separate address key, HMAC-SHA-256 maps the token, decoy count and position to each row ID.</Info>
         </div>
-        <dl>
-          <dt>{row} {field.id} · {label} reference</dt>
-          <dd><code>{result?.reference}</code></dd>
-          <dt>{result?.rows.length ?? 0} encrypted rows for two {row.toLowerCase()}s</dt>
-          <dd className="encrypted">
-            <ol tabIndex={count>3 ? 0 : undefined} aria-label="Encrypted rows">
-              {result?.rows.map(({id,entry})=><li key={id} data-inspected={id===inspected || undefined} data-match={step>=1 ? matches.has(id) : undefined}>
-                <code>{entry}</code>{step>=1 && matches.has(id) && <span className="sr-only">Matched</span>}
-              </li>)}
-            </ol>
-          </dd>
-        </dl>
-        <small>{step>=1 ? `The service finds ${count+1} matching rows. The database stores no visible labels.` : "The copy hides which row holds your value. Codes are shortened here."}</small>
+        {example.error ? <p>No encrypted rows to show.</p> : <>
+          <dl>
+            <dt>{row} {field.id} · {label} reference</dt>
+            <dd><code>{result?.reference}</code></dd>
+            <dt>{result?.rows.length ?? 0} encrypted rows for two {row.toLowerCase()}s</dt>
+            <dd className="encrypted">
+              <ol tabIndex={count>3 ? 0 : undefined} aria-label="Encrypted rows">
+                {result?.rows.map(({id,entry})=><li key={id} data-inspected={id===inspected || undefined} data-match={step>=1 ? matches.has(id) : undefined}>
+                  <code>{entry}</code>{step>=1 && matches.has(id) && <span className="sr-only">Matched</span>}
+                </li>)}
+              </ol>
+            </dd>
+          </dl>
+          <small>{step>=1 ? `The service finds ${count+1} matching rows. The database stores no visible labels.` : "The copy hides which row holds your value. Codes are shortened here."}</small>
+        </>}
       </div>
       <div role="region" aria-labelledby="demo-app" className="film-service">
         <div className="panel-heading"><h3 id="demo-app"><KeyIcon size={21} aria-hidden="true"/>{field.worker}</h3>
@@ -212,7 +216,7 @@ export function KeyPlayback({example}:{example:Example}) {
             <strong>{item.original?"Real":"Decoy"}</strong>
           </li>)}
         </ol> : <p className="film-lock"><LockKeyIcon size={20} aria-hidden="true"/>
-          {step<0?"Ready to recover":step===0?"Reading the reference":"Checking every match"}
+          {example.error?"No value to recover":step<0?"Ready to recover":step===0?"Reading the reference":"Checking every match"}
         </p>}
         {returned && <div className="film-return"><strong>Returned to your app</strong>
           <output className="recovered" htmlFor="demo-value" dir="auto">{returned.recovered}</output>
