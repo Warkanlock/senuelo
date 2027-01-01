@@ -47,10 +47,12 @@ export function Snippet({label, code, language, preview, terminal}: SnippetProps
   const visible = preview && !showSource ? preview : code
   const content = useMemo(() => highlighter.highlight(language, visible).children.map(token), [visible, language])
   const ref = useRef<HTMLPreElement>(null)
+  const request = useRef(0)
   const [status, setStatus] = useState("")
   const commands = showSource ? undefined : terminal
   const action = commands ? "Copy commands" : preview ? "Copy file" : "Copy"
   function toggle() {
+    request.current++
     setStatus("")
     setShowSource(!showSource)
     const block = ref.current
@@ -60,13 +62,16 @@ export function Snippet({label, code, language, preview, terminal}: SnippetProps
     block.scrollIntoView({block:"nearest"})
   }
   async function copy() {
+    const id = ++request.current
+    setStatus("")
     try {
       await navigator.clipboard.writeText(commands ? commands.before+code+commands.after : code)
-      setStatus("Copied")
+      if (request.current===id) setStatus("Copied")
     } catch {
+      if (request.current!==id) return
       if (preview) setShowSource(true)
       requestAnimationFrame(()=>{
-        if (ref.current) window.getSelection()?.selectAllChildren(ref.current)
+        if (request.current===id && ref.current) window.getSelection()?.selectAllChildren(ref.current)
       })
       setStatus("Use the copy shortcut")
     }

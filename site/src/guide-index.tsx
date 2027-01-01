@@ -73,7 +73,7 @@ export function GuideHeader() {
 }
 
 export function GuideIndex() {
-  const {programs} = useGuideSample()
+  const {programs,current:sample} = useGuideSample()
   const [expanded, expand] = useState(false)
   const [current, select] = useState<string>()
   const [query, setQuery] = useState("")
@@ -86,13 +86,18 @@ export function GuideIndex() {
     setQuery("")
     search.current?.focus()
   }
+  // A restored or bookmarked sample can change the heading after navigation.
+  useEffect(()=>{
+    if (!current) return
+    const heading = document.getElementById(current)?.querySelector("h2")
+    document.title = (heading?.textContent || "Integration") + " | Señuelo guides"
+  },[current,sample])
   useEffect(()=>{
     function follow() {
       const target = document.querySelector<HTMLElement>(".guide-reader :target")
       const chapter = target?.closest<HTMLElement>(".guide-reader > section")
       const active = chapter ?? document.getElementById("storage")
       select(active?.id)
-      document.title = (active?.querySelector("h2")?.textContent || "Integration") + " | Señuelo guides"
       expand(false)
       setQuery("")
       if (target) {

@@ -1,55 +1,42 @@
-/* Shared by the landing page and the guide, including the static version. */
-.workflow {
+/* The preset and its result stay together on both pages. */
+.workflow { overflow-wrap:anywhere; padding:clamp(.5rem,2cqi,1.5rem) 0; }
+.workflow-run {
   display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  gap:1.75rem clamp(2rem,5cqi,5rem); align-items:center;
-  padding:clamp(1rem,3.6cqi,2.75rem); overflow-wrap:anywhere;
-  background:#eaf1ff; border-radius:0 0 1.125rem 1.125rem;
+  gap:1rem clamp(1.5rem,4cqi,3.5rem); align-items:start;
 }
-.workflow .workflow-kicker,.receipt-head {
-  font:600 .75rem/1.25rem var(--mono); text-transform:uppercase; letter-spacing:.09em;
-}
-.workflow-kicker { color:var(--signal); }
-.workflow .workflow-story h3 { margin:.625rem 0 .875rem; font:var(--heading-3); letter-spacing:-.04em; }
-.workflow .workflow-story h3 + p { margin-top:0; max-width:49ch; }
-.workflow-actions,.run-job,.inspect-job,.receipt-head,.receipt-line,.local-run summary,.guide-route {
+.workflow-kicker { color:var(--signal); font:var(--code); }
+.workflow .workflow-story h3 { margin:.5rem 0; font:var(--heading-3); letter-spacing:-.04em; }
+.workflow .workflow-story h3 + p { margin:0; max-width:55ch; }
+.workflow-actions,.run-job,.inspect-job,.receipt-line,.local-run summary,.guide-route {
   display:flex; align-items:center; gap:.5rem; flex-wrap:wrap;
 }
-.workflow-actions { margin-top:1.375rem; gap:.25rem 1.125rem; }
+.workflow-actions { gap:.25rem 1.125rem; }
 .workflow-actions .run-job,.workflow-actions .inspect-job {
   min-height:2.75rem; font:var(--button-sm); text-decoration:none;
 }
 .workflow-actions .run-job {
-  background:var(--accent); border-radius:.5rem; padding:.625rem 1rem; color:white;
-  font:var(--button-md); justify-content:center;
+  color:var(--signal); border:1px solid #687ca1; border-radius:.375rem; padding:.5rem 1rem;
+  justify-content:center;
 }
-.run-job:hover { background:#132f9f; }
+.workflow-actions .run-job:hover { background:var(--frost); border-color:var(--signal); }
 .inspect-job { color:var(--signal); }
 .inspect-job:hover { text-decoration:underline; }
-.workflow-story p.workflow-note { margin-top:.625rem; font:var(--body-6); color:#485775; }
-.receipt {
-  background:white; border:1px solid #ccd8ee; border-radius:.875rem; overflow:hidden;
-  box-shadow:0 14px 26px -18px #29407452; padding:1.25rem 1.5rem 0;
-}
-.receipt .receipt-head { color:var(--signal); margin-bottom:.75rem; }
+.receipt { grid-area:1/2/3/3; border-block:1px solid var(--line); }
 .receipt-line {
-  justify-content:space-between; gap:.25rem .875rem;
-  padding:.45rem 0; font:var(--code); border-top:1px solid #e3e8f1;
+  justify-content:space-between; gap:.25rem .75rem; padding:.75rem 0;
 }
 .receipt-line > * { min-width:0; }
-.receipt-line > span { display:flex; align-items:center; gap:.5rem; color:var(--muted); }
+.receipt-line > span { display:flex; align-items:center; gap:.375rem; color:var(--copy); font:var(--body-6); }
 .receipt-line b,.receipt-line code { font:500 .875rem/1.4 var(--mono); }
-.receipt-worker {
-  background:var(--ink); color:white; margin:1rem -1.5rem 0; padding:1.25rem 1.5rem;
-  border-top:2px dashed #9bb5f2; min-height:10.5rem;
-}
-.receipt-worker .receipt-head { color:#cbdcff; text-transform:none; letter-spacing:0; font:var(--button-md); }
-.receipt-worker .receipt-head svg { color:#ffca56; }
-.receipt-worker .receipt-line { border:0; padding:.25rem 0; }
-.receipt-worker .receipt-line span,.receipt .receipt-worker p { color:#dce6ff; }
-.receipt-worker .receipt-line svg { color:#8fe1bc; flex:none; }
-.receipt-worker .receipt-line:first-of-type b { color:#9ff4cd; }
-.receipt .receipt-worker p { font:var(--body-3); }
-.workflow .local-run { grid-column:1/-1; border-top:1px solid #b8c9f0; padding-top:.75rem; }
+.receipt-line b span { padding-left:.375rem; }
+.receipt > .receipt-line { border-bottom:1px solid var(--line); }
+.receipt-worker { padding:.875rem 0 .625rem; }
+.receipt-worker strong { display:block; font:var(--button-sm); }
+.receipt .receipt-worker p { margin:.5rem 0 .25rem; color:var(--copy); font:var(--body-3); }
+.receipt-worker .receipt-line { padding:.5rem 0; }
+.receipt-worker .receipt-line svg { color:#13734a; flex:none; }
+.receipt-worker .receipt-line:first-child b { font-size:1rem; font-weight:600; }
+.workflow .local-run { border-block:1px solid var(--line); margin-top:1rem; }
 .local-run summary {
   color:var(--signal); font:var(--button-md); min-height:2.75rem;
   list-style:none; justify-content:flex-start; gap:.625rem;
@@ -64,7 +51,7 @@
 .local-run > p { max-width:70ch; margin-top:.625rem; }
 .workflow-anchor { display:block; height:0; }
 #quickstart { container-type:inline-size; margin:1.25rem 0 2rem; }
-#quickstart .workflow { border-radius:1rem; gap:1.5rem; }
+
 #quickstart h3 { font:var(--heading-4); }
 .guide-route { gap:.625rem 1.5rem; font:var(--button-sm); margin-top:1.25rem; }
 .guide-route a { display:inline-flex; align-items:center; min-height:2.75rem; }
@@ -82,28 +69,20 @@
 .compatibility details p { max-width:76ch; margin:.5rem 0 1rem; }
 @media(max-width:55rem) { .compatibility { grid-template-columns:100%; gap:.75rem; padding:1rem; } }
 @container (width < 48rem) {
-  .workflow { grid-template-columns:100%; gap:1.25rem; }
+  .workflow-run { grid-template-columns:100%; gap:1rem; }
   .workflow .workflow-story h3 { font:var(--heading-4); }
-  .workflow .workflow-story h3 + p { max-width:65ch; }
-  .receipt-worker { min-height:0; }
+  .receipt { grid-area:auto; }
 }
 @container (width < 27rem) {
   .workflow .workflow-story h3,#quickstart h3 { font:var(--heading-5); }
-  .receipt { padding:1rem 1rem 0; }
-  .receipt-worker { margin:1rem -1rem 0; padding:1rem; }
-  .receipt-line,.receipt-line b,.receipt-line code { font:var(--data); }
-  .workflow-actions { gap:.25rem 1rem; }
-  .workflow-actions .run-job { width:100%; }
+  .workflow-actions { gap:.125rem .75rem; }
+  .workflow-actions .run-job { padding-inline:.75rem; }
   .local-run summary { font:var(--button-sm); }
   .local-run summary svg { display:none; }
 }
-@media (prefers-reduced-motion:no-preference) {
-  .check-results { animation:result-in .22s var(--ease); }
-  @keyframes result-in { from { opacity:0; transform:translateY(.35rem); } }
-}
 @media (scripting:none),print {
-  .workflow-actions button,.workflow-story .workflow-note { display:none; }
+  .workflow-actions button,.receipt-worker p { display:none; }
 }
 @media (forced-colors:active) {
-  .receipt-worker,.workflow-actions .run-job { border:1px solid ButtonText; }
+  .workflow-actions .run-job { border:1px solid ButtonText; }
 }

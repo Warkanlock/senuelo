@@ -10,7 +10,7 @@
   <script>
     const {hash} = location
     const aliases = {"#storage":"#sample", "#start":"#packed-examples", "#limits":"#faq"}
-    const exercise = /^#(?:flow|slots|value-rows|row-costs|bytes|use-cases|workflow-(?:order|deploy|alert|member)|start-(?:javascript|python|rust|shell|c|sqlite|postgresql)|benchmarks|decoy-costs|workloads)$/
+    const exercise = /^#(?:flow|slots|value-rows|row-costs|bytes|use-cases|workflow-(?:order|deploy|alert|member|supplier|integration)|start-(?:javascript|python|rust|shell|c|sqlite|postgresql)|benchmarks|decoy-costs|workloads)$/
     location.replace("./guides.html" + (aliases[hash] || (exercise.test(hash) ? hash : "#separate-rows")))
   </script>
   <noscript><meta http-equiv="refresh" content="0;url=./guides.html#separate-rows"></noscript>

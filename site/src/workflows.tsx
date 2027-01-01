@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from "react"
-import { ArrowRightIcon, CheckCircleIcon, DatabaseIcon, LockKeyIcon, TerminalWindowIcon } from "@phosphor-icons/react/ssr"
-import { type Field } from "./demo"
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { ArrowRightIcon, CheckCircleIcon, TerminalWindowIcon } from "@phosphor-icons/react/ssr"
+import { rowName, type Field } from "./demo"
 import { runWorkflow, reportDetails } from "./workflow"
 import { Snippet } from "./snippet"
 import { repo, cliTag } from "./commands"
@@ -9,17 +9,17 @@ declare const REPO_INFO:{version:string,revision:string|null}
 
 const stories:Record<string,{report:string, action:string, lead:string}> = {
   order:{report:"Finance export",action:"Retry the pickup text",
-    lead:"The first text timed out. Support queues the order again. Finance still sees the sale, and the notification worker retrieves the delivery number."},
+    lead:"The app checks that support can retry this order before queuing the pickup text."},
   supplier:{report:"Invoice register",action:"Prepare a supplier payment",
-    lead:"An approver signs off on an $860 invoice. The payment service needs the account number to prepare the transfer. The invoice register only needs the approval."},
+    lead:"An approver signs off on the invoice before the payment service retrieves the account number."},
   integration:{report:"Change log",action:"Rotate a credential",
-    lead:"An engineer requests a rotation. The job history records the integration ID. The worker retrieves the current token just before requesting a replacement."},
+    lead:"An engineer requests a rotation by ID and the worker fetches the current token."},
   member:{report:"Benefits report",action:"Check a member’s coverage",
-    lead:"Benefits staff track a pending check by internal ID. The eligibility service retrieves the member number to contact the provider."},
+    lead:"Benefits staff approve the check before the service retrieves the member number."},
   deploy:{report:"Deployment history",action:"Retry a deployment",
-    lead:"A release timed out. An engineer requeues the deployment by ID. The runner retrieves the token when it reconnects to the deployment service."},
+    lead:"An engineer requeues a timed-out deployment and the runner fetches its token."},
   alert:{report:"Delivery report",action:"Retry an email",
-    lead:"After an outage, an operator retries a delivery by alert ID. The mail worker retrieves the recipient’s address when the provider is back."}
+    lead:"Once the provider is back online, an operator requeues an alert by ID."}
 }
 
 const base = "https://blog.ignaciobrasca.com/senuelo/"
@@ -35,46 +35,85 @@ function LocalRun({field}:{field:Field}) {
   </details>
 }
 
-export function Workflow({field,children}:{field:Field,children?:ReactNode}) {
-  const story = stories[field.row]
-  const [trace, setTrace] = useState<ReturnType<typeof runWorkflow>|"failed">()
-  const [attempt, setAttempt] = useState(0)
-  if (!story) return <p>{field.use}</p>
-  function execute() {
-    try { setTrace(runWorkflow(field)) }
-    catch { setTrace("failed") }
-    setAttempt(n=>n+1)
+type Attempt = {
+  field:Field, number:number, from:"hero"|"inline", result:ReturnType<typeof runWorkflow>|null
+}
+
+export function useWorkflow(sample:Field) {
+  const [last,setLast] = useState<Attempt>()
+  const sequence = useRef(0)
+  useLayoutEffect(()=>setLast(undefined),[sample])
+  function run(field:Field,from:Attempt["from"]) {
+    const attempt = {field,from,number:++sequence.current}
+    try { setLast({...attempt,result:runWorkflow(field)}) }
+    catch { setLast({...attempt,result:null}) }
   }
-  const result = trace==="failed" ? null : trace
+  return {last,run,clear:()=>setLast(undefined)}
+}
+
+function Receipt({field,attempt}:{field:Field,attempt?:Attempt}) {
+  const result = attempt?.result
   const job = result?.job ?? {[field.messageKey]:field.id}
-  const report = result?.report ?? {...job, ...reportDetails(field.row)}
+  const report = result?.report ?? {...job,...reportDetails(field.row)}
+  return <div className="receipt" role="group" aria-label={field.scenario+" results"}>
+    <div className="receipt-line">
+      <span>{stories[field.row].report}</span>
+      <b>{rowName(field)} {field.id}
+        {Object.entries(report).filter(([key])=>key!==field.messageKey).map(([key,value])=>
+          <span key={key}>&nbsp;{key==="amount_usd" ? "$"+value : value}</span>)}
+      </b>
+    </div>
+    <div className="receipt-line"><span>Queue</span><code>{JSON.stringify(job)}</code></div>
+    <div className="receipt-worker">
+      <strong>{field.worker}</strong>
+      {result===null ? <p>Couldn’t run these checks here. Try the Node.js example below.</p> :
+      result ? <div className="check-results">
+        {[[ "ID "+field.id, result.recovered ],["Wrong ID "+(field.id+1),result.mismatch],["Missing row",result.incomplete]].map(([label,value])=>
+          <div className="receipt-line" key={label}><span><CheckCircleIcon size={16} weight="fill" aria-hidden="true"/>{label}</span><b>{value ?? "No value returned"}</b></div>)}
+      </div> : <p>Ready to run</p>}
+    </div>
+  </div>
+}
+
+export function Workflow({field,workflow,ready,children}:{
+  field:Field,workflow:ReturnType<typeof useWorkflow>,ready:boolean,children?:ReactNode
+}) {
+  const story = stories[field.row]
+  const attempt = workflow.last?.field===field ? workflow.last : undefined
+  const region = useRef<HTMLDivElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  // Only a committed run can move the page. Changing the preset cancels a pending reveal.
+  useLayoutEffect(()=>{
+    if (!attempt) return
+    const frame = requestAnimationFrame(()=>{
+      const block = region.current
+      if (!block || !block.getClientRects().length) return
+      const hero = attempt.from==="hero"
+      if (hero) heading.current?.focus({preventScroll:true})
+      block.scrollIntoView({block:hero ? "start" : "nearest"})
+    })
+    return ()=>cancelAnimationFrame(frame)
+  },[attempt])
+  if (!story) return <p>{field.use}</p>
   return <div className="workflow">
-    <div className="workflow-story">
-      <span className="workflow-kicker">{field.row} {field.id} · v2 · 3 decoys</span>
-      <h3>{story.action}</h3>
-      <p>{story.lead}</p>
+    <div className="workflow-run" ref={region}>
+      <div className="workflow-story">
+        <span className="workflow-kicker">{rowName(field)} {field.id} · v2 · 3 decoys</span>
+        <h3 ref={heading} tabIndex={-1}>{story.action}</h3>
+        <p>{story.lead}</p>
+      </div>
+      <Receipt field={field} attempt={attempt}/>
       <div className="workflow-actions">
-        <button type="button" className="run-job" onClick={execute}>
-          {trace ? "Run again" : "Run workflow"} <ArrowRightIcon size={17} weight="bold" aria-hidden="true"/>
-        </button>
+        {ready && <button type="button" className="run-job" onClick={()=>workflow.run(field,"inline")}>
+          {attempt ? "Run again" : "Run workflow"} <ArrowRightIcon size={17} aria-hidden="true"/>
+        </button>}
         {children}
       </div>
-      <p className="workflow-note">Runs in this tab. The worker makes no external requests.</p>
-    </div>
-    <div className="receipt">
-      <div className="receipt-head"><DatabaseIcon size={19} aria-hidden="true"/>{story.report}</div>
-      {Object.entries(report).map(([label,value])=>
-        <div className="receipt-line" key={label}><span>{label}</span><b>{label==="amount_usd" ? "$"+value : value}</b></div>)}
-      <div className="receipt-line"><span>Queue</span><code>{JSON.stringify(job)}</code></div>
-      <div className="receipt-worker" role="status" aria-live="polite" aria-atomic="true">
-        <div className="receipt-head"><LockKeyIcon size={19} aria-hidden="true"/>{field.worker}</div>
-        {trace==="failed" ? <p>Couldn’t run these checks here. Try the Node.js example below.</p> :
-        result ? <div key={attempt} className="check-results">
-          <span className="sr-only">Run {attempt} complete.</span>
-          {[[ "ID "+field.id, result.recovered ],["Wrong ID "+(field.id+1),result.mismatch],["Missing row",result.incomplete]].map(([label,value])=>
-            <div className="receipt-line" key={label}><span><CheckCircleIcon size={16} weight="fill" aria-hidden="true"/>{label}</span><b>{value ?? "No value returned"}</b></div>)}
-        </div> : <p>Run the job for ID {field.id}, then check what happens with ID {field.id+1} and a missing row.</p>}
-      </div>
+      <span role="status" className="sr-only" aria-atomic="true">
+        {attempt && (attempt.result
+          ? "Run "+attempt.number+" complete. "+field.worker+" received "+attempt.result.recovered+". Wrong ID and missing row returned no value."
+          : "Run "+attempt.number+" failed. Try the Node.js example below.")}
+      </span>
     </div>
     <LocalRun field={field}/>
   </div>

@@ -24,6 +24,32 @@ test("The README and wiki still reproduce the checked-in programs and adapter re
   }
 })
 
+test("A late clipboard response belongs only to the source that was copied",async t=>{
+  const browser = await chromium.launch({channel:"chrome"})
+  t.after(()=>browser.close())
+  const page = await browser.newPage({offline:true})
+  await page.route("**/*",route=>route.fulfill({path:join(root,new URL(route.request().url()).pathname)}))
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,"clipboard",{value:{writeText:()=> {
+      window.pending = Promise.withResolvers()
+      return window.pending.promise
+    }}})
+  })
+  await page.goto("https://example.invalid/index.html#start")
+  const snippet = page.locator("#start .snippet").first()
+  for (const outcome of ["resolve","reject"]) {
+    await snippet.getByRole("button",{name:/Copy commands/}).click()
+    await snippet.getByRole("button",{name:"Show JavaScript only"}).click()
+    await page.evaluate(async outcome=>{
+      window.pending[outcome]()
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+    },outcome)
+    assert.doesNotMatch(await snippet.innerText(),/Copied|Use the copy shortcut/)
+    assert.equal(await page.evaluate(()=>getSelection().toString()),"")
+    await snippet.getByRole("button",{name:"Show terminal commands"}).click()
+  }
+})
+
 test("All seven interfaces copy and download the current example", async t=>{
   const browser = await chromium.launch({channel:"chrome"})
   t.after(()=>browser.close())

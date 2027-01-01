@@ -1,11 +1,11 @@
-import { Fragment } from "react"
+import { Fragment, useRef, type Ref } from "react"
 import {
-  ArrowCounterClockwiseIcon, ArrowDownIcon, ArrowUpIcon, ArrowUpRightIcon, BookOpenIcon, DatabaseIcon,
+  ArrowCounterClockwiseIcon, ArrowDownIcon, ArrowRightIcon, ArrowUpIcon, ArrowUpRightIcon, BookOpenIcon, DatabaseIcon,
   BankIcon, GithubLogoIcon, TerminalWindowIcon, IdentificationCardIcon,
   EnvelopeSimpleIcon, KeyIcon, ChatTextIcon, RocketLaunchIcon, StarIcon
 } from "@phosphor-icons/react/ssr"
 import { repo } from "./commands"
-import { Workflow } from "./workflows"
+import { Workflow, useWorkflow } from "./workflows"
 import { Navigation } from "./navigation"
 import { MarshBank } from "./marsh"
 import { Ducks } from "./ducks"
@@ -17,7 +17,7 @@ import { Install } from "./install"
 
 declare const REPO_INFO: { stars:number|null, license:string, version:string }
 
-function Intro({example}:{example:Example}) {
+function Intro({example,runOrder}:{example:Example,runOrder:()=>void}) {
   const {stars, license, version} = REPO_INFO
   return <section className="hero first-look" id="storage">
     <div>
@@ -25,8 +25,12 @@ function Intro({example}:{example:Example}) {
       <h1>Keep secrets out of reports and queues.</h1>
       <p>Support retries a text with an order ID. Finance sees the $120 sale. Señuelo encrypts the phone number alongside decoys. The notification worker retrieves it with a key.</p>
       <div className="hero-action">
-        <a className="primary-link" href="#when">Explore use cases <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
-        <a className="explore-link" href="#demo">Try it in your browser</a>
+        {example.ready
+          ? <button type="button" className="primary-link" onClick={runOrder} aria-controls="case-order">
+              Run order 84 <ArrowRightIcon size={17} aria-hidden="true"/>
+            </button>
+          : <a className="primary-link" href="#when">See order 84</a>}
+        <a className="explore-link" href="#when">Explore use cases <ArrowDownIcon size={16} aria-hidden="true"/></a>
       </div>
       <div className="hero-resources">
         <a className="repository" href={repo}>
@@ -112,15 +116,16 @@ const tasks = [
   {field:fields.find(f=>f.row==="alert")!, Icon:EnvelopeSimpleIcon, heading:"Recover an email address"}
 ]
 
-function UseCases({example}:{example:Example}) {
+function UseCases({example,workflow,pickup}:{
+  example:Example,workflow:ReturnType<typeof useWorkflow>,pickup:Ref<HTMLInputElement>
+}) {
   function show(field:Example["field"]) {
     example.choose(field)
-    location.hash = "demo"
-    requestAnimationFrame(()=>{
+    if (location.hash==="#demo") {
       const demo = document.getElementById("demo")!
       demo.focus({preventScroll:true})
       demo.scrollIntoView({block:"start"})
-    })
+    } else location.hash = "demo"
   }
   // Browsing a scenario never replaces the visitor's work in the demo.
   const current = tasks.find(task=>task.field===example.field) ?? tasks[0]
@@ -138,11 +143,12 @@ function UseCases({example}:{example:Example}) {
         return <Fragment key={field.row}>
           <label className="case-choice">
             <input type="radio" className="sr-only" name="case-preview" value={field.row}
+              ref={field===fields[0] ? pickup : undefined} onChange={workflow.clear}
               defaultChecked={field===current.field} aria-controls={id}/>
             <Icon size={22} aria-hidden="true"/>{field.scenario}
           </label>
           <article className="case-preview" id={id} aria-label={field.scenario}>
-            <Workflow field={field}>
+            <Workflow field={field} workflow={workflow} ready={example.ready}>
               {example.ready && <button type="button" className="inspect-job" aria-controls="demo"
                 aria-label={action+", "+field.scenario.toLowerCase()}
                 aria-current={active ? "true" : undefined} onClick={()=>show(field)}>
@@ -230,13 +236,19 @@ function Footer() {
 
 export function Home() {
   const example = useExample()
+  const workflow = useWorkflow(example.field)
+  const pickup = useRef<HTMLInputElement>(null)
+  function runOrder() {
+    if (pickup.current) pickup.current.checked = true
+    workflow.run(fields[0],"hero")
+  }
   return <div className="home">
     <a href="#main" className="skip">Skip to content</a>
     <Navigation/>
     <main id="main" tabIndex={-1}>
-      <Intro example={example}/>
+      <Intro example={example} runOrder={runOrder}/>
       <div className="chapters">
-        <UseCases example={example}/>
+        <UseCases example={example} workflow={workflow} pickup={pickup}/>
         <FieldExample example={example}/>
         <Install field={example.field} count={example.count} onSelect={example.continueExample}/>
         <Limits/>

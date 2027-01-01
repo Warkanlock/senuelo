@@ -1,5 +1,5 @@
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
-import { Workflow, Compatibility } from "./workflows"
+import { Workflow, useWorkflow, Compatibility } from "./workflows"
 import { GuideHeader, GuideIndex } from "./guide-index"
 import { GuideSample, SampleControls, useGuideSample } from "./guide-sample"
 import { contextFor, fields, rowName } from "./demo"
@@ -48,7 +48,8 @@ function JavaScript() {
 }
 
 function Storage() {
-  const {current,saved} = useGuideSample()
+  const {current,saved,ready} = useGuideSample()
+  const workflow = useWorkflow(current)
   return <section id="storage">
     <h2>{current.heading}</h2>
     <div className="guide-route">
@@ -58,7 +59,7 @@ function Storage() {
     </div>
     <div id="quickstart">
       {fields.map(item=><span key={item.row} id={"run-"+item.row} className="workflow-anchor"/>)}
-      <Workflow key={current.row} field={current}>
+      <Workflow field={current} workflow={workflow} ready={ready}>
         <a className="inspect-job" href="#use-cases">Compare a packed record</a>
       </Workflow>
     </div>

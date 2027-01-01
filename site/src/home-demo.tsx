@@ -128,7 +128,7 @@ export function useExample() {
   function choose(next:Field) {
     status.current = "edited"
     // Returning to the selected case must not replace an edited sample.
-    if (next!==field || !result) write(next.value,{field:next,count})
+    if (next!==field) write(next.value,{field:next,count})
   }
 
   function update(value:string) {

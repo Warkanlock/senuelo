@@ -264,10 +264,12 @@ test("Guide tabs show the checked-in examples, explain each diagram and copy com
   assert.equal(win.getSelection().toString(), commands)
 
   await t.test("Shared workflow links keep the preview, the local command and the install sample together", async ()=>{
-    for (const [row,expected] of [["supplier","ACCT-4827"],["integration","rot_8Kp2mQ"],["order","+12025550142"]]) {
+    for (const [row,expected] of [["supplier","ACCT-4827"],["integration","rot_8Kp2mQ"],["order","+12025550142"],
+      ["member","MBR-2784"],["deploy","deploy_7mQ2kL"],["alert","alerts@example.org"]]) {
       win.location.hash = "#run-"+row
       await currentGuide("#storage")
       await waitFor(()=>assert.match(element("#quickstart pre").textContent,new RegExp("node workflow.mjs "+row+"$")))
+      await waitFor(()=>assert.equal(document.title,element("#storage h2").textContent+" | Señuelo guides"))
       element("#quickstart .run-job").click()
       await waitFor(()=>assert.equal(element("#quickstart .check-results b").textContent,expected))
       await waitFor(()=>assert.equal(element("#examples samp").textContent,expected))

@@ -64,11 +64,29 @@ jobs:
           npm run --prefix site check
           node site/checks/mermaid.mjs
           python3 scripts/check-docs.py --output "$RUNNER_TEMP/public"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            export SCREENSHOT_PATH="$RUNNER_TEMP/layouts"
+          fi
           GUIDE_PATH="$RUNNER_TEMP/public" npm test --prefix site
           cargo fmt --all -- --check
           cargo fmt --manifest-path fuzz/Cargo.toml -- --check
           shellcheck crates/senuelo-ffi/tests/smoke.sh scripts/*.sh cmd/senuelo/*.sh cmd/senuelo/examples/*.sh
           cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Check the staged pages in offline Chrome
+        if: github.event_name == 'pull_request'
+        env:
+          GUIDE_PATH: ${{ runner.temp }}/public
+          SCREENSHOT_PATH: ${{ runner.temp }}/layouts
+        run: |
+          node site/checks/layout.mjs
+          node site/checks/scene.mjs
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always() && github.event_name == 'pull_request'
+        with:
+          name: guide-layouts
+          path: ${{ runner.temp }}/layouts
+          retention-days: 3
+          if-no-files-found: warn
       - name: Run the standalone public example from its archive
         run: |
           unzip -q "$RUNNER_TEMP/public/verify-email.zip" -d "$RUNNER_TEMP"
@@ -115,9 +133,9 @@ jobs:
           cargo bench --locked -p senuelo --bench counts > "$RUNNER_TEMP/decoy-counts.csv"
           python3 scripts/decoy-costs.py --report "$RUNNER_TEMP/decoy-counts.csv" >> "$GITHUB_STEP_SUMMARY"
           cargo bench --locked --quiet -p senuelo-sqlite --bench rows > "$RUNNER_TEMP/rows.csv"
-          echo '### SQLite storage layouts' >> "$GITHUB_STEP_SUMMARY"
-          python3 scripts/decoy-costs.py --rows --report "$RUNNER_TEMP/rows.csv" >> "$GITHUB_STEP_SUMMARY"
           {
+            echo '### SQLite storage layouts'
+            python3 scripts/decoy-costs.py --rows --report "$RUNNER_TEMP/rows.csv"
             echo '### Field operations'
             echo '```text'
             cargo bench --locked --quiet -p senuelo --bench operations

@@ -33,7 +33,7 @@ Even with three decoys, the configurable and fixed-count formats have different 
 
 ## Follow a supplier payment
 
-1. Choose **Supplier payments** in [Use cases](https://blog.ignaciobrasca.com/senuelo/#when) and select **Try this example**. Note the reference for supplier 42 and the account number `ACCT-4827`.
+1. Choose **Supplier payments** in [Use cases](https://blog.ignaciobrasca.com/senuelo/#when) and select **Run workflow**. Check that the invoice register omits the account number. Select **Edit the sample**. Note the reference for supplier 42 and the account number `ACCT-4827`.
 2. Select **Recover value**. Open **See how the key finds your value** and check that the payment service reads `suppliers.account_ref` and uses `tenant/7/supplier/42/account`.
 3. Select **Continue in guides** in the same tab. Compare the reference and decoys, then open [Try a different ID](https://blog.ignaciobrasca.com/senuelo/guides.html#use-cases). Supplier 43 should return no value. Supplier 42 should return `ACCT-4827`.
 4. Choose **Try the demo**. The reference should match. Change **Use case** to **Credential rotation**. Expect an integration token, new decoys and a different reference. The rotation worker waits for **Recover value**.
@@ -42,7 +42,7 @@ Even with three decoys, the configurable and fixed-count formats have different 
 
 In a fresh tab, enter `Testing` in the [landing demo](https://blog.ignaciobrasca.com/senuelo/#demo). Look for three variations such as `Tes-7B21C` and `C91D2-ing`. The demo uses fragments of your input to make the rows easy to follow. The library generates decoys independently.
 
-Before you select **Recover value**, confirm the service shows **Ready to recover** and the graph hides the labels. Select **Recover value** to see the result. Choose **Replay** to follow the read. Select **Find rows** to pause on the matches. **Open rows** shows which values are decoys after verification. **Return** sends only `Testing` to the app. Replay the read and confirm the same rows match. With reduced motion enabled, the walkthrough starts at the result and you can select any step.
+Before you select **Recover value**, confirm the service shows **Ready to recover** and the graph hides the labels. Select **Recover value** to see the result. Choose **Replay** to follow the read. Select **Find rows** to pause on the matches. **Open rows** shows which values are decoys after verification. **Return** sends only `Testing` to the app. Replay the read and confirm the same rows match. With reduced motion enabled, choose **View steps** after recovery. The walkthrough starts at **Reference** and waits for you to choose each step.
 
 At **Return**, open **See how the key finds your value** below the animation. The service combines the reference, order ID and field name with its key to find four rows. Match those rows to the highlighted codes in **Service lookup**. Only the service view shows which row holds `Testing`. It checks all four rows and returns only `Testing`.
 

@@ -127,7 +127,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
       const heading = page.getByRole("heading",{level:1})
       assert.equal((await heading.innerText()).replace(/\s+/g," "),promise)
       assert.equal(await heading.evaluate(el=>el.getAnimations({subtree:true}).length),0)
-      assert.equal(await page.locator("#storage > div button").count(),0)
+      await page.getByRole("button",{name:"Run order 84"}).waitFor()
+      assert.equal(await page.locator("#storage > div button").count(),1)
       assert.match(await page.locator(".purpose").innerText(),/Alpha/)
       const metadata = await page.locator(".hero-resources").innerText()
       assert.match(metadata,/MIT/)
@@ -143,6 +144,102 @@ test("Visitors can try a value locally, compare the database copy and run the in
       assert.ok(await graph.isVisible())
       assert.ok(await control("App flow").isVisible())
     }
+  })
+
+  await t.test("Run order 84 reveals the complete receipt and preserves an edited sample", async t=>{
+    for (const [width,height] of [[320,660],[390,844],[1440,900]]) {
+      const tab = await browser.newPage({offline:true,hasTouch:true,viewport:{width,height}})
+      t.after(()=>tab.close())
+      tab.setDefaultTimeout(3500)
+      await tab.route("**/*",serve)
+      await tab.goto(base)
+      const hero = tab.getByRole("button",{name:"Run order 84"})
+      const panel = tab.locator("#case-order")
+      const again = panel.getByRole("button",{name:"Run again"})
+      const value = tab.locator("#demo-value")
+      const ref = tab.locator(".film-source dd code").first()
+      const receipt = panel.locator(".receipt")
+      const check = async ()=>{
+        await tab.waitForFunction(()=>{
+          const box = document.querySelector("#case-order .receipt").getBoundingClientRect()
+          return box.height>0 && box.top>=document.querySelector("header").getBoundingClientRect().bottom && box.bottom<=innerHeight
+        })
+        assert.deepEqual(await receipt.locator(".check-results b").allTextContents(),
+          [phone,"No value returned","No value returned"])
+        assert.equal(await receipt.locator(".receipt-line").count(),5)
+        assert.match(await receipt.innerText(),/Order 84\s+\$120/)
+        assert.equal(await tab.locator("#when input:checked").inputValue(),"order")
+        assert.equal(tab.url(),base)
+      }
+      await hero.waitFor()
+      assert.ok(await hero.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight))
+      await hero.tap()
+      await panel.locator("h3:focus").waitFor()
+      await check()
+      if (shots) await tab.screenshot({path:join(shots,"first-result-"+width+".png")})
+      await again.press("Enter")
+      await panel.getByText(/Run 2 complete/).waitFor({state:"attached"})
+      await check()
+      assert.ok(await again.evaluate(el=>el===document.activeElement && el.getBoundingClientRect().bottom<=innerHeight))
+      await tab.locator(".case-picker select").selectOption("supplier")
+      await value.fill("edited supplier")
+      const reference = await ref.innerText()
+      await hero.press("Space")
+      await panel.locator("h3:focus").waitFor()
+      await check()
+      assert.equal(await value.inputValue(),"edited supplier")
+      assert.equal(await ref.innerText(),reference)
+      assert.equal(await tab.locator(".case-picker select").inputValue(),"supplier")
+      await tab.evaluate(()=>{crypto.getRandomValues=()=>{ throw Error("Unavailable") }})
+      await again.click()
+      await receipt.getByText(/Couldn’t run these checks/).waitFor()
+      assert.equal(await receipt.locator(".check-results").count(),0)
+      await tab.evaluate(()=>{delete crypto.getRandomValues})
+      await again.click()
+      await receipt.locator(".check-results").waitFor()
+      await check()
+      // A selection made before the next frame cancels the previous reveal.
+      await tab.evaluate(()=>{
+        document.querySelector(".hero-action button").click()
+        document.querySelector('#when [value="integration"]').click()
+      })
+      await tab.locator("#case-integration").waitFor()
+      assert.equal(await tab.locator("#when .check-results").count(),0)
+      assert.equal(await tab.locator("#case-order h3:focus").count(),0)
+      await tab.locator("#case-integration .run-job").tap()
+      await tab.waitForFunction(()=>{
+        const panel = document.querySelector("#case-integration")
+        const box = panel.querySelector(".receipt").getBoundingClientRect()
+        return panel.querySelector(".check-results") && box.top>=document.querySelector("header").getBoundingClientRect().bottom &&
+          box.bottom<=innerHeight && panel.querySelector(".run-job").getBoundingClientRect().bottom<=innerHeight
+      })
+      await tab.close()
+    }
+  })
+
+  await t.test("The static first action works while hydration waits and native radio choices survive", async t=>{
+    const tab = await browser.newPage({offline:true})
+    t.after(()=>tab.close())
+    tab.setDefaultTimeout(3500)
+    const pending = Promise.withResolvers()
+    await tab.route("**/*", async route=>{
+      if (new URL(route.request().url()).pathname.endsWith("/home.js")) await pending.promise
+      return serve(route)
+    })
+    await tab.goto(base,{waitUntil:"commit"})
+    const first = tab.locator(".hero-action .primary-link")
+    assert.equal(await first.getAttribute("href"),"#when")
+    await first.click()
+    await tab.waitForURL(base+"#when",{waitUntil:"commit"})
+    await tab.locator("#when .case-choice").filter({hasText:"Supplier payments"}).click()
+    await tab.locator("#case-supplier .local-run summary").click()
+    assert.match(await tab.locator("#case-supplier pre").innerText(),/node workflow.mjs supplier/)
+    pending.resolve()
+    await tab.getByRole("button",{name:"Run order 84"}).waitFor()
+    assert.equal(await tab.locator("#when input:checked").inputValue(),"supplier")
+    assert.ok(await tab.locator("#case-supplier").isVisible())
+    await tab.locator("#case-supplier .run-job").click()
+    await tab.locator("#case-supplier .check-results").waitFor()
   })
 
   await t.test("Technical help works with a pointer and touch before recovery", async t=>{
@@ -694,7 +791,13 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await page.locator(".skip:focus").waitFor()
     await page.keyboard.press("Enter")
     await page.locator("main:focus").waitFor()
-    await page.locator("#storage").getByRole("link",{name:"Try it in your browser"}).press("Enter")
+    await page.getByRole("button",{name:"Run order 84"}).press("Enter")
+    await page.locator("#case-order h3:focus").waitFor()
+    await page.keyboard.press("Tab")
+    await page.locator("#case-order .run-job:focus").waitFor()
+    await page.keyboard.press("Tab")
+    await page.locator('#case-order [aria-controls="demo"]:focus').waitFor()
+    await page.keyboard.press("Enter")
     await page.waitForURL(base+"#demo")
     await page.keyboard.press("Tab")
     assert.ok(await demo.getByRole("combobox",{name:"Use case"}).evaluate(el=>el===document.activeElement))
@@ -1081,7 +1184,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.deepEqual(clipped,[],"Clipped graph text at "+width+"px")
     const headline = await page.getByRole("heading",{level:1}).innerText()
     assert.equal(headline.replace(/\s+/g," "), promise)
-    const start = page.locator("#storage").getByRole("link",{name:"Try it in your browser"})
+    const start = page.getByRole("button",{name:"Run order 84"})
     assert.ok((await start.boundingBox()).y < page.viewportSize().height)
     assert.equal(await page.getByRole("link",{name:"Read the spec",exact:true}).getAttribute("href"), "./spec/")
     await control("Key lookup").click()
@@ -1095,6 +1198,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await control("App flow").click()
     await checkLayout(ids)
     await start.click()
+    await page.locator("#case-order h3:focus").waitFor()
+    await page.locator('#case-order [aria-controls="demo"]').click()
     await page.waitForURL(base+"#demo")
     assert.equal(await input.inputValue(),phone)
     const first = await compare(phone)
@@ -1608,6 +1713,12 @@ test("Visitors can try a value locally, compare the database copy and run the in
       await page.locator("#"+chapter).waitFor()
     }
     await follow("#store-keys","store-keys")
+    for (const row of ["order","member","supplier","integration","deploy","alert"]) {
+      await page.goto(base+"guides.html#run-"+row)
+      await page.reload()
+      await page.locator("#quickstart pre").filter({hasText:"node workflow.mjs "+row}).waitFor({state:"attached"})
+      await page.waitForFunction(()=>document.title===document.querySelector("#storage h2").textContent+" | Señuelo guides")
+    }
     for (const from of ["","explorer.html","storage.html"]) {
       for (const [fragment,chapter] of [
         ["benchmarks","benchmarks"],["workloads","benchmarks"],["decoy-costs","benchmarks"],
@@ -1617,8 +1728,10 @@ test("Visitors can try a value locally, compare the database copy and run the in
         await page.locator("#"+fragment).waitFor()
         if (fragment==="bytes") await page.locator("#bytes").getByRole("slider").waitFor()
       }
-      await follow(from+"#workflow-deploy","workflow-deploy","uses")
-      await page.locator("#use-cases").getByRole("tab",{name:"Deployments",selected:true}).waitFor()
+      for (const row of ["deploy","order","supplier","integration","member","alert"]) {
+        await follow(from+"#workflow-"+row,"workflow-"+row,"uses")
+        await page.locator("#quickstart pre").filter({hasText:"node workflow.mjs "+row}).waitFor({state:"attached"})
+      }
       await follow(from+"#start-rust","start-rust","start")
       await page.locator("#packed-examples").getByRole("tabpanel",{name:"Rust",exact:true}).waitFor()
       if (!from) continue
