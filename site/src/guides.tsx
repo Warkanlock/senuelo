@@ -3,7 +3,7 @@ import { GuideHeader, GuideIndex } from "./guide-index"
 import { GuideSample, SampleControls, useGuideSample } from "./guide-sample"
 import { contextFor, rowName } from "./demo"
 import { storageSizes } from "./fixture"
-import { ExampleFile, ExampleNote, InstallCLI, SaveFile } from "./example-file"
+import { ExampleFile, ExampleNote, InstallCLI, NodeSetup, SaveFile } from "./example-file"
 import { Walkthrough } from "./walkthrough"
 import { useInterface } from "./use-interface"
 import { GetStarted } from "./start"
@@ -17,7 +17,7 @@ import { Examples } from "./examples"
 import { QuestionTabs } from "./questions"
 import { Snippet, RustProgram, programs } from "./snippet"
 import { StoreKeys } from "./store-keys"
-import { addCrate, buildCLI, cloneSource, repo } from "./commands"
+import { addCrate, buildCLI, cloneSource, repo, runNode } from "./commands"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 
 function JavaScript() {
@@ -28,7 +28,8 @@ function JavaScript() {
       <h2>Find the {current.name.toLowerCase()} by {row} ID</h2>
       <ExampleNote field={current} count={count}/>
       <p>{current.use} Two JavaScript maps stand in for the database tables.</p>
-      <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <ExampleFile file={lookup}/> together. Run <code>{lookup.command}</code> with Node.js 22 or later. It prints <code>{current.value}</code> without contacting a service.</p>
+      <h3>Run with Node.js 22 or later</h3>
+      <NodeSetup example={lookup}>print <code>{current.value}</code> after the lookup</NodeSetup>
       <ol className="steps" role="list">
         <li><h3>Encrypt the field</h3><p>Call <code>sealV2()</code> with the value and the fictional decoys. Keep real values out of code and logs.</p></li>
         <li><h3>Save the reference</h3><p>Store the reference in <code>{current.column}</code> for {row} {current.id}. Index the encrypted record by its lookup token.</p></li>
@@ -37,7 +38,7 @@ function JavaScript() {
       </ol>
     </div>
     <div>
-      <Snippet language="javascript" key={lookup.source} label={lookup.label} code={lookup.source}/>
+      <Snippet language="javascript" key={lookup.source} label={lookup.label} code={lookup.source} terminal={runNode}/>
       <p className="hint">Señuelo accepts UTF-8 strings up to 253 bytes per value. The key, reference, token and record are <code>Uint8Array</code> values. JavaScript runtimes cannot guarantee constant-time execution or complete memory erasure.</p>
       <p className="hint">The demo key lasts for one run. Keep persistent keys outside the database. Never embed them in browser code.</p>
     </div>
@@ -106,15 +107,16 @@ function Quickstart() {
   const {current,count,continueExample,programs:{examples,buffer}} = useGuideSample()
   const options = [...examples,buffer]
   const selection = useInterface(examples,continueExample,true)
+  const native = selection.language!=="javascript" && selection.language!=="shell"
   return <section id="start" className="spread">
     <div>
       <h2>Install Señuelo</h2>
       <SampleControls/>
       <ExampleNote field={current} count={count}/>
-      <p>The <a href="#javascript">JavaScript module</a> and <a href="#start-shell">CLI</a> run without Rust. Clone the <a href={repo}>source repository</a> for native libraries and database adapters.</p>
-      <details open>
+      <p>Use fictional data while Señuelo is in alpha. The examples here use one packed record per field. <a href="#separate-rows">Compare separate rows</a>.</p>
+      <details key={String(native)} open={native}>
         <summary>Set up the source examples</summary>
-        <p>Install Git and <a href="https://rustup.rs/">Rust with Cargo</a>. Run the commands for your interface from the repository root.</p>
+        <p>Install Git and <a href="https://rustup.rs/">Rust with Cargo</a>. Clone the <a href={repo}>source repository</a> and run the commands for your interface from its root.</p>
         <Snippet language="bash" label="Clone the source" code={cloneSource}/>
       </details>
       <details className="practice">
@@ -132,16 +134,19 @@ function Quickstart() {
           const {id,label,language,command,source,output} = example
           return <TabsContent key={id+current.row+count} value={id}>
             <h3>{example.title}</h3>
-            <p>{example.summary}</p>
+            {id!=="javascript" && <p>{example.summary}</p>}
             {id==="shell" && <InstallCLI/>}
             {id==="postgresql" && <p><a href={repo+"/blob/main/CONTRIBUTING.md#postgresql"}>Set up a local database</a> before running the program.</p>}
             {id==="c" && <p>The <a href={repo+"/blob/main/crates/senuelo-ffi/include/senuelo.h"}>C header</a> defines the buffer sizes and return codes.</p>}
-            {id==="javascript" ?
-              <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <ExampleFile file={example}/> together. Run the command in that folder.</p> :
-              <SaveFile example={example}/>}
-            <Snippet language="bash" label={id==="javascript" ? "Run with Node.js" : id==="shell" ? "Run the example" : "Run from the repository root"} code={command}/>
+            {id==="javascript" ? <>
+              <NodeSetup example={example}>print <code>{output}</code> using Node.js 22 or later</NodeSetup>
+              <Snippet language={language} label={label} code={source} terminal={runNode}/>
+            </> : <>
+              <SaveFile example={example}/>
+              <Snippet language="bash" label={id==="shell" ? "Run the example" : "Run from the repository root"} code={command}/>
+            </>}
             <samp>{output}</samp>
-            <Snippet language={language} label={label} code={source}/>
+            {id!=="javascript" && <Snippet language={language} label={label} code={source}/>}
             {(id==="rust" || id==="sqlite" || id==="postgresql") &&
               <details><summary>Add to an existing Cargo project</summary>
                 <Snippet language="bash" label="In your Cargo project" code={addCrate[id]}/>

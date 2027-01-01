@@ -1,5 +1,5 @@
 import {
-  ArrowDownIcon, ArrowUpIcon, ArrowUpRightIcon, BookOpenIcon, DatabaseIcon,
+  ArrowCounterClockwiseIcon, ArrowDownIcon, ArrowUpIcon, ArrowUpRightIcon, BookOpenIcon, DatabaseIcon,
   BankIcon, GithubLogoIcon, TerminalWindowIcon, IdentificationCardIcon,
   StarIcon
 } from "@phosphor-icons/react/ssr"
@@ -19,9 +19,9 @@ function Intro({example}:{example:Example}) {
   const {stars, license, version} = REPO_INFO
   return <section className="hero first-look" id="storage">
     <div>
-      <span className="purpose"><DatabaseIcon size={18} aria-hidden="true"/>Database field encryption <span>Alpha</span></span>
-      <h1>Use sensitive data without passing it around.</h1>
-      <p>Keep member numbers, bank details and API tokens out of reports and queues. Señuelo replaces each value with a random reference and encrypts the original alongside decoys.</p>
+      <span className="purpose"><DatabaseIcon size={18} aria-hidden="true"/>Database field encryption <span>Alpha · fictional data only</span></span>
+      <h1>Keep secrets out of reports and queues.</h1>
+      <p>Store a random reference in place of a member number or API token. Señuelo encrypts the value alongside decoys. Your service uses its key to read it back.</p>
       <div className="hero-action">
         <a className="primary-link" href="#demo">Try it in your browser <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
         <a className="read-spec" href="./spec/"><BookOpenIcon size={20} aria-hidden="true"/>Read the spec</a>
@@ -30,7 +30,7 @@ function Intro({example}:{example:Example}) {
         <span><GithubLogoIcon size={18} weight="fill" aria-hidden="true"/> GitHub</span>
         {stars!==null && <span><StarIcon size={15} aria-hidden="true"/>{stars} {stars===1 ? "star" : "stars"}</span>}
         <span>{license}</span>
-        <span>Latest {version}</span>
+        <span>Library release {version}</span>
       </a>
     </div>
     <figure className="habitat"><Ducks reference={example.result?.reference} count={example.count}
@@ -54,14 +54,14 @@ function FieldExample({example}:{example:Example}) {
       </div>
       <ol className="field-steps" role="list">
         <li><h3>Save a reference</h3>
-          <p>Your {row} table keeps a random code in place of the value.</p>
+          <p>The {row} table holds this reference in place of the {field.name.toLowerCase()}.</p>
           <code className="field-reference">{example.result?.reference ?? (example.error ? "Enter a value below" : "Random reference")}</code>
         </li>
         <li><h3>Mix in decoys</h3>
-          <p>Señuelo encrypts your value and {count} made-up {count===1?"value":"values"} in separate rows. A database copy hides which one is real.</p>
+          <p>Señuelo encrypts your value and {count} made-up {count===1?"value":"values"} in separate rows. Each row’s label is encrypted too.</p>
         </li>
         <li><h3>Read with the key</h3>
-          <p>The {field.worker.toLowerCase()} uses the reference and key to find all {count+1} rows. It checks every row and returns only the original.</p>
+          <p>The {field.worker.toLowerCase()} uses its key, the reference and the field details to find and check all {count+1} rows. It returns only the original.</p>
         </li>
       </ol>
     </section>
@@ -90,10 +90,13 @@ function FieldExample({example}:{example:Example}) {
         <StorageFigure key={field.row} example={example}/>
       </details>
       <div className="demo-links">
-        {example.result && <a className="primary-link" data-continue href="./guides.html#flow" aria-describedby="carry-note">Continue in guides <ArrowUpRightIcon weight="bold" size={17} aria-hidden="true"/></a>}
-        <a className="text-link" href="#start">Install Señuelo <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
+        <a className={example.playback.returned ? "primary-link" : "text-link"} href="#start">Install Señuelo <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
+        {example.result && <a className="text-link" data-continue href="./guides.html#flow" aria-describedby="carry-note">Continue in guides <ArrowUpRightIcon weight="bold" size={17} aria-hidden="true"/></a>}
+        {example.ready && <button type="button" className="reset-sample" onClick={example.resetSample}>
+          <ArrowCounterClockwiseIcon size={16} aria-hidden="true"/>Reset sample
+        </button>}
       </div>
-      {example.result && <p id="carry-note">Changing the count creates a new reference. This tab saves the sample and temporary key when you change the count, choose an interface or continue to the guides. Reset the sample in Guides to clear it.</p>}
+      {example.ready && <p id="carry-note">Changing the count, choosing an interface or continuing to Guides saves the sample and temporary key in this tab. Reset clears both.</p>}
     </section>
   </>
 }
@@ -102,7 +105,7 @@ const tasks = [
   {
     field:memberNumber, Icon:IdentificationCardIcon, title:"Check benefits eligibility",
     heading:"Recover a member number",
-    intro:"The eligibility service checks coverage for a member. It uses its own key to recover the number.",
+    intro:"The report shows a reference for member 28. Use the eligibility service’s key to see what it gets back.",
     request:"An analyst reviews pending claims by internal ID. The report omits member numbers.",
     read:"The eligibility service retrieves the member number when it submits a coverage check."
   },
@@ -175,7 +178,8 @@ function Limits() {
   return <section id="limits" className="spread">
     <div>
       <h2>Limits and FAQ</h2>
-      <p>Señuelo is in alpha and awaits independent review.</p>
+      <p>Señuelo is in alpha and awaits independent review. Use fictional data only.</p>
+      <p>Each decoy adds storage and another row to check. Decoys have no proven confidentiality advantage over encrypting one fixed-size value. <a href="./guides.html#alternatives">Compare approaches</a>.</p>
       <p>The <a href="./guides.html#security">security goal</a> covers one database copy without the key. Row counts and sizes stay visible. Watching live queries can reveal which rows belong together.</p>
       <a className="text-link" href="./guides.html#faq">Explore the guide FAQ <ArrowUpRightIcon aria-hidden="true" size={16}/></a>
     </div>

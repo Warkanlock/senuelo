@@ -4,9 +4,9 @@
 
 # Señuelo
 
-**Store secrets by reference.**
+**Keep secrets out of reports and queues.**
 
-[Install Señuelo](https://blog.ignaciobrasca.com/senuelo/#start) · [Try the demo](https://blog.ignaciobrasca.com/senuelo/#demo) · [Find a use case](https://blog.ignaciobrasca.com/senuelo/guides.html#when) · [Guides](https://blog.ignaciobrasca.com/senuelo/guides.html) · [Specification](https://blog.ignaciobrasca.com/senuelo/spec/) · [Wiki](https://github.com/Warkanlock/senuelo/wiki)
+[Try the demo](https://blog.ignaciobrasca.com/senuelo/#demo) · [Install Señuelo](https://blog.ignaciobrasca.com/senuelo/#start) · [Find a use case](https://blog.ignaciobrasca.com/senuelo/guides.html#when) · [Guides](https://blog.ignaciobrasca.com/senuelo/guides.html) · [Specification](https://blog.ignaciobrasca.com/senuelo/spec/) · [Wiki](https://github.com/Warkanlock/senuelo/wiki)
 
 </div>
 
@@ -14,6 +14,20 @@ Support can request a pickup text for **order 84**. Finance can add **$120** to 
 
 > [!WARNING]
 > Señuelo is in alpha. The [protocol](SPEC.md) awaits independent review. Use made-up data to evaluate it.
+
+## Try one field
+
+In the [browser demo](https://blog.ignaciobrasca.com/senuelo/#demo), select **Recover value**. The export keeps a random reference for member 28. The eligibility service checks four encrypted rows and returns `MBR-2784`. Choose **Replay** to follow the lookup, or **View steps** if you prefer reduced motion.
+
+To try a phone number locally, run this in an empty directory with curl and Node.js 22 or later.
+
+```sh
+curl -fsSLO https://blog.ignaciobrasca.com/senuelo/senuelo.mjs &&
+  curl -fsSLO https://blog.ignaciobrasca.com/senuelo/phone.mjs &&
+  node phone.mjs
+```
+
+The [example](site/phone.mjs) prints `+12025550142`. It uses a temporary key and sends no texts. [Read the code](#getting-started) or [try another language](https://blog.ignaciobrasca.com/senuelo/#start).
 
 ## How it works
 

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import {
-  ArrowCounterClockwiseIcon, ArrowRightIcon, DatabaseIcon, InfoIcon, KeyIcon, LockKeyIcon, TableIcon
+  ArrowCounterClockwiseIcon, ArrowRightIcon, CheckCircleIcon, DatabaseIcon, InfoIcon, KeyIcon, LockKeyIcon, TableIcon
 } from "@phosphor-icons/react/ssr"
 import { contextFor, memberNumber, rowName } from "./demo"
 import type { Example, Preview } from "./home-demo"
@@ -39,10 +39,14 @@ export function usePlayback() {
     step,select,selected,inspect:(index:number)=>pick({opened,index}),read:frame?.read,playing:frame?.playing,
     returned:frame?.step===last ? frame.read : null,
     reset(index=0) { pick({opened:false,index}); set(null) },
-    start(read:Preview) {
+    showResult(read:Preview) {
       pick(undefined)
-      const reduced = matchMedia(reduce).matches
-      set({read,step:reduced ? last : 0,playing:!reduced})
+      set({read,step:last,playing:false})
+    },
+    replay() {
+      if (!frame) return
+      pick(undefined)
+      set({read:frame.read,step:0,playing:!matchMedia(reduce).matches})
     }
   }
 }
@@ -68,12 +72,12 @@ export function KeyButton({example}:{example:Example}) {
   return <button type="button" id="use-key" className="primary-link" disabled={!result}
     aria-controls="key-playback" onClick={()=>{
       if (read && !returned) select(last)
-      else if (manual) select(0)
+      else if (returned) playback.replay()
       else play()
       focusPlayback()
     }}>
     {!read ? <><KeyIcon size={18} aria-hidden="true"/>Recover value</> :
-      returned ? <><ArrowCounterClockwiseIcon size={17} aria-hidden="true"/>{manual?"Start over":"Replay"}</> :
+      returned ? <><ArrowCounterClockwiseIcon size={17} aria-hidden="true"/>{manual?"View steps":"Replay"}</> :
       <>Show result <ArrowRightIcon size={17} aria-hidden="true"/></>}
   </button>
 }
@@ -120,7 +124,7 @@ export function KeyPlayback({example}:{example:Example}) {
     "The reference is a random code. It tells you nothing about the value on its own.",
     `The ${field.worker.toLowerCase()} uses its key, the reference and the field details for ${row.toLowerCase()} ${field.id} to find ${count+1} rows.`,
     `The service verifies all ${count+1} rows, then reads the hidden labels. Only one says “real”.`,
-    `The service skips ${count} ${count===1?"decoy":"decoys"} and returns your value. A missing or altered row stops the read.`
+    `The ${field.worker.toLowerCase()} recovered the ${label.toLowerCase()}. The export still holds the same reference.`
   ]
 
   // Row order in the database differs from slot order in the pond.
@@ -167,8 +171,8 @@ export function KeyPlayback({example}:{example:Example}) {
   },[opened,playing,returned,count])
 
   return <div id="key-playback" ref={scene} data-step={step}>
-    {!example.error && <div className="film-steps" role="group" aria-label="Choose a step">
-      {steps.map((name,i)=><button type="button" key={name} disabled={!read} aria-current={step===i?"step":undefined}
+    {read && <div className="film-steps" role="group" aria-label="Choose a step">
+      {steps.map((name,i)=><button type="button" key={name} aria-current={step===i?"step":undefined}
         data-complete={i<step} onClick={()=>select(i)}>{name}</button>)}
     </div>}
     <div className="demo-panels">
@@ -210,6 +214,11 @@ export function KeyPlayback({example}:{example:Example}) {
         <div className="panel-heading"><h3 id="demo-app"><KeyIcon size={21} aria-hidden="true"/>{field.worker}</h3>
           <Info id="service" label="How the service verifies rows">The {field.worker.toLowerCase()} uses XChaCha20-Poly1305 to verify all {count+1} rows and decrypt their labels. Only the {label.toLowerCase()} marked real is returned.</Info>
         </div>
+        {returned && <div className="film-return">
+          <strong><CheckCircleIcon size={18} weight="fill" aria-hidden="true"/>Returned to your app</strong>
+          <output className="recovered" htmlFor="demo-value" dir="auto">{returned.recovered}</output>
+          <span>Verified {count+1} rows · Skipped {count} {count===1?"decoy":"decoys"}</span>
+        </div>}
         {opened ? <ol className="film-open" aria-label="Rows opened by the service" tabIndex={count>3 ? 0 : undefined}>
           {checked.map(item=><li key={item.id} data-inspected={item.id===inspected || undefined} data-role={item.original?"real":"decoy"}>
             <code>{item.entry}</code><code dir="auto">{item.input}</code>
@@ -218,9 +227,6 @@ export function KeyPlayback({example}:{example:Example}) {
         </ol> : <p className="film-lock"><LockKeyIcon size={20} aria-hidden="true"/>
           {example.error?"No value to recover":step<0?"Ready to recover":step===0?"Reading the reference":"Checking every match"}
         </p>}
-        {returned && <div className="film-return"><strong>Returned to your app</strong>
-          <output className="recovered" htmlFor="demo-value" dir="auto">{returned.recovered}</output>
-        </div>}
       </div>
     </div>
     <p role="status" aria-atomic="true">{step<0 ? "" : captions[step]}</p>

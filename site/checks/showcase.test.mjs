@@ -112,6 +112,9 @@ test("Changing the use case updates every file across the landing page and guide
       assert.match(await panel.innerText(), language==="JavaScript" ? /separate encrypted rows/ : /one packed record/)
     }
     const link=panel.locator('a[download^="sample_"]')
+    if (language==="JavaScript" && scope===install) {
+      await panel.getByRole("button",{name:"Show JavaScript only"}).click()
+    }
     const source=await panel.locator(".sample-source pre code").textContent()
     assert.equal(await link.evaluate(async a=>(await fetch(a.href)).text()),source)
     assert.equal(await link.getAttribute("download"),await panel.locator(".sample-source .snippet > div > span").first().textContent())

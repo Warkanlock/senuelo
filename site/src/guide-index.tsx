@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { CaretDownIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react/ssr"
+import { useGuideSample } from "./guide-sample"
 
 const groups = [
   ["Start here", [
@@ -28,6 +29,30 @@ const groups = [
 
 const topics = groups.flatMap(([group,items])=>items.map(([id,title])=>({id,title,group})))
 const normalize = (value:string) => value.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"")
+const exercises = [
+  ["security","What stays private?","security limits threat model"],
+  ["use-cases","Test another ID","wrong id field context"],
+  ["value-rows","Try a missing row","compare layouts packed record"],
+  ["cost","Cost per field","storage size overhead"],
+  ["flow","Find the original","reference lookup encrypted slots"]
+]
+
+function searchGuides(term:string, examples:{id:string,name:string}[]) {
+  if (!term) return topics
+  const words = term.split(/\s+/)
+  const matches = (text:string)=>{
+    const phrase = normalize(text)
+    return words.every(word=>word==="c" ? phrase.split(" ").includes(word) : phrase.includes(word))
+  }
+  const programs = examples.map(({id,name})=>({
+    id:"start-"+id, group:"Start here", title:(id==="shell" ? "CLI" : name)+" example",
+    keywords:id==="javascript" ? "node.js nodejs js" : id==="shell" ? "shell command line" : ""
+  })).filter(({title,keywords})=>matches(title+" "+keywords+" setup install"))
+  const steps = exercises.filter(([,title,keywords])=>matches(title+" "+keywords))
+    .map(([id,title])=>({id,title,group:"Protect a field"}))
+  const chapters = topics.filter(({id,title,group})=>matches([group,title,id].join(" ")))
+  return [...chapters, ...programs, ...steps]
+}
 
 export function GuideHeader() {
   return <>
@@ -47,6 +72,7 @@ export function GuideHeader() {
 }
 
 export function GuideIndex() {
+  const {programs} = useGuideSample()
   const [expanded, expand] = useState(false)
   const [current, select] = useState<string>()
   const [query, setQuery] = useState("")
@@ -54,7 +80,7 @@ export function GuideIndex() {
   const button = useRef<HTMLButtonElement>(null)
   const active = topics.find(topic=>topic.id===current)
   const term = normalize(query.trim())
-  const matches = topics.filter(({id,title,group})=>normalize([group,title,id].join(" ")).includes(term))
+  const matches = searchGuides(term,programs.examples)
   function clear() {
     setQuery("")
     search.current?.focus()
@@ -103,7 +129,7 @@ export function GuideIndex() {
       <div className="guide-filter">
         <MagnifyingGlassIcon aria-hidden="true" size={18}/>
         <input ref={search} type="search" name="guide" autoComplete="off" spellCheck={false}
-          aria-label="Find a guide" placeholder="Find a guide…" value={query} onChange={e=>setQuery(e.target.value)}
+          aria-label="Find a guide" placeholder="Topic or language…" value={query} onChange={e=>setQuery(e.target.value)}
           onKeyDown={e=>{
             if (e.key==="Enter" && !e.nativeEvent.isComposing && term && matches.length) {
               e.preventDefault()

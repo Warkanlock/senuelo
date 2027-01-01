@@ -38,17 +38,21 @@ function token(node: RootContent, index: number): ReactNode {
   </span>
 }
 
-type SnippetProps = {label: string, code: string, language: SnippetLanguage, preview?: string}
+type SnippetProps = {
+  label:string, code:string, language:SnippetLanguage, preview?:string,
+  terminal?:{before:string,after:string}}
 
-export function Snippet({label, code, language, preview}: SnippetProps) {
-  const [expanded, setExpanded] = useState(false)
-  const visible = preview && !expanded ? preview : code
+export function Snippet({label, code, language, preview, terminal}: SnippetProps) {
+  const [showSource, setShowSource] = useState(false)
+  const visible = preview && !showSource ? preview : code
   const content = useMemo(() => highlighter.highlight(language, visible).children.map(token), [visible, language])
   const ref = useRef<HTMLPreElement>(null)
   const [status, setStatus] = useState("")
-  const action = preview ? "Copy file" : "Copy"
+  const commands = showSource ? undefined : terminal
+  const action = commands ? "Copy commands" : preview ? "Copy file" : "Copy"
   function toggle() {
-    setExpanded(!expanded)
+    setStatus("")
+    setShowSource(!showSource)
     const block = ref.current
     if (!block) return
     block.scrollTop = 0
@@ -57,10 +61,10 @@ export function Snippet({label, code, language, preview}: SnippetProps) {
   }
   async function copy() {
     try {
-      await navigator.clipboard.writeText(code)
+      await navigator.clipboard.writeText(commands ? commands.before+code+commands.after : code)
       setStatus("Copied")
     } catch {
-      if (preview) setExpanded(true)
+      if (preview) setShowSource(true)
       requestAnimationFrame(()=>{
         if (ref.current) window.getSelection()?.selectAllChildren(ref.current)
       })
@@ -68,15 +72,22 @@ export function Snippet({label, code, language, preview}: SnippetProps) {
     }
   }
   return <div className="snippet" data-language={language}>
-    <div><span>{label}</span>
-      <Button variant="ghost" type="button" onClick={copy} aria-label={(preview ? "Copy file" : "Copy code")+" ("+label+")"}>
+    <div><span>{commands ? "Bash / Zsh" : label}</span>
+      <Button variant="ghost" type="button" onClick={copy} aria-label={(commands || preview ? action : "Copy code")+" ("+label+")"}>
         <span role="status">{status || action}</span>
         {status === "Copied" ? <CheckIcon size={15}/> : <CopyIcon size={15}/>}
       </Button>
     </div>
-    <pre ref={ref} tabIndex={0}><code className={"language-" + language}>{content}</code></pre>
-    {preview && <button type="button" className="snippet-toggle" aria-expanded={expanded}
-      onClick={toggle}>{expanded ? "Show excerpt" : "Show full program"}</button>}
+    <pre ref={ref} tabIndex={0} className={commands && "language-bash"}>
+      {commands && <span className="terminal-line">{commands.before}</span>}
+      <code className={"language-" + language}>{content}</code>
+      {commands && <span className="terminal-line">{commands.after}</span>}
+    </pre>
+    {terminal && <button type="button" className="snippet-toggle" onClick={toggle}>
+      {commands ? "Show JavaScript only" : "Show terminal commands"}
+    </button>}
+    {preview && <button type="button" className="snippet-toggle" aria-expanded={showSource}
+      onClick={toggle}>{showSource ? "Show excerpt" : "Show full program"}</button>}
   </div>
 }
 

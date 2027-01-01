@@ -3,7 +3,7 @@ import { focusPlayback, KeyButton, KeyPlayback, usePlayback } from "./key-playba
 import { add, contextFor, memberNumber, demoDecoys, resizeSample, describeValues, fields, rowName, short, type Field, type Stored, type Opened } from "./demo"
 import { DecoyCount } from "./decoy-count"
 import { SamplePond } from "./sample-pond"
-import { loadSession, storeSample } from "./guide-session"
+import { clearSession, loadSession, storeSample } from "./guide-session"
 
 type RowPreview = {id:string, entry:string}
 export type CheckedRow = RowPreview & {index:number, input:string, original:boolean}
@@ -40,7 +40,7 @@ export function useExample() {
   }>({...initial,value:initial.field.value,result:null,error:""})
   const sample = useRef<Stored|null>(null)
   const status = useRef<"initial"|"edited"|"carried">("initial")
-  const [handoffError,report] = useState("")
+  const [notice,report] = useState<React.ReactNode>("")
 
   const playback = usePlayback()
 
@@ -49,7 +49,7 @@ export function useExample() {
     try {
       const verified = read(sample.current,result)
       if (verified.recovered!==value) throw Error()
-      playback.start(verified)
+      playback.showResult(verified)
       return verified.opened.position
     } catch {
       display(null,{field,count},value,failure)
@@ -136,10 +136,23 @@ export function useExample() {
     return write(value,{field,count})
   }
 
+  function resetSample() {
+    status.current = "initial"
+    write(initial.field.value,initial)
+    if (!clearSession()) report("The demo reset, but this tab couldn’t clear its saved sample. Close the tab to discard it.")
+    document.getElementById("demo-value")?.focus()
+  }
+
   useEffect(()=>{
     function resume() {
       let previous
-      try { previous = loadSession() } catch { /* Storage can be unavailable or invalid. */ }
+      try { previous = loadSession() } catch {
+        status.current = "initial"
+        write(initial.field.value,initial)
+        report(clearSession() ? "The saved sample was invalid. The member example is ready." :
+          "Tab storage is unavailable. You can still recover a value here.")
+        return
+      }
       if (previous?.saved) {
         status.current = "carried"
         display(previous.saved,{field:previous.saved.field,count:previous.count},"")
@@ -167,14 +180,14 @@ export function useExample() {
       if (!sample.current || event.defaultPrevented || event.button!==0 ||
           event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
       const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[href^="./guides.html"]')
-      if (!link || link.target || (status.current!=="edited" && !link.hasAttribute("data-continue"))) return
+      if (!link || link.target || link.hasAttribute("data-skip-sample") ||
+          (status.current!=="edited" && !link.hasAttribute("data-continue"))) return
       try {
         storeSample(sample.current)
         status.current = "carried"
       } catch {
         event.preventDefault()
-        status.current = "initial"
-        report("This tab couldn’t save the sample. Allow site storage and try again.")
+        report(<>This tab couldn’t save the sample. Allow site storage and try again. <a href="./guides.html" data-skip-sample>Open guides without this sample</a>.</>)
         document.getElementById("demo-value")?.focus()
       }
     }
@@ -189,7 +202,7 @@ export function useExample() {
       sample.current?.clear()
     }
   },[])
-  return {value,field,count,ready:!!result || !!error,result,error,handoffError,update,choose,changeCount,continueExample,play,playback}
+  return {value,field,count,ready:!!result || !!error,result,error,notice,update,choose,changeCount,continueExample,resetSample,play,playback}
 }
 
 export type Example = ReturnType<typeof useExample>
@@ -214,7 +227,7 @@ function ReadExplanation({result}:{result:Preview}) {
 }
 
 export function HomeDemo(example:Example) {
-  const {value,field,ready,result,error,handoffError,update,playback} = example
+  const {value,field,ready,result,error,notice,update,playback} = example
   const stage = playback.step<0 ? "field" : playback.step<2 ? "stored" : "lookup"
   const opened = stage==="lookup" ? playback.read?.opened : undefined
   const custom = value!==field.value
@@ -235,9 +248,9 @@ export function HomeDemo(example:Example) {
         {result && <DecoyCount count={example.count} decoys={result.decoys} changeCount={example.changeCount}/>}
         <KeyButton example={example}/>
       </div>
-      <p className="demo-privacy" id="demo-privacy">Use fictional data only. Your value stays in this tab.</p>
+      <p className="demo-privacy" id="demo-privacy">Use fictional data only. This demo runs in your tab.</p>
       <div className="demo-status" id="demo-status" role="status">
-        {error || (handoffError && <>{handoffError} <a href="./guides.html">Open guides without this sample</a>.</>)}
+        {error || notice}
         {error && error!==failure && <button type="button" onClick={()=>{
           update(field.value)
           document.getElementById("demo-value")?.focus()

@@ -1,19 +1,17 @@
 import { ArrowUpRightIcon, DatabaseIcon, TerminalWindowIcon } from "@phosphor-icons/react/ssr"
-import { addCrate, cloneSource, repo } from "./commands"
+import { addCrate, cloneSource, repo, runNode } from "./commands"
 import { useInterface } from "./use-interface"
 import { usePrograms, type Example } from "./interfaces"
 import type { Field } from "./demo"
-import { ExampleFile, ExampleNote, InstallCLI, SaveFile } from "./example-file"
+import { ExampleFile, ExampleNote, InstallCLI, NodeSetup, SaveFile } from "./example-file"
 import { Snippet } from "./snippet"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 
 function Setup({example}:{example:Example}) {
   const {id,name,command} = example
   if (id==="javascript") return <>
-    <h3>One file. Runs on Node.js 22 or later.</h3>
-    <p>Download <a href="./senuelo.mjs" download>senuelo.mjs</a> or run this command in an empty folder.</p>
-    <Snippet language="bash" label="Download the module" code="curl -fsSLO https://blog.ignaciobrasca.com/senuelo/senuelo.mjs"/>
-    <p>Save <ExampleFile file={example}/> beside the module. Run <code>{command}</code> to recover the original from separate encrypted rows. The reader uses the count from <code>decoys.length</code>.</p>
+    <h3>Run with Node.js 22 or later</h3>
+    <NodeSetup example={example}>recover <code>{example.output}</code> from separate encrypted rows</NodeSetup>
   </>
   if (id==="rust") return <>
     <h3>Add the Rust crate</h3>
@@ -50,6 +48,7 @@ export function Install({field,count,onSelect}:{field:Field,count:number,onSelec
       <h2 id="install-title">Install Señuelo</h2>
       <a className="text-link" data-continue href="./guides.html#start">Integration guides <ArrowUpRightIcon size={16} aria-hidden="true"/></a>
     </div>
+    <p className="install-note">Use fictional data only. These alpha examples use the current v2 format. The <a href={repo+"/releases/tag/v1.0.0"}>v1.0.0 libraries</a> support fixed-count records only.</p>
     <ExampleNote field={field} count={count} home/>
     <Tabs value={language} onValueChange={id=>choose(id)}>
       <TabsList aria-label="Language, CLI or database">
@@ -72,7 +71,7 @@ export function Install({field,count,onSelect}:{field:Field,count:number,onSelec
               </a>
             </div>
             <div className="sample-source">
-              <Snippet language={example.language} label={example.label} code={example.source}/>
+              <Snippet language={example.language} label={example.label} code={example.source} terminal={js ? runNode : undefined}/>
               <samp><span>Output</span><b>{example.output}</b></samp>
             </div>
           </div>

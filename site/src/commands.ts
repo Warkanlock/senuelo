@@ -1,4 +1,9 @@
 export const repo = "https://github.com/Warkanlock/senuelo"
+// Keep the JavaScript visible and selectable between the two shell lines.
+export const runNode = {
+  before:"curl -fsSLO https://blog.ignaciobrasca.com/senuelo/senuelo.mjs &&\nnode --input-type=module <<'JS'\n",
+  after:"\nJS"
+}
 export const cloneSource = `git clone --branch main ${repo}.git\ncd senuelo`
 const core = `cargo add --git ${repo}.git --branch main senuelo`
 export const addCrate = {

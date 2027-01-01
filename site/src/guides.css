@@ -227,7 +227,6 @@
 .plan-access { margin-top:1.5rem; }
 #store-keys .key-demo { margin-block:1.5rem; }
 #store-keys p+p { margin-top:.875rem; }
-.snippet-toggle { width:100%; border-top:1px solid #454545; padding:.75rem; }
 .snippet:has(.snippet-toggle[aria-expanded=false]) pre { max-height:none; }
 .key-demo { border-radius:1rem; padding:1rem; background:var(--frost); }
 .key-demo [role=group] { display:flex; gap:.25rem; background:white; padding:.25rem; border-radius:.75rem; }
@@ -242,7 +241,7 @@
 .store-result code { color:var(--signal); font:var(--code); margin-left:auto; }
 #store-keys .key-demo p { font:var(--body-6); }
 @media (scripting:none) {
-  .case-search,.case-count,.key-demo [role=group],#store-keys .snippet button { display:none; }
+  .case-search,.case-count,.key-demo [role=group] { display:none; }
 }
 @media (forced-colors:active) {
   .key-demo button[aria-pressed=true] { border:2px solid Highlight; text-decoration:underline; }

@@ -91,7 +91,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
   const preview = /^[0-9a-f]{8}…[0-9a-f]{8}$/
   const phone = "+12025550142"
   const memberNumber = "MBR-2784"
-  const promise = "Use sensitive data without passing it around."
+  const promise = "Keep secrets out of reports and queues."
 
   async function compare(value) {
     await memberExport.locator("dd code").first().waitFor()
@@ -129,7 +129,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
       assert.match(await page.locator(".purpose").innerText(),/Alpha/)
       const metadata = await page.locator(".repository").innerText()
       assert.match(metadata,/MIT/)
-      assert.match(metadata,/Latest v[0-9]/)
+      assert.match(metadata,/Library release v[0-9]/)
       if (process.env.SENUELO_STARS) assert.ok(metadata.includes(process.env.SENUELO_STARS+" star"))
       assert.equal(await page.locator("#how + #demo").count(),1)
       assert.ok(!await graph.isVisible())
@@ -286,7 +286,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
         const active = panel(name)
         await active.waitFor()
         assert.equal(await install.getByRole("tabpanel").count(),1)
-        const commands = await active.locator(".run-example code.language-bash").allTextContents()
+        const commands = await active.locator(".language-bash").allTextContents()
         assert.ok(commands.some(text=>text.includes(command)),name)
         if (name==="CLI") assert.equal(commands[1],'PATH="$HOME/.local/bin:$PATH" sh sample_member.sh')
         if (name==="Rust" || name==="SQLite" || name==="PostgreSQL") {
@@ -304,8 +304,8 @@ test("Visitors can try a value locally, compare the database copy and run the in
         assert.ok(await reader.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+" at "+width)
         if (width===1440) {
           for (const snippet of await active.locator(".snippet").all()) {
-            await snippet.getByRole("button",{name:/Copy code/}).click()
-            assert.equal(await reader.evaluate(()=>window.copied),await snippet.locator("code").textContent())
+            await snippet.getByRole("button",{name:/Copy (code|commands)/}).click()
+            assert.equal(await reader.evaluate(()=>window.copied),await snippet.locator("pre").textContent())
           }
         }
       }
@@ -542,7 +542,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await page.setViewportSize({width:1440,height:900})
   })
 
-  await t.test("Recover value follows the encrypted rows, opens labels and returns only the original",async ()=>{
+  await t.test("Recovery is immediate and Replay shows how the service found the original",async ()=>{
     for (const width of [1440,390]) {
       await page.setViewportSize({width,height:844})
       await page.emulateMedia({reducedMotion:"no-preference"})
@@ -556,8 +556,10 @@ test("Visitors can try a value locally, compare the database copy and run the in
       const action = name=>demo.getByRole("button",{name,exact:true})
       assert.equal(await film.locator(".recovered,[data-role],[data-match]").count(),0)
       assert.ok(!(await film.innerText()).includes(value))
-      assert.ok(await action("Return").isDisabled())
+      assert.equal(await action("Return").count(),0)
       await trigger.press("Enter")
+      assert.equal(await film.locator(".recovered").innerText(),value)
+      await action("Replay").press("Enter")
       assert.equal(await page.getByRole("dialog").count(),0)
       assert.ok(await trigger.evaluate(el=>el===document.activeElement))
       assert.ok(await film.evaluate(el=>el.getAnimations({subtree:true}).length>0))
@@ -597,7 +599,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
       await action("Return").click()
       await action("Replay").click()
       await input.fill("Replacement")
-      assert.ok(await action("Return").isDisabled())
+      assert.equal(await action("Return").count(),0)
       assert.equal(await film.locator(".recovered,[data-role],[data-match]").count(),0)
       assert.notEqual(await compare("Replacement"),reference)
       assert.ok(!(await film.innerText()).includes(value))
@@ -1092,9 +1094,9 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.doesNotMatch(await page.locator("main").innerText(),/\b(slots?|lookup tokens?|field context|AEAD|nonce|epoch|padding|snapshot)\b/i)
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"Overflow at "+width+"px")
   }
-  const install = await page.locator("#start code.language-bash").textContent()
-  assert.equal(install.trim(),"curl -fsSLO https://blog.ignaciobrasca.com/senuelo/senuelo.mjs")
+  const install = await page.locator("#start pre.language-bash").textContent()
   const sample = await page.locator("#start code.language-javascript").textContent()
+  assert.equal(install,"curl -fsSLO https://blog.ignaciobrasca.com/senuelo/senuelo.mjs &&\nnode --input-type=module <<'JS'\n"+sample+"\nJS")
   assert.ok(sample.includes("tenant/7/member/28/id"))
   assert.equal(execFileSync(process.execPath,["--input-type=module"],{cwd:root,input:sample,encoding:"utf8"}).trim(),memberNumber)
   for (const width of [1440,390]) await t.test("Resize the flock and keep the sample across guides at "+width+"px",async t=>{
