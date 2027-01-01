@@ -4,13 +4,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        Report suspected vulnerabilities privately through [SECURITY.md](https://github.com/Warkanlock/senuelo/blob/main/SECURITY.md).
+        [Report suspected vulnerabilities privately](https://github.com/Warkanlock/senuelo/blob/main/SECURITY.md#report-a-concern).
         Use synthetic data only. Omit keys, tokens, connection strings and database files.
   - type: input
     id: version
     attributes:
       label: Version and environment
-      description: Give the release tag or the commit on main, the affected component and any relevant tool or database versions.
+      description: Give the release tag or commit, the affected component and any relevant tool or database versions. For a site issue include the browser and device.
       placeholder: v1.0.0, senuelo-sqlite, Rust 1.93.1 on Linux
     validations:
       required: true
@@ -18,7 +18,7 @@ body:
     id: steps
     attributes:
       label: How can we reproduce it?
-      description: Give the shortest sequence of steps. Link the example or guide you started from.
+      description: Give the shortest sequence of steps with sample data. Link the page or guide section and name the example you selected.
     validations:
       required: true
   - type: textarea

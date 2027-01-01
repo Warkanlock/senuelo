@@ -1,8 +1,16 @@
 # Señuelo release review
 
-This is the release record for the [first-run revision](https://github.com/Warkanlock/senuelo/commit/a0e8394). Its member example reflects that build. The [current walkthrough](README.md#try-one-field) starts with order 84.
+## Local redesign verification · 2027-01-01
+
+The [current walkthrough](README.md#try-one-field) starts with order 84. On a local build based on [`11a90dd`](https://github.com/Warkanlock/senuelo/commit/11a90dd), one activation showed the report, queue, worker result and two failed reads at 320 × 660 and 390 × 844. Chrome layout checks also covered 768, 1024 and 1440 CSS pixels. The Node.js examples reproduced the six preset transcripts.
+
+The checks covered both protocol ZIPs, the v1 email download, five crate packages, native bindings and database examples. The local wiki comparison found 11 changed pages and one unchanged page against [the last synchronization](https://github.com/Warkanlock/senuelo/commit/036ab33). A local rollback restored all 12.
+
+This entry records pre-release checks only. Real phones, assistive technology, authorized publication and a comparison with the deployed revision remain separate checks. Developer adoption is still unknown. The alpha protocol awaits independent review.
 
 ## Decision · 2027-01-01
+
+The following decision, member example and scorecard describe the earlier [first-run revision](https://github.com/Warkanlock/senuelo/commit/a0e8394).
 
 **[Public alpha live and verified](https://blog.ignaciobrasca.com/senuelo/).** The release covers the Pages site and developer quickstart. The protocol still awaits independent review.
 

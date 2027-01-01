@@ -30,12 +30,14 @@ const press = key => {
   }
 }
 
-test("Cloudflare leaves the example addresses intact before React loads", () => {
-  const example = /[a-z]+@example\.org/g
-  assert.ok(page.match(example)?.includes("billing@example.org"))
-  for (const html of [page,source(join(root,"index.html"))]) {
+test("Example addresses survive Cloudflare delivery without JavaScript", () => {
+  const spec = source(join(root,"spec/index.html"))
+  assert.match(page, /billing@example\.org/)
+  assert.match(spec, /billing@example\.org/)
+  assert.match(spec, /@example\.invalid/)
+  for (const html of [page,source(join(root,"index.html")),spec]) {
     const exposed = html.replace(/<!--email_off-->[\s\S]*?<!--\/email_off-->/g, "")
-    assert.doesNotMatch(exposed, example)
+    assert.doesNotMatch(exposed, /@example\.(?:org|invalid)\b/)
   }
 })
 

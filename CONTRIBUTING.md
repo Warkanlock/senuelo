@@ -80,7 +80,7 @@ Run `python3 -B scripts/test_wiki.py` before rendering. Keep the [published link
 
 Edit the guides in `docs/wiki/`. Use relative Markdown links between pages. To stage a preview with GitHub wiki URLs, run `python3 scripts/wiki.py --output /tmp/senuelo-guides` with an unused output path.
 
-The owner can save a first `Home` page in the GitHub wiki to trigger initial publication. The [Wiki workflow](.github/workflows/wiki.yml) checks for a single initial commit and a single `Home.md`. For later updates, review any wiki edits and run the workflow manually from `main`. It replaces matching guide pages and leaves unrelated files in place.
+The owner can save a first `Home` page in the GitHub wiki to trigger initial publication. The [Wiki workflow](.github/workflows/wiki.yml) checks for a single initial commit and a single `Home.md`. Later releases use the [owner’s manual publication steps](#publish-pages-and-the-wiki).
 
 The [Pages workflow](.github/workflows/pages.yml) builds the guide from TypeScript, runnable examples and benchmark output. The [example list](site/programs.mjs) names each public source file. The build runs each Rust example with Cargo and rejects unexpected output. The browser tests compare displayed code with the files in the checkout. When adding a sample, update the workflow path filters, source list and guide tests together.
 
@@ -136,11 +136,20 @@ node checks/scene.mjs
 
 Regenerate the [field animation](docs/assets/field-flow.gif) with `uv run scripts/field-flow.py` after installing the fonts with npm. Keep the diagram consistent with the synthetic email fixture.
 
-To change the social preview, replace `site/share.png` with a 1200 × 630 PNG and update both image descriptions in `site/index.html`. Leave the template URLs ending in `/share.png`. The build adds the first 16 hexadecimal digits of the image's SHA-256 digest to the published filename for Open Graph and Twitter. Changing the image gives it a new cache key. The original URL remains available for existing links.
+To refresh the social preview, build the site, then run `node site/checks/share.mjs /tmp/senuelo-card.png` from the repository root with an unused output path. The script uses `GUIDE_PATH` or `site/dist` and local Chrome. Inspect the 1200 × 630 render, copy the approved PNG to `site/share.png` and update the image descriptions in `site/index.html` and `site/guides.html`.
+
+Leave both pairs of template URLs ending in `/share.png`. The build writes a stable copy and inserts the first 16 hexadecimal digits of its SHA-256 digest into the Open Graph and Twitter URLs. Preserve [the previous image](site/share-106ffe339e7c3aa4.png) for old links. Review the explicit allowlist and the [social preview test](site/checks/home.test.mjs) before retaining more files.
 
 Run `python3 scripts/check-docs.py --output /tmp/senuelo-site` with a fresh output path to inspect the exact bundle. If `npm run build` finds retired assets such as old fonts in `site/dist`, move that preview directory aside and rebuild. The build refuses to overwrite files outside the current manifest.
 
 The verifier must match the synthetic email case in the [fixed-count vectors](vectors/v1.json). Use synthetic examples throughout the repository, wiki, site and release archives. Keep application keys, logs and customer data out of every published file.
+
+### Publish Pages and the wiki
+
+1. Inspect the staged site and the PR screenshots. For changed interactions, check keyboard navigation, reduced motion, text zoom, iOS Safari and Android Chrome. Record the browser, screen reader and result. Use the [design checklist](DESIGN.md#checks).
+2. An eligible push to `main` can publish Pages. After an authorized merge, verify the deployed revision, order 84, a second case, a guide bookmark, the specification, both kit downloads, the email project and the current and previous social images. If a release breaks an essential path, revert the affected change through review and verify the rebuilt site.
+3. The wiki publishes separately. Record its current commit and the last synchronized source revision. Render both that revision and the reviewed `main` with `python3 scripts/wiki.py --output` and distinct new directories. Compare each managed page to a fresh copy of the wiki. Reconcile independent edits in `docs/wiki/` first. Check both heads again before dispatch.
+4. Only the owner can run **Wiki** manually from the reviewed `main`. The job replaces matching pages. Verify all 12 rendered files against the published wiki and confirm unrelated files are intact. To recover, restore just the affected source pages through a reviewed revert, preserve intervening edits and repeat the comparison and publication steps.
 
 ### PostgreSQL
 

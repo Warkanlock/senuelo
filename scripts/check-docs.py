@@ -20,6 +20,7 @@ fonts = {
     "geist-mono": "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2",
 }
 example = site / "verify-email"
+previous_card = "share-106ffe339e7c3aa4.png"
 
 
 def check_examples():
@@ -83,6 +84,7 @@ def check_bundle(output):
         "rows.mjs",
         "404.html",
         "share.png",
+        previous_card,
         card_name(public_bytes(site / "share.png")),
         "locations.svg",
         "licenses.txt",
@@ -181,17 +183,21 @@ def check_pages(output):
 
 
 def stage_card(output):
-    # Keep the original URL for existing links. New shares use a fresh cache
-    # key only when the PNG changes, even if a CDN ignores query parameters.
+    # Cached links can still request the old digest. Only copy this named image.
+    old = public_bytes(site / previous_card)
+    if card_name(old) != previous_card:
+        raise SystemExit("The previous social image must keep its original bytes")
     image = public_bytes(site / "share.png")
     card = card_name(image)
+    (output / previous_card).write_bytes(old)
     (output / "share.png").write_bytes(image)
     (output / card).write_bytes(image)
-    index = output / "index.html"
-    html = public_bytes(index)
-    if html.count(b'/share.png"') != 2:
-        raise SystemExit("Expected two social image URLs ending in /share.png")
-    index.write_bytes(html.replace(b'/share.png"', f'/{card}"'.encode()))
+    for name in ("index.html", "guides.html"):
+        page = output / name
+        html = public_bytes(page)
+        if html.count(b'/share.png"') != 2:
+            raise SystemExit(f"Expected two social image URLs ending in /share.png in {name}")
+        page.write_bytes(html.replace(b'/share.png"', f'/{card}"'.encode()))
 
 
 def stage_assets(output):

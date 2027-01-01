@@ -43,18 +43,34 @@ test("Every page requests its current styles and scripts", () => {
   }
 })
 
-test("Open Graph and Twitter use the current image digest and keep the original download", () => {
-  const page = read("index.html")
+test("Social metadata uses the current image and preserves earlier downloads", () => {
   const image = readFileSync("share.png")
   assert.deepEqual([image.readUInt32BE(16),image.readUInt32BE(20)],[1200,630])
   const digest = createHash("sha256").update(image).digest("hex").slice(0,16)
   const card = "share-"+digest+".png"
-  const expected = ["https://blog.ignaciobrasca.com/senuelo/"+card]
-  assert.deepEqual([...page.matchAll(/<meta property="og:image" content="([^"]+)"/g)].map(m=>m[1]),expected)
-  assert.deepEqual([...page.matchAll(/<meta name="twitter:image" content="([^"]+)"/g)].map(m=>m[1]),expected)
+  const url = "https://blog.ignaciobrasca.com/senuelo/"
+  const alt = "Señuelo. Keep secrets out of reports and queues. Four identical blue ducks float on a pond."
+  for (const file of ["index.html","guides.html"]) {
+    const page = read(file)
+    const canonical = file==="index.html" ? url : url+file
+    const title = page.match(/<title>([^<]+)<\/title>/)[1]
+    const description = page.match(/<meta name="description" content="([^"]+)"/)[1]
+    assert.ok(page.includes('<link rel="canonical" href="'+canonical+'"'))
+    assert.ok(page.includes('<meta property="og:url" content="'+canonical+'"'))
+    for (const [attr,network] of [["property","og"],["name","twitter"]]) {
+      for (const [key,value] of [["image",url+card],["image:alt",alt],["title",title],["description",description]]) {
+        const pattern = new RegExp('<meta '+attr+'="'+network+':'+key+'" content="([^"]+)"',"g")
+        assert.deepEqual([...page.matchAll(pattern)].map(m=>m[1]),[value],file+" "+network+":"+key)
+      }
+    }
+  }
   for (const name of [card,"share.png"]) {
     assert.ok(image.equals(readFileSync(join(root,name))),name)
   }
+  const previous = "106ffe339e7c3aa4e5546ab458b720ca66c8b8a7b0fddbdc4b2c10080959278e"
+  const old = readFileSync(join(root,"share-"+previous.slice(0,16)+".png"))
+  assert.equal(createHash("sha256").update(old).digest("hex"),previous)
+  assert.notEqual(digest,previous.slice(0,16))
 })
 
 test("Visitors can try a value locally, compare the database copy and run the install example", async t=>{
@@ -409,7 +425,14 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.match(await steps.innerText(),/reference/i)
     assert.match(await steps.innerText(),/decoys/i)
     assert.match(await steps.innerText(),/key/i)
-    assert.equal(await text.getByRole("link",{name:/separate permissions in PostgreSQL/}).getAttribute("href"),"./guides.html#permissions")
+    const footer = text.getByRole("contentinfo")
+    const repo = "https://github.com/Warkanlock/senuelo"
+    for (const [name,href] of [
+      ["PostgreSQL permissions","./guides.html#permissions"],
+      ["Wiki",repo+"/wiki"],["Wiki source",repo+"/tree/main/docs/wiki"],
+      ["Troubleshooting",repo+"/blob/main/docs/wiki/Troubleshooting.md"],
+      ["Report a concern privately",repo+"/blob/main/SECURITY.md#report-a-concern"]
+    ]) assert.equal(await footer.getByRole("link",{name,exact:true}).getAttribute("href"),href)
     await text.locator(".graph-detail summary").click()
     await text.getByRole("img",{name:/order table holds a reference/i}).waitFor()
     await text.getByRole("link",{name:"Read the walkthrough"}).waitFor()

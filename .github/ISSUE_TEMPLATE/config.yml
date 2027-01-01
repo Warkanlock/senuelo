@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: Report a security concern privately
-    url: https://github.com/Warkanlock/senuelo/blob/main/SECURITY.md
+    url: https://github.com/Warkanlock/senuelo/blob/main/SECURITY.md#report-a-concern
     about: Follow the private reporting instructions before sharing details.

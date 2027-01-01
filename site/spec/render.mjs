@@ -152,7 +152,7 @@ const html = `<!doctype html>
       <button type="button" hidden class="scope" aria-controls="sections" aria-expanded="false">Show all subsections</button>
     </details>
   </aside>
-  <main>
+  <!--email_off--><main>
     <div class="edition"><strong>${edition[0]}</strong> <span>${edition[1]}</span></div>
     <article>${spec}</article>
     <div class="edition">Companion documents <span>Informative</span></div>
@@ -171,7 +171,7 @@ const html = `<!doctype html>
       <p><a href="./recovery.json" download>R1 key recovery packages and releases (JSON)</a></p>
     </article>
     <footer><a href="#introduction">Back to the specification</a><a href="../">Señuelo home</a></footer>
-  </main>
+  </main><!--/email_off-->
 </div>
 </body></html>`
 writeFileSync(join(output, "index.html"), html)

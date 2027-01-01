@@ -201,14 +201,16 @@ function Footer() {
         <div>
           <h3>Build</h3>
           <a href="#when">Queue test</a>
-          <a href="./guides.html#permissions">Try separate permissions in PostgreSQL</a>
+          <a href="./guides.html#permissions">PostgreSQL permissions</a>
           <a href="./guides.html">Guides</a>
+          <a href={repo+"/wiki"}>Wiki</a>
         </div>
         <div>
           <h3>Protocol</h3>
           <a href="./spec/">Specification</a>
           <a href="./spec/#threat-model">Threat model</a>
           <a href="./spec/#fixtures">Test vectors</a>
+          <a href={repo+"/blob/main/SECURITY.md#report-a-concern"}>Report a concern privately</a>
         </div>
         <div>
           <h3>Project</h3>
@@ -216,8 +218,8 @@ function Footer() {
             {stars!==null && stars>0 && <span><StarIcon size={14} aria-hidden="true"/> {stars} {stars===1 ? "star" : "stars"}</span>}
           </a>
           <a href={repo+"/releases/tag/"+version}>Libraries {version}</a>
-          <a href="https://github.com/Warkanlock/senuelo/tree/main/docs/wiki">Wiki</a>
-          <a href="https://github.com/Warkanlock/senuelo/security/policy">Security</a>
+          <a href={repo+"/tree/main/docs/wiki"}>Wiki source</a>
+          <a href={repo+"/blob/main/docs/wiki/Troubleshooting.md"}>Troubleshooting</a>
         </div>
       </nav>
       <div className="marsh-bank"><MarshBank/></div>

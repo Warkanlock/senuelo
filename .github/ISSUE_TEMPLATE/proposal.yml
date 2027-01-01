@@ -4,13 +4,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        Use synthetic examples. Report suspected vulnerabilities privately through [SECURITY.md](https://github.com/Warkanlock/senuelo/blob/main/SECURITY.md).
+        [Report suspected vulnerabilities privately](https://github.com/Warkanlock/senuelo/blob/main/SECURITY.md#report-a-concern). Use synthetic examples.
         Propose changes to [SPEC.md](https://github.com/Warkanlock/senuelo/blob/main/SPEC.md) before implementing new protocol behavior.
   - type: textarea
     id: use-case
     attributes:
       label: What are you trying to do?
-      description: Which step is missing or unclear in the current interface or guide?
+      description: Which step is missing or unclear? Include the relevant version or a link to the page or guide section.
     validations:
       required: true
   - type: textarea
