@@ -2,6 +2,10 @@
 const index = document.querySelector(".index")
 const nav = index.querySelector("nav")
 const search = index.querySelector("input")
+const clear = index.querySelector(".search button")
+const shortcut = index.querySelector("kbd")
+const empty = index.querySelector(".search-empty")
+const locationLabel = index.querySelector(".current-section")
 const matches = document.querySelector("#matches")
 const mobile = matchMedia("(max-width: 56rem)")
 const fitIndex = () => { index.open = !mobile.matches }
@@ -10,39 +14,74 @@ mobile.addEventListener("change", fitIndex)
 
 const sections = [...nav.querySelectorAll("a")].map(link => {
   const heading = document.getElementById(link.hash.slice(1))
-  const text = [heading.textContent]
+  const text = [heading.textContent.replace(/#$/, "")]
   for (let node = heading.nextElementSibling; node && !/^H[1-6]$/.test(node.tagName); node = node.nextElementSibling) {
     text.push(node.textContent)
   }
-  return {link, heading, words:text.join(" ").toLowerCase().replace(/\s+/g," ")}
+  const content = text.join(" ").replace(/\s+/g," ")
+  return {link, heading, title:link.textContent, content, words:content.toLowerCase()}
 })
 
 index.querySelector(".search").hidden = false
+let results = sections
 function filter() {
-  const query = search.value.trim().toLowerCase()
-  let count = 0
-  for (const {link, words} of sections) {
-    link.hidden = !words.includes(query)
-    if (!link.hidden) count++
+  const query = search.value.trim().toLowerCase().replace(/\s+/g," ")
+  results = []
+  for (const section of sections) {
+    const {link, title, words, content} = section
+    const start = words.indexOf(query)
+    link.hidden = start < 0
+    link.lastElementChild?.remove()
+    if (link.hidden) continue
+    results.push(section)
+    // Show why a section matched even when the term is absent from its title.
+    if (query.length < 3 || title.toLowerCase().includes(query)) continue
+    const snippet = document.createElement("small")
+    const from = Math.max(0, start - 26)
+    const end = start + query.length
+    const mark = document.createElement("mark")
+    mark.textContent = content.slice(start, end)
+    snippet.append(from ? "…" : "", content.slice(from, start), mark,
+      content.slice(end, end + 36), end + 36 < content.length ? "…" : "")
+    link.append(snippet)
   }
+  const count = results.length
+  clear.hidden = !search.value
+  shortcut.hidden = !clear.hidden
+  empty.hidden = count > 0
   matches.textContent = query ? count + (count === 1 ? " matching section" : " matching sections") : ""
   nav.scrollTop = 0
 }
+function resetSearch() {
+  search.value = ""
+  filter()
+  search.focus()
+}
+clear.addEventListener("click", resetSearch)
 search.addEventListener("input", filter)
+if (search.value) filter()
 document.addEventListener("keydown", event => {
-  if (event.altKey || event.ctrlKey || event.metaKey) return
+  if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return
   if (event.key === "/" && event.target !== search) {
     event.preventDefault()
     index.open = true
     search.focus()
     search.select()
   } else if (event.key === "Escape" && index.contains(event.target)) {
-    search.value = ""
-    filter()
+    event.preventDefault()
+    resetSearch()
     if (mobile.matches) index.open = false
     index.querySelector("summary").focus()
   } else if (event.key === "Enter" && event.target === search) {
-    nav.querySelector("a:not([hidden])")?.click()
+    event.preventDefault()
+    results[0]?.link.click()
+  } else if ((event.target === search || nav.contains(event.target)) &&
+             (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+    event.preventDefault()
+    const position = results.findIndex(({link}) => link === event.target)
+    const next = position + (event.key === "ArrowDown" ? 1 : -1)
+    if (next < 0) search.focus()
+    else results[next]?.link.focus()
   }
 })
 nav.addEventListener("click", event => {
@@ -52,11 +91,20 @@ nav.addEventListener("click", event => {
 let current
 function update() {
   const boundary = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 8
-  const section = sections.findLast(s => s.heading.getBoundingClientRect().top <= boundary) || sections[0]
+  // Headings are in reading order. Search live positions so reflow and expanded
+  // examples stay accurate without measuring the entire book while scrolling.
+  let low = 0, high = sections.length
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2)
+    if (sections[mid].heading.getBoundingClientRect().top <= boundary) low = mid + 1
+    else high = mid
+  }
+  const section = sections[Math.max(0, low - 1)]
   if (section === current) return
   current?.link.removeAttribute("aria-current")
   current = section
   current.link.setAttribute("aria-current", "location")
+  locationLabel.textContent = current.title
   if (mobile.matches || search.value || index.contains(document.activeElement)) return
   const item = current.link.getBoundingClientRect()
   const box = nav.getBoundingClientRect()
@@ -69,4 +117,5 @@ addEventListener("scroll", () => {
   requestAnimationFrame(() => { scheduled = false; update() })
 }, {passive:true})
 addEventListener("load", update)
+addEventListener("resize", update)
 update()

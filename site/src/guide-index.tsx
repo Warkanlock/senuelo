@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { CaretDownIcon } from "@phosphor-icons/react/ssr"
+import { CaretDownIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react/ssr"
 
 const groups = [
   ["Start here", [
@@ -26,6 +26,9 @@ const groups = [
   ]],
 ] as const
 
+const topics = groups.flatMap(([group,items])=>items.map(([id,title])=>({id,title,group})))
+const normalize = (value:string) => value.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"")
+
 export function GuideHeader() {
   return <>
     <a href="#main" className="skip" onClick={event=>{
@@ -46,6 +49,16 @@ export function GuideHeader() {
 export function GuideIndex() {
   const [expanded, expand] = useState(false)
   const [current, select] = useState<string>()
+  const [query, setQuery] = useState("")
+  const search = useRef<HTMLInputElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const active = topics.find(topic=>topic.id===current)
+  const term = normalize(query.trim())
+  const matches = topics.filter(({id,title,group})=>normalize([group,title,id].join(" ")).includes(term))
+  function clear() {
+    setQuery("")
+    search.current?.focus()
+  }
   useEffect(()=>{
     function follow() {
       const target = document.querySelector<HTMLElement>(".guide-reader :target")
@@ -54,6 +67,7 @@ export function GuideIndex() {
       select(active?.id)
       document.title = (active?.querySelector("h2")?.textContent || "Integration") + " | Señuelo guides"
       expand(false)
+      setQuery("")
       if (target) {
         // Bookmarks can point inside two closed disclosures, such as the byte view.
         for (let node:HTMLElement|null=target; node && node!==active; node=node.parentElement) {
@@ -70,22 +84,52 @@ export function GuideIndex() {
     window.addEventListener("hashchange",follow)
     return ()=>window.removeEventListener("hashchange",follow)
   },[])
-  const button = useRef<HTMLButtonElement>(null)
   return <div className="chapter-list" onKeyDown={e=>{
-    if (expanded && e.key==="Escape") {
+    if (e.key!=="Escape") return
+    e.preventDefault()
+    if (query) clear()
+    else if (expanded) {
       expand(false)
       button.current?.focus()
     }
+  }} onBlur={e=>{
+    if (expanded && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) expand(false)
   }}>
-    <button ref={button} type="button" aria-expanded={expanded} aria-controls="guide-topics"
-      onClick={()=>expand(!expanded)}>All guides <CaretDownIcon aria-hidden="true" size={16}/></button>
+    <button ref={button} className="guide-toggle" type="button" aria-expanded={expanded} aria-controls="guide-topics"
+      aria-label="All guides" aria-describedby="current-guide" onClick={()=>expand(!expanded)}>
+      All guides <span id="current-guide">{active?.title}</span><CaretDownIcon aria-hidden="true" size={16}/>
+    </button>
     <nav id="guide-topics" aria-label="Guide topics" className="guide-topics">
-      {groups.map(([group,items])=><div key={group}>
-        <strong>{group}</strong>
-        {items.map(([id,title])=><a key={id} href={"#"+id}
-          aria-current={id===current ? "page" : undefined}
-          onClick={()=>expand(false)}>{title}</a>)}
-      </div>)}
+      <div className="guide-filter">
+        <MagnifyingGlassIcon aria-hidden="true" size={18}/>
+        <input ref={search} type="search" name="guide" autoComplete="off" spellCheck={false}
+          aria-label="Find a guide" placeholder="Find a guide…" value={query} onChange={e=>setQuery(e.target.value)}
+          onKeyDown={e=>{
+            if (e.key==="Enter" && !e.nativeEvent.isComposing && term && matches.length) {
+              e.preventDefault()
+              document.querySelector<HTMLAnchorElement>(".guide-topics a")?.click()
+            }
+          }}/>
+        {query && <button type="button" aria-label="Clear guide search" onClick={clear}><XIcon size={16} aria-hidden="true"/></button>}
+      </div>
+      <p role="status" className={matches.length ? "sr-only" : "guide-empty"}>
+        {term && (matches.length ? matches.length + (matches.length===1 ? " guide" : " guides") : "No guides found. Try “keys” or “decoys”.")}
+      </p>
+      {groups.map(([group])=>{
+        const items = matches.filter(topic=>topic.group===group)
+        if (!items.length) return null
+        return <div key={group}>
+          <strong>{group}</strong>
+          {items.map(({id,title})=><a key={id} href={"#"+id} aria-current={id===current ? "page" : undefined}
+            onClick={e=>{
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+              expand(false)
+              setQuery("")
+              // Selecting the current chapter again does not fire hashchange.
+              if (location.hash===e.currentTarget.hash) document.getElementById(id)?.focus()
+            }}>{title}</a>)}
+        </div>
+      })}
     </nav>
   </div>
 }

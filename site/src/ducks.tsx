@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { memo, useRef, useState } from "react"
 import { ArrowCounterClockwiseIcon, CursorClickIcon, KeyIcon } from "@phosphor-icons/react/ssr"
 import { Marsh } from "./marsh"
 
@@ -36,7 +36,7 @@ export function DuckArt() {
     </defs>
 }
 
-function Pond() {
+const Pond = memo(function Pond() {
   return <svg viewBox="0 0 640 490" aria-hidden="true">
     <DuckArt/>
     <g className="shallows">
@@ -50,24 +50,25 @@ function Pond() {
       {ducks.map(([x,y])=><use key={x} href="#wake" x={x} y={y}/>)}
     </g>
   </svg>
-}
+})
 
 // The four-duck illustration can reveal a position only for a four-slot sample.
-export function Ducks({ready,count,onUseKey}:{ready:boolean,count:number,onUseKey:()=>number|undefined}) {
+export function Ducks({reference,count,onUseKey}:{reference?:string,count:number,onUseKey:()=>number|undefined}) {
   const first = useRef<HTMLButtonElement>(null)
-  const [attempts,tryDuck] = useState(0)
-  const [real,reveal] = useState<number | null>(null)
-  const playable = ready && count+1===ducks.length
+  // An edit invalidates the guess, but the etched scene can stay mounted.
+  const [guess,setGuess] = useState<{reference?:string,attempts:number,real?:number}>()
+  const attempts = guess && guess.reference===reference ? guess.attempts : 0
+  const real = attempts ? guess?.real : undefined
+  const playable = !!reference && count+1===ducks.length
   function reset() {
-    reveal(null)
-    tryDuck(0)
+    setGuess(undefined)
     requestAnimationFrame(()=>first.current?.focus())
   }
   return <div role={playable ? "group" : undefined} aria-label={playable ? "Find the real duck" : undefined}>
     <div className="pond">
       <Pond/>
       {ducks.map(([x,y],i)=><button type="button" key={i} ref={i===0 ? first : undefined}
-        aria-label={"Duck "+(i+1)} disabled={!playable || real!==null} onClick={()=>tryDuck(n=>n+1)}
+        aria-label={"Duck "+(i+1)} disabled={!playable || real!==undefined} onClick={()=>setGuess({reference,attempts:attempts+1})}
         style={{left:x/640*100+"%", top:y/490*100+"%"}} className={i===real ? "alive" : undefined}>
         <svg viewBox="0 0 200 120" aria-hidden="true">
           <ellipse className="ripple" cx="98" cy="104" rx="93" ry="14"/>
@@ -81,11 +82,11 @@ export function Ducks({ready,count,onUseKey}:{ready:boolean,count:number,onUseKe
       {count+1!==ducks.length ? <a href="#demo">Follow all {count+1} ducks in your sample</a> : <>
         {attempts===0 && <CursorClickIcon size={18} aria-hidden="true"/>}
         <span role="status" aria-atomic="true">
-          <span key={attempts}>{real!==null ? `Duck ${real+1} is the real one.` :
+          <span key={attempts}>{real!==undefined ? `Duck ${real+1} is the real one.` :
             attempts ? "You can’t tell without the key." : "Can you spot the real duck?"}</span>
         </span>
-        {attempts>0 && <button type="button" onClick={real!==null ? reset : ()=>reveal(onUseKey() ?? null)}>
-          {real===null ? <><KeyIcon size={18} aria-hidden="true"/>Use the key</> :
+        {attempts>0 && <button type="button" onClick={real!==undefined ? reset : ()=>setGuess({reference,attempts,real:onUseKey()})}>
+          {real===undefined ? <><KeyIcon size={18} aria-hidden="true"/>Use the key</> :
             <><ArrowCounterClockwiseIcon size={18} aria-hidden="true"/>Reset</>}
         </button>}
       </>}

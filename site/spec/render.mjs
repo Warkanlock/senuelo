@@ -136,10 +136,16 @@ const html = `<!doctype html>
 <div class="book">
   <aside>
     <details class="index" open>
-      <summary>Contents</summary>
-      <label class="search" hidden><input type="search" aria-label="Search the reference" placeholder="Find a section or term" autocomplete="off"><kbd>/</kbd></label>
+      <summary>Contents <span class="current-section"></span></summary>
+      <div class="search" hidden>
+        <input type="search" name="section" aria-label="Search the reference" aria-keyshortcuts="/" aria-controls="sections" aria-describedby="search-help" placeholder="Search sections…" autocomplete="off" spellcheck="false" enterkeyhint="go">
+        <kbd aria-hidden="true">/</kbd>
+        <button type="button" hidden aria-label="Clear search">Clear</button>
+        <span class="sr-only" id="search-help">Use the arrow keys to browse matches or Enter to open the first.</span>
+      </div>
       <span id="matches" role="status"></span>
-      <nav aria-label="Contents">${contents.join("")}<a class="level-2" href="#fixtures">Vector explorer</a></nav>
+      <p class="search-empty" hidden>Try a shorter term or clear the search to see all sections.</p>
+      <nav id="sections" aria-label="Contents">${contents.join("")}<a class="level-2" href="#fixtures">Vector explorer</a></nav>
     </details>
   </aside>
   <main>

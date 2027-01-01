@@ -126,6 +126,33 @@ test("Guide tabs show the checked-in examples, explain each diagram and copy com
     assert.deepEqual([...active].map(link=>link.hash),[hash])
   })
   await currentGuide("#uses")
+  await t.test("Guide search clears with Escape and opens a match without putting the query in the URL", async ()=>{
+    const input = element('.guide-filter input')
+    const set = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,"value").set
+    async function filter(value,count) {
+      input.focus()
+      set.call(input,value)
+      input.dispatchEvent(new win.Event("input",{bubbles:true}))
+      await waitFor(()=>assert.equal(document.querySelectorAll(".guide-topics a").length,count))
+    }
+    await filter("no such guide",0)
+    assert.match(element(".guide-empty").textContent,/No guides found/)
+    press("Escape")
+    await waitFor(()=>assert.equal(input.value,""))
+    assert.ok(document.activeElement===input)
+    await filter("senuelo",1)
+    assert.equal(element(".guide-topics a").hash,"#start")
+    element(".guide-filter button").click()
+    await waitFor(()=>assert.equal(input.value,""))
+    await filter("PostgreSQL",1)
+    press("Enter")
+    await currentGuide("#permissions")
+    assert.equal(element("#current-guide").textContent,"PostgreSQL permissions")
+    assert.equal(input.value,"")
+    assert.equal(win.location.search,"")
+    win.location.hash = "#uses"
+    await currentGuide("#uses")
+  })
   await waitFor(() => assert.equal(element('#uses [aria-label="Choose an application"]').tabIndex, 0))
   const selected = item => waitFor(() => {
     assert.equal(item.getAttribute("aria-selected"), "true", item.textContent)

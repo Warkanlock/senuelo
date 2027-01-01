@@ -33,7 +33,7 @@ function Intro({example}:{example:Example}) {
         <span>Latest {version}</span>
       </a>
     </div>
-    <figure className="habitat"><Ducks key={example.result?.reference} count={example.count} ready={!!example.result}
+    <figure className="habitat"><Ducks reference={example.result?.reference} count={example.count}
       onUseKey={()=>{
         const position = example.play()
         focusPlayback()
@@ -69,7 +69,7 @@ function FieldExample({example}:{example:Example}) {
       <div className="demo-heading">
         <h2 id="try-title">{task?.heading ?? "Recover a protected value"}</h2>
         <label className="case-picker">Use case
-          <select value={field.row} disabled={!example.ready} onChange={event=>{
+          <select name="scenario" value={field.row} disabled={!example.ready} onChange={event=>{
             const next = fields.find(item=>item.row===event.target.value)
             if (next) example.choose(next)
           }}>
@@ -82,7 +82,7 @@ function FieldExample({example}:{example:Example}) {
           </select>
         </label>
       </div>
-      <p>{task?.intro ?? field.use} The demo encrypts fictional input in this tab.</p>
+      <p>{task?.intro ?? field.use}</p>
       <HomeDemo {...example}/>
       <details className="graph-detail">
         <summary>Trace the encrypted rows</summary>

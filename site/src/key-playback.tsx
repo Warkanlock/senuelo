@@ -166,7 +166,7 @@ export function KeyPlayback({example}:{example:Example}) {
     return ()=>moves.forEach(animation=>animation.cancel())
   },[opened,playing,returned,count])
 
-  return <div id="key-playback" ref={scene} data-step={step}>
+  return <div id="key-playback" ref={scene} data-step={step} hidden={!!example.error}>
     <div className="film-steps" role="group" aria-label="Choose a step">
       {steps.map((name,i)=><button type="button" key={name} disabled={!read} aria-current={step===i?"step":undefined}
         data-complete={i<step} onClick={()=>select(i)}>{name}</button>)}

@@ -11,10 +11,27 @@
 }
 .chapter-list {
   position:sticky; top:var(--bar); max-height:calc(100dvh - var(--bar));
-  overflow:auto; padding:2.875rem 1rem 2rem 0; scrollbar-width:thin;
+  overflow:auto; padding:2.6rem 1rem 2rem 0; scrollbar-width:thin; scroll-padding-top:3.5rem;
 }
-.chapter-list button { display:none; }
+.guide-toggle { display:none; }
 .guide-topics { display:grid; gap:1.375rem; }
+.guide-filter,.guide-empty { grid-column:1/-1; }
+.guide-filter {
+  display:flex; align-items:center; min-width:0; padding-left:.75rem;
+  background:white; border:1px solid #7786a3; border-radius:.5rem; color:var(--muted);
+}
+.guide-filter:focus-within { border-color:var(--signal); box-shadow:inset 0 0 0 1px var(--signal); }
+.guide-filter > svg { flex:none; }
+.guide-filter input {
+  min-width:0; flex:1; padding:.625rem; background:none; color:var(--ink); border:0;
+  font:var(--body-3); outline:none; appearance:none;
+}
+.guide-filter input::placeholder { color:var(--muted); opacity:1; }
+.guide-filter input::-webkit-search-cancel-button { appearance:none; }
+.guide-filter button { display:grid; place-items:center; min-width:2.75rem; min-height:2.75rem; color:var(--signal); }
+.guide-filter button:hover { color:var(--ink); }
+.guide-filter button:focus-visible { outline-offset:-4px; }
+.guide-empty { font:var(--body-6); }
 .guide-topics strong { display:block; margin-bottom:.375rem; font:var(--button-sm); }
 .guide-topics a {
   display:block; font:var(--title-4); padding:.475rem .75rem;
@@ -32,7 +49,7 @@
 .guide-reader > .spread { grid-template-columns:minmax(0,1fr); gap:1.75rem; }
 .guide-reader :is(section,h3,div)[tabindex="-1"]:focus,.guide-reader:focus { outline:none; }
 .guide-reader h2 {
-  font:650 clamp(2rem,3.6vw,3rem)/1.08 var(--display); letter-spacing:-.055em;
+  font:650 clamp(2rem,3.6vw,3rem)/1.08 var(--display); letter-spacing:-.04em;
   text-wrap:balance; margin-bottom:1.25rem;
 }
 .guide-reader h3 { font:var(--heading-5); letter-spacing:-.035em; }
@@ -75,6 +92,7 @@
 }
 @media (forced-colors:active) {
   .flock-setting [aria-pressed=true],.guide-topics a[aria-current] { outline:2px solid Highlight; }
+  .guide-filter:focus-within { outline:2px solid Highlight; outline-offset:-2px; }
 }
 @media (max-width:68rem) {
   .guide-book { grid-template-columns:13.5rem minmax(0,1fr); gap:1.75rem; }
@@ -86,11 +104,19 @@
   .guide-book { display:block; }
   .guides .chapter-list {
     top:var(--bar); z-index:4; background:var(--paper); padding:0; border-bottom:1px solid var(--line);
+    overscroll-behavior:contain;
   }
-  .chapter-list button { display:flex; justify-content:space-between; align-items:center; width:100%; color:var(--signal); min-height:3rem; font:var(--button-sm); }
-  .chapter-list button:focus-visible { outline-offset:-3px; }
-  .chapter-list button[aria-expanded=true] svg { transform:rotate(180deg); }
-  .chapter-list button[aria-expanded=false] + nav { display:none; }
+  .guide-toggle {
+    display:flex; align-items:center; gap:.625rem; width:100%; min-height:3rem;
+    position:sticky; top:0; background:var(--paper); color:var(--signal); font:var(--button-sm);
+  }
+  #current-guide {
+    flex:1; color:var(--copy); font:var(--caption-1); text-align:right;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .guide-toggle:focus-visible { outline-offset:-3px; }
+  .guide-toggle[aria-expanded=true] svg { transform:rotate(180deg); }
+  .guide-toggle[aria-expanded=false] + nav { display:none; }
   .guide-topics { grid-template-columns:repeat(2,minmax(0,1fr)); padding:1rem 0; gap:1rem; }
   .guide-topics a { padding:.675rem .5rem; }
   .guide-reader { padding:1.7rem 0 2.5rem; }
@@ -112,8 +138,8 @@
 }
 @media (scripting:none) {
   .guides .chapter-list { position:static; max-height:none; }
-  .chapter-list button,.flock-setting [role=group] { display:none; }
-  .chapter-list button[aria-expanded=false] + nav { display:grid; }
+  .guide-toggle,.guide-filter,.flock-setting [role=group] { display:none; }
+  .guide-toggle[aria-expanded=false] + nav { display:grid; }
   .guide-topics a[aria-current] { background:none; color:var(--copy); font-weight:500; border-color:var(--line); }
 }
 @media print {

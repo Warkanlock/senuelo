@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { KeyButton, KeyPlayback, usePlayback } from "./key-playback"
+import { focusPlayback, KeyButton, KeyPlayback, usePlayback } from "./key-playback"
 import { add, contextFor, memberNumber, demoDecoys, resizeSample, describeValues, fields, rowName, short, type Field, type Stored, type Opened } from "./demo"
 import { DecoyCount } from "./decoy-count"
 import { SamplePond } from "./sample-pond"
@@ -32,7 +32,7 @@ function read({example,decoys,position}:Stored,view:StoredView):Preview {
 
 type Policy = {field:Field,count:number}
 const initial:Policy = {field:memberNumber,count:3}
-const failure = "Your browser couldn't run the demo. Reload the page to try again."
+const failure = "Your browser couldn’t run the demo. Reload the page to try again."
 
 export function useExample() {
   const [{value,field,count,result,error}, setExample] = useState<Policy & {
@@ -84,9 +84,11 @@ export function useExample() {
 
   function write(value:string,policy:Policy,variations?:readonly string[]) {
     if (!value.trim()) return display(null,policy,value,"Enter a fictional value to start.")
-    if (value.length>253 || new TextEncoder().encode(value).length>253) {
+    if (value.length>253) {
       return display(null,policy,value,"Shorten the value to 253 UTF-8 bytes or fewer.")
     }
+    const bytes = new TextEncoder().encode(value).length
+    if (bytes>253) return display(null,policy,value,`This value uses ${bytes} UTF-8 bytes. Shorten it to 253 bytes or fewer.`)
     try {
       const {field,count} = policy
       const decoys = variations ?? demoDecoys(field,value,count)
@@ -219,16 +221,28 @@ export function HomeDemo(example:Example) {
   return <div className="home-demo">
     <div className="demo-input">
       <label htmlFor="demo-value">{field.name}</label>
-      <input id="demo-value" type="text" value={value} disabled={!ready}
+      <input id="demo-value" name="demo-value" type="text" value={value} disabled={!ready} dir="auto"
+        placeholder={field.value} enterKeyHint="go"
         autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={!!error}
-        aria-describedby="demo-status demo-privacy" onChange={e=>update(e.target.value)}/>
+        aria-describedby="demo-status demo-privacy" onChange={e=>update(e.target.value)}
+        onKeyDown={e=>{
+          if (e.key!=="Enter" || e.nativeEvent.isComposing || !result) return
+          e.preventDefault()
+          example.play()
+          focusPlayback()
+        }}/>
       <div className="demo-actions">
         {result && <DecoyCount count={example.count} decoys={result.decoys} changeCount={example.changeCount}/>}
         <KeyButton example={example}/>
       </div>
-      <p className="demo-privacy" id="demo-privacy">Your value stays in this tab.</p>
-      <p className="demo-status" id="demo-status" role="status">{error || (handoffError &&
-        <>{handoffError} <a href="./guides.html">Open guides without this sample</a>.</>)}</p>
+      <p className="demo-privacy" id="demo-privacy">Use fictional data only. Your value stays in this tab.</p>
+      <div className="demo-status" id="demo-status" role="status">
+        {error || (handoffError && <>{handoffError} <a href="./guides.html">Open guides without this sample</a>.</>)}
+        {error && error!==failure && <button type="button" onClick={()=>{
+          update(field.value)
+          document.getElementById("demo-value")?.focus()
+        }}>Use example value</button>}
+      </div>
       <noscript>The report holds a reference. The eligibility service uses its key to check all four encrypted rows and recover the member number. The demo needs JavaScript. <a href="./guides.html#why-decoys">Read the walkthrough</a>.</noscript>
     </div>
     {result && <div className="demo-flock">

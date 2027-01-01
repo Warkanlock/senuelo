@@ -19,10 +19,10 @@ export function DecoyCount({count,changeCount,decoys}:CountProps) {
   }
   return <div className="decoy-count">
     <button type="button" aria-label="Remove decoy" disabled={count===1} onClick={()=>update(count-1)}>
-      <MinusIcon size={14} weight="bold"/>
+      <MinusIcon size={14} weight="bold" aria-hidden="true"/>
     </button>
     <label>
-      <input id="decoy-count" type="number" inputMode="numeric" min={1} max={255} required
+      <input id="decoy-count" name="decoy-count" type="number" inputMode="numeric" autoComplete="off" min={1} max={255} required
         title="Choose 1 to 255 decoys" aria-label="Decoy count" value={blank?"":count}
         style={{width:(String(count).length+.35)+"ch"}}
         onFocus={e=>{retained.current=decoys; e.currentTarget.select()}}
@@ -31,7 +31,7 @@ export function DecoyCount({count,changeCount,decoys}:CountProps) {
       {count===1?"decoy":"decoys"}
     </label>
     <button type="button" aria-label="Add decoy" disabled={count===255} onClick={()=>update(count+1)}>
-      <PlusIcon size={14} weight="bold"/>
+      <PlusIcon size={14} weight="bold" aria-hidden="true"/>
     </button>
   </div>
 }
