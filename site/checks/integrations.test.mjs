@@ -102,15 +102,8 @@ test("The static guides link to the public example and identify the source check
   assert.equal(source(join(root,"configurable.mjs")), configurable)
   assert.ok(source("../README.md").includes(configurable))
   assert.match(element("#start details pre code").textContent, /git clone --branch main/)
-  const install = element("#examples pre code").textContent
-  assert.equal(install,'cargo install --locked --path cmd/senuelo\nexport PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"\nsh sample_order.sh')
-  assert.ok(source("../README.md").includes(install.replace("sample_order.sh","cmd/senuelo/examples/pickup.sh")))
-  assert.equal(element("#examples samp").textContent, "+12025550142")
-  assert.match(element("#examples samp + .snippet pre code").textContent,/for decoy in \+12025550173 \+12025550126 \+12025550191/)
-  const standalone = element("#examples details pre code").textContent
-  assert.match(standalone, /^gh release download cli-v\S+ -R Warkanlock\/senuelo -p install-senuelo\.sh &&\n  sh install-senuelo\.sh &&\n  "\$HOME\/\.local\/bin\/senuelo" demo$/)
-  assert.ok(source("../README.md").includes(standalone))
-  assert.equal(element("#examples details samp").textContent, "demo_8142")
+  assert.equal(element("#examples pre code").textContent,"node sample_order_packed.mjs")
+  assert.equal(element("#examples samp + .snippet pre code").textContent,source("example.mjs"))
   assert.equal(document.querySelector('a[href*="verify-email"]'), null)
 })
 
@@ -179,6 +172,16 @@ test("Guide tabs show the checked-in examples, explain each diagram and copy com
 
   win.location.hash = "#start"
   await currentGuide("#start")
+  await tab("#examples","CLI")
+  const install = element("#examples pre code").textContent
+  assert.equal(install,'cargo install --locked --path cmd/senuelo\nexport PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"\nsh sample_order.sh')
+  assert.ok(source("../README.md").includes(install.replace("sample_order.sh","cmd/senuelo/examples/pickup.sh")))
+  assert.equal(element("#examples samp").textContent, "+12025550142")
+  assert.match(element("#examples samp + .snippet pre code").textContent,/for decoy in \+12025550173 \+12025550126 \+12025550191/)
+  const standalone = element("#examples details pre code").textContent
+  assert.match(standalone, /^gh release download cli-v\S+ -R Warkanlock\/senuelo -p install-senuelo\.sh &&\n  sh install-senuelo\.sh &&\n  "\$HOME\/\.local\/bin\/senuelo" demo$/)
+  assert.ok(source("../README.md").includes(standalone))
+  assert.equal(element("#examples details samp").textContent, "demo_8142")
   assert.equal(element("#examples details .snippet:last-of-type pre code").textContent, readFileSync("../cmd/senuelo/examples/seat.sh", "utf8"))
   for (const [name,operation,command] of [
     ["Rust","key.seal_v2(","--example sample_order_rust"],

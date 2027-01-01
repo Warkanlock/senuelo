@@ -5,6 +5,7 @@ import { contextFor, rowName } from "./demo"
 import { storageSizes } from "./fixture"
 import { ExampleFile, ExampleNote, SaveFile } from "./example-file"
 import { Walkthrough } from "./walkthrough"
+import { useInterface } from "./use-interface"
 import { GetStarted } from "./start"
 import { ValueRows } from "./value-rows"
 import { Trace } from "./trace"
@@ -101,8 +102,9 @@ function Permissions() {
 }
 
 function Quickstart() {
-  const {current,count,programs:{examples,buffer}} = useGuideSample()
-  const options = [...examples.filter(item=>item.id!=="javascript"),buffer]
+  const {current,count,continueExample,programs:{examples,buffer}} = useGuideSample()
+  const options = [...examples,buffer]
+  const selection = useInterface(examples,continueExample,true)
   return <section id="start" className="spread">
     <div>
       <h2>Install Señuelo</h2>
@@ -116,12 +118,12 @@ function Quickstart() {
       </details>
       <details className="practice">
         <summary>Compare seven runnable examples</summary>
-        <GetStarted/>
+        <GetStarted selection={selection}/>
       </details>
       <p className="hint">For existing fixed-count data, read the <a href="./spec/#104-read-and-migration">migration rules</a>.</p>
     </div>
     <div id="examples">
-      <Tabs defaultValue="shell">
+      <Tabs value={selection.selected} onValueChange={id=>selection.choose(id)}>
         <TabsList aria-label="Choose an interface">
           {options.map(({id,name})=><TabsTrigger key={id} value={id}>{id==="shell" ? "CLI" : name}</TabsTrigger>)}
         </TabsList>
@@ -132,8 +134,10 @@ function Quickstart() {
             <p>{example.summary}</p>
             {id==="postgresql" && <p><a href={repo+"/blob/main/CONTRIBUTING.md#postgresql"}>Set up a local database</a> before running the program.</p>}
             {id==="c" && <p>The <a href={repo+"/blob/main/crates/senuelo-ffi/include/senuelo.h"}>C header</a> defines the buffer sizes and return codes.</p>}
-            <SaveFile example={example}/>
-            <Snippet language="bash" label="Run from the repository root" code={command}/>
+            {id==="javascript" ?
+              <p>Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <ExampleFile file={example}/> together. Run the command in that folder.</p> :
+              <SaveFile example={example}/>}
+            <Snippet language="bash" label={id==="javascript" ? "Run with Node.js" : "Run from the repository root"} code={command}/>
             <samp>{output}</samp>
             <Snippet language={language} label={label} code={source}/>
             {(id==="rust" || id==="sqlite" || id==="postgresql") &&

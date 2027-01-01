@@ -93,6 +93,19 @@ export function useExample() {
     }
   }
 
+  // Keep the existing write across a reload before the reader opens Guides.
+  // Switching languages on a carried sample must leave its guide stage alone.
+  function continueExample() {
+    if (!sample.current || status.current==="carried") return
+    try {
+      storeSample(sample.current)
+      status.current = "carried"
+    } catch {
+      // Leave the tabs usable. An explicit handoff can retry the write.
+      report("This tab couldn’t save the sample. Refreshing may change it.")
+    }
+  }
+
   function choose(next:Field) {
     status.current = "edited"
     // Returning to the selected case must not replace an edited sample.
@@ -157,7 +170,7 @@ export function useExample() {
       sample.current?.clear()
     }
   },[])
-  return {value,field,count,ready:!!result || !!error,result,error,handoffError,update,choose,play,playback}
+  return {value,field,count,ready:!!result || !!error,result,error,handoffError,update,choose,continueExample,play,playback}
 }
 
 export type Example = ReturnType<typeof useExample>

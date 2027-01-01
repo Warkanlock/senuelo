@@ -1,5 +1,6 @@
 import { ArrowUpRightIcon, DatabaseIcon, TerminalWindowIcon } from "@phosphor-icons/react/ssr"
 import { addCrate, cloneSource, repo } from "./commands"
+import { useInterface } from "./use-interface"
 import { usePrograms, type Example } from "./interfaces"
 import type { Field } from "./demo"
 import { ExampleFile, ExampleNote, SaveFile } from "./example-file"
@@ -35,15 +36,16 @@ function Setup({example}:{example:Example}) {
   </>
 }
 
-export function Install({field,count}:{field:Field,count:number}) {
+export function Install({field,count,onSelect}:{field:Field,count:number,onSelect:()=>void}) {
   const {examples,separate} = usePrograms(field,count)
+  const {language,choose} = useInterface(examples,onSelect)
   return <section id="start" className="install" aria-labelledby="install-title">
     <div className="section-head">
       <h2 id="install-title">Install Señuelo</h2>
       <a className="text-link" data-continue href="./guides.html#start">Integration guides <ArrowUpRightIcon size={16} aria-hidden="true"/></a>
     </div>
     <ExampleNote field={field} count={count} home/>
-    <Tabs defaultValue="javascript">
+    <Tabs value={language} onValueChange={id=>choose(id)}>
       <TabsList aria-label="Language, CLI or database">
         {examples.map(({id,name})=><TabsTrigger key={id} value={id}>
           {(id==="sqlite" || id==="postgresql") && <DatabaseIcon size={16} aria-hidden="true"/>}

@@ -88,7 +88,7 @@ function FieldExample({example}:{example:Example}) {
         {example.result && <a className="primary-link" data-continue href="./guides.html#slots" aria-describedby="carry-note">Continue in guides <ArrowUpRightIcon weight="bold" size={17} aria-hidden="true"/></a>}
         <a className="text-link" href="#start">Install Señuelo <ArrowDownIcon weight="bold" size={17} aria-hidden="true"/></a>
       </div>
-      {example.result && <p id="carry-note">The guides keep this sample and its temporary key in this tab until you reset it or close the tab.</p>}
+      {example.result && <p id="carry-note">Choosing an interface or continuing to the guides saves this sample and its temporary key in this tab. Reset the sample in Guides to clear it.</p>}
     </section>
   </>
 }
@@ -230,7 +230,7 @@ export function Home() {
         <FieldExample example={example}/>
         <UseCases example={example}/>
         <Limits/>
-        <Install field={example.field} count={example.count}/>
+        <Install field={example.field} count={example.count} onSelect={example.continueExample}/>
       </div>
     </main>
     <Footer/>

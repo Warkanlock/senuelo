@@ -5,6 +5,7 @@ import { ArrowUpRightIcon, CaretLeftIcon, CaretRightIcon, DatabaseIcon, Download
 import { Button } from "./ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 import { Snippet } from "./snippet"
+import type { useInterface } from "./use-interface"
 import type { Example } from "./interfaces"
 import { useGuideSample } from "./guide-sample"
 import { ExampleFile, SaveFile } from "./example-file"
@@ -31,25 +32,21 @@ function Instructions({example}:{example:Example}) {
   </div>
 }
 
-export function GetStarted() {
+export function GetStarted({selection}:{selection:ReturnType<typeof useInterface>}) {
   const {current:field,count,programs:{examples}} = useGuideSample()
-  const [current,select] = useState(0)
+  const current = examples.findIndex(example=>example.id===selection.language)
   const [playing,play] = useState(false)
   const start = useRef<HTMLElement>(null)
-  function move(index:number) {
+  function move(index:number,preview=false) {
     const next = (index + examples.length) % examples.length
-    select(next)
-    window.history.replaceState(window.history.state, "", "#start-"+examples[next].id)
+    if (preview) selection.preview(examples[next].id)
+    else selection.choose(examples[next].id,true)
   }
 
   useEffect(()=>{
     function follow() {
       play(false)
-      const target = examples.findIndex(e=>location.hash==="#start-"+e.id)
-      if (target>=0) {
-        select(target)
-        start.current?.scrollIntoView()
-      } else if (location.hash==="#packed-examples") select(0)
+      if (location.hash.startsWith("#start-")) start.current?.scrollIntoView()
     }
     follow()
     window.addEventListener("hashchange",follow)
@@ -62,10 +59,14 @@ export function GetStarted() {
     const stop = ()=>play(false)
     const viewport = new IntersectionObserver(([entry])=>{if (!entry.isIntersecting) stop()})
     viewport.observe(start.current!)
+    // Selecting an interface in the companion installer ends the preview too.
+    const installer = document.getElementById("examples")
+    installer?.addEventListener("focusin",stop)
     document.addEventListener("visibilitychange",stop)
-    const timer = window.setTimeout(()=>move(current+1),9000)
+    const timer = window.setTimeout(()=>move(current+1,true),9000)
     return ()=>{
       viewport.disconnect()
+      installer?.removeEventListener("focusin",stop)
       document.removeEventListener("visibilitychange",stop)
       window.clearTimeout(timer)
     }
@@ -84,7 +85,7 @@ export function GetStarted() {
       </div>
     </div>
     <p>Choose an interface and run its example. Each program recovers <code>{field.value}</code> for the {field.worker.toLowerCase()}. You can <a href="#configurable">choose a different count</a> or store the candidates in <a href="#separate-rows">separate rows</a>.</p>
-    <Tabs value={examples[current].id} onValueChange={id=>{play(false);move(examples.findIndex(e=>e.id===id))}}>
+    <Tabs value={selection.language} onValueChange={id=>{play(false);selection.choose(id,true)}}>
       <TabsList aria-label="Language or database" onFocus={()=>play(false)}>
         {examples.map(e=><TabsTrigger key={e.id} value={e.id}>
           {(e.id==="sqlite" || e.id==="postgresql") && <DatabaseIcon size={16} aria-hidden="true"/>}<span id={"start-"+e.id}>{e.name}</span>

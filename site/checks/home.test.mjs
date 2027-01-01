@@ -1379,7 +1379,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
       await page.getByRole("button",{name:"Reset sample",exact:true}).click()
       await page.locator("#sample").getByRole("spinbutton",{name:"Decoy count"}).waitFor()
       await follow(from+"#start","packed-examples","start")
-      await page.locator("#packed-examples").getByRole("tabpanel",{name:"JavaScript",exact:true}).waitFor()
+      await page.locator("#packed-examples").getByRole("tabpanel",{name:"Rust",exact:true}).waitFor()
       await follow(from+"#row-costs","row-costs","separate-rows")
       await page.locator("#row-costs table").waitFor()
       await follow(from+"#value-rows","value-rows","separate-rows")

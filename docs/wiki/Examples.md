@@ -9,9 +9,11 @@ Use a reference to retry a pickup text. Support queues an order ID. The messagin
 1. In the [demo](https://blog.ignaciobrasca.com/senuelo/#demo), choose **Supplier payments**, then select **Install Señuelo**.
 2. In **JavaScript**, save the module and `sample_supplier_rows.mjs` together. Run `node sample_supplier_rows.mjs`. The service recovers `ACCT-4827` from separate rows.
 3. Choose **SQLite** and follow the setup commands. Save `sample_supplier_sqlite.rs` in `crates/senuelo-sqlite/examples/`. Run the displayed command from the repository root. The read returns the same account number from a packed record.
-4. Open **Integration guides** in that tab. [Change the count](https://blog.ignaciobrasca.com/senuelo/guides.html#sample) and return to the [language examples](https://blog.ignaciobrasca.com/senuelo/guides.html#packed-examples). Download the updated file before running it again.
+4. Open **Integration guides** in that tab. SQLite stays selected. [Change the count](https://blog.ignaciobrasca.com/senuelo/guides.html#sample) and return to the [language examples](https://blog.ignaciobrasca.com/senuelo/guides.html#packed-examples). Download the updated file before running it again.
 
-The code uses the selected case’s fictional value and decoys. Each run generates a new key and reference. Personal edits, browser keys and stored records stay out of copied code and downloads. The examples below use fixed inputs so they also work offline.
+Both pages remember your last interface in this tab, including after a refresh or a trip back to the demo. A direct link to a [Python example](https://blog.ignaciobrasca.com/senuelo/guides.html#start-python) selects Python. **Reset sample** clears the saved example and keeps the interface. The **In place** tab uses Rust on the landing page.
+
+Choosing an interface saves the current example and its temporary key in tab storage. Use fictional data. The code uses the selected case’s fictional value and decoys. Each run generates a new key and reference. Personal edits, browser keys and stored records stay out of copied code and downloads. The examples below use fixed inputs so they also work offline.
 
 ## Choose the writer for new fields
 
