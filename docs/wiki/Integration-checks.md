@@ -33,10 +33,12 @@ Even with three decoys, the configurable and fixed-count formats have different 
 
 ## Follow a supplier payment
 
-1. Choose **Supplier payments** in [Use cases](https://blog.ignaciobrasca.com/senuelo/#when) and select **Run workflow**. Check that the invoice register omits the account number. Select **Edit the sample**. Note the reference for supplier 42 and the account number `ACCT-4827`.
-2. Select **Recover value**. Open **See how the key finds your value** and check that the payment service reads `suppliers.account_ref` and uses `tenant/7/supplier/42/account`.
-3. Select **Continue in guides** in the same tab. Compare the reference and decoys, then open [Try a different ID](https://blog.ignaciobrasca.com/senuelo/guides.html#use-cases). Supplier 43 should return no value. Supplier 42 should return `ACCT-4827`.
-4. Choose **Try the demo**. The reference should match. Change **Use case** to **Credential rotation**. Expect an integration token, new decoys and a different reference. The rotation worker waits for **Recover value**.
+1. Choose **Supplier payments** in the [queue test](https://blog.ignaciobrasca.com/senuelo/#when) and select **Test message**. Check that the invoice register omits the account number. The payment service gets `ACCT-4827`.
+2. Select **Try ID 43**. Expect zero matches. **Retry ID 42** returns the account. **Omit one row** stops the worker after three matches. Select **Fetch all 4 rows** to recover.
+3. Select **Edit the sample** or **Return to demo** if the sample is already open. Note the reference for supplier 42 and the account number `ACCT-4827`.
+4. Select **Recover value**. Open **See how the key finds your value** and check that the payment service reads `suppliers.account_ref` and uses `tenant/7/supplier/42/account`.
+5. Select **Continue in guides** in the same tab. Compare the reference and decoys, then open [Try a different ID](https://blog.ignaciobrasca.com/senuelo/guides.html#use-cases). Supplier 43 should return no value. Supplier 42 should return `ACCT-4827`.
+6. Choose **Try the demo**. The reference should match. Change **Use case** to **Credential rotation**. Expect an integration token, new decoys and a different reference. The rotation worker waits for **Recover value**.
 
 ## Check separate rows
 

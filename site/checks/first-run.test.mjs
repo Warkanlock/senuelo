@@ -77,7 +77,7 @@ test("From a new tab to a local run and a fresh sample", async t=>{
   assert.equal(input.value,draft)
 
   const copy = async ()=>{
-    find("#start .snippet button").click()
+    find('#start .snippet button[aria-label^="Copy"]').click()
     await wait(()=>assert.equal(find("#start .snippet [role=status]").textContent,"Copied"))
     const copied = await win.navigator.clipboard.readText()
     assert.equal(copied,find("#start pre").textContent)
@@ -94,10 +94,12 @@ test("From a new tab to a local run and a fresh sample", async t=>{
     ["deploy","deploy_7mQ2kL"],["member","MBR-2784"],["alert","alerts@example.org"]
   ]) {
     const before = reference()
-    const choice = find('#when input[value="'+row+'"]')
-    choice.click()
+    const choice = find("#when select")
+    choice.value = row
+    choice.dispatchEvent(new win.Event("change",{bubbles:true}))
+    await wait(()=>assert.ok(find("#case-"+row)))
     assert.equal(reference(),before)
-    const panel = document.getElementById(choice.getAttribute("aria-controls"))
+    const panel = find("#case-"+row)
     assert.equal(panel.querySelector("a").getAttribute("href"),"./guides.html#run-"+row)
     assert.ok(!panel.textContent.includes(expected))
     panel.querySelector(".run-job").click()
@@ -109,6 +111,7 @@ test("From a new tab to a local run and a fresh sample", async t=>{
     assert.equal(snippet.split("\n").at(-1).trim(),"node workflow.mjs "+row)
     const trace = execFileSync(process.execPath,["workflow.mjs",row],{cwd:root,encoding:"utf8"}).trim().split("\n")
     assert.equal(trace.length,5)
+    assert.equal(panel.querySelector(".local-run samp").textContent,trace.join("\n"))
     if (row==="order") {
       assert.deepEqual(JSON.parse(trace[0].slice(8)),{order_id:84,amount_usd:120})
       assert.ok(readFileSync("../README.md","utf8").includes(trace.join("\n")))

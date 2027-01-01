@@ -67,7 +67,7 @@ test("All use cases and both branch downloads are available before hydration", (
   for (const link of document.querySelectorAll('#when a[href^="#"],#store-keys a[href^="#"]')) {
     assert.ok(document.getElementById(link.hash.slice(1)), "Missing guide section " + link.hash)
   }
-  assert.equal(element('#when a[href="#store-keys"]').textContent.trim(),"Try separate keys")
+  assert.equal(element('#when a[href="#store-keys"]').textContent.trim(),"Test a misrouted invoice")
   assert.equal(element('#when a[href="#locker-example"]').textContent.trim(),"Run the locker example")
   assert.match(element("#locker-example").textContent,/parcel locker/)
   assert.equal(element('#separate-rows a[href="./rows.mjs"][download]').textContent,"rows.mjs")
@@ -231,7 +231,7 @@ test("Guide tabs show the checked-in examples, explain each diagram and copy com
   assert.equal(standalone,`gh release download cli-v${version} -R Warkanlock/senuelo -p install-senuelo.sh &&\n  sh install-senuelo.sh &&\n  "$HOME/.local/bin/senuelo" demo`)
   assert.ok(source("../README.md").includes(standalone))
   assert.equal(element("#examples .snippet:has(+ samp) pre code").textContent,'PATH="$HOME/.local/bin:$PATH" sh sample_order.sh')
-  assert.equal(element("#examples samp").textContent, "+12025550142")
+  assert.equal(element("#examples samp b").textContent, "+12025550142")
   assert.match(element("#examples samp + .snippet pre code").textContent,/for decoy in \+12025550173 \+12025550126 \+12025550191/)
   assert.match(element("#examples").textContent,/demo_8142/)
   assert.equal(element("#examples details pre code").textContent,'cargo install --locked --path cmd/senuelo\nexport PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"\nsh sample_order.sh')
@@ -247,8 +247,9 @@ test("Guide tabs show the checked-in examples, explain each diagram and copy com
     await tab("#examples",name)
     const code = element("#examples samp + .snippet pre code").textContent
     assert.ok(code.includes(operation) && code.includes("tenant/7/order/84/pickup-phone"))
-    assert.ok(element("#examples pre code").textContent.includes(command))
-    assert.ok(element("#examples samp").textContent.includes(name==="In place" ? "1189" : "+12025550142"))
+    assert.match(element("#examples pre code").textContent,/git clone --branch main/)
+    assert.ok(element("#examples .snippet:has(+ samp) pre code").textContent.includes(command))
+    assert.ok(element("#examples samp b").textContent.includes(name==="In place" ? "1189" : "+12025550142"))
   }
 
   await tab("#examples", "CLI")
@@ -272,7 +273,7 @@ test("Guide tabs show the checked-in examples, explain each diagram and copy com
       await waitFor(()=>assert.equal(document.title,element("#storage h2").textContent+" | Señuelo guides"))
       element("#quickstart .run-job").click()
       await waitFor(()=>assert.equal(element("#quickstart .check-results b").textContent,expected))
-      await waitFor(()=>assert.equal(element("#examples samp").textContent,expected))
+      await waitFor(()=>assert.equal(element("#examples samp b").textContent,expected))
     }
     win.location.hash = "#versions"
     await currentGuide("#start")

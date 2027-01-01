@@ -75,7 +75,7 @@ export function GetStarted({selection}:{selection:ReturnType<typeof useInterface
   return <section id="packed-examples" ref={start} className="showcase exercise" aria-labelledby="start-title">
     <LessonHeader at="packed-examples"/>
     <div className="section-head">
-      <h3 id="start-title">One encrypted record per field</h3>
+      <h3 id="start-title">One packed record per field</h3>
       <div className="cycle">
         <button type="button" aria-label="Previous example" onClick={()=>{play(false);move(current-1)}}><CaretLeftIcon size={18}/></button>
         <button type="button" aria-label={playing?"Pause examples":"Play examples"} onClick={()=>play(!playing)}>
@@ -85,7 +85,7 @@ export function GetStarted({selection}:{selection:ReturnType<typeof useInterface
         <button type="button" aria-label="Next example" onClick={()=>{play(false);move(current+1)}}><CaretRightIcon size={18}/></button>
       </div>
     </div>
-    <p>Each program recovers <code>{field.value}</code> for the {field.worker.toLowerCase()}. You can <a href="#configurable">choose a different count</a> or store the candidates in <a href="#separate-rows">separate rows</a>.</p>
+    <p>Each program recovers <code>{field.value}</code> for the {field.worker.toLowerCase()}. Start with the <a href="#start">installer and prerequisites</a>, <a href="#configurable">change the decoy count</a> or compare <a href="#separate-rows">separate rows</a>.</p>
     <Tabs value={selection.language} onValueChange={id=>{play(false);selection.choose(id,true)}}>
       <TabsList aria-label="Language or database" onFocus={()=>play(false)}>
         {examples.map(e=><TabsTrigger key={e.id} value={e.id}>

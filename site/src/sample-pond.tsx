@@ -13,7 +13,7 @@ export function Duck() {
 // mapping from encrypted positions back to inputs.
 type PondProps = {
   stage:Stage, sample:Sample, selected:number, inspect:(index:number)=>void,
-  pageSize?:number, candidates?:{role:string,text:string}[], original?:number
+  pageSize?:number, showValues?:boolean, candidates?:{role:string,text:string}[], original?:number
 }
 
 export function SamplePond(props:PondProps) {
@@ -39,6 +39,7 @@ export function SamplePond(props:PondProps) {
             <Duck/>
           </svg>
           <span>{role ?? "Slot "+index}</span>
+          {props.showValues && role && <code dir="auto">{candidates?.[index].text}</code>}
         </button>
       })}
     </div>

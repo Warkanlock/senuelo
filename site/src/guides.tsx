@@ -1,10 +1,10 @@
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
-import { Workflow, useWorkflow, Compatibility } from "./workflows"
+import { Workflow, useWorkflow } from "./workflows"
 import { GuideHeader, GuideIndex } from "./guide-index"
 import { GuideSample, SampleControls, useGuideSample } from "./guide-sample"
 import { contextFor, fields, rowName } from "./demo"
 import { storageSizes } from "./fixture"
-import { ExampleFile, ExampleNote, InstallCLI, NodeSetup, SaveFile } from "./example-file"
+import { ExampleFile, ExampleNote, NodeSetup } from "./example-file"
 import { Walkthrough } from "./walkthrough"
 import { useInterface } from "./use-interface"
 import { GetStarted } from "./start"
@@ -16,10 +16,10 @@ import { Benchmark } from "./benchmark"
 import { CaseFinder } from "./case-finder"
 import { Examples } from "./examples"
 import { QuestionTabs } from "./questions"
-import { Snippet, RustProgram, programs } from "./snippet"
+import { Snippet, RustProgram } from "./snippet"
 import { StoreKeys } from "./store-keys"
-import { addCrate, buildCLI, cloneSource, repo, runNode } from "./commands"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
+import { repo, runNode } from "./commands"
+import { Installer } from "./install"
 
 function JavaScript() {
   const {current,count,programs:{lookup}} = useGuideSample()
@@ -53,9 +53,9 @@ function Storage() {
   return <section id="storage">
     <h2>{current.heading}</h2>
     <div className="guide-route">
-      <a href="#quickstart">1. Run the example</a>
-      <a href="#sample">2. Edit the field</a>
-      <a href="#start">3. Integrate it</a>
+      <a href="#quickstart">1. Run<span> the example</span></a>
+      <a href="#sample">2. Edit<span> the field</span></a>
+      <a href="#start">3. Install<span> Señuelo</span></a>
     </div>
     <div id="quickstart">
       {fields.map(item=><span key={item.row} id={"run-"+item.row} className="workflow-anchor"/>)}
@@ -109,7 +109,7 @@ function Permissions() {
     </div>
     <div>
       <h3>Try separate PostgreSQL logins</h3>
-      <p><a href="#start">Install Rust and clone the repository</a>. Start Docker, then run this from the repository root.</p>
+      <p><a href="#source-setup">Install Rust and clone the repository</a>. Start Docker, then run this from the repository root.</p>
       <Snippet language="bash" label="Local PostgreSQL example" code="bash scripts/permissions.sh"/>
       <p>The <a href={repo+"/blob/main/scripts/permissions.sh"}>script</a> starts a temporary PostgreSQL database. Each <a href={repo+"/blob/main/crates/senuelo-postgres/examples/permissions.rs"}>process</a> gets its own login. Expect the reporter to read $120 and PostgreSQL to deny it the reference and encrypted rows.</p>
       <p>The messenger recovers the number for order 84. Using that reference for order 85 fails. The script sends no texts and removes the container on exit.</p>
@@ -119,73 +119,16 @@ function Permissions() {
 }
 
 function Quickstart() {
-  const {current,count,continueExample,programs:{examples,buffer,separate}} = useGuideSample()
-  const options = [...examples.map(item=>item.id==="javascript" ? {...item,...separate} : item),buffer]
-  const selection = useInterface(examples,continueExample,true)
-  const native = selection.language!=="javascript" && selection.language!=="shell"
-  return <section id="start" className="spread">
-    <div>
-      <h2>Install Señuelo</h2>
-      <Compatibility guide/>
-      <SampleControls/>
-      <ExampleNote field={current} count={count}/>
-      <p>{selection.selected==="javascript" ? <>This is the <a href="#separate-rows">separate row</a> example from the homepage. For a single packed record, follow the <a href="#javascript">JavaScript walkthrough</a>.</> : <>This example stores one packed v2 record per field. <a href="#separate-rows">Compare separate rows</a>.</>}</p>
-      <details key={String(native)} open={native}>
-        <summary>Set up the source examples</summary>
-        <p>Install Git and <a href="https://rustup.rs/">Rust with Cargo</a>. Clone the <a href={repo}>source repository</a> and run the commands for your interface from its root.</p>
-        <Snippet language="bash" label="Clone the source" code={cloneSource}/>
-      </details>
-      <details className="practice">
-        <summary>Compare seven runnable examples using packed records</summary>
-        <GetStarted selection={selection}/>
-      </details>
-      <p className="hint">For existing fixed-count data, read the <a href="./spec/#104-read-and-migration">migration rules</a>.</p>
-    </div>
-    <div id="examples">
-      <Tabs value={selection.selected} onValueChange={id=>selection.choose(id)}>
-        <TabsList aria-label="Choose an interface">
-          {options.map(({id,name})=><TabsTrigger key={id} value={id}>{id==="shell" ? "CLI" : name}</TabsTrigger>)}
-        </TabsList>
-        {options.map(example=>{
-          const {id,label,language,command,source,output} = example
-          return <TabsContent key={id+current.row+count} value={id}>
-            <h3>{example.title}</h3>
-            {id!=="javascript" && <p>{example.summary}</p>}
-            {id==="shell" && <InstallCLI/>}
-            {id==="postgresql" && <p><a href={repo+"/blob/main/CONTRIBUTING.md#postgresql"}>Set up a local database</a> before running the program.</p>}
-            {id==="c" && <p>The <a href={repo+"/blob/main/crates/senuelo-ffi/include/senuelo.h"}>C header</a> defines the buffer sizes and return codes.</p>}
-            {id==="javascript" ? <>
-              <NodeSetup example={example}>print <code>{output}</code> using Node.js 22 or later</NodeSetup>
-              <Snippet language={language} label={label} code={source} terminal={runNode}/>
-            </> : <>
-              <SaveFile example={example}/>
-              <Snippet language="bash" label={id==="shell" ? "Run the example" : "Run from the repository root"} code={command}/>
-            </>}
-            <samp>{output}</samp>
-            {id!=="javascript" && <Snippet language={language} label={label} code={source}/>}
-            {(id==="rust" || id==="sqlite" || id==="postgresql") &&
-              <details><summary>Add to an existing Cargo project</summary>
-                <Snippet language="bash" label="In your Cargo project" code={addCrate[id]}/>
-              </details>}
-            {id==="shell" && <>
-              <p>This example supplies decoys to <code>seal-v2</code>. Use <code>spawn</code> to generate them or try the <a href="#recovery">key recovery drill</a>.</p>
-              <details>
-                <summary>Build the CLI from source instead</summary>
-                <p>Save <code>{label}</code> in the repository root and run these commands there.</p>
-                <Snippet language="bash" label="Build and run" code={buildCLI(label)}/>
-              </details>
-              <details>
-                <summary>Read and write fixed-count records</summary>
-                <p>For compatibility, <code>seal</code> takes three decoys. Save this as <code>seat.sh</code> and run <code>PATH="$HOME/.local/bin:$PATH" sh seat.sh</code>. It prints <code>B3</code>.</p>
-                <Snippet language="bash" label="seat.sh" code={programs.cli}/>
-                <p className="hint">The script puts the reference and record in one directory, which reveals their association. It deletes the directory on exit.</p>
-              </details>
-            </>}
-          </TabsContent>
-        })}
-      </Tabs>
-    </div>
-  </section>
+  const {current,count,continueExample,programs} = useGuideSample()
+  const selection = useInterface(programs.examples,continueExample,true)
+  return <Installer field={current} count={count} programs={programs} selection={selection} guide>
+    <SampleControls/>
+    <details className="practice">
+      <summary>Compare seven runnable examples using packed records</summary>
+      <GetStarted selection={selection}/>
+    </details>
+    <p className="hint">For existing fixed-count data, read the <a href="./spec/#104-read-and-migration">migration rules</a>.</p>
+  </Installer>
 }
 
 function Alternatives() {
@@ -272,7 +215,7 @@ export function Guides() {
           <p>Give each branch a separate key in an external key manager. Authorize the request before choosing the database and key. Include the branch, customer and field in the context. A customer ID can appear in both databases and refer to different people.</p>
           <p>Keep each reference and all its encrypted rows in one database. Write them in one transaction and read them in one snapshot. The SQLite and PostgreSQL adapters cannot commit across databases.</p>
           <p>Each worker needs its complete key for normal reads. A <a href="#recovery">split backup</a> lets custodians recover a lost key.</p>
-          <p><a href="./spec/#implementation-guide-independent-data-sources">Plan access, rotation and recovery</a> or <a href="#store-keys">try the two keys in your browser</a>.</p>
+          <p><a href="./spec/#implementation-guide-independent-data-sources">Plan access, rotation and recovery</a> or <a href="#store-keys">test a misrouted invoice in your browser</a>.</p>
         </div>
         <div>
           <h3>Run the two-store check</h3>

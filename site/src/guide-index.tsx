@@ -16,7 +16,7 @@ const groups = [
     ["permissions", "PostgreSQL permissions"],
   ]],
   ["Manage access", [
-    ["store-keys", "Try different keys"],
+    ["store-keys", "Branch keys and access"],
     ["independent-stores", "Separate databases"],
     ["recovery", "Recover a key"],
   ]],
@@ -66,7 +66,9 @@ export function GuideHeader() {
       <h1>Guides</h1>
       <nav aria-label="Resources">
         <a href="./#demo">Try the demo</a>
-        <a className="doc-action" href="./spec/">Spec<span>ification</span></a>
+        <a className="guide-extra" href="#when">Use cases</a>
+        <a href="./spec/">Spec<span>ification</span></a>
+        <a className="guide-extra doc-action" href="#start">Install</a>
       </nav>
     </header>
   </>
@@ -86,12 +88,37 @@ export function GuideIndex() {
     setQuery("")
     search.current?.focus()
   }
+  useEffect(()=>{
+    if (term || button.current?.offsetWidth) return
+    const link = document.querySelector<HTMLElement>(".guide-topics [aria-current]")
+    const list = link?.closest<HTMLElement>(".chapter-list")
+    if (!link || !list) return
+    const item = link.getBoundingClientRect()
+    const panel = list.getBoundingClientRect()
+    if (item.top<panel.top || item.bottom>panel.bottom) list.scrollTop += item.top-panel.top-panel.height/2
+  },[current,term])
   // A restored or bookmarked sample can change the heading after navigation.
   useEffect(()=>{
     if (!current) return
     const heading = document.getElementById(current)?.querySelector("h2")
     document.title = (heading?.textContent || "Integration") + " | Señuelo guides"
   },[current,sample])
+  useEffect(()=>{
+    function shortcut(event:KeyboardEvent) {
+      if (event.key!=="/" || event.isComposing || event.defaultPrevented ||
+          event.altKey || event.ctrlKey || event.metaKey) return
+      if (event.target instanceof HTMLElement &&
+          (event.target.isContentEditable || event.target.closest("input,textarea,select"))) return
+      event.preventDefault()
+      if (button.current?.offsetWidth) expand(true)
+      requestAnimationFrame(()=>{
+        search.current?.focus()
+        search.current?.select()
+      })
+    }
+    document.addEventListener("keydown",shortcut)
+    return ()=>document.removeEventListener("keydown",shortcut)
+  },[])
   useEffect(()=>{
     function follow() {
       const target = document.querySelector<HTMLElement>(".guide-reader :target")
@@ -117,6 +144,17 @@ export function GuideIndex() {
     return ()=>window.removeEventListener("hashchange",follow)
   },[])
   return <div className="chapter-list" onKeyDown={e=>{
+    if (e.altKey || e.metaKey || e.ctrlKey || e.nativeEvent.isComposing) return
+    if (e.key==="ArrowUp" || e.key==="ArrowDown") {
+      const links = [...e.currentTarget.querySelectorAll<HTMLAnchorElement>("nav a")]
+      const index = links.findIndex(link=>link===e.target)
+      if (index<0 && e.target!==search.current) return
+      e.preventDefault()
+      const next = index+(e.key==="ArrowDown" ? 1 : -1)
+      if (next<0) search.current?.focus()
+      else links[next]?.focus()
+      return
+    }
     if (e.key!=="Escape") return
     e.preventDefault()
     if (query) clear()
@@ -135,14 +173,14 @@ export function GuideIndex() {
       <div className="guide-filter">
         <MagnifyingGlassIcon aria-hidden="true" size={18}/>
         <input ref={search} type="search" name="guide" autoComplete="off" spellCheck={false}
-          aria-label="Find a guide" placeholder="Topic or language…" value={query} onChange={e=>setQuery(e.target.value)}
+          aria-label="Find a guide" aria-keyshortcuts="/" placeholder="Search guides" value={query} onChange={e=>setQuery(e.target.value)}
           onKeyDown={e=>{
             if (e.key==="Enter" && !e.nativeEvent.isComposing && term && matches.length) {
               e.preventDefault()
               document.querySelector<HTMLAnchorElement>(".guide-topics a")?.click()
             }
           }}/>
-        {query && <button type="button" aria-label="Clear guide search" onClick={clear}><XIcon size={16} aria-hidden="true"/></button>}
+        {query ? <button type="button" aria-label="Clear guide search" onClick={clear}><XIcon size={16} aria-hidden="true"/></button> : <kbd aria-hidden="true">/</kbd>}
       </div>
       <p role="status" className={matches.length ? "sr-only" : "guide-empty"}>
         {term && (matches.length ? matches.length + (matches.length===1 ? " guide" : " guides") : "No guides found. Try “keys” or “decoys”.")}

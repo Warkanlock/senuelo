@@ -16,9 +16,32 @@ const south = branch(
   "south", southKey, "accounts@example.org", 80, decoys
 )
 
+// Each worker is already authorized to resend the invoice in its own branch.
+// Reject a misrouted job before loading a key or opening either database.
+function invoiceFor(worker, job, lookup) {
+  if (worker.branch !== job.branch) return null
+  return lookup(worker.branch, job.customer_id)
+}
+
+const northWorker = { branch: "north" }
+const southWorker = { branch: "south" }
+const northJob = { branch: "north", customer_id: 42 }
+const southJob = { branch: "south", customer_id: 42 }
+let lookups = 0
+function lookup(branch, customerId) {
+  lookups++
+  assert.equal(customerId, 42)
+  if (branch === "north") return readEmail(north, northKey)
+  if (branch === "south") return readEmail(south, southKey)
+  throw new Error("Unknown branch")
+}
+
+assert.equal(invoiceFor(northWorker, southJob, lookup), null)
+assert.equal(invoiceFor(southWorker, northJob, lookup), null)
+assert.equal(lookups, 0)
 console.log("Total (USD)", total(north) + total(south))
-console.log(readEmail(north, northKey))
-console.log(readEmail(south, southKey))
+console.log(invoiceFor(northWorker, northJob, lookup))
+console.log(invoiceFor(southWorker, southJob, lookup))
 
 const rejected = { message: "Field operation failed" }
 assert.throws(() => readEmail(north, southKey), rejected)

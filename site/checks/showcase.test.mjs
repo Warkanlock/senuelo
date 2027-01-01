@@ -237,7 +237,7 @@ for(const width of [1440,390]) test("The interface follows a use case across pag
   await page.waitForURL("**/guides.html#flow")
   await page.goto(origin+"/guides.html#packed-examples")
   await guide("Python")
-  assert.equal(await page.locator("#examples samp").first().innerText(),"rot_8Kp2mQ")
+  assert.equal(await page.locator("#examples samp b").first().innerText(),"rot_8Kp2mQ")
 
   // A new language bookmark wins. In-place writes use Rust on the landing page.
   await page.goto(origin+"/guides.html#start-shell")
@@ -253,7 +253,7 @@ for(const width of [1440,390]) test("The interface follows a use case across pag
   await page.locator("#start").getByRole("button",{name:"Reset sample"}).click()
   await page.reload()
   await guide("PostgreSQL")
-  assert.equal(await page.locator("#examples samp").first().innerText(),"+12025550142")
+  assert.equal(await page.locator("#examples samp b").first().innerText(),"+12025550142")
   await tab("#examples","JavaScript").click()
   await page.locator("header").getByRole("link",{name:"Try the demo"}).click()
   await active("#start","JavaScript")

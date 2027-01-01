@@ -22,7 +22,7 @@ const examples = {
   locker: ["Run the locker example", "#locker-example"],
   billing: ["See the billing example", "#uses"],
   field: ["Store a field by reference", "#storage"],
-  sources: ["Try separate keys", "#store-keys"],
+  sources: ["Test a misrouted invoice", "#store-keys"],
   recovery: ["Restore with two custodians", "#recovery"]
 }
 
@@ -55,7 +55,7 @@ const scenarios: Scenario[] = [
   },
   {
     group:"Reporting", title:"Limit access by branch", field:"Billing email", example:"sources",
-    story:"North’s billing worker can recover its own customer’s email. The same key fails at South. Finance can still combine sales from both branches without either key.",
+    story:"North and South both have a customer 42. A South invoice lands on North’s queue. Check the worker’s permission before selecting a database and key. Finance can still total sales without either key.",
     terms:"multi tenant sqlite postgres postgresql multiple distributed databases data sources independent keys key management key distribution analytics export invoices"
   },
   {

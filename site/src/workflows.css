@@ -1,41 +1,56 @@
-/* The preset and its result stay together on both pages. */
-.workflow { overflow-wrap:anywhere; padding:clamp(.5rem,2cqi,1.5rem) 0; }
+/* The same editor, lookup and verification results appear in both readers. */
+.workflow { overflow-wrap:anywhere; }
 .workflow-run {
   display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  gap:1rem clamp(1.5rem,4cqi,3.5rem); align-items:start;
+  gap:1rem clamp(1.5rem,5cqi,4rem); align-items:start; padding-top:1.375rem;
+  border-top:1px solid var(--line); scroll-margin-bottom:.5rem;
 }
-.workflow-kicker { color:var(--signal); font:var(--code); }
-.workflow .workflow-story h3 { margin:.5rem 0; font:var(--heading-3); letter-spacing:-.04em; }
-.workflow .workflow-story h3 + p { margin:0; max-width:55ch; }
-.workflow-actions,.run-job,.inspect-job,.receipt-line,.local-run summary,.guide-route {
+.workflow .workflow-story h3 { margin:0; font:var(--heading-5); letter-spacing:-.035em; }
+.workflow .workflow-story h3 + p { margin-top:.5rem; max-width:54ch; }
+.workflow-story h3:focus { outline:none; }
+.workflow-story p code { font-weight:500; color:var(--ink); }
+.workflow-links,.workflow-actions,.run-job,.inspect-job,.receipt-line,.local-run summary,.guide-route,
+.queue-editor > span {
   display:flex; align-items:center; gap:.5rem; flex-wrap:wrap;
 }
-.workflow-actions { gap:.25rem 1.125rem; }
-.workflow-actions .run-job,.workflow-actions .inspect-job {
-  min-height:2.75rem; font:var(--button-sm); text-decoration:none;
+.workflow-links,.workflow-actions { gap:.125rem 1.25rem; }
+.workflow-actions button,.workflow-links .inspect-job {
+  min-height:2.75rem; font:var(--button-sm); color:var(--signal); text-decoration:none;
 }
 .workflow-actions .run-job {
-  color:var(--signal); border:1px solid #687ca1; border-radius:.375rem; padding:.5rem 1rem;
+  border-radius:var(--radius); padding:.5rem 1rem; background:var(--accent); color:white;
   justify-content:center;
 }
-.workflow-actions .run-job:hover { background:var(--frost); border-color:var(--signal); }
-.inspect-job { color:var(--signal); }
-.inspect-job:hover { text-decoration:underline; }
-.receipt { grid-area:1/2/3/3; border-block:1px solid var(--line); }
-.receipt-line {
-  justify-content:space-between; gap:.25rem .75rem; padding:.75rem 0;
+.workflow-actions .run-job:hover { background:var(--ink); }
+.workflow-actions button:not(.run-job):hover,.inspect-job:hover { text-decoration:underline; text-underline-offset:.22rem; }
+.queue-editor { display:block; margin:1rem 0 .75rem; }
+.queue-editor > span { justify-content:space-between; gap:.125rem .5rem; margin-bottom:.375rem; font:var(--button-sm); }
+.queue-editor small,.receipt-line small { font:var(--body-6); color:var(--muted); }
+.queue-editor textarea {
+  display:block; width:100%; resize:vertical; min-height:2.75rem; padding:.625rem .75rem;
+  color:var(--ink); background:var(--paper); font:500 1rem/1.375 var(--mono);
+  border-radius:var(--radius); border:1px solid var(--control); overflow-wrap:anywhere;
 }
+.queue-editor textarea[aria-invalid=true] { border-color:#a23421; }
+.queue-editor textarea:hover,.queue-editor textarea:focus { border-color:var(--accent); }
+.receipt { min-width:0; scroll-margin-bottom:.5rem; }
+.receipt-line { justify-content:space-between; gap:.125rem .75rem; padding:.75rem 0; }
 .receipt-line > * { min-width:0; }
-.receipt-line > span { display:flex; align-items:center; gap:.375rem; color:var(--copy); font:var(--body-6); }
+.receipt-line > span { display:flex; align-items:baseline; flex-wrap:wrap; gap:.125rem .75rem; color:var(--copy); font:var(--body-6); }
+.receipt-line small { font:var(--data); }
 .receipt-line b,.receipt-line code { font:500 .875rem/1.4 var(--mono); }
 .receipt-line b span { padding-left:.375rem; }
 .receipt > .receipt-line { border-bottom:1px solid var(--line); }
-.receipt-worker { padding:.875rem 0 .625rem; }
+.receipt > .receipt-line:first-child { padding-top:0; }
+.receipt-worker { padding:.875rem 0 0; }
 .receipt-worker strong { display:block; font:var(--button-sm); }
 .receipt .receipt-worker p { margin:.5rem 0 .25rem; color:var(--copy); font:var(--body-3); }
 .receipt-worker .receipt-line { padding:.5rem 0; }
-.receipt-worker .receipt-line svg { color:#13734a; flex:none; }
-.receipt-worker .receipt-line:first-child b { font-size:1rem; font-weight:600; }
+.receipt-worker .receipt-line:first-child b { font-size:1rem; font-weight:600; color:#0c6248; }
+.job-diagnosis { margin-top:.625rem; border-left:2px solid #af442b; padding-left:.875rem; }
+.job-diagnosis strong { color:#952d19; }
+.job-diagnosis b { display:block; font:var(--code); margin-top:.5rem; }
+.workflow-links { margin-top:1rem; padding-top:.5rem; border-top:1px solid var(--line); }
 .workflow .local-run { border-block:1px solid var(--line); margin-top:1rem; }
 .local-run summary {
   color:var(--signal); font:var(--button-md); min-height:2.75rem;
@@ -53,36 +68,35 @@
 #quickstart { container-type:inline-size; margin:1.25rem 0 2rem; }
 
 #quickstart h3 { font:var(--heading-4); }
-.guide-route { gap:.625rem 1.5rem; font:var(--button-sm); margin-top:1.25rem; }
-.guide-route a { display:inline-flex; align-items:center; min-height:2.75rem; }
-.compatibility {
-  display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:.875rem 2rem; background:#eef3fd; padding:1.25rem 1.5rem .75rem;
-  border-radius:.75rem; margin:1rem 0 1.75rem; overflow-wrap:anywhere;
+.guide-route { gap:0 1.5rem; font:var(--button-sm); margin-top:1rem; }
+.guide-route a { display:inline-block; padding:.75rem 0; min-height:2.75rem; }
+@container (width < 30rem) {
+  .guide-route span { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
 }
-.compatibility > div { display:flex; align-items:baseline; flex-wrap:wrap; gap:.375rem .75rem; }
-.compatibility > div a { font:500 .875rem/1.35 var(--mono); }
-.compatibility > div span { flex-basis:100%; font:var(--body-6); color:var(--copy); }
-.compatibility details { grid-column:1/-1; border-top:1px solid #c9d6ed; }
-.compatibility details:target { scroll-margin-top:1rem; }
-.compatibility summary { font:var(--button-sm); padding:.75rem 0; }
-.compatibility details p { max-width:76ch; margin:.5rem 0 1rem; }
-@media(max-width:55rem) { .compatibility { grid-template-columns:100%; gap:.75rem; padding:1rem; } }
 @container (width < 48rem) {
-  .workflow-run { grid-template-columns:100%; gap:1rem; }
-  .workflow .workflow-story h3 { font:var(--heading-4); }
-  .receipt { grid-area:auto; }
+  .workflow-run { grid-template-columns:minmax(0,1fr); gap:1rem; padding-top:1rem; }
+  .receipt { border-top:1px solid var(--line); padding-top:.75rem; }
 }
 @container (width < 27rem) {
-  .workflow .workflow-story h3,#quickstart h3 { font:var(--heading-5); }
-  .workflow-actions { gap:.125rem .75rem; }
+  .workflow .workflow-story h3,#quickstart h3 { font:var(--heading-6); }
+  .workflow .workflow-story h3 + p { font:var(--body-6); }
+  .workflow-actions,.workflow-links { gap:0 .875rem; }
   .workflow-actions .run-job { padding-inline:.75rem; }
+  .workflow-actions .run-job svg { display:none; }
+  .queue-editor { margin:.625rem 0; }
+  .receipt-line,.receipt-worker .receipt-line { padding:.375rem 0; }
+  .receipt-worker { padding-top:.625rem; }
+  .receipt-line b,.receipt-line code { font-size:.8125rem; }
+  .receipt-line > span { gap:.125rem .375rem; }
   .local-run summary { font:var(--button-sm); }
   .local-run summary svg { display:none; }
 }
-@media (scripting:none),print {
-  .workflow-actions button,.receipt-worker p { display:none; }
+@container (width < 22rem) {
+  .queue-editor > span { align-items:start; }
+  .receipt-worker .receipt-line > span { justify-content:space-between; width:100%; }
+  .workflow-actions .run-job { flex-basis:100%; }
+  .workflow-actions { justify-content:space-between; }
 }
-@media (forced-colors:active) {
-  .workflow-actions .run-job { border:1px solid ButtonText; }
+@media (scripting:none),print {
+  .workflow-actions { display:none; }
 }

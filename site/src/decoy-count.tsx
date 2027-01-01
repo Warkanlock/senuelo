@@ -28,7 +28,7 @@ export function DecoyCount({count,changeCount,decoys}:CountProps) {
         onFocus={e=>{retained.current=decoys; e.currentTarget.select()}}
         onBlur={()=>{retained.current=undefined; setBlank(false)}}
         onChange={e=>e.currentTarget.value==="" ? setBlank(true) : update(e.currentTarget.valueAsNumber)}/>
-      {count===1?"decoy":"decoys"}
+      <span>{count===1?"decoy":"decoys"}</span>
     </label>
     <button type="button" aria-label="Add decoy" disabled={count===255} onClick={()=>update(count+1)}>
       <PlusIcon size={14} weight="bold" aria-hidden="true"/>

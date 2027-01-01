@@ -130,12 +130,15 @@ test("Visitors can try a value locally, compare the database copy and run the in
       await page.getByRole("button",{name:"Run order 84"}).waitFor()
       assert.equal(await page.locator("#storage > div button").count(),1)
       assert.match(await page.locator(".purpose").innerText(),/Alpha/)
-      const metadata = await page.locator(".hero-resources").innerText()
+      assert.equal(await page.locator(".purpose a").getAttribute("href"),"#limits")
+      assert.equal(await page.getByRole("link",{name:"Versions",exact:true}).getAttribute("href"),"#compatibility")
+      assert.equal(await page.locator(".pond .water").evaluate(el=>el.getAnimations({subtree:true}).length),0)
+      const metadata = await page.getByRole("contentinfo").innerText()
       assert.match(metadata,/MIT/)
       assert.match(metadata,/v[0-9]/)
       if (Number(process.env.SENUELO_STARS)>0) assert.ok(metadata.includes(process.env.SENUELO_STARS+" star"))
       else assert.doesNotMatch(metadata,/0 stars/)
-      assert.equal(await page.locator("#storage").getByRole("link",{name:"Explore use cases"}).getAttribute("href"),"#when")
+      assert.equal(await page.locator("#storage").getByRole("link",{name:"Edit a job"}).getAttribute("href"),"#when")
       const cases = await page.locator("#when").boundingBox()
       assert.ok(cases.y<(await page.locator("#how").boundingBox()).y)
       assert.equal(await page.locator("#how + #demo").count(),1)
@@ -155,7 +158,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
       await tab.goto(base)
       const hero = tab.getByRole("button",{name:"Run order 84"})
       const panel = tab.locator("#case-order")
-      const again = panel.getByRole("button",{name:"Run again"})
+      const alternate = panel.getByRole("button",{name:"Try ID 85"})
       const value = tab.locator("#demo-value")
       const ref = tab.locator(".film-source dd code").first()
       const receipt = panel.locator(".receipt")
@@ -168,7 +171,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
           [phone,"No value returned","No value returned"])
         assert.equal(await receipt.locator(".receipt-line").count(),5)
         assert.match(await receipt.innerText(),/Order 84\s+\$120/)
-        assert.equal(await tab.locator("#when input:checked").inputValue(),"order")
+        assert.equal(await tab.locator("#when select").inputValue(),"order")
         assert.equal(tab.url(),base)
       }
       await hero.waitFor()
@@ -177,10 +180,12 @@ test("Visitors can try a value locally, compare the database copy and run the in
       await panel.locator("h3:focus").waitFor()
       await check()
       if (shots) await tab.screenshot({path:join(shots,"first-result-"+width+".png")})
-      await again.press("Enter")
-      await panel.getByText(/Run 2 complete/).waitFor({state:"attached"})
+      await alternate.press("Enter")
+      await panel.getByText(/0 of 4 rows/).waitFor()
+      await panel.getByRole("button",{name:"Retry ID 84"}).press("Enter")
+      await panel.getByText(/Run 3 complete/).waitFor({state:"attached"})
       await check()
-      assert.ok(await again.evaluate(el=>el===document.activeElement && el.getBoundingClientRect().bottom<=innerHeight))
+      assert.ok(await alternate.evaluate(el=>el===document.activeElement && el.getBoundingClientRect().bottom<=innerHeight))
       await tab.locator(".case-picker select").selectOption("supplier")
       await value.fill("edited supplier")
       const reference = await ref.innerText()
@@ -191,17 +196,19 @@ test("Visitors can try a value locally, compare the database copy and run the in
       assert.equal(await ref.innerText(),reference)
       assert.equal(await tab.locator(".case-picker select").inputValue(),"supplier")
       await tab.evaluate(()=>{crypto.getRandomValues=()=>{ throw Error("Unavailable") }})
-      await again.click()
+      await hero.click()
       await receipt.getByText(/Couldn’t run these checks/).waitFor()
       assert.equal(await receipt.locator(".check-results").count(),0)
       await tab.evaluate(()=>{delete crypto.getRandomValues})
-      await again.click()
+      await panel.locator(".run-job").click()
       await receipt.locator(".check-results").waitFor()
       await check()
       // A selection made before the next frame cancels the previous reveal.
       await tab.evaluate(()=>{
         document.querySelector(".hero-action button").click()
-        document.querySelector('#when [value="integration"]').click()
+        const select = document.querySelector("#when select")
+        select.value = "integration"
+        select.dispatchEvent(new Event("change",{bubbles:true}))
       })
       await tab.locator("#case-integration").waitFor()
       assert.equal(await tab.locator("#when .check-results").count(),0)
@@ -217,7 +224,68 @@ test("Visitors can try a value locally, compare the database copy and run the in
     }
   })
 
-  await t.test("The static first action works while hydration waits and native radio choices survive", async t=>{
+  await t.test("The queue editor separates validation, lookup and incomplete reads", async t=>{
+    for (const [width,height] of [[320,660],[390,844],[1440,900]]) {
+      const tab = await browser.newPage({offline:true,hasTouch:true,viewport:{width,height}})
+      t.after(()=>tab.close())
+      tab.setDefaultTimeout(3500)
+      await tab.route("**/*",serve)
+      await tab.goto(base+"#when")
+      const panel = tab.locator("#case-order")
+      const job = panel.getByRole("textbox",{name:"Queue message"})
+      const report = panel.locator(".receipt")
+      const execute = panel.locator(".run-job")
+      const button = name=>panel.getByRole("button",{name,exact:true})
+      await job.waitFor()
+      const initial = await tab.evaluate(()=>JSON.stringify([location.href,sessionStorage,localStorage]))
+      const requests = []
+      tab.on("request",r=>requests.push(r.url()))
+      for (const [draft,expected] of [
+        ["{","Check the JSON"],["null","Missing order_id"],["[]","Missing order_id"],
+        ['{"order_id":"84"}',"Check order_id"],['{"order_id":0}',"Check order_id"],
+        ['{"order_id":84.1}',"Check order_id"],['{"order_id":9007199254740992}',"Check order_id"],
+        ['{"order_id":84,"phone":"example-only-123"}',"The job includes extra fields"]
+      ]) {
+        await job.fill(draft)
+        assert.equal(await panel.locator(".check-results,.job-diagnosis").count(),0)
+        await execute.click()
+        await report.getByText(expected,{exact:true}).waitFor()
+        assert.match(await report.innerText(),/0 lookups/)
+        assert.doesNotMatch(await report.innerText(),/example-only-123/)
+        assert.ok(!(await panel.locator(".local-run").textContent()).includes("example-only-123"))
+        assert.equal(await job.getAttribute("aria-invalid"),"true")
+      }
+      await job.fill('{"order_id":91}')
+      await job.press("Control+Enter")
+      await report.getByText("Wrong ID 91").waitFor()
+      assert.match(await report.innerText(),/0 of 4 rows/)
+      assert.equal(await job.getAttribute("aria-invalid"),null)
+      await job.fill('  { "order_id": 84 }  ')
+      await execute.press("Enter")
+      await report.locator(".check-results").waitFor()
+      assert.equal(await report.locator("code").innerText(),'{"order_id":84}')
+      assert.deepEqual(await report.locator("small").allTextContents(),["4/4 rows","0/4 rows","3/4 rows"])
+      for (const [name,expect,retry] of [
+        ["Include phone","0 lookups","Retry with ID only"],["Try ID 85","0 of 4 rows","Retry ID 84"],
+        ["Omit one row","3 of 4 rows","Fetch all 4 rows"]
+      ]) {
+        await button(name).tap()
+        await report.getByText(new RegExp(expect)).waitFor()
+        assert.ok(!(await report.innerText()).includes(phone))
+        assert.equal(await panel.locator(".local-run samp").count(),0)
+        assert.ok(await tab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+        if (shots && name==="Omit one row") await tab.screenshot({path:join(shots,"incomplete-"+width+".png")})
+        await button(retry).tap()
+        await report.getByText(phone,{exact:true}).waitFor()
+        assert.equal(await job.inputValue(),'{"order_id":84}')
+      }
+      assert.equal(await tab.evaluate(()=>JSON.stringify([location.href,sessionStorage,localStorage])),initial)
+      assert.deepEqual(requests,[])
+      await tab.close()
+    }
+  })
+
+  await t.test("The static first action and all six local commands work while hydration waits", async t=>{
     const tab = await browser.newPage({offline:true})
     t.after(()=>tab.close())
     tab.setDefaultTimeout(3500)
@@ -231,13 +299,14 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.equal(await first.getAttribute("href"),"#when")
     await first.click()
     await tab.waitForURL(base+"#when",{waitUntil:"commit"})
-    await tab.locator("#when .case-choice").filter({hasText:"Supplier payments"}).click()
-    await tab.locator("#case-supplier .local-run summary").click()
-    assert.match(await tab.locator("#case-supplier pre").innerText(),/node workflow.mjs supplier/)
+    await tab.locator("#when .static-jobs summary").click()
+    assert.equal(await tab.locator(".static-jobs code:visible").count(),6)
+    await tab.locator("#case-order .local-run summary").click()
+    assert.match(await tab.locator("#case-order pre").innerText(),/node workflow.mjs order/)
     pending.resolve()
     await tab.getByRole("button",{name:"Run order 84"}).waitFor()
-    assert.equal(await tab.locator("#when input:checked").inputValue(),"supplier")
-    assert.ok(await tab.locator("#case-supplier").isVisible())
+    assert.equal(await tab.locator("#case-order .local-run").getAttribute("open"),"")
+    await tab.locator("#when select").selectOption("supplier")
     await tab.locator("#case-supplier .run-job").click()
     await tab.locator("#case-supplier .check-results").waitFor()
   })
@@ -306,7 +375,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
   await t.test("Section links keep headings below the sticky header", async ()=>{
     const nav = page.locator("#mast-links")
     const footer = page.getByRole("contentinfo")
-    assert.deepEqual(await nav.getByRole("link").allInnerTexts(),["Use cases","How it works","Demo","Limits and FAQ","Guides","Install"])
+    assert.deepEqual(await nav.getByRole("link").allInnerTexts(),["Queue test","How it works","Demo","Limits and FAQ","Guides","Install"])
     assert.equal(await page.getByRole("navigation",{name:"On this page"}).count(),0)
     for (const width of [1440,850,390,320]) {
       await page.setViewportSize({width,height:900})
@@ -320,7 +389,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
       }
     }
     await page.setViewportSize({width:1440,height:900})
-    await footer.getByRole("link",{name:"Use cases"}).click()
+    await footer.getByRole("link",{name:"Queue test"}).click()
     await page.waitForURL(base+"#when")
     await footer.getByRole("link",{name:"Try it in your browser"}).click()
     await page.waitForURL(base+"#demo")
@@ -346,10 +415,10 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await text.getByRole("link",{name:"Read the walkthrough"}).waitFor()
     assert.equal(await text.locator("#key-lookup button:visible,#demo input:visible").count(),0)
     assert.equal(await text.locator("#when button:visible").count(),0)
-    assert.equal(await text.getByRole("radio").and(text.locator("#when input")).count(),6)
-    await text.locator("#when .case-choice").filter({hasText:"Supplier payments"}).click()
-    assert.match(await text.locator("#when article:visible").innerText(),/Payment service/)
-    assert.equal(await text.locator("#when article:visible a.inspect-job").getAttribute("href"),"./guides.html#run-supplier")
+    await text.locator(".static-jobs summary").click()
+    assert.equal(await text.locator(".static-jobs code:visible").count(),6)
+    assert.match(await text.locator("#when article:visible").innerText(),/Notification worker/)
+    assert.equal(await text.getByRole("link",{name:"Supplier payments",exact:true}).getAttribute("href"),"./guides.html#run-supplier")
     assert.equal(await text.locator('#when a[href="./guides.html#store-keys"]').count(),0)
     assert.equal(await text.locator("#start [role=tab]:visible").count(),0)
     await text.getByRole("link",{name:/View all seven examples/}).waitFor()
@@ -360,6 +429,36 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await text.locator("#case-results summary").last().click()
     await text.locator("#case-results details[open] a").waitFor()
     assert.equal(await text.locator('#store-keys a[download][href="./branches.mjs"]').count(),1)
+  })
+
+  await t.test("Both JavaScript installers put the setup and copy control in the first viewport",async t=>{
+    const tab = await browser.newPage({offline:true,reducedMotion:"reduce",hasTouch:true})
+    t.after(()=>tab.close())
+    await tab.route("**/*",serve)
+    for (const [width,height] of [[320,660],[390,844],[1024,768],[1440,900]]) {
+      await tab.setViewportSize({width,height})
+      for (const guide of [false,true]) {
+        await tab.goto(base+(guide ? "guides.html" : "")+"#start")
+        const install = tab.locator(".interfaces")
+        const copy = install.getByRole("button",{name:/Copy commands/})
+        await tab.locator('a[download="sample_order_rows.mjs"]').first().waitFor()
+        await tab.evaluate(()=>document.fonts.ready)
+        const meta = install.locator(".install-meta")
+        assert.match(await meta.innerText(),/Pickup alerts[\s\S]*3 decoys · separate encrypted rows[\s\S]*main.*v2/)
+        assert.match(await install.locator(".prerequisites").innerText(),/Node.js 22\+ and curl.*Bash or Zsh.*empty folder/)
+        const top = (await copy.boundingBox()).y
+        for (const item of [install.getByRole("tab",{name:"JavaScript",selected:true}),meta,install.locator(".prerequisites")]) {
+          const bounds = await item.boundingBox()
+          assert.ok(bounds.y>=0 && bounds.y+bounds.height<=top, "Setup must precede copy at "+width)
+        }
+        const box = await copy.boundingBox()
+        assert.ok(box.width>=44 && box.height>=44 && box.y+box.height<=height,"Copy at "+width)
+        if (shots) await tab.screenshot({path:join(shots,(guide?"guide":"home")+"-install-"+width+".png")})
+        await meta.getByRole("link",{name:/main.*v2/}).click()
+        await tab.locator(".compatibility[open]").waitFor()
+        assert.equal(new URL(tab.url()).hash,guide ? "#versions" : "#compatibility")
+      }
+    }
   })
 
   await t.test("Install tabs pair each command with the right example and output", async t=>{
@@ -426,7 +525,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     tab.on("pageerror",error=>errors.push(error.message))
     await tab.route("**/*",serve)
     await tab.goto(base)
-    await tab.getByRole("link",{name:"Explore use cases"}).click()
+    await tab.getByRole("link",{name:"Edit a job"}).click()
     await tab.waitForURL(base+"#when")
     const demo = tab.locator("#demo")
     const picker = demo.getByRole("combobox",{name:"Use case"})
@@ -439,17 +538,15 @@ test("Visitors can try a value locally, compare the database copy and run the in
       ["Credential rotation","rot_8Kp2mQ","Rotation worker","integrations.token_ref","tenant/7/integration/57/token","integration_id",57,["rot_3Jd5bW","rot_9Vs1cT","rot_6Rx4nZ"]],
       ["Membership checks","MBR-2784","Eligibility service","members.member_ref","tenant/7/member/28/id","member_row",28,["MBR-5607","MBR-1701","MBR-9825"]]
     ]) {
-      const choice = tab.locator("#when .case-choice").filter({hasText:scenario})
-      if (width===390) await choice.tap()
-      else await choice.getByRole("radio").press("Space")
+      await tab.locator("#when").getByRole("combobox",{name:"Example"}).selectOption({label:scenario})
       const panel = tab.locator("#when article:visible")
       assert.equal(await panel.count(),1)
       assert.ok(await tab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-      assert.deepEqual(JSON.parse(await panel.locator(".receipt code").textContent()),{[message]:id})
+      assert.deepEqual(JSON.parse(await panel.locator(".queue-editor textarea").inputValue()),{[message]:id})
       assert.ok((await panel.innerText()).includes(service))
       assert.ok(!(await panel.innerText()).includes(value))
       assert.equal(await ref.innerText(),previous,"Previewing a task must preserve the current demo")
-      await panel.getByRole("button",{name:"Run workflow",exact:true}).click()
+      await panel.getByRole("button",{name:"Test message",exact:true}).click()
       await panel.locator(".check-results").waitFor()
       assert.deepEqual(await panel.locator(".check-results b").allTextContents(),[value,"No value returned","No value returned"])
       assert.ok(!(await panel.locator(".receipt > .receipt-line").allInnerTexts()).join(" ").includes(value))
@@ -538,18 +635,18 @@ test("Visitors can try a value locally, compare the database copy and run the in
     assert.equal(await demo.locator("#demo-value").inputValue(),"ACCT-4827")
     await demo.locator("#demo-value").fill("ACCT-0000")
     const edited = await ref.innerText()
-    const selected = tab.locator("#when input:checked")
+    const selected = tab.locator("#when select")
     assert.equal(await selected.inputValue(),"supplier")
-    await selected.press("ArrowDown")
+    await selected.selectOption("integration")
     assert.equal(await selected.inputValue(),"integration")
     assert.equal(await ref.innerText(),edited)
-    await selected.press("ArrowUp")
+    await selected.selectOption("supplier")
     await tab.locator("#when button[aria-current]").click()
     assert.equal(await ref.innerText(),edited)
     assert.equal(await demo.locator("#demo-value").inputValue(),"ACCT-0000")
   })
 
-  await t.test("Search public use cases, compare the two keys and open the selected workflow", async t=>{
+  await t.test("Test a misrouted invoice, enforce branch access and run the SQLite example", async t=>{
     const finder = await browser.newPage({offline:true,reducedMotion:"reduce"})
     t.after(()=>finder.close())
     finder.setDefaultTimeout(5000)
@@ -559,7 +656,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     const filter = finder.getByRole("combobox",{name:"Filter by task"})
     const results = finder.locator("#case-results summary:visible")
     const stores = finder.locator("#store-keys")
-    const reads = stores.locator(".store-result code")
+    const response = stores.getByRole("status").first()
     for (const width of [1440,390,320]) {
       await finder.setViewportSize({width,height:800})
       await finder.goto(base)
@@ -584,19 +681,27 @@ test("Visitors can try a value locally, compare the database copy and run the in
         assert.ok(await results.count()>0,query)
       }
       await results.first().press("Enter")
-      await finder.getByRole("link",{name:"Try separate keys"}).press("Enter")
+      await finder.getByRole("link",{name:"Test a misrouted invoice"}).press("Enter")
       await finder.waitForURL(base+"guides.html#store-keys")
-      await reads.first().waitFor()
+      await stores.getByRole("heading",{name:/Which customer 42/}).waitFor()
       assert.equal(await search.isVisible(),false)
-      assert.deepEqual(await reads.allTextContents(),["Locked","Locked"])
       await stores.getByText("$200",{exact:true}).waitFor()
-      await stores.getByRole("button",{name:"North key"}).press("Enter")
-      assert.deepEqual(await reads.allTextContents(),["billing@example.org","Locked"])
-      await finder.getByRole("button",{name:"South key"}).press("Enter")
-      assert.deepEqual(await reads.allTextContents(),["Locked","accounts@example.org"])
-      await stores.getByRole("button",{name:"No key"}).press("Enter")
-      assert.deepEqual(await reads.allTextContents(),["Locked","Locked"])
-      await stores.getByText("$200",{exact:true}).waitFor()
+      assert.equal(await response.innerText(),"")
+      const run = stores.getByRole("button",{name:"Run the misrouted job"})
+      await run.press("Enter")
+      await response.getByText("accounts@example.org",{exact:true}).waitFor()
+      assert.match(await response.innerText(),/All 4 rows verified/)
+      assert.match(await stores.locator(".branch-guard code").innerText(),/worker.branch !== job.branch/)
+      await stores.getByRole("button",{name:"Check the branch and retry"}).press("Enter")
+      await response.getByText(/0 database reads/).waitFor()
+      assert.doesNotMatch(await response.innerText(),/accounts@example.org/)
+      assert.match(await response.innerText(),/billing@example.org/)
+      assert.deepEqual(await stores.locator(".branch-checks dd").allTextContents(),
+        ["4 rows · billing@example.org","4 rows · accounts@example.org","0 rows · No address"])
+      assert.ok(await finder.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+      await stores.getByRole("button",{name:"Reset exercise"}).press("Enter")
+      await run.waitFor()
+      assert.equal(await response.innerText(),"")
       assert.equal(await stores.locator("pre").isVisible(),false)
       await stores.locator("summary").press("Enter")
       await stores.locator("pre").waitFor()
@@ -604,6 +709,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
       assert.match(preview,/total\(north\) \+ total\(south\)/)
       assert.match(preview,/readEmail\(north, northKey\)/)
       assert.match(preview,/readEmail\(south, southKey\)/)
+      assert.match(preview,/assert.equal\(lookups, 0\)/)
       await stores.getByRole("button",{name:"Show full program"}).press("Enter")
       await stores.locator("pre:focus").waitFor()
       const source = await stores.locator("pre code").textContent()
@@ -666,13 +772,30 @@ test("Visitors can try a value locally, compare the database copy and run the in
       if (shots) await demo.screenshot({path:join(shots,"read-"+width+".png")})
       await input.fill("Temporary")
       assert.equal(await read.count(),0)
-      assert.equal(await service.locator(".recovered,[data-role]").count(),0)
+      assert.equal(await demo.locator(".recovered,[data-role]").count(),0)
       assert.ok((await inspectDecoys(demo)).every(v=>v.startsWith("Temp-") || v.endsWith("-rary")))
       await input.fill("")
       assert.equal(await demo.locator(".sample-pond").count(),0)
       assert.equal(await read.count(),0)
     }
     await page.setViewportSize({width:1440,height:900})
+  })
+
+  await t.test("Recovering a field keeps the controls and the result together",async ()=>{
+    for (const [width,height] of [[320,660],[390,844],[1440,900]]) {
+      await page.setViewportSize({width,height})
+      await page.goto(base+"#demo")
+      await demo.getByRole("button",{name:"Reset sample"}).click()
+      await page.evaluate(()=>document.fonts.ready)
+      await demo.evaluate(el=>el.scrollIntoView())
+      await trigger.click()
+      await demo.locator(".recovered").waitFor()
+      const bottom = await page.locator(".mast").evaluate(el=>el.getBoundingClientRect().bottom)
+      for (const selector of [".case-picker",".demo-value","#use-key",".film-return"]) {
+        const box = await demo.locator(selector).boundingBox()
+        assert.ok(box.y>=bottom && box.y+box.height<=height+1,selector+" at "+width)
+      }
+    }
   })
 
   await t.test("Recovery is immediate and Replay shows how the service found the original",async ()=>{
@@ -688,7 +811,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
       const film = demo.locator("#key-playback")
       const action = name=>demo.getByRole("button",{name,exact:true})
       assert.equal(await film.locator(".recovered,[data-role],[data-match]").count(),0)
-      assert.ok(!(await film.innerText()).includes(value))
+      assert.ok(!(await film.locator(".demo-panels").innerText()).includes(value))
       assert.equal(await action("Return").count(),0)
       await trigger.press("Enter")
       assert.equal(await film.locator(".recovered").innerText(),value)
@@ -774,13 +897,26 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await page.goto(base+"#demo")
     await input.fill("Testing")
     await trigger.click()
-    assert.ok(await service.locator(".recovered").evaluate(el=>{
+    assert.ok(await demo.locator(".recovered").evaluate(el=>{
       const {top,bottom} = el.getBoundingClientRect()
       return top>0 && bottom<=innerHeight
     }))
     assert.equal(await input.inputValue(),"Testing")
     await input.fill("Updated")
-    assert.equal(await service.locator(".recovered").count(),0)
+    assert.equal(await demo.locator(".recovered").count(),0)
+
+    // The visible area of a 1280px desktop window at 400% browser zoom.
+    await page.setViewportSize({width:320,height:234})
+    await trigger.press("Enter")
+    const output = demo.locator(".recovered")
+    assert.equal(await output.innerText(),"Updated")
+    assert.ok(await output.evaluate(el=>{
+      const {top,bottom} = el.getBoundingClientRect()
+      return document.activeElement===el && top>=document.querySelector(".mast").getBoundingClientRect().bottom && bottom<=innerHeight
+    }),"Focus must follow the result if the button scrolls out of view")
+    await page.keyboard.press("Tab")
+    assert.equal(await page.locator(".film-steps :focus").innerText(),"Reference")
+    await input.fill("Updated again")
   })
 
   await t.test("Keyboard users can follow the matching rows before the live graph", async ()=>{
@@ -794,11 +930,19 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await page.getByRole("button",{name:"Run order 84"}).press("Enter")
     await page.locator("#case-order h3:focus").waitFor()
     await page.keyboard.press("Tab")
+    await page.locator("#case-order textarea:focus").waitFor()
+    await page.keyboard.press("Tab")
     await page.locator("#case-order .run-job:focus").waitFor()
+    for (const name of ["Include phone","Omit one row"]) {
+      await page.keyboard.press("Tab")
+      assert.equal(await page.locator("#case-order :focus").innerText(),name)
+    }
     await page.keyboard.press("Tab")
     await page.locator('#case-order [aria-controls="demo"]:focus').waitFor()
     await page.keyboard.press("Enter")
     await page.waitForURL(base+"#demo")
+    await page.keyboard.press("Tab")
+    assert.ok(await demo.getByRole("button",{name:"Reset sample"}).evaluate(el=>el===document.activeElement))
     await page.keyboard.press("Tab")
     assert.ok(await demo.getByRole("combobox",{name:"Use case"}).evaluate(el=>el===document.activeElement))
     await page.keyboard.press("Tab")
@@ -812,13 +956,15 @@ test("Visitors can try a value locally, compare the database copy and run the in
     await page.keyboard.press("Tab")
     assert.ok(await demo.getByRole("button",{name:"Recover value"}).evaluate(el=>el===document.activeElement))
     await page.keyboard.press("Enter")
-    for (const duck of await demo.locator(".pond-ducks button").all()) {
-      await page.keyboard.press("Tab")
-      assert.ok(await duck.evaluate(el=>el===document.activeElement))
-    }
+    await page.keyboard.press("Tab")
+    assert.ok(await demo.getByRole("link",{name:"Continue in guides"}).evaluate(el=>el===document.activeElement))
     for (const label of ["Reference","Find rows","Open rows","Return"]) {
       await page.keyboard.press("Tab")
       assert.ok(await demo.getByRole("button",{name:label,exact:true}).evaluate(el=>el===document.activeElement))
+    }
+    for (const duck of await demo.locator(".pond-ducks button").all()) {
+      await page.keyboard.press("Tab")
+      assert.ok(await duck.evaluate(el=>el===document.activeElement))
     }
     for (const topic of ["reference","rows","service"]) {
       await page.keyboard.press("Tab")

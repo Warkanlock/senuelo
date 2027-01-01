@@ -44,7 +44,7 @@ flowchart TB
 2. Keep the amount readable in `invoices`. Store one reference in `customers.email_ref` and four encrypted rows in `field_values`. Three of those rows hold decoys. They never create customers or change the total.
 3. Send the branch totals to Finance. To resend a receipt, authorize the request at the branch and recover the address locally. Keep the key out of the report.
 
-In the [two-branch demo](https://blog.ignaciobrasca.com/senuelo/guides.html#store-keys), start with **No key**. The report shows $120 for North and $80 for South. Choose **North key** or **South key** to reveal only that branch's email. The total stays at $200.
+In the [two-branch exercise](https://blog.ignaciobrasca.com/senuelo/guides.html#store-keys), choose **Run the misrouted job**. The job names South, so the application selects South’s database and South’s key. All four rows verify and North sees the wrong address. Select **Check the branch and retry**. The application rejects the job before any database read. North can still read its own customer 42.
 
 To run the same report with two in-memory SQLite databases, save [`branches.mjs`](https://blog.ignaciobrasca.com/senuelo/branches.mjs) and [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) together. Use Node.js 22.13 or later for built-in SQLite support.
 
@@ -58,7 +58,7 @@ billing@example.org
 accounts@example.org
 ```
 
-The script holds both keys and prints both addresses to verify the example. It checks that swapping the keys fails in both directions. Separate keys limit access by branch. Decoys give a reader of a database copy four encrypted candidates for each address, with no visible marker for the real one. Anyone who obtains the branch key and data can still recover its addresses.
+The script holds both keys and prints both addresses to verify the example. It checks that misrouted jobs perform zero lookups and that swapping the keys fails in both directions. Separate keys limit access by branch. Decoys give a reader of a database copy four encrypted candidates for each address, with no visible marker for the real one. Anyone who obtains the branch key and data can still recover its addresses.
 
 The [SQLite and PostgreSQL adapters](Storage.md) each work within one database. Commit the reference and every encrypted entry together and read them in one consistent snapshot. Even [separate value rows](Storage.md#separate-value-rows) belong in the same transaction. The adapters cannot coordinate a write across independent databases.
 

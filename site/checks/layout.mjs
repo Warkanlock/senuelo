@@ -10,9 +10,6 @@ const files = new Map((await readdir(root, {recursive:true})).map(name => ["/sen
 files.set("/senuelo/", join(root,"index.html"))
 files.set("/senuelo/spec/", join(root,"spec/index.html"))
 const spec = await readFile(join(root,"spec/index.html"),"utf8")
-// A 404 can appear at any nesting depth. Its recovery link must be absolute.
-const missingPage = await readFile(join(root, "404.html"), "utf8")
-assert.match(missingPage, /<a\b[^>]*href="https:\/\/blog\.ignaciobrasca\.com\/senuelo\/"/)
 const guidesURL = "https://example.invalid/senuelo/guides.html"
 async function assertOnlyGuide(page, hash) {
   await page.locator(hash).waitFor()
@@ -47,6 +44,37 @@ try {
   context.setDefaultTimeout(6000)
   await mkdir(shots, {recursive: true})
 
+  // GitHub Pages serves the same recovery document at any depth, without scripts.
+  const missing = await browser.newPage({offline:true,javaScriptEnabled:false,viewport:{width:320,height:660}})
+  const project = "https://blog.ignaciobrasca.com/senuelo/"
+  await missing.route("**/*",route=>{
+    const url = new URL(route.request().url())
+    if (url.href===project+"old/topic/name") return route.fulfill({status:404,path:join(root,"404.html")})
+    const asset = files.get(url.pathname)
+    if (asset && url.href.startsWith(project)) return route.fulfill({path:asset})
+    return serve(route)
+  })
+  const response = await missing.goto(project+"old/topic/name")
+  assert.equal(response.status(),404)
+  assert.match(await missing.locator("h1").innerText(),/Page not found/)
+  assert.deepEqual(await missing.locator("nav a").evaluateAll(links=>links.map(link=>link.href)),
+    [project,project+"guides.html",project+"spec/"])
+  assert.ok(await missing.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  await missing.close()
+
+  const zoomed = await context.newPage()
+  await zoomed.setViewportSize({width:320,height:660})
+  await zoomed.emulateMedia({forcedColors:"active"})
+  await zoomed.goto(guidesURL+"#sample")
+  await zoomed.addStyleTag({content:"html { font-size:200% !important; }"})
+  await zoomed.evaluate(()=>document.fonts.ready)
+  for (const chapter of ["sample","flow","value-rows","use-cases","packed-examples","start","benchmarks"]) {
+    await zoomed.goto(guidesURL+"#"+chapter)
+    await zoomed.locator("#"+chapter).waitFor()
+    assert.ok(await zoomed.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),chapter+" at double text size")
+  }
+  await zoomed.close()
+
   for (const width of [1440, 1024, 768, 390, 320]) {
     // A fragment change can retain the previous viewport's selected tabs.
     const page = await context.newPage()
@@ -65,7 +93,7 @@ try {
     }
     const topics = page.locator(".guide-topics")
     const toggle = page.getByRole("button",{name:"All guides",exact:true})
-    const compact = width < 880
+    const compact = width <= 896
     const checkGuide = async hash => {
       await topics.locator(`a[href="${hash}"][aria-current="page"]`).waitFor({state:"attached"})
       await assertOnlyGuide(page,hash)
@@ -126,10 +154,19 @@ try {
       assert.equal(await flow.locator(".input-values dt").count(),Math.min(count+1,4))
       await assertFits()
     }
+    const filter = topics.getByRole("searchbox",{name:"Find a guide"})
+    await page.keyboard.press("/")
+    await topics.locator("input:focus").waitFor()
+    await filter.fill("Python")
+    await filter.press("ArrowDown")
+    await topics.locator('a[href="#start-python"]:focus').waitFor()
+    await page.keyboard.press("ArrowUp")
+    await topics.locator("input:focus").waitFor()
+    await filter.press("Escape")
     if (compact) {
+      await toggle.press("Escape")
       await toggle.press("Enter")
       await topics.waitFor()
-      const filter = topics.getByRole("searchbox",{name:"Find a guide"})
       await filter.fill("no match")
       await topics.getByText(/No guides found/).waitFor()
       await assertFits()
@@ -820,6 +857,14 @@ try {
     await page.keyboard.press("/")
     const search = page.getByRole("searchbox")
     await page.locator("input:focus").waitFor()
+    assert.ok((await search.boundingBox()).height>=44,"Reference search needs a full touch target")
+    const outline = page.locator(".index .scope")
+    const subsections = page.locator(".index nav .level-3:visible")
+    assert.equal(await subsections.count(),0)
+    await outline.click()
+    assert.ok(await subsections.count()>10)
+    await outline.click()
+    assert.equal(await subsections.count(),0)
     await search.fill("no matching section")
     await page.getByText("0 matching sections").waitFor()
     await page.locator(".search-empty").waitFor()
@@ -835,6 +880,17 @@ try {
     await page.keyboard.press("ArrowUp")
     await page.keyboard.press("ArrowUp")
     assert.ok(await search.evaluate(input => input === document.activeElement))
+    await search.fill("Threat model")
+    assert.equal(await results.first().getAttribute("href"),"#threat-model")
+    await search.press("ArrowDown")
+    assert.ok(await results.first().evaluate(link=>link===document.activeElement))
+    await page.keyboard.press("ArrowUp")
+    await search.press("Enter")
+    await page.waitForURL("**/spec/#threat-model")
+    await page.keyboard.press("/")
+    await search.fill("")
+    assert.equal(await page.locator(".index nav .nav-group").count(),3)
+    assert.equal(await results.first().getAttribute("href"),"#introduction")
     await search.fill("senuelo/v1/slots")
     await page.getByText("1 matching section", {exact:true}).waitFor()
     assert.equal(await results.locator("mark").innerText(),"senuelo/v1/slots")

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react"
-import { ArrowDownIcon } from "@phosphor-icons/react/ssr"
+import { ListIcon, XIcon } from "@phosphor-icons/react/ssr"
 
 export function Navigation() {
   const [open, setOpen] = useState(false)
@@ -43,15 +43,17 @@ export function Navigation() {
         <img alt="" width="32" height="32" src="./senuelo.svg"/>Señuelo
       </a>
       <button className="mast-toggle" ref={toggle} type="button" aria-controls="mast-links"
-        aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen(!open)}/>
+        aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? <>Close <XIcon size={21} aria-hidden="true"/></> : <>Menu <ListIcon size={21} aria-hidden="true"/></>}
+      </button>
       <nav id="mast-links" aria-label="Sections">
-        <a href="#when" onClick={close}>Use cases</a>
+        <a href="#when" onClick={close}>Queue test</a>
         <a href="#how" onClick={close}>How it works</a>
         <a href="#demo" onClick={close}>Demo</a>
         <a href="#limits" onClick={close}>Limits and FAQ</a>
         <a href="./guides.html" onClick={close}>Guides</a>
         <a className="manual" ref={manual} href="#start" onClick={close}>
-          Install <ArrowDownIcon size={16} aria-hidden="true"/>
+          Install
         </a>
       </nav>
     </div>

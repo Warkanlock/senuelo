@@ -30,15 +30,15 @@ export function SaveFile({example}:{example:Example}) {
 
 export function InstallCLI() {
   return <>
-    <p>On macOS or Linux (ARM64 or x86_64), sign in with <code>gh auth login</code>. In a new folder, run the installer. It checks the download and leaves existing binaries in place.</p>
+    <p>On macOS or Linux (ARM64 or x86_64), sign in with <code>gh auth login</code>. Run this in a new folder. The installer checks the download and leaves existing binaries in place.</p>
     <Snippet language="bash" label="Install the CLI and run the demo" code={installCLI}/>
-    <p>Expect <code>demo_8142</code>. If you have an older version, move it aside before installing. See the <a href={repo+"/tree/main/cmd/senuelo"}>CLI guide</a> for upgrade instructions.</p>
+    <p>The installation check prints <code>demo_8142</code>. Check <code>"$HOME/.local/bin/senuelo" --version</code>. See the <a href={repo+"/tree/main/cmd/senuelo"}>CLI guide</a> for existing binaries, upgrades and offline use.</p>
   </>
 }
 
-export function ExampleNote({field,count,home=false}:{field:Field,count:number,home?:boolean}) {
+export function ExampleNote({field,count}:{field:Field,count:number}) {
   return <p className="example-note">
-    <strong>{field.scenario}</strong> · {count} {count===1?"decoy":"decoys"} · <a href={home?"#demo":"#sample"}>Change sample</a>
+    <strong>{field.scenario}</strong> · {count} {count===1?"decoy":"decoys"} · <a href="#sample">Change sample</a>
     <small>Each run uses <code>{field.value}</code> and a fresh key. Your edits stay out of the code.</small>
   </p>
 }

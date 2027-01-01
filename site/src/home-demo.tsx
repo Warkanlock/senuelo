@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { ArrowUpRightIcon } from "@phosphor-icons/react/ssr"
 import { focusPlayback, KeyButton, KeyPlayback, usePlayback } from "./key-playback"
 import { add, contextFor, demoDecoys, resizeSample, describeValues, fields, rowName, short, type Field, type Stored, type Opened } from "./demo"
 import { DecoyCount } from "./decoy-count"
@@ -226,29 +227,38 @@ function ReadExplanation({result}:{result:Preview}) {
   </details>
 }
 
-export function HomeDemo(example:Example) {
+export function HomeDemo(example:Example & {children:React.ReactNode}) {
   const {value,field,ready,result,error,notice,update,playback} = example
   const stage = playback.step<0 ? "field" : playback.step<2 ? "stored" : "lookup"
   const opened = stage==="lookup" ? playback.read?.opened : undefined
   const custom = value!==field.value
   return <div className="home-demo">
     <div className="demo-input">
-      <label htmlFor="demo-value">{field.name}</label>
-      <input id="demo-value" name="demo-value" type="text" value={value} disabled={!ready} dir="auto"
-        placeholder={field.value} enterKeyHint="go"
-        autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={!!error}
-        aria-describedby="demo-status demo-privacy" onChange={e=>update(e.target.value)}
-        onKeyDown={e=>{
-          if (e.key!=="Enter" || e.nativeEvent.isComposing || !result) return
-          e.preventDefault()
-          example.play()
-          focusPlayback()
-        }}/>
-      <div className="demo-actions">
-        {result && <DecoyCount count={example.count} decoys={result.decoys} changeCount={example.changeCount}/>}
-        <KeyButton example={example}/>
+      {example.children}
+      <div className="demo-value">
+        <label htmlFor="demo-value">{field.name}</label>
+        <input id="demo-value" name="demo-value" type="text" value={value} disabled={!ready} dir="auto"
+          placeholder={field.value} enterKeyHint="go"
+          autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={!!error}
+          aria-describedby="demo-status demo-privacy" onChange={e=>update(e.target.value)}
+          onKeyDown={e=>{
+            if (e.key!=="Enter" || e.nativeEvent.isComposing || !result) return
+            e.preventDefault()
+            example.play()
+            focusPlayback()
+          }}/>
       </div>
-      <p className="demo-privacy" id="demo-privacy">This demo runs in your tab.</p>
+      {result && <div className="demo-count">
+        <label htmlFor="decoy-count">Decoys</label>
+        <DecoyCount count={example.count} decoys={result.decoys} changeCount={example.changeCount}/>
+      </div>}
+      <KeyButton example={example}/>
+      {result && <a className="text-link" data-continue href="./guides.html#flow" aria-describedby="carry-note">
+        Continue in guides <ArrowUpRightIcon size={16} aria-hidden="true"/>
+      </a>}
+      <p className="demo-privacy" id="demo-privacy"><span className="sr-only">Use sample data only. </span>
+        <span id="carry-note">Changing the count, choosing an interface or opening Guides saves the sample and a temporary key in this tab. Same-origin scripts can read both. Reset clears both.</span>
+      </p>
       <div className="demo-status" id="demo-status" role="status">
         {error || notice}
         {error && error!==failure && <button type="button" onClick={()=>{
@@ -258,16 +268,17 @@ export function HomeDemo(example:Example) {
       </div>
       <noscript>The order holds a reference. The notification worker checks all four encrypted rows to recover the pickup phone. The demo needs JavaScript. <a href="./guides.html#why-decoys">Read the walkthrough</a>.</noscript>
     </div>
-    {result && <div className="demo-flock">
-      <SamplePond pageSize={8} stage={stage} sample={result.sample} selected={playback.selected}
-        inspect={playback.inspect} original={opened?.position}
-        candidates={stage==="field" ? describeValues(result.decoys,value,0) : opened?.candidates}/>
-      <p>{stage==="field" ? "Pick a duck to see its value. Señuelo puts the original in a random position and encrypts each value with its label." :
-        opened ? "Pick a duck to trace its row. Only the real value goes back to your app." :
-        "The labels are hidden. Pick a duck to inspect its encrypted bytes."}
-        {custom && stage==="field" && " The demo reuses parts of your input. The library generates decoys independently."}</p>
-    </div>}
-    <KeyPlayback key={field.row} example={example}/>
+    <KeyPlayback key={field.row} example={example}>
+      {result && <div className="demo-flock">
+        <SamplePond pageSize={8} showValues={!!opened} stage={stage} sample={result.sample} selected={playback.selected}
+          inspect={playback.inspect} original={opened?.position}
+          candidates={stage==="field" ? describeValues(result.decoys,value,0) : opened?.candidates}/>
+        <p>{stage==="field" ? "Pick a duck to see its value. Señuelo puts the original in a random position and encrypts each value with its label." :
+          opened ? "Choose a duck to highlight its row below." :
+          "The labels are hidden. Pick a duck to inspect its encrypted bytes."}
+          {custom && stage==="field" && " The demo reuses parts of your input. The library generates decoys independently."}</p>
+      </div>}
+    </KeyPlayback>
     {playback.returned && <ReadExplanation result={playback.returned}/>}
   </div>
 }

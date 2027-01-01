@@ -30,6 +30,11 @@ test("every section is indexed, addressable and present without client scripts",
   assert.equal(document.querySelector(".edition").textContent, "Alpha specification Configurable decoys")
   assert.match(document.title, /Alpha specification · Configurable decoys/)
   assert.match(document.querySelector('meta[name="description"]').content, /Alpha specification · Configurable decoys/)
+  assert.deepEqual([...document.querySelectorAll(".reading-path a")].map(link=>link.getAttribute("href")),
+    ["#10-configurable-records","#108-separate-value-rows","../guides.html#sample"])
+  assert.deepEqual([...document.querySelectorAll(".nav-group")].map(group=>group.nextElementSibling.hash),
+    ["#implementation-guide","#recovery","#fixtures"])
+  assert.equal(document.querySelectorAll(".index nav a[hidden]").length,0)
 })
 
 test("the current format leads the explorer and older links still land on their chapters", () => {

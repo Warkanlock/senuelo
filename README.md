@@ -16,7 +16,7 @@ Support can request a pickup text for **order 84**. Finance can add **$120** to 
 
 ## Try one field
 
-In [Use cases](https://blog.ignaciobrasca.com/senuelo/#when), select **Pickup alerts** and **Run workflow**. Compare the finance export with the queue and the notification worker’s result. Your app checks permission before the worker starts. The example runs locally and sends no texts.
+Choose **Run order 84** on the [homepage](https://blog.ignaciobrasca.com/senuelo/). In the [queue test](https://blog.ignaciobrasca.com/senuelo/#when), select **Include phone** to see the app reject an extra field. Compare the finance export with the queue and the notification worker’s result. Your app checks permission before the worker starts. The example runs locally and sends no texts.
 
 To reproduce it in an empty folder, use Node.js 22 or later and curl.
 

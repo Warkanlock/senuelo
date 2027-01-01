@@ -50,7 +50,7 @@ export function Snippet({label, code, language, preview, terminal}: SnippetProps
   const request = useRef(0)
   const [status, setStatus] = useState("")
   const commands = showSource ? undefined : terminal
-  const action = commands ? "Copy commands" : preview ? "Copy file" : "Copy"
+  const action = commands ? "Copy commands" : preview ? "Copy file" : "Copy code"
   function toggle() {
     request.current++
     setStatus("")
@@ -58,6 +58,8 @@ export function Snippet({label, code, language, preview, terminal}: SnippetProps
     const block = ref.current
     if (!block) return
     block.scrollTop = 0
+    block.scrollLeft = 0
+    if (terminal) return
     block.focus()
     block.scrollIntoView({block:"nearest"})
   }
@@ -78,9 +80,12 @@ export function Snippet({label, code, language, preview, terminal}: SnippetProps
   }
   return <div className="snippet" data-language={language}>
     <div><span>{commands ? "Bash / Zsh" : label}</span>
-      <Button variant="ghost" type="button" onClick={copy} aria-label={(commands || preview ? action : "Copy code")+" ("+label+")"}>
-        <span role="status">{status || action}</span>
-        {status === "Copied" ? <CheckIcon size={15}/> : <CopyIcon size={15}/>}
+      {terminal && <button type="button" className="snippet-toggle" onClick={toggle}>
+        <span className="toggle-prefix">Show </span>{commands ? "JavaScript only" : "terminal commands"}
+      </button>}
+      <Button variant="ghost" type="button" onClick={copy} aria-label={action+" ("+label+")"}>
+        <span role="status">{status || "Copy"}</span>
+        {status === "Copied" ? <CheckIcon aria-hidden="true" size={15}/> : <CopyIcon aria-hidden="true" size={15}/>}
       </Button>
     </div>
     <pre ref={ref} tabIndex={0} className={commands && "language-bash"}>
@@ -88,9 +93,6 @@ export function Snippet({label, code, language, preview, terminal}: SnippetProps
       <code className={"language-" + language}>{content}</code>
       {commands && <span className="terminal-line">{commands.after}</span>}
     </pre>
-    {terminal && <button type="button" className="snippet-toggle" onClick={toggle}>
-      {commands ? "Show JavaScript only" : "Show terminal commands"}
-    </button>}
     {preview && <button type="button" className="snippet-toggle" aria-expanded={showSource}
       onClick={toggle}>{showSource ? "Show excerpt" : "Show full program"}</button>}
   </div>

@@ -73,6 +73,8 @@ function render(file, prefix) {
       alias.id = aliases.get(id)
       heading.prepend(alias)
     }
+    if (id==="implementation-guide") contents.push('<span class="nav-group">Informative companions</span>')
+    if (id==="recovery") contents.push('<span class="nav-group">Optional profile</span>')
     contents.push(`<a class="level-${level}" href="#${id}">${level === 1 ? "Introduction" : escape(title)}</a>`)
     if (level === 1) continue
     const anchor = win.document.createElement("a")
@@ -138,14 +140,16 @@ const html = `<!doctype html>
     <details class="index" open>
       <summary>Contents <span class="current-section"></span></summary>
       <div class="search" hidden>
-        <input type="search" name="section" aria-label="Search the reference" aria-keyshortcuts="/" aria-controls="sections" aria-describedby="search-help" placeholder="Search sections…" autocomplete="off" spellcheck="false" enterkeyhint="go">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="7.5" cy="7.5" r="5.5"/><path d="m11.5 11.5 4.5 4.5"/></svg>
+        <input type="search" name="section" aria-label="Search the reference" aria-keyshortcuts="/" aria-controls="sections" aria-describedby="search-help" placeholder="Search the reference" autocomplete="off" spellcheck="false" enterkeyhint="go">
         <kbd aria-hidden="true">/</kbd>
         <button type="button" hidden aria-label="Clear search">Clear</button>
         <span class="sr-only" id="search-help">Use the arrow keys to browse matches or Enter to open the first.</span>
       </div>
       <span id="matches" role="status"></span>
       <p class="search-empty" hidden>Try a shorter term or clear the search to see all sections.</p>
-      <nav id="sections" aria-label="Contents">${contents.join("")}<a class="level-2" href="#fixtures">Vector explorer</a></nav>
+      <nav id="sections" aria-label="Contents">${contents.join("")}<span class="nav-group">Test data</span><a class="level-2" href="#fixtures">Vector explorer</a></nav>
+      <button type="button" hidden class="scope" aria-controls="sections" aria-expanded="false">Show all subsections</button>
     </details>
   </aside>
   <main>

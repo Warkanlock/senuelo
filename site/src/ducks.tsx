@@ -1,5 +1,5 @@
 import { memo, useRef, useState } from "react"
-import { ArrowCounterClockwiseIcon, CursorClickIcon, KeyIcon } from "@phosphor-icons/react/ssr"
+import { ArrowCounterClockwiseIcon, KeyIcon } from "@phosphor-icons/react/ssr"
 import { Marsh } from "./marsh"
 
 const ducks = [[247,51],[109,156],[340,213],[171,317]]
@@ -79,8 +79,8 @@ export function Ducks({reference,count,onUseKey}:{reference?:string,count:number
       </button>)}
     </div>
     <div className="duck-prompt">
-      {count+1!==ducks.length ? <a href="#demo">Follow all {count+1} ducks in your sample</a> : <>
-        {attempts===0 && <CursorClickIcon size={18} aria-hidden="true"/>}
+      {!reference ? <a href="#demo">Try the editable sample</a> :
+      count+1!==ducks.length ? <a href="#demo">Follow all {count+1} ducks in your sample</a> : <>
         <span role="status" aria-atomic="true">
           <span key={attempts}>{real!==undefined ? `Duck ${real+1} is the real one.` :
             attempts ? "You can’t tell without the key." : "Can you spot the real duck?"}</span>

@@ -15,7 +15,7 @@ The [alpha specification](SPEC.md) defines the v1 and v2 record formats. Softwar
 
 ## Unreleased
 
-- Run the [pickup workflow](https://blog.ignaciobrasca.com/senuelo/#when) in the browser or with Node.js. Compare the export, job and worker result, then verify two failed reads. Follow order 84 from the [field demo](https://blog.ignaciobrasca.com/senuelo/#demo) into the five guide exercises. The specification links directly to the current format, separate rows and the interactive sample.
+- Run the [pickup workflow](https://blog.ignaciobrasca.com/senuelo/#when) in the browser or with Node.js. Edit the queue message, reject extra fields and retry a lookup after a wrong ID or missing row. Follow order 84 from the [field demo](https://blog.ignaciobrasca.com/senuelo/#demo) into the five guide exercises. The specification links directly to the current format, separate rows and the interactive sample.
 
 Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...main) retain the v1 test vectors and C ABI. Existing records need no conversion. [Pin one revision](README.md#install) for the core and adapters.
 
@@ -37,7 +37,7 @@ Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...
 
 ### Website
 
-- [Search use cases](https://blog.ignaciobrasca.com/senuelo/guides.html#when) by task or field. [Switch between branch keys](https://blog.ignaciobrasca.com/senuelo/guides.html#store-keys) to see which billing address each service can read.
+- [Search use cases](https://blog.ignaciobrasca.com/senuelo/guides.html#when) by task or field. [Test a misrouted invoice](https://blog.ignaciobrasca.com/senuelo/guides.html#store-keys) to see why a worker checks branch access before selecting a key.
 - [Choose an interface](https://blog.ignaciobrasca.com/senuelo/#start) to see setup commands, highlighted source and expected output. The JavaScript example uses separate v2 rows. The [examples under Install](https://blog.ignaciobrasca.com/senuelo/guides.html#packed-examples) use packed v2 records.
 - The [field demo](https://blog.ignaciobrasca.com/senuelo/#demo) compares a customer export, a database copy and the messaging service. Follow the service as it finds four of eight encrypted rows.
 

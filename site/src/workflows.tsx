@@ -1,61 +1,120 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { ArrowRightIcon, CheckCircleIcon, TerminalWindowIcon } from "@phosphor-icons/react/ssr"
-import { rowName, type Field } from "./demo"
-import { runWorkflow, reportDetails } from "./workflow"
+import { ArrowRightIcon, TerminalWindowIcon } from "@phosphor-icons/react/ssr"
+import { fields, rowName, type Field } from "./demo"
+import { prepareWorkflow, reportDetails, formatTranscript, type runWorkflow } from "./workflow"
 import { Snippet } from "./snippet"
-import { repo, cliTag } from "./commands"
 
-declare const REPO_INFO:{version:string,revision:string|null}
-
-const stories:Record<string,{report:string, action:string, lead:string}> = {
-  order:{report:"Finance export",action:"Retry the pickup text",
-    lead:"The app checks that support can retry this order before queuing the pickup text."},
-  supplier:{report:"Invoice register",action:"Prepare a supplier payment",
-    lead:"An approver signs off on the invoice before the payment service retrieves the account number."},
-  integration:{report:"Change log",action:"Rotate a credential",
-    lead:"An engineer requests a rotation by ID and the worker fetches the current token."},
-  member:{report:"Benefits report",action:"Check a member’s coverage",
-    lead:"Benefits staff approve the check before the service retrieves the member number."},
-  deploy:{report:"Deployment history",action:"Retry a deployment",
-    lead:"An engineer requeues a timed-out deployment and the runner fetches its token."},
-  alert:{report:"Delivery report",action:"Retry an email",
-    lead:"Once the provider is back online, an operator requeues an alert by ID."}
+const stories:Record<string,{report:string, action:string, lead:string, secret:string}> = {
+  order:{report:"Finance export",action:"Retry a pickup text",secret:"phone",
+    lead:"A failed text leaves its job in the queue. Can the worker retry with just the order ID?"},
+  supplier:{report:"Invoice register",action:"Pay an approved invoice",secret:"account",
+    lead:"Finance approved $860. Can the payment service find the account using just the supplier ID?"},
+  integration:{report:"Change log",action:"Rotate a credential",secret:"token",
+    lead:"The change log records every job. Can the worker rotate a token without putting it in that log?"},
+  member:{report:"Benefits report",action:"Check a member’s coverage",secret:"member_number",
+    lead:"Can the service check coverage while keeping the member number out of the benefits report?"},
+  deploy:{report:"Deployment history",action:"Retry a deployment",secret:"token",
+    lead:"A failed deployment stays in job history. Can the runner retry without copying its API token there?"},
+  alert:{report:"Delivery report",action:"Retry an email",secret:"email",
+    lead:"Operators need to retry a failed alert. Can the mail worker find the address using just the alert ID?"}
 }
-
 const base = "https://blog.ignaciobrasca.com/senuelo/"
-function LocalRun({field}:{field:Field}) {
+function LocalRun({field,result}:{field:Field,result?:ReturnType<typeof runWorkflow>|null}) {
   if (field.row==="customer") return null
   const command = "curl -fsSLO "+base+"senuelo.mjs &&\n  curl -fsSLO "+base+"workflow.mjs &&\n  node workflow.mjs "+field.row
   return <details className="local-run">
     <summary><TerminalWindowIcon size={19} aria-hidden="true"/>Run locally with Node.js</summary>
-    <p>In an empty folder, use Node.js 22 or later and curl. This runs the {field.scenario.toLowerCase()} preset with three decoys and a fresh key.</p>
+    <p>In an empty folder, use Node.js 22 or later and curl. This runs the original {field.scenario.toLowerCase()} job with three decoys and a fresh key. Edits in this tab stay here.</p>
     <Snippet label={"Run "+field.scenario.toLowerCase()} language="bash" code={command}/>
-    <p>Expect the {field.name.toLowerCase()} for ID {field.id}. Both ID {field.id+1} and an incomplete set of rows return no value.</p>
+    {result ? <>
+      <p>Expected output</p>
+      <samp>{formatTranscript(result,field.id)}</samp>
+    </> : <p>Expect the {field.name.toLowerCase()} for ID {field.id}. Both ID {field.id+1} and an incomplete set of rows return no value.</p>}
     <p>Or save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <a href="./workflow.mjs" download>workflow.mjs</a> together and run <code>node workflow.mjs {field.row}</code>.</p>
   </details>
 }
 
-type Attempt = {
-  field:Field, number:number, from:"hero"|"inline", result:ReturnType<typeof runWorkflow>|null
+function payload(field:Field,id=field.id) {
+  return JSON.stringify({[field.messageKey]:id})
+}
+
+type Outcome =
+  | {kind:"blocked",title:string,message:string}
+  | {kind:"unavailable",title:string,message:string}
+  | {kind:"miss",title:string,message:string,id:number,found:number,expected:number}
+  | {kind:"verified",result:ReturnType<typeof runWorkflow>}
+type Attempt = {number:number, from:"hero"|"inline", outcome:Outcome}
+
+// The example application accepts one integer ID. The SDK never sees raw
+// queue input. Build fresh display and lookup values from the validated ID.
+function check(field:Field,draft:string,omit:boolean,sample:()=>ReturnType<typeof prepareWorkflow>):Outcome {
+  const key = field.messageKey
+  let job:unknown
+  try { job = JSON.parse(draft) }
+  catch { return {kind:"blocked",title:"Check the JSON",message:"Send one JSON object with a quoted field name. Try "+payload(field)+"."} }
+  if (!job || typeof job!=="object" || Array.isArray(job) || !Object.hasOwn(job,key)) {
+    return {kind:"blocked",title:"Missing "+key,message:"The worker needs a record ID. Try "+payload(field)+"."}
+  }
+  if (Object.keys(job).length!==1) {
+    return {kind:"blocked",title:"The job includes extra fields",
+      message:"Failed jobs retain every field. Keep only "+key+" in the message."}
+  }
+  const id = (job as Record<string,unknown>)[key]
+  if (typeof id!=="number" || !Number.isSafeInteger(id) || id<1) {
+    return {kind:"blocked",title:"Check "+key,message:"Use a positive whole number without quotes. Try "+payload(field)+"."}
+  }
+  if (id===field.id && !omit) return {kind:"verified",result:sample().verify()}
+  const {value,found,expected} = sample().read(id,omit)
+  if (value!==null) throw Error("Unexpected workflow result")
+  return {kind:"miss",id,found,expected,
+    title:id===field.id ? "Incomplete read" : "Wrong ID "+id,
+    message:id===field.id
+      ? "Even a missing decoy stops the read. Fetch all rows together before retrying."
+      : "The reference belongs to "+rowName(field).toLowerCase()+" "+field.id+". A different ID points to different rows. Retry with the original ID."}
 }
 
 export function useWorkflow(sample:Field) {
+  const preset = sample.row==="customer" ? fields[0] : sample
+  const [field,setField] = useState(preset)
+  const [draft,edit] = useState(payload(preset))
   const [last,setLast] = useState<Attempt>()
   const sequence = useRef(0)
-  useLayoutEffect(()=>setLast(undefined),[sample])
-  function run(field:Field,from:Attempt["from"]) {
-    const attempt = {field,from,number:++sequence.current}
-    try { setLast({...attempt,result:runWorkflow(field)}) }
-    catch { setLast({...attempt,result:null}) }
+  const stored = useRef<ReturnType<typeof prepareWorkflow>|null>(null)
+  function clear() {
+    stored.current?.clear()
+    stored.current = null
   }
-  return {last,run,clear:()=>setLast(undefined)}
+  function change(next:Field) {
+    clear()
+    setField(next)
+    edit(payload(next))
+    setLast(undefined)
+  }
+  useLayoutEffect(()=>{
+    change(preset)
+    return clear
+  },[preset])
+  function run(next:Field,from:Attempt["from"],input=payload(next),omit=false) {
+    if (next!==field || from==="hero") change(next)
+    edit(input)
+    const attempt = {from,number:++sequence.current}
+    try {
+      const outcome = check(next,input,omit,()=>stored.current ??= prepareWorkflow(next))
+      setLast({...attempt,outcome})
+    } catch {
+      clear()
+      setLast({...attempt,outcome:{kind:"unavailable",title:"Couldn’t run these checks here",message:"Try the Node.js example below."}})
+    }
+  }
+  return {field,last,draft,change,run,update:(text:string)=>{edit(text);setLast(undefined)}}
 }
 
 function Receipt({field,attempt}:{field:Field,attempt?:Attempt}) {
-  const result = attempt?.result
-  const job = result?.job ?? {[field.messageKey]:field.id}
-  const report = result?.report ?? {...job,...reportDetails(field.row)}
-  return <div className="receipt" role="group" aria-label={field.scenario+" results"}>
+  const outcome = attempt?.outcome
+  const result = outcome?.kind==="verified" ? outcome.result : null
+  const report = result?.report ?? {[field.messageKey]:field.id,...reportDetails(field.row)}
+  const blocked = outcome?.kind==="blocked"
+  return <div className="receipt" tabIndex={-1} role="group" aria-label={field.scenario+" results"}>
     <div className="receipt-line">
       <span>{stories[field.row].report}</span>
       <b>{rowName(field)} {field.id}
@@ -63,26 +122,40 @@ function Receipt({field,attempt}:{field:Field,attempt?:Attempt}) {
           <span key={key}>&nbsp;{key==="amount_usd" ? "$"+value : value}</span>)}
       </b>
     </div>
-    <div className="receipt-line"><span>Queue</span><code>{JSON.stringify(job)}</code></div>
+    <div className="receipt-line">
+      <span>Queue</span>
+      {blocked ? <b>Rejected by the app</b> : !outcome ? <b>Waiting for a job</b> :
+        outcome.kind==="unavailable" ? <b>Unavailable</b> :
+        <code>{payload(field,outcome.kind==="miss" ? outcome.id : field.id)}</code>}
+    </div>
     <div className="receipt-worker">
-      <strong>{field.worker}</strong>
-      {result===null ? <p>Couldn’t run these checks here. Try the Node.js example below.</p> :
-      result ? <div className="check-results">
-        {[[ "ID "+field.id, result.recovered ],["Wrong ID "+(field.id+1),result.mismatch],["Missing row",result.incomplete]].map(([label,value])=>
-          <div className="receipt-line" key={label}><span><CheckCircleIcon size={16} weight="fill" aria-hidden="true"/>{label}</span><b>{value ?? "No value returned"}</b></div>)}
-      </div> : <p>Ready to run</p>}
+      <strong>{blocked ? "Message check" : field.worker}</strong>
+      {result ? <div className="check-results">
+        {[["ID "+field.id,result.recovered],["Wrong ID "+(field.id+1),result.mismatch],["Missing row",result.incomplete]].map(([label,value],index)=>
+          <div className="receipt-line" key={label}>
+            <span>{label} <small>{result.counts[index]}/{field.decoys.length+1} rows</small></span>
+            <b>{value ?? "No value returned"}</b>
+          </div>)}
+      </div> : outcome && outcome.kind!=="verified" ? <div className="job-diagnosis" id={"queue-error-"+field.row}>
+        <strong>{outcome.title}</strong>
+        <p>{outcome.message}</p>
+        {outcome.kind==="miss" && <b>{outcome.found} of {outcome.expected} rows · No value returned</b>}
+        {blocked && <b>0 lookups · No job queued</b>}
+      </div> : <p>After the app checks access, the worker uses the ID to find the reference and checks all {field.decoys.length+1} encrypted rows.</p>}
     </div>
   </div>
 }
-
 export function Workflow({field,workflow,ready,children}:{
   field:Field,workflow:ReturnType<typeof useWorkflow>,ready:boolean,children?:ReactNode
 }) {
+  const {draft,last:attempt,run,update} = workflow
   const story = stories[field.row]
-  const attempt = workflow.last?.field===field ? workflow.last : undefined
+  const outcome = attempt?.outcome
+  const result = outcome?.kind==="verified" ? outcome.result : undefined
   const region = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  // Only a committed run can move the page. Changing the preset cancels a pending reveal.
+  const help = "queue-hint-"+field.row
+  const issue = "queue-error-"+field.row
   useLayoutEffect(()=>{
     if (!attempt) return
     const frame = requestAnimationFrame(()=>{
@@ -90,46 +163,72 @@ export function Workflow({field,workflow,ready,children}:{
       if (!block || !block.getClientRects().length) return
       const hero = attempt.from==="hero"
       if (hero) heading.current?.focus({preventScroll:true})
-      block.scrollIntoView({block:hero ? "start" : "nearest"})
+      const target = block.closest("#when")
+      const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)
+      if (hero && target && block.getBoundingClientRect().bottom-target.getBoundingClientRect().top+padding+
+            parseFloat(getComputedStyle(target).scrollMarginTop)<=window.innerHeight) {
+        target.scrollIntoView({block:"start"})
+        return
+      }
+      const receipt = block.querySelector<HTMLElement>(".receipt")!
+      if (block.offsetHeight+padding+8<=window.innerHeight) block.scrollIntoView({block:hero ? "start" : "nearest"})
+      else receipt.scrollIntoView({block:"start"})
+      const focus = document.activeElement?.getBoundingClientRect()
+      if (focus && (focus.bottom<=padding || focus.top>=window.innerHeight)) receipt.focus({preventScroll:true})
     })
     return ()=>cancelAnimationFrame(frame)
   },[attempt])
   if (!story) return <p>{field.use}</p>
+  const note = !attempt || !outcome ? "" : outcome.kind==="verified"
+    ? "Run "+attempt.number+" complete. "+field.worker+" received "+outcome.result.recovered+". Wrong ID and missing row returned no value."
+    : outcome.title+". "+outcome.message
+  const tryJob = (input:string,missing=false)=>run(field,"inline",input,missing)
+  const original = ()=>tryJob(payload(field))
+  function action() {
+    switch (outcome?.kind) {
+      case "verified": return {text:"Try ID "+(field.id+1),run:()=>tryJob(payload(field,field.id+1))}
+      case "blocked": return {text:"Retry with ID only",run:original}
+      case "miss": return {text:outcome.id===field.id ? "Fetch all "+outcome.expected+" rows" : "Retry ID "+field.id,run:original}
+      case "unavailable": return {text:"Try again",run:()=>tryJob(draft)}
+      default: return {text:"Test message",run:()=>tryJob(draft)}
+    }
+  }
+  const next = action()
   return <div className="workflow">
     <div className="workflow-run" ref={region}>
       <div className="workflow-story">
-        <span className="workflow-kicker">{rowName(field)} {field.id} · v2 · 3 decoys</span>
         <h3 ref={heading} tabIndex={-1}>{story.action}</h3>
-        <p>{story.lead}</p>
+        <p>{result
+          ? <>The queue kept only <code>{field.messageKey}</code>. The worker used its key to recover the {field.name.toLowerCase()}.</>
+          : story.lead}</p>
+        {ready ? <>
+          <label className="queue-editor">
+            <span>Queue message <small id={help}>Sample data only</small></span>
+            <textarea rows={2} spellCheck={false} autoComplete="off" autoCapitalize="none" maxLength={512}
+              aria-label="Queue message" aria-describedby={outcome?.kind==="blocked" ? help+" "+issue : help} aria-invalid={outcome?.kind==="blocked" || undefined}
+              value={draft} onChange={event=>update(event.target.value)}
+              autoCorrect="off" aria-keyshortcuts="Control+Enter Meta+Enter"
+              onKeyDown={event=>{
+                if (event.key==="Enter" && (event.ctrlKey || event.metaKey)) {
+                  event.preventDefault()
+                  tryJob(draft)
+                }
+              }}/>
+          </label>
+          <div className="workflow-actions">
+            <button type="button" className="run-job" onClick={next.run}>
+              {next.text} <ArrowRightIcon size={16} aria-hidden="true"/>
+            </button>
+            <button type="button" onClick={()=>tryJob(JSON.stringify({[field.messageKey]:field.id,[story.secret]:field.value}))}>
+              Include {story.secret.replace("_"," ")}</button>
+            <button type="button" onClick={()=>tryJob(payload(field),true)}>Omit one row</button>
+          </div>
+        </> : <p className="queue-static">Queue only <code>{payload(field)}</code>. Run the example with Node.js below.</p>}
       </div>
       <Receipt field={field} attempt={attempt}/>
-      <div className="workflow-actions">
-        {ready && <button type="button" className="run-job" onClick={()=>workflow.run(field,"inline")}>
-          {attempt ? "Run again" : "Run workflow"} <ArrowRightIcon size={17} aria-hidden="true"/>
-        </button>}
-        {children}
-      </div>
-      <span role="status" className="sr-only" aria-atomic="true">
-        {attempt && (attempt.result
-          ? "Run "+attempt.number+" complete. "+field.worker+" received "+attempt.result.recovered+". Wrong ID and missing row returned no value."
-          : "Run "+attempt.number+" failed. Try the Node.js example below.")}
-      </span>
+      <span role="status" className="sr-only" aria-atomic="true">{note}</span>
     </div>
-    <LocalRun field={field}/>
-  </div>
-}
-
-export function Compatibility({guide=false}:{guide?:boolean}) {
-  const {version,revision} = REPO_INFO
-  return <div className="compatibility" id={guide ? undefined : "compatibility"}>
-    <div><strong>Examples</strong><a href={repo+"/tree/"+(revision ?? "main")}>main{revision && " · "+revision.slice(0,7)}</a><span>v2 format · 1–255 decoys</span></div>
-    <div><strong>Libraries</strong><a href={repo+"/releases/tag/"+version}>{version}</a><span>v1 format · 3 decoys</span></div>
-    <div><strong>CLI</strong><a href={repo+"/releases/tag/"+cliTag}>{cliTag.slice(5)}</a><span>Reads v1 and v2</span></div>
-    <details id={guide?"versions":undefined}>
-      <summary>Which version should I use?</summary>
-      <p>Use the <a href="./senuelo.mjs" download>current JavaScript module</a> or the <a href={repo+"/tree/main"}>main branch</a> for these examples. The v2 label describes the <a href="./spec/#10-configurable-records">record format</a>. The tagged {version} libraries only support v1.</p>
-      <p>The CLI has its own releases. Check yours with <code>senuelo --version</code>. Use <code>seal-v2</code> for v2 or <code>seal</code> for v1. The <code>open</code> command reads both.</p>
-      <p>Existing v1 records can stay in place. For a reproducible build, pin the same source revision across adapters. <a href={repo+"/blob/main/CHANGELOG.md"}>Release history</a></p>
-    </details>
+    <div className="workflow-links">{children}</div>
+    <LocalRun field={field} result={result}/>
   </div>
 }

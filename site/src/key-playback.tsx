@@ -59,9 +59,13 @@ export function focusPlayback() {
     return
   }
   action.focus({preventScroll:true})
-  const scene = document.getElementById("key-playback")!
-  if (action.getBoundingClientRect().top<96 || scene.getBoundingClientRect().bottom+80>innerHeight) {
-    action.scrollIntoView({block:"start"})
+  const bounds = action.getBoundingClientRect()
+  const header = document.querySelector(".mast")?.getBoundingClientRect().bottom ?? 0
+  if (bounds.top<header || bounds.bottom>window.innerHeight) {
+    const demo = document.getElementById("demo")!
+    if (bounds.bottom-demo.getBoundingClientRect().top < window.innerHeight-header-24) {
+      demo.scrollIntoView({block:"start"})
+    } else action.scrollIntoView({block:"center"})
   }
 }
 
@@ -69,7 +73,7 @@ export function KeyButton({example}:{example:Example}) {
   const {playback,play,result} = example
   const {read,returned,select} = playback
   const manual = returned && matchMedia(reduce).matches
-  return <button type="button" id="use-key" className="primary-link" disabled={!result}
+  return <button type="button" id="use-key" className={read?"replay":"primary-link"} disabled={!result}
     aria-controls="key-playback" onClick={()=>{
       if (read && !returned) select(last)
       else if (returned) playback.replay()
@@ -110,7 +114,7 @@ function Info({id,label,children}:{id:string,label:string,children:React.ReactNo
   </span>
 }
 
-export function KeyPlayback({example}:{example:Example}) {
+export function KeyPlayback({example,children}:{example:Example,children:React.ReactNode}) {
   const {field,count,result,playback} = example
   const {read,step,playing,returned,select,selected} = playback
   const row = rowName(field)
@@ -142,14 +146,20 @@ export function KeyPlayback({example}:{example:Example}) {
     if (!opened) return
     const root = scene.current!
     const list = root.querySelector<HTMLOListElement>(".film-open")!
-    const real = list.querySelector<HTMLElement>('[data-role="real"]')!
     // On short screens bring the result into view only while the reader is
     // still at the control. Never pull someone back after they scroll away.
     const action = document.getElementById("use-key")!
     if (returned && document.activeElement===action) {
       const bounds = action.getBoundingClientRect()
-      if (bounds.bottom>0 && bounds.top<innerHeight) {
+      if (bounds.bottom>0 && bounds.top<window.innerHeight) {
         root.querySelector(".film-return")!.scrollIntoView({block:"nearest"})
+        // At high zoom the control and the returned value may not fit together.
+        const header = document.querySelector(".mast")?.getBoundingClientRect().bottom ?? 0
+        if (action.getBoundingClientRect().top<header) {
+          const value = root.querySelector<HTMLOutputElement>(".recovered")!
+          value.focus({preventScroll:true})
+          value.scrollIntoView({block:"nearest"})
+        }
       }
     }
     if (!playing || matchMedia(reduce).matches) return
@@ -162,7 +172,7 @@ export function KeyPlayback({example}:{example:Example}) {
       ],{duration:550,easing:"cubic-bezier(.22,1,.36,1)"}))
     }
     if (returned) {
-      move(real.querySelector("code:last-of-type")!,root.querySelector(".recovered")!)
+      moves.push(root.querySelector(".recovered")!.animate([{opacity:.5},{opacity:1}],{duration:180}))
     } else if (count<=3) {
       const sources = root.querySelectorAll('.encrypted [data-match="true"] code')
       list.querySelectorAll("li code:first-child").forEach((code,i)=>move(sources[i],code))
@@ -171,10 +181,18 @@ export function KeyPlayback({example}:{example:Example}) {
   },[opened,playing,returned,count])
 
   return <div id="key-playback" ref={scene} data-step={step}>
+    {returned && <div className="film-return">
+      <div><strong>{field.worker}</strong>
+        <small><CheckCircleIcon size={17} weight="fill" aria-hidden="true"/>Returned to your app</small>
+      </div>
+      <output className="recovered" tabIndex={-1} htmlFor="demo-value" aria-label={"Recovered "+label.toLowerCase()} dir="auto">{returned.recovered}</output>
+      <span>Verified {count+1} rows · Skipped {count} {count===1?"decoy":"decoys"}</span>
+    </div>}
     {read && <div className="film-steps" role="group" aria-label="Choose a step">
       {steps.map((name,i)=><button type="button" key={name} aria-current={step===i?"step":undefined}
         data-complete={i<step} onClick={()=>select(i)}>{name}</button>)}
     </div>}
+    {children}
     <div className="demo-panels">
       <div role="region" aria-labelledby="demo-export" className="film-source">
         <div className="panel-heading"><h3 id="demo-export"><TableIcon size={21} aria-hidden="true"/>{row} export</h3>
@@ -214,11 +232,6 @@ export function KeyPlayback({example}:{example:Example}) {
         <div className="panel-heading"><h3 id="demo-app"><KeyIcon size={21} aria-hidden="true"/>{field.worker}</h3>
           <Info id="service" label="How the service verifies rows">The {field.worker.toLowerCase()} uses XChaCha20-Poly1305 to verify all {count+1} rows and decrypt their labels. Only the {label.toLowerCase()} marked real is returned.</Info>
         </div>
-        {returned && <div className="film-return">
-          <strong><CheckCircleIcon size={18} weight="fill" aria-hidden="true"/>Returned to your app</strong>
-          <output className="recovered" htmlFor="demo-value" dir="auto">{returned.recovered}</output>
-          <span>Verified {count+1} rows · Skipped {count} {count===1?"decoy":"decoys"}</span>
-        </div>}
         {opened ? <ol className="film-open" aria-label="Rows opened by the service" tabIndex={count>3 ? 0 : undefined}>
           {checked.map(item=><li key={item.id} data-inspected={item.id===inspected || undefined} data-role={item.original?"real":"decoy"}>
             <code>{item.entry}</code><code dir="auto">{item.input}</code>
@@ -229,6 +242,6 @@ export function KeyPlayback({example}:{example:Example}) {
         </p>}
       </div>
     </div>
-    <p role="status" aria-atomic="true">{step<0 ? "" : captions[step]}</p>
+    <p className="step-caption" role="status" aria-atomic="true">{step<0 ? "" : captions[step]}</p>
   </div>
 }

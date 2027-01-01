@@ -35,6 +35,9 @@ try {
   await page.locator('.guide-topics a[href="#configurable"]').click()
   await page.goto(guidesURL+"#sample")
   await sample.locator(".inspect-stack > summary").click()
+  // Opening the disclosure can leave the entire stack below the fold.
+  // The renderer deliberately waits for its canvas to enter the viewport.
+  await sample.locator(".stack").scrollIntoViewIfNeeded()
   const canvas = sample.locator('.stack[data-renderer="webgl"] > canvas')
   await canvas.waitFor()
   assert.equal(await canvas.getAttribute("aria-hidden"), "true")
