@@ -126,7 +126,9 @@ fn malformed_and_duplicate_inputs_leave_no_secret_output() {
     fs::write(&package, bytes).unwrap();
     success(&dir, FIRST);
     success(&dir, THIRD);
-    failure(&dir, &["restore", SCOPE, MANIFEST, "one", "recovered"]);
+    let missing = run(&dir, &["restore", SCOPE, MANIFEST, "one", "recovered"]);
+    assert_eq!(missing.status.code(), Some(2));
+    assert!(missing.stdout.is_empty());
     failure(
         &dir,
         &["restore", SCOPE, MANIFEST, "one", "one", "recovered"],
