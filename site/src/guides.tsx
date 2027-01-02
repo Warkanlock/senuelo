@@ -21,7 +21,7 @@ import { Snippet, RustProgram, useNodeSnippet } from "./snippet"
 import { StoreKeys } from "./store-keys"
 import { repo } from "./commands"
 import { Installer } from "./install"
-import { GuidePageLink, GuideTitle, OnlyGuide } from "./guide-title"
+import { GuidePageLink, GuideSubheading, GuideTitle, OnlyGuide } from "./guide-title"
 import type { GuidePage } from "./guide-pages"
 import type { ComponentType } from "react"
 
@@ -35,14 +35,14 @@ function JavaScript() {
       <p>Here the worker fetches one packed v2 record. For the original flow, <a href="#quickstart">run the separate rows example</a>.</p>
       <ExampleNote field={current} count={count}/>
       <p>{current.use} Two JavaScript maps stand in for the database tables.</p>
-      <h3>Run with Node.js 22 or later</h3>
+      <GuideSubheading>Run with Node.js 22 or later</GuideSubheading>
       {terminal.sourceOnly ? <p><NodeFile example={lookup}/></p> :
         <NodeSetup example={lookup}>print <code>{current.value}</code> after the lookup</NodeSetup>}
       <ol className="steps" role="list">
-        <li><h3>Encrypt the field</h3><p>Call <code>sealV2()</code> with the value and its decoys. Keep real values out of code and logs.</p></li>
-        <li><h3>Save the reference</h3><p>Store the reference in <code>{current.column}</code> for {row} {current.id}. Index the encrypted record by its lookup token.</p></li>
-        <li><h3>Find the record</h3><p>Authorize the job, then read the reference for <code>{current.messageKey}</code>. Call <code>lookupV2()</code> with the key, field context and reference. Converting the token to hex lets the map compare its bytes by value.</p></li>
-        <li><h3>Recover the value</h3><p>The {current.worker.toLowerCase()} passes the complete record to <code>openV2()</code>. It checks all {count+1} slots and returns only the original.</p></li>
+        <li><GuideSubheading>Encrypt the field</GuideSubheading><p>Call <code>sealV2()</code> with the value and its decoys. Keep real values out of code and logs.</p></li>
+        <li><GuideSubheading>Save the reference</GuideSubheading><p>Store the reference in <code>{current.column}</code> for {row} {current.id}. Index the encrypted record by its lookup token.</p></li>
+        <li><GuideSubheading>Find the record</GuideSubheading><p>Authorize the job, then read the reference for <code>{current.messageKey}</code>. Call <code>lookupV2()</code> with the key, field context and reference. Converting the token to hex lets the map compare its bytes by value.</p></li>
+        <li><GuideSubheading>Recover the value</GuideSubheading><p>The {current.worker.toLowerCase()} passes the complete record to <code>openV2()</code>. It checks all {count+1} slots and returns only the original.</p></li>
       </ol>
     </div>
     <div>
@@ -115,7 +115,7 @@ function Permissions() {
       <p>Only the writer and messenger receive the key. The writer sees the number at checkout. Its login cannot read either table, but someone with its key and a database copy could recover the number.</p>
     </div>
     <div>
-      <h3>Try separate PostgreSQL logins</h3>
+      <GuideSubheading>Try separate PostgreSQL logins</GuideSubheading>
       <p><a href="#source-setup">Install Rust and clone the repository</a>. Start Docker, then run this from the repository root.</p>
       <Snippet language="bash" label="Local PostgreSQL example" code="bash scripts/permissions.sh"/>
       <p>The <a href={repo+"/blob/main/scripts/permissions.sh"}>script</a> starts a temporary PostgreSQL database. Each <a href={repo+"/blob/main/crates/senuelo-postgres/examples/permissions.rs"}>process</a> gets its own login. Expect the reporter to read $120 and PostgreSQL to deny it the reference and encrypted rows.</p>
@@ -214,7 +214,7 @@ function IndependentStores() {
       <p><a href="./spec/#implementation-guide-independent-data-sources">Plan access, rotation and recovery</a> or <a href="#store-keys">test a misrouted invoice in your browser</a>.</p>
     </div>
     <div>
-      <h3>Run the two-store check</h3>
+      <GuideSubheading>Run the two-store check</GuideSubheading>
       <p>The Rust example stores a billing email and three decoys in separate rows in each SQLite database. It verifies both reads, swaps only the keys and requires both reads to fail.</p>
       <RustProgram name="independent_stores"/>
     </div>
@@ -234,7 +234,7 @@ function Recovery() {
       <p><a href="./spec/#recovery">Read the alpha recovery profile</a> or <a href={repo + "/tree/main/cmd/senuelo#recover-a-key-with-two-custodians"}>run the CLI drill</a>.</p>
     </div>
     <div>
-      <h3>Try three SQLite databases</h3>
+      <GuideSubheading>Try three SQLite databases</GuideSubheading>
       <p>Run from a source checkout with Rust and Cargo. One process simulates the three custodians with temporary keys and in-memory databases.</p>
       <RustProgram name="stores"/>
     </div>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
 import { generateKey, openRowsV2, rowIdsV2, sealRowsV2 } from "./sdk"
 import { Snippet } from "./snippet"
-import { GuidePageLink, GuideTitle } from "./guide-title"
+import { GuidePageLink, GuideSubheading, GuideTitle } from "./guide-title"
 
 declare const BRANCH_EXAMPLE: string
 
@@ -105,7 +105,7 @@ export function StoreKeys() {
       <noscript><p>Using South’s database and South’s key returns South’s address. Reject the request before accessing either. The SQLite example below checks this rule.</p></noscript>
     </div>
     {run?.checked && <div className="branch-checks">
-      <h3>Check the other routes</h3>
+      <GuideSubheading>Check the other routes</GuideSubheading>
       <dl>
         <div><dt>North reads North</dt><dd>{run.own.read?.rows} rows · <code>{run.own.read?.value}</code></dd></div>
         <div><dt>South reads South</dt><dd>{run.other.read?.rows} rows · <code>{run.other.read?.value}</code></dd></div>
@@ -113,7 +113,7 @@ export function StoreKeys() {
       </dl>
       <p>A wrong key fails during lookup. An unauthorized request should stop earlier. Never try the other branch’s key after a failed read.</p>
     </div>}
-    <h3>Where the check belongs</h3>
+    <GuideSubheading>Where the check belongs</GuideSubheading>
     <p>Get the worker’s branch from its authenticated identity. Check permission for the invoice, then use trusted configuration to select the branch’s database, key and field context. Keep keys outside the databases.</p>
     <p>Finance needs neither key. It can add North’s $120 and South’s $80 for a total of <strong>$200</strong>. If North loses its key, <a href="#recovery">restore it from a prepared backup</a>.</p>
     <details className="implementation">

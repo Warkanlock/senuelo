@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { GuideSubheading } from "./guide-title"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./ui/accordion"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 
@@ -59,7 +60,7 @@ export function QuestionTabs() {
     {topics.map(({id,questions})=><TabsContent forceMount key={id} value={id}>
       <Accordion type="multiple" defaultValue={[questions[0][0]]}>
         {questions.map(([question,answer])=><AccordionItem key={question} value={question}>
-          <AccordionTrigger>{question}</AccordionTrigger>
+          <AccordionTrigger heading={GuideSubheading}>{question}</AccordionTrigger>
           <AccordionContent forceMount>{answer}</AccordionContent>
         </AccordionItem>)}
       </Accordion>
