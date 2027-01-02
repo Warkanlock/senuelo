@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2027-01-02T01:20:34.259Z",
+  "generatedAt": "2027-01-02T02:02:57.598Z",
   "title": "Design System: Señuelo",
   "extensions": {
     "colorMeta": {
@@ -49,6 +49,21 @@
           "#e7effe"
         ]
       },
+      "primary-hover": {
+        "role": "primary",
+        "displayName": "Hover blue",
+        "canonical": "#1837b0",
+        "tonalRamp": [
+          "#020823",
+          "#0d1f56",
+          "#1d398f",
+          "#2d54cd",
+          "#587edd",
+          "#87a4ea",
+          "#b8caf4",
+          "#e8effc"
+        ]
+      },
       "signal": {
         "role": "primary",
         "displayName": "Signal blue",
@@ -79,6 +94,36 @@
           "#eeeef0"
         ]
       },
+      "water-deep": {
+        "role": "secondary",
+        "displayName": "Deep water",
+        "canonical": "#dce6ff",
+        "tonalRamp": [
+          "#0a0b0f",
+          "#22252e",
+          "#3c4251",
+          "#596176",
+          "#7b8397",
+          "#a0a6b6",
+          "#c6cad4",
+          "#edeef1"
+        ]
+      },
+      "pond": {
+        "role": "secondary",
+        "displayName": "Pond water",
+        "canonical": "#e5efff",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#22252b",
+          "#3d434c",
+          "#5a626f",
+          "#7c8490",
+          "#a0a7b1",
+          "#c7cbd1",
+          "#edeef0"
+        ]
+      },
       "gold": {
         "role": "tertiary",
         "displayName": "Gold",
@@ -90,21 +135,6 @@
           "#7e5b0b",
           "#a87a0d",
           "#c2a166",
-          "#dcc8a6",
-          "#f4eee3"
-        ]
-      },
-      "status": {
-        "role": "tertiary",
-        "displayName": "Status gold",
-        "canonical": "#ffbd38",
-        "tonalRamp": [
-          "#120900",
-          "#322202",
-          "#573d05",
-          "#7f5a0c",
-          "#a9790e",
-          "#c3a066",
           "#dcc8a6",
           "#f4eee3"
         ]
@@ -154,6 +184,21 @@
           "#eeeeef"
         ]
       },
+      "row-line": {
+        "role": "neutral",
+        "displayName": "Row divider",
+        "canonical": "#c6d4f1",
+        "tonalRamp": [
+          "#090b0f",
+          "#202530",
+          "#3a4254",
+          "#56627a",
+          "#78839b",
+          "#9da6b9",
+          "#c5cbd6",
+          "#edeef2"
+        ]
+      },
       "control": {
         "role": "neutral",
         "displayName": "Control",
@@ -199,49 +244,139 @@
           "#eeeeee"
         ]
       },
-      "primary-hover": {
-        "role": "primary",
-        "displayName": "Pressed blue",
-        "canonical": "#1837b0",
+      "queue": {
+        "role": "neutral",
+        "displayName": "Queue",
+        "canonical": "#11162a",
         "tonalRamp": [
-          "#020823",
-          "#0d1f56",
-          "#1d398f",
-          "#2d54cd",
-          "#587edd",
-          "#87a4ea",
-          "#b8caf4",
-          "#e8effc"
+          "#0a0b0f",
+          "#22252f",
+          "#3d4253",
+          "#5a6179",
+          "#7b8299",
+          "#a0a6b8",
+          "#c6cad5",
+          "#edeef2"
         ]
       },
-      "invalid": {
-        "role": "error",
-        "displayName": "Invalid input",
-        "canonical": "#a22a36",
+      "queue-payload": {
+        "role": "neutral",
+        "displayName": "Queue payload",
+        "canonical": "#ccd9ff",
         "tonalRamp": [
-          "#1b0304",
-          "#450f14",
-          "#741f27",
-          "#a7313b",
-          "#c16364",
-          "#d79190",
-          "#eabebd",
-          "#f9ebea"
+          "#090b11",
+          "#202532",
+          "#3a4158",
+          "#566180",
+          "#7882a1",
+          "#9da6be",
+          "#c5cad9",
+          "#edeef3"
+        ]
+      },
+      "queue-id": {
+        "role": "neutral",
+        "displayName": "Queue ID",
+        "canonical": "#8df2d9",
+        "tonalRamp": [
+          "#020e0b",
+          "#012d24",
+          "#004f41",
+          "#007460",
+          "#3d9581",
+          "#77b5a5",
+          "#b0d4c9",
+          "#e6f1ee"
         ]
       },
       "verified": {
         "role": "success",
-        "displayName": "Verified value",
-        "canonical": "#0c6248",
+        "displayName": "Verified green",
+        "canonical": "#056054",
         "tonalRamp": [
-          "#020f09",
-          "#092c20",
-          "#164d3a",
-          "#247157",
-          "#5a917a",
-          "#8ab09f",
-          "#bad1c6",
-          "#e9f0ed"
+          "#040e0b",
+          "#0d2b26",
+          "#174c44",
+          "#247064",
+          "#519185",
+          "#82b1a7",
+          "#b6d2cb",
+          "#e8f1ef"
+        ]
+      },
+      "verified-surface": {
+        "role": "success",
+        "displayName": "Verified surface",
+        "canonical": "#dff7f1",
+        "tonalRamp": [
+          "#090c0b",
+          "#1f2725",
+          "#374642",
+          "#536762",
+          "#758883",
+          "#9baaa6",
+          "#c4cdca",
+          "#ecefee"
+        ]
+      },
+      "verified-line": {
+        "role": "success",
+        "displayName": "Verified border",
+        "canonical": "#80bdb0",
+        "tonalRamp": [
+          "#050d0b",
+          "#122a26",
+          "#224b43",
+          "#346e63",
+          "#5b8f84",
+          "#89b0a7",
+          "#b9d0cb",
+          "#e9f0ee"
+        ]
+      },
+      "failed": {
+        "role": "error",
+        "displayName": "Failed rust",
+        "canonical": "#873816",
+        "tonalRamp": [
+          "#150704",
+          "#3c1b0e",
+          "#68301a",
+          "#964829",
+          "#b76d51",
+          "#d19680",
+          "#e6c1b3",
+          "#f7ece7"
+        ]
+      },
+      "failed-surface": {
+        "role": "error",
+        "displayName": "Failed surface",
+        "canonical": "#fff0e8",
+        "tonalRamp": [
+          "#0d0a0b",
+          "#292325",
+          "#493f42",
+          "#6c5e61",
+          "#8d7f83",
+          "#aea3a6",
+          "#cfc8ca",
+          "#f0eeee"
+        ]
+      },
+      "failed-line": {
+        "role": "error",
+        "displayName": "Failed border",
+        "canonical": "#d6a68d",
+        "tonalRamp": [
+          "#110906",
+          "#322117",
+          "#583a2b",
+          "#805741",
+          "#a17964",
+          "#be9e8e",
+          "#dac6bc",
+          "#f3edea"
         ]
       }
     },
@@ -250,13 +385,21 @@
         "displayName": "Headline",
         "purpose": "Maximum homepage heading"
       },
+      "page-title": {
+        "displayName": "Reader title",
+        "purpose": "Maximum guide chapter and specification title"
+      },
       "section": {
         "displayName": "Section",
         "purpose": "Maximum homepage section heading"
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Brand and subsection heading"
+        "purpose": "Guide subsection heading"
+      },
+      "step-title": {
+        "displayName": "Step title",
+        "purpose": "Exercise steps and compact menu links"
       },
       "lead": {
         "displayName": "Lead",
@@ -266,17 +409,29 @@
         "displayName": "Body",
         "purpose": "Explanations in the readers and demo"
       },
+      "navigation": {
+        "displayName": "Navigation",
+        "purpose": "Wide homepage navigation links"
+      },
       "label": {
         "displayName": "Label",
-        "purpose": "Field labels and navigation"
+        "purpose": "Reader navigation and shared controls"
       },
       "action": {
         "displayName": "Action",
-        "purpose": "Filled action text"
+        "purpose": "Homepage introduction link"
+      },
+      "encrypt": {
+        "displayName": "Encrypt",
+        "purpose": "Compact submit button in the email form"
+      },
+      "button": {
+        "displayName": "Guide action",
+        "purpose": "Primary and outline actions in guide exercises"
       },
       "field": {
-        "displayName": "Field",
-        "purpose": "Editable sample value"
+        "displayName": "Email field",
+        "purpose": "Editable email address"
       },
       "reference": {
         "displayName": "Reference",
@@ -296,12 +451,22 @@
       {
         "name": "guide-selection",
         "value": "0 2px 4px #10264610",
-        "purpose": "Selected guide segment."
+        "purpose": "Separate the selected tab from the tinted track."
       },
       {
-        "name": "diagram-control",
+        "name": "graph-node",
         "value": "0 2px 5px #1e407715",
-        "purpose": "Position a control above a diagram."
+        "purpose": "Show a movable step above the field explorer graph."
+      },
+      {
+        "name": "graph-tools",
+        "value": "0 2px 4px #101b350a",
+        "purpose": "Separate zoom controls from the graph."
+      },
+      {
+        "name": "graph-selection",
+        "value": "0 0 0 3px #244adc24",
+        "purpose": "Identify the selected graph step."
       }
     ],
     "motion": [
@@ -319,6 +484,11 @@
         "name": "color",
         "value": "color .3s cubic-bezier(.22,1,.36,1)",
         "purpose": "Interactive text when motion is enabled."
+      },
+      {
+        "name": "reveal-label",
+        "value": "reveal-label .28s cubic-bezier(.22,1,.36,1) backwards",
+        "purpose": "Reveal verified row labels and the email result when motion is enabled."
       }
     ],
     "breakpoints": [
@@ -339,6 +509,10 @@
         "value": "56rem"
       },
       {
+        "name": "limits",
+        "value": "54rem"
+      },
+      {
         "name": "navigation",
         "value": "50rem"
       },
@@ -347,79 +521,111 @@
         "value": "36rem"
       },
       {
+        "name": "compact-demo",
+        "value": "34rem"
+      },
+      {
         "name": "phone",
         "value": "30rem"
       },
       {
+        "name": "email-compact-container",
+        "value": "26rem"
+      },
+      {
         "name": "narrow",
         "value": "22rem"
+      },
+      {
+        "name": "email-icon-container",
+        "value": "20rem"
+      },
+      {
+        "name": "email-stack-container",
+        "value": "18rem"
       }
     ]
   },
   "components": [
     {
-      "name": "Primary action",
+      "name": "Primary link",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Run the main operation on the current field.",
-      "html": "<button type=\"button\" class=\"ds-primary\">Encrypt email</button>",
-      "css": ".ds-primary{box-sizing:border-box;display:inline-flex;gap:.5rem;align-items:center;justify-content:center;min-height:2.75rem;border:0;border-radius:var(--radius,.375rem);cursor:pointer;padding:.625rem 1.25rem;background:var(--accent,#244adc);color:white;font:560 .875rem/1.25rem var(--display,Manrope,system-ui,sans-serif)}.ds-primary:enabled:hover{background:#1837b0}.ds-primary:disabled{background:var(--muted,#56617b);cursor:default}.ds-primary:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-primary:active{transform:scale(.98)}}@media(forced-colors:active){.ds-primary{border:1px solid ButtonText}}"
+      "description": "Take the reader to the runnable examples.",
+      "html": "<a class=\"ds-primary\" href=\"#start\">Get started <svg xmlns=\"http://www.w3.org/2000/svg\" width=\"19\" height=\"19\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\"><path d=\"M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z\"></path></svg></a>",
+      "css": ".ds-primary{box-sizing:border-box;display:inline-flex;gap:.5rem;align-items:center;justify-content:center;min-height:2.75rem;border:0;border-radius:var(--radius,.375rem);cursor:pointer;color:white;background:var(--accent,#244adc);font:600 1rem/1.5 var(--display,Manrope,system-ui,sans-serif);text-decoration:none;gap:1rem;min-height:3.125rem;padding:.5rem 1.4375rem}.ds-primary:hover{background:#1837b0}@media(max-width:34rem){.ds-primary{min-height:2.75rem;padding-inline:1.125rem;font-size:.9375rem}}.ds-primary:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-primary{transition:transform .5s var(--ease,cubic-bezier(.22,1,.36,1)),color .3s var(--ease,cubic-bezier(.22,1,.36,1)),background-color .3s var(--ease,cubic-bezier(.22,1,.36,1))}.ds-primary:active{transform:scale(.98)}}@media(forced-colors:active){.ds-primary{border:1px solid ButtonText}}"
+    },
+    {
+      "name": "Encrypt button",
+      "kind": "button",
+      "refersTo": "button-encrypt",
+      "description": "Submit the email sample beside the input.",
+      "html": "<button class=\"ds-encrypt\" type=\"submit\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"17\" height=\"17\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\"><path d=\"M128,112a28,28,0,0,0-8,54.83V184a8,8,0,0,0,16,0V166.83A28,28,0,0,0,128,112Zm0,40a12,12,0,1,1,12-12A12,12,0,0,1,128,152Zm80-72H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z\"></path></svg> Encrypt</button>",
+      "css": ".ds-encrypt{box-sizing:border-box;display:inline-flex;gap:.5rem;align-items:center;justify-content:center;min-height:2.75rem;border:0;border-radius:var(--radius,.375rem);cursor:pointer;color:white;background:var(--accent,#244adc);font:600 1rem/1.5 var(--display,Manrope,system-ui,sans-serif);font-size:.875rem;gap:.5625rem;padding:.375rem 1.1875rem}.ds-encrypt:enabled:hover{background:#1837b0}.ds-encrypt:disabled{background:var(--muted,#56617b);cursor:default}.ds-encrypt:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-encrypt{transition:transform .5s var(--ease,cubic-bezier(.22,1,.36,1)),color .3s var(--ease,cubic-bezier(.22,1,.36,1)),background-color .3s var(--ease,cubic-bezier(.22,1,.36,1))}.ds-encrypt:active{transform:scale(.98)}}@media(forced-colors:active){.ds-encrypt{border:1px solid ButtonText}}"
+    },
+    {
+      "name": "Outline action",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Offer a second action in a guide exercise.",
+      "html": "<button class=\"ds-outline\" type=\"button\">Try a missing row</button>",
+      "css": ".ds-outline{box-sizing:border-box;display:inline-flex;gap:.5rem;align-items:center;justify-content:center;min-height:2.75rem;border:0;border-radius:var(--radius,.375rem);cursor:pointer;font:560 1rem/1.5rem var(--display,Manrope,system-ui,sans-serif);color:var(--signal,#2143cc);border:1px solid var(--control,#71809c);background:white;padding:.5rem .75rem}.ds-outline:hover{background:var(--frost,#e9efff);border-color:var(--signal,#2143cc)}.ds-outline:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-outline{transition:transform .5s var(--ease,cubic-bezier(.22,1,.36,1)),color .3s var(--ease,cubic-bezier(.22,1,.36,1)),background-color .3s var(--ease,cubic-bezier(.22,1,.36,1))}.ds-outline:active{transform:scale(.98)}}@media(forced-colors:active){.ds-outline{border:1px solid ButtonText}}"
     },
     {
       "name": "Copy action",
       "kind": "button",
       "refersTo": "button-ghost",
-      "description": "Copy the labeled source or command.",
-      "html": "<button type=\"button\" class=\"ds-copy\" aria-label=\"Copy command\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5h9v9H5zM11 5V2H2v9h3\"/></svg> Copy</button>",
-      "css": ".ds-copy{box-sizing:border-box;display:inline-flex;gap:.5rem;align-items:center;justify-content:center;min-height:2.75rem;border:0;border-radius:var(--radius,.375rem);cursor:pointer;font:500 .875rem/1.25rem var(--display,Manrope,system-ui,sans-serif);color:var(--ink,#101b35);color:var(--signal,#2143cc);background:transparent;min-width:5rem;padding:.5rem .75rem}.ds-copy:hover{background:var(--frost,#e9efff);text-decoration:underline}.ds-copy:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-copy:active{transform:scale(.98)}}@media(forced-colors:active){.ds-copy{border:1px solid ButtonText}}"
+      "description": "Copy a command from its snippet toolbar.",
+      "html": "<button type=\"button\" class=\"ds-copy\" aria-label=\"Copy code (Terminal)\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\"><path d=\"M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z\"></path></svg> Copy</button>",
+      "css": ".ds-copy{box-sizing:border-box;display:inline-flex;gap:.5rem;align-items:center;justify-content:center;min-height:2.75rem;border:0;border-radius:var(--radius,.375rem);cursor:pointer;font:500 .875rem/1.25rem var(--display,Manrope,system-ui,sans-serif);color:var(--signal,#2143cc);background:transparent;min-width:5rem;padding:.5rem .75rem}.ds-copy:hover{background:var(--frost,#e9efff);text-decoration:underline}.ds-copy:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-copy{transition:transform .5s var(--ease,cubic-bezier(.22,1,.36,1)),color .3s var(--ease,cubic-bezier(.22,1,.36,1)),background-color .3s var(--ease,cubic-bezier(.22,1,.36,1))}.ds-copy:active{transform:scale(.98)}}@media(forced-colors:active){.ds-copy{border:1px solid ButtonText}}"
     },
     {
-      "name": "Sample field",
+      "name": "Email field",
       "kind": "input",
       "refersTo": "sample-input",
-      "description": "Use a clearly labeled example value.",
-      "html": "<label class=\"ds-input\">Sample email<input type=\"email\" autocomplete=\"off\" value=\"alerts@example.org\"></label>",
-      "css": ".ds-input{font:500 .875rem/1.25rem var(--display,Manrope,system-ui,sans-serif);color:var(--ink,#101b35);display:grid;gap:.5rem}.ds-input input{box-sizing:border-box;min-width:0;width:100%;min-height:2.875rem;padding:.625rem .75rem;border:1px solid var(--control,#71809c);border-radius:var(--radius,.375rem);color:var(--ink,#101b35);background:var(--paper,#fdfcf8);font:400 1rem/1.375rem var(--mono,\"Geist Mono\",monospace)}.ds-input input:hover{border-color:var(--accent,#244adc)}.ds-input input[aria-invalid=true]{border-color:#a22a36;outline-color:#a22a36}.ds-input input:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-input input:active{transform:scale(.98)}}@media(forced-colors:active){.ds-input input{border:1px solid ButtonText}}"
+      "description": "Keep the label visible above a sample email.",
+      "html": "<label class=\"ds-input\">Sample email<input type=\"email\" autocomplete=\"off\" spellcheck=\"false\" value=\"alerts@example.org\"></label>",
+      "css": ".ds-input{font:650 .9375rem/1.6 var(--display,Manrope,system-ui,sans-serif);color:var(--ink,#101b35);display:grid;gap:.5rem}.ds-input input{box-sizing:border-box;min-width:0;width:100%;min-height:2.75rem;padding:0 .875rem;border:1px solid var(--control,#71809c);border-radius:var(--radius,.375rem);color:var(--ink,#101b35);background:white;font:400 1rem/1.5 var(--mono,\"Geist Mono\",monospace);caret-color:var(--signal,#2143cc)}.ds-input input:is(:hover,:active){cursor:text}.ds-input input[aria-invalid=true]{border-color:var(--failed,#873816)}.ds-input input:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}"
     },
     {
       "name": "Decoy count",
       "kind": "custom",
       "refersTo": "count-stepper",
-      "description": "Choose a count between 1 and 255.",
+      "description": "Adjust the field explorer’s decoy count between 1 and 255.",
       "html": "<div class=\"ds-count\"><button type=\"button\" aria-label=\"Remove decoy\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 8h12\"/></svg></button><input type=\"number\" aria-label=\"Decoy count\" min=\"1\" max=\"255\" value=\"3\"><button type=\"button\" aria-label=\"Add decoy\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 8h12M8 2v12\"/></svg></button></div>",
-      "css": ".ds-count{display:inline-flex;background:var(--paper,#fdfcf8);border:1px solid var(--control,#71809c);border-radius:var(--radius,.375rem)}.ds-count button{box-sizing:border-box;display:inline-flex;gap:.5rem;align-items:center;justify-content:center;min-height:2.75rem;border:0;border-radius:var(--radius,.375rem);cursor:pointer;color:var(--signal,#2143cc);width:2.75rem;background:none}.ds-count input{width:4rem;font:500 1rem/1.25rem var(--mono,\"Geist Mono\",monospace);color:var(--ink,#101b35);text-align:center;border:none;border-inline:1px solid var(--line,#d8dce4);background:transparent;appearance:textfield}.ds-count button:enabled:hover{background:#dce6ff}.ds-count button:disabled{opacity:.55;cursor:default}.ds-count input:focus-visible{outline:2px solid var(--accent,#244adc)}.ds-count button:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-count button:active{transform:scale(.98)}}@media(forced-colors:active){.ds-count button{border:1px solid ButtonText}}"
+      "css": ".ds-count{display:inline-flex;background:var(--paper,#fdfcf8);border:1px solid var(--control,#71809c);border-radius:var(--radius,.375rem)}.ds-count button{box-sizing:border-box;display:inline-flex;gap:.5rem;align-items:center;justify-content:center;min-height:2.75rem;border:0;border-radius:var(--radius,.375rem);cursor:pointer;color:var(--signal,#2143cc);width:2.75rem;background:none}.ds-count input{width:4rem;font:500 1rem/1.25rem var(--mono,\"Geist Mono\",monospace);color:var(--ink,#101b35);text-align:center;border:none;border-inline:1px solid var(--line,#d8dce4);background:transparent;appearance:textfield}.ds-count button:enabled:hover{background:#dce6ff}.ds-count button:disabled{color:var(--muted,#56617b);opacity:.55;cursor:default}.ds-count input:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:-2px;background:white}.ds-count button:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-count button:active{transform:scale(.98)}}@media(forced-colors:active){.ds-count button{border:1px solid ButtonText}}"
     },
     {
-      "name": "Navigation",
+      "name": "Homepage navigation",
       "kind": "nav",
       "refersTo": "navigation",
-      "description": "Find examples and the two reference readers.",
-      "html": "<nav class=\"ds-nav\" aria-label=\"Sections\"><a href=\"#start\">Examples</a><a href=\"./guides.html\">Guides</a><a href=\"./spec/\">Specification</a></nav>",
-      "css": ".ds-nav{display:flex;align-items:center;gap:0 1.5rem;flex-wrap:wrap;padding:.375rem 0;border-bottom:1px solid var(--line,#d8dce4);background:var(--paper,#fdfcf8)}.ds-nav a{font:500 .875rem/1.25rem var(--display,Manrope,system-ui,sans-serif);color:var(--ink,#101b35);display:inline-flex;align-items:center;min-height:2.75rem;text-decoration:none}.ds-nav a:hover{color:var(--signal,#2143cc);text-decoration:underline;text-underline-offset:.35rem}.ds-nav a:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-nav a:active{transform:scale(.98)}}@media(forced-colors:active){.ds-nav a{border:1px solid ButtonText}}"
+      "description": "Align the wave mark and four links above a fine rule.",
+      "html": "<div class=\"ds-mast\"><a class=\"ds-brand\" aria-current=\"page\" href=\"#top\"><svg viewBox=\"0 0 44 44\" width=\"34\" height=\"34\" fill=\"none\" stroke=\"#294ce0\" stroke-width=\"3.5\" aria-hidden=\"true\"><path transform=\"translate(0 0)\" d=\"M2 17C16 -6 28 27 42 4\"/><path transform=\"translate(0 7.7)\" d=\"M2 17C16 -6 28 27 42 4\"/><path transform=\"translate(0 15.4)\" d=\"M2 17C16 -6 28 27 42 4\"/><path transform=\"translate(0 23.1)\" d=\"M2 17C16 -6 28 27 42 4\"/></svg>Señuelo</a><nav aria-label=\"Sections\"><a href=\"#start\">Examples</a><a href=\"./guides.html\">Guides</a><a href=\"./spec/\">Specification</a><a href=\"https://github.com/Warkanlock/senuelo\">GitHub <svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\"><path d=\"M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z\"></path></svg></a></nav></div>",
+      "css": ".ds-mast,.ds-mast nav,.ds-mast a{display:flex;align-items:center;flex-wrap:wrap}.ds-mast{box-sizing:border-box;min-height:5.25rem;justify-content:space-between;gap:.25rem 1rem;padding:.375rem 0;border-bottom:1px solid var(--line,#d8dce4);background:var(--paper,#fdfcf8)}.ds-mast nav{gap:0 2.375rem}.ds-mast a{font:550 .9375rem/1.4 var(--display,Manrope,system-ui,sans-serif);color:var(--ink,#101b35);gap:.375rem;min-height:2.75rem;text-decoration:none}.ds-mast .ds-brand{font:750 1.5625rem/1.1 var(--display,Manrope,system-ui,sans-serif);gap:.75rem;letter-spacing:-.04em}.ds-mast nav a:hover{color:var(--signal,#2143cc);text-decoration:underline;text-underline-offset:.35rem}.ds-mast a:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-mast a{transition:transform .5s var(--ease,cubic-bezier(.22,1,.36,1)),color .3s var(--ease,cubic-bezier(.22,1,.36,1)),background-color .3s var(--ease,cubic-bezier(.22,1,.36,1))}.ds-mast a:active{transform:scale(.98)}}@media(forced-colors:active){.ds-mast a{border:1px solid ButtonText}}"
     },
     {
       "name": "Language selector",
       "kind": "nav",
       "refersTo": "language-tab",
-      "description": "Choose the example language.",
+      "description": "Underline the selected language and identify it for assistive technology.",
       "html": "<div class=\"ds-tabs\" role=\"tablist\" aria-label=\"Language\"><button role=\"tab\" aria-selected=\"true\">JavaScript</button><button role=\"tab\" aria-selected=\"false\">Python</button><button role=\"tab\" aria-selected=\"false\">Rust</button></div>",
-      "css": ".ds-tabs{display:flex;gap:.5rem 1.5rem;flex-wrap:wrap;border-bottom:1px solid var(--line,#d8dce4)}.ds-tabs button{font:500 .875rem/1.25rem var(--display,Manrope,system-ui,sans-serif);color:var(--ink,#101b35);color:var(--copy,#39465e);border:0;background:transparent;min-width:2.75rem;min-height:2.75rem;padding:.5rem 0;cursor:pointer}.ds-tabs button:hover,.ds-tabs button[aria-selected=true]{color:var(--signal,#2143cc)}.ds-tabs button[aria-selected=true]{font-weight:600;box-shadow:inset 0 -2px}.ds-tabs button:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-tabs button:active{transform:scale(.98)}}@media(forced-colors:active){.ds-tabs button{border:1px solid ButtonText}}"
+      "css": ".ds-tabs{display:flex;gap:0 clamp(1rem,2.25vw,2rem);flex-wrap:wrap;border-bottom:1px solid var(--line,#d8dce4)}.ds-tabs button{font:550 .9375rem/1.5 var(--display,Manrope,system-ui,sans-serif);color:var(--ink,#101b35);border:0;background:transparent;min-height:3rem;padding:.5rem 0;cursor:pointer}.ds-tabs button:hover,.ds-tabs button[aria-selected=true]{color:var(--signal,#2143cc)}.ds-tabs button[aria-selected=true]{font-weight:600;box-shadow:inset 0 -2px}@media(max-width:34rem){.ds-tabs button{min-height:2.75rem;font-size:.875rem}}@media(forced-colors:active){.ds-tabs button[aria-selected=true]{text-decoration:underline}}.ds-tabs button:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-tabs button{transition:transform .5s var(--ease,cubic-bezier(.22,1,.36,1)),color .3s var(--ease,cubic-bezier(.22,1,.36,1)),background-color .3s var(--ease,cubic-bezier(.22,1,.36,1))}.ds-tabs button:active{transform:scale(.98)}}@media(forced-colors:active){.ds-tabs button{border:1px solid ButtonText}}"
     },
     {
       "name": "Command sample",
       "kind": "custom",
       "refersTo": "snippet",
-      "description": "Keep the source and the copy action together.",
-      "html": "<div class=\"ds-code\"><div>Terminal<button type=\"button\" aria-label=\"Copy command\" class=\"ds-copy\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5h9v9H5zM11 5V2H2v9h3\"/></svg> Copy</button></div><pre tabindex=\"0\">node example.mjs</pre></div>",
-      "css": ".ds-copy{box-sizing:border-box;display:inline-flex;gap:.5rem;align-items:center;justify-content:center;min-height:2.75rem;border:0;border-radius:var(--radius,.375rem);cursor:pointer;font:500 .875rem/1.25rem var(--display,Manrope,system-ui,sans-serif);color:var(--ink,#101b35);color:var(--signal,#2143cc);background:transparent;min-width:5rem;padding:.5rem .75rem}.ds-copy:hover{background:var(--frost,#e9efff);text-decoration:underline}.ds-code{background:var(--surface,#f2f5fb);border-radius:var(--radius,.375rem);color:var(--ink,#101b35)}.ds-code>div{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;padding:.25rem .75rem .25rem 1.25rem;font:560 .875rem/1.25rem var(--display,Manrope,system-ui,sans-serif);border-bottom:1px solid var(--line,#d8dce4)}.ds-code pre{margin:0;overflow:auto;padding:1rem 1.25rem;font:400 .875rem/1.55 var(--mono,\"Geist Mono\",monospace)}.ds-code pre:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:-3px}.ds-copy:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-copy:active{transform:scale(.98)}}@media(forced-colors:active){.ds-copy{border:1px solid ButtonText}}"
+      "description": "Keep the command and its copy control together.",
+      "html": "<div class=\"ds-code\"><div>Terminal<button type=\"button\" class=\"ds-copy\" aria-label=\"Copy code (Terminal)\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"15\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\"><path d=\"M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z\"></path></svg> Copy</button></div><pre tabindex=\"0\">node sample_alert_rows.mjs</pre></div>",
+      "css": ".ds-copy{box-sizing:border-box;display:inline-flex;gap:.5rem;align-items:center;justify-content:center;min-height:2.75rem;border:0;border-radius:var(--radius,.375rem);cursor:pointer;font:500 .875rem/1.25rem var(--display,Manrope,system-ui,sans-serif);color:var(--signal,#2143cc);background:transparent;min-width:5rem;padding:.5rem .75rem}.ds-copy:hover{background:var(--frost,#e9efff);text-decoration:underline}.ds-copy:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:-3px}@media(prefers-reduced-motion:no-preference){.ds-copy{transition:transform .5s var(--ease,cubic-bezier(.22,1,.36,1)),color .3s var(--ease,cubic-bezier(.22,1,.36,1)),background-color .3s var(--ease,cubic-bezier(.22,1,.36,1))}.ds-copy:active{transform:scale(.98)}}@media(forced-colors:active){.ds-copy{border:1px solid ButtonText}}.ds-code{background:var(--surface,#f2f5fb);border-radius:var(--radius,.375rem);color:var(--ink,#101b35)}.ds-code>div{display:flex;justify-content:space-between;align-items:center;gap:0 1.25rem;flex-wrap:wrap;padding:.25rem .75rem .25rem 1.25rem;font:560 .875rem/1.25rem var(--display,Manrope,system-ui,sans-serif);border-bottom:1px solid var(--line,#d8dce4)}.ds-code pre{margin:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:1rem 1.25rem;font:400 .875rem/1.55 var(--mono,\"Geist Mono\",monospace)}.ds-code pre:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:-3px}@media(max-width:36rem){.ds-code>div{padding:.125rem .5rem .125rem .75rem;column-gap:.75rem}.ds-code pre{padding:.875rem}}"
     },
     {
-      "name": "Disclosure",
+      "name": "Stored row",
       "kind": "custom",
-      "refersTo": "disclosure",
-      "description": "Show a practical question and reveal the answer on demand.",
-      "html": "<details class=\"ds-question\"><summary>What is a decoy?<span><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 8h12M8 2v12\"/></svg></span></summary><p>A decoy is a fictional value stored alongside the original.</p></details>",
-      "css": ".ds-question{border-bottom:1px solid var(--line,#d8dce4);color:var(--ink,#101b35);font:400 1rem/1.5 var(--display,Manrope,system-ui,sans-serif)}.ds-question summary{list-style:none;display:flex;align-items:center;gap:.75rem;justify-content:space-between;padding:1rem 0;font-weight:560;letter-spacing:-.02em;cursor:pointer}.ds-question summary:hover{color:var(--signal,#2143cc)}.ds-question span{display:flex;color:var(--accent,#244adc)}.ds-question[open] span path{d:path(\"M2 8h12\")}.ds-question p{margin:0 0 1rem;color:var(--copy,#39465e)}.ds-question summary:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-question summary:active{transform:scale(.98)}}@media(forced-colors:active){.ds-question summary{border:1px solid ButtonText}}"
+      "refersTo": "database-row",
+      "description": "Expand a stored row in place without revealing its role.",
+      "html": "<div class=\"ds-demo\"><details class=\"ds-row\" open><summary><code>28687fdb…</code><code>2d107cf7a943ed343cbab…</code><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" fill=\"currentColor\" viewBox=\"0 0 256 256\" aria-hidden=\"true\"><path d=\"M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z\"></path></svg></summary><p>The label that identifies the original is encrypted too.</p></details></div>",
+      "css": ".ds-demo{container-type:inline-size;background:var(--frost,#e9efff);padding:1rem;border-radius:.875rem;color:var(--ink,#101b35)}.ds-row{border-block:1px solid var(--row-line,#c6d4f1)}.ds-row summary{display:grid;grid-template-columns:minmax(0,31fr) minmax(0,69fr) 1.25rem;align-items:center;cursor:pointer;padding:.625rem 0;list-style:none}.ds-row summary::-webkit-details-marker{display:none}.ds-row code{font:400 .875rem/1.25rem var(--mono,\"Geist Mono\",monospace);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin-right:.625rem}.ds-row svg{color:var(--accent,#244adc);justify-self:end}.ds-row[open] svg{transform:rotate(180deg)}.ds-row summary:hover code{color:var(--signal,#2143cc);text-decoration:underline;text-underline-offset:.22em}.ds-row p{margin:0 0 .625rem;font:450 .8125rem/1.5 var(--display,Manrope,system-ui,sans-serif);color:var(--copy,#39465e)}@container(width < 26rem){.ds-row code{font-size:.8125rem}}@container(width < 18rem){.ds-row summary{grid-template-columns:1fr auto;gap:.25rem}.ds-row code+code{grid-area:2/1/3/3}.ds-row svg{grid-area:1/2}}.ds-row summary:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-row summary{transition:transform .5s var(--ease,cubic-bezier(.22,1,.36,1)),color .3s var(--ease,cubic-bezier(.22,1,.36,1)),background-color .3s var(--ease,cubic-bezier(.22,1,.36,1))}.ds-row summary:active{transform:scale(.98)}}@media(forced-colors:active){.ds-row summary{border:1px solid ButtonText}}"
     }
   ],
   "narrative": {
@@ -430,18 +636,29 @@
       "Manrope for explanations and Geist Mono for exact values.",
       "Restrained linework, with motion the reader controls."
     ],
-    "rules": [],
+    "rules": [
+      {
+        "name": "The selection rule",
+        "body": "Pair color with a line, icon or written state. Preserve selection in forced colors with an outline or underline.",
+        "section": "colors"
+      },
+      {
+        "name": "The data rule",
+        "body": "Set a value the reader can copy or compare in Geist Mono. Keep its label in Manrope.",
+        "section": "typography"
+      }
+    ],
     "dos": [
       "Do give standalone controls a target of at least 44 × 44 CSS pixels.",
-      "Do pair color with a visible label, underline or icon.",
-      "Do keep long code and tables scrollable within their container.",
+      "Do keep long code and two-dimensional tables scrollable within their container.",
+      "Do preserve a visible focus indicator beside adjacent controls and under sticky headers.",
       "Do provide an immediate result and manual steps when motion is reduced."
     ],
     "donts": [
       "Don't require a reader to interpret an illustration to use the demo.",
-      "Don't use gold for text on paper or faint rules for input boundaries.",
-      "Don't place an edited sample, reference or temporary key in a URL, source listing or log.",
-      "Don't make the reader wait for an animation to see a result."
+      "Don't use gold for text, actions or chart data, or faint rules for input boundaries.",
+      "Don't set interface text below 12 px or runnable code below 14 px.",
+      "Don't put an edited sample, reference or temporary key in a URL, source listing, log or analytics event."
     ]
   },
   "designMdFingerprint": {
