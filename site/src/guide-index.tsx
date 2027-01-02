@@ -130,7 +130,13 @@ export function GuideIndex() {
   },[])
   useEffect(()=>{
     function follow() {
+      window.removeEventListener("load",follow)
       const target = document.querySelector<HTMLElement>(".guide-reader :target")
+      // Another deferred script can hold up the browser's initial fragment navigation.
+      if (location.hash && !target && document.readyState!=="complete") {
+        window.addEventListener("load",follow)
+        return
+      }
       const chapter = target?.closest<HTMLElement>(".guide-reader > section")
       const active = chapter ?? document.getElementById(only ?? "storage")
       select(active?.id)
@@ -150,7 +156,10 @@ export function GuideIndex() {
     }
     follow()
     window.addEventListener("hashchange",follow)
-    return ()=>window.removeEventListener("hashchange",follow)
+    return ()=>{
+      window.removeEventListener("load",follow)
+      window.removeEventListener("hashchange",follow)
+    }
   },[only])
   return <div className="chapter-list" onKeyDown={e=>{
     if (e.altKey || e.metaKey || e.ctrlKey || e.nativeEvent.isComposing) return

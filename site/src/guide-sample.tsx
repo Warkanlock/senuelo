@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react"
 import { usePrograms } from "./interfaces"
 import { inputs, type Stage } from "./fixture"
 import { add, demoDecoys, describeValues, fields, resizeSample, sampleDecoys, short, type Attempt, type Stored } from "./demo"
@@ -78,18 +78,33 @@ function useSampleState() {
     }
     setReady(true)
   },[])
-  // An old bookmark can request the encrypted view of a draft. Wait for the
-  // chosen field and count, and never overwrite an existing encrypted record.
-  useEffect(()=>{
-    if (!ready) return
+  // A bookmark can request the encrypted view of a draft. Restore the chosen
+  // field and count first, and keep any existing encrypted record.
+  const openExercise = useEffectEvent(()=>{
     const target = location.hash.slice(1)
     if (!["bytes","value-rows","row-costs"].includes(target)) return
+    const section = document.getElementById(target)
+    if (!section) return
     if (!saved && draft && !message) run("save")
     requestAnimationFrame(()=>{
-      const section = document.getElementById(target)
-      if (section?.hidden) document.getElementById("slots")?.scrollIntoView()
-      else section?.scrollIntoView()
+      if (location.hash!=="#"+target) return
+      if (section.hidden) document.getElementById("slots")?.scrollIntoView()
+      else {
+        // The reader could not focus the byte viewer while it was hidden.
+        if (target==="bytes") section.focus({preventScroll:true})
+        section.scrollIntoView()
+      }
     })
+  })
+  useEffect(()=>{
+    if (!ready) return
+    openExercise()
+    function follow() {
+      // A same-document bookmark can reach the byte viewer before its link appears.
+      if (location.hash==="#bytes" && document.getElementById("bytes")?.hidden) openExercise()
+    }
+    window.addEventListener("hashchange",follow)
+    return ()=>window.removeEventListener("hashchange",follow)
   },[ready])
   useEffect(()=>{
     // Choosing the pickup example explicitly can produce the same text and
