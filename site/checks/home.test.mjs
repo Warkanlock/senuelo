@@ -664,6 +664,8 @@ test("Field explorer, guides and published bookmarks", async t=>{
       await finder.getByRole("link",{name:"Test a misrouted invoice"}).press("Enter")
       await finder.waitForURL(site+"guides.html#store-keys")
       await stores.getByRole("heading",{name:/Which customer 42/}).waitFor()
+      const plan = stores.getByRole("link",{name:"Plan access for each branch"})
+      assert.ok((await plan.boundingBox()).height>=44,"Branch access link is too short at "+width+"px")
       assert.equal(await search.isVisible(),false)
       await stores.getByText("$200",{exact:true}).waitFor()
       assert.equal(await response.innerText(),"")

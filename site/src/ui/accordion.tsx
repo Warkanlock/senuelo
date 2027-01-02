@@ -1,5 +1,5 @@
 // shadcn/ui New York accordion. See shadcn-LICENSE.
-import type { ComponentProps } from "react"
+import type { ComponentProps, ElementType } from "react"
 import * as AccordionPrimitive from "@radix-ui/react-accordion"
 import { CaretDownIcon } from "@phosphor-icons/react/ssr"
 
@@ -11,12 +11,15 @@ export function AccordionItem(props: ComponentProps<typeof AccordionPrimitive.It
   return <AccordionPrimitive.Item data-slot="accordion-item" {...props} />
 }
 
-export function AccordionTrigger({children, ...props}: ComponentProps<typeof AccordionPrimitive.Trigger>) {
-  return <AccordionPrimitive.Header>
-    <AccordionPrimitive.Trigger data-slot="accordion-trigger" {...props}>
-      {children}
-      <CaretDownIcon aria-hidden="true" size={18} />
-    </AccordionPrimitive.Trigger>
+export function AccordionTrigger({children, heading:Heading = "h3", ...props}:
+  ComponentProps<typeof AccordionPrimitive.Trigger> & {heading?:ElementType}) {
+  return <AccordionPrimitive.Header asChild>
+    <Heading>
+      <AccordionPrimitive.Trigger data-slot="accordion-trigger" {...props}>
+        {children}
+        <CaretDownIcon aria-hidden="true" size={18} />
+      </AccordionPrimitive.Trigger>
+    </Heading>
   </AccordionPrimitive.Header>
 }
 

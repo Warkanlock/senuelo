@@ -54,18 +54,18 @@
 .guide-reader > :is(#benchmarks,#uses,#when,#separate-rows,#configurable,#start) { max-width:none; }
 .guide-reader > .spread { grid-template-columns:minmax(0,1fr); gap:1.75rem; }
 .guide-reader :is(section,h3,div)[tabindex="-1"]:focus,.guide-reader:focus { outline:none; }
-.guide-reader :is(h1,h2) {
+:where(.guide-reader) :is(h1,h2):not(.guide-subheading) {
   font:540 clamp(1.75rem,3vw,2.625rem)/1.14 var(--display); letter-spacing:-.04em;
   text-wrap:balance; margin-bottom:1.25rem;
 }
-.guide-reader h3 { font:var(--heading-5); letter-spacing:-.035em; }
+.guide-reader h3,h2.guide-subheading { font:var(--heading-5); letter-spacing:-.035em; }
 #maintenance h3:target { border-inline-start:2px solid var(--accent); padding-inline-start:.625rem; }
-.guide-reader :is(p,dl,ul,table) + h3,.guide-reader figure + h3 { margin-top:2rem; }
+.guide-reader :is(p,dl,ul,table,figure) + :is(h3,.guide-subheading) { margin-top:2rem; }
 .guide-reader p { line-height:1.6; max-width:55ch; }
 .guide-reader .guide-intro { font:var(--title-2); line-height:1.52; max-width:57ch; }
 .guide-reader .implementation { margin-top:1.5rem; }
 .guide-reader .implementation .steps { margin-block:1.5rem; }
-.guide-reader .steps h3 { font:var(--heading-6); }
+.guide-reader .steps :is(h2,h3) { font:var(--heading-6); }
 .guide-actions { margin-top:2rem; }
 .guide-page-link a { display:inline-flex; align-items:center; min-height:2.75rem; font:var(--button-sm); }
 .guides .doc-title a { color:inherit; }
@@ -132,7 +132,7 @@
   .guide-reader { padding:1.25rem 0 2.5rem; }
   .guides footer { gap:.25rem 1rem; }
   .guide-reader .guide-intro { font:var(--title-2); }
-  .guide-reader h3 { font:var(--heading-6); }
+  .guide-reader h3,h2.guide-subheading { font:var(--heading-6); }
 }
 @container (width <= 45rem) {
   .guides .doc-header .guide-extra { display:none; }
@@ -171,10 +171,10 @@
   .guides header,.chapter-list,.guides footer,.flock-setting [role=group] { display:none; }
   .guide-book { display:block; }
 }
-.guides h3 + p { margin-top:.5rem; }
+.guides :is(h3,.guide-subheading) + p { margin-top:.5rem; }
 .guides :is(#security,#cost) { margin-top:1.75rem; }
-.guides #alternatives table,.guides #faq :is(h1,h2) { margin-block:1rem; }
-.guides #faq :is(h1,h2) { margin-top:0; }
+.guides #alternatives table,.guides #faq > :is(h1,h2) { margin-block:1rem; }
+.guides #faq > :is(h1,h2) { margin-top:0; }
 .guides #alternatives th:first-child { width:33%; font-weight:600; }
 .guides #alternatives :is(th,td) { vertical-align:top; padding-right:.75rem; }
 .guides #alternatives td { color:var(--copy); }
@@ -240,7 +240,7 @@
 .case-empty button { padding-block:.875rem; font:var(--button-md); }
 .case-empty button:hover { text-decoration:underline; text-underline-offset:.25em; }
 .case-empty { padding:1.25rem 0; }
-.plan-access { margin-top:1.5rem; }
+.plan-access { margin-top:1.5rem; min-height:2.75rem; }
 
 #store-keys p+p { margin-top:.875rem; }
 .snippet:has(.snippet-toggle[aria-expanded=false]) pre { max-height:none; }
