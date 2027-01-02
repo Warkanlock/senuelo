@@ -48,7 +48,7 @@ test("A late clipboard response belongs only to the source that was copied",asyn
   await page.goto("https://example.invalid/index.html#start")
   const snippet = page.locator("#start .snippet").first()
   for (const outcome of ["resolve","reject"]) {
-    await page.getByRole("button",{name:/Copy example/}).click()
+    await page.getByRole("button",{name:/Copy commands/}).click()
     await snippet.getByRole("button",{name:"Show JavaScript only"}).click()
     await page.evaluate(async outcome=>{
       window.pending[outcome]()

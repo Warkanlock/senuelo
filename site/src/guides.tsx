@@ -5,7 +5,7 @@ import { Maintenance } from "./maintenance"
 import { GuideSample, SampleControls, useGuideSample } from "./guide-sample"
 import { contextFor, fields, rowName } from "./demo"
 import { storageSizes } from "./fixture"
-import { ExampleFile, ExampleNote, NodeSetup } from "./example-file"
+import { ExampleFile, ExampleNote, NodeFile, NodeSetup } from "./example-file"
 import { Walkthrough } from "./walkthrough"
 import { useInterface } from "./use-interface"
 import { GetStarted } from "./start"
@@ -17,9 +17,9 @@ import { Benchmark } from "./benchmark"
 import { CaseFinder } from "./case-finder"
 import { Examples } from "./examples"
 import { QuestionTabs } from "./questions"
-import { Snippet, RustProgram } from "./snippet"
+import { Snippet, RustProgram, useNodeSnippet } from "./snippet"
 import { StoreKeys } from "./store-keys"
-import { repo, runNode } from "./commands"
+import { repo } from "./commands"
 import { Installer } from "./install"
 import { GuidePageLink, GuideTitle, OnlyGuide } from "./guide-title"
 import type { GuidePage } from "./guide-pages"
@@ -27,6 +27,7 @@ import type { ComponentType } from "react"
 
 function JavaScript() {
   const {current,count,programs:{lookup}} = useGuideSample()
+  const terminal = useNodeSnippet()
   const row = rowName(current).toLowerCase()
   return <section id="javascript" className="spread">
     <div>
@@ -35,7 +36,8 @@ function JavaScript() {
       <ExampleNote field={current} count={count}/>
       <p>{current.use} Two JavaScript maps stand in for the database tables.</p>
       <h3>Run with Node.js 22 or later</h3>
-      <NodeSetup example={lookup}>print <code>{current.value}</code> after the lookup</NodeSetup>
+      {terminal.sourceOnly ? <p><NodeFile example={lookup}/></p> :
+        <NodeSetup example={lookup}>print <code>{current.value}</code> after the lookup</NodeSetup>}
       <ol className="steps" role="list">
         <li><h3>Encrypt the field</h3><p>Call <code>sealV2()</code> with the value and its decoys. Keep real values out of code and logs.</p></li>
         <li><h3>Save the reference</h3><p>Store the reference in <code>{current.column}</code> for {row} {current.id}. Index the encrypted record by its lookup token.</p></li>
@@ -44,7 +46,7 @@ function JavaScript() {
       </ol>
     </div>
     <div>
-      <Snippet language="javascript" key={lookup.source} label={lookup.label} code={lookup.source} terminal={runNode}/>
+      <Snippet language="javascript" key={lookup.source} label={lookup.label} code={lookup.source} terminal={terminal}/>
       <p className="hint">Señuelo accepts UTF-8 strings up to 253 bytes per value. The key, reference, token and record are <code>Uint8Array</code> values. JavaScript runtimes cannot guarantee constant-time execution or complete memory erasure.</p>
       <p className="hint">The demo key lasts for one run. Keep persistent keys outside the database. Never embed them in browser code.</p>
     </div>

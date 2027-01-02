@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { ArrowRightIcon, ArrowUpRightIcon } from "@phosphor-icons/react/ssr"
-import { addCrate, buildCLI, cliTag, cloneSource, repo, runNode } from "./commands"
+import { addCrate, buildCLI, cliTag, cloneSource, repo } from "./commands"
 import { useInterface } from "./use-interface"
 import { usePrograms, type Example } from "./interfaces"
 import type { Field } from "./demo"
-import { ExampleFile, InstallCLI, SaveFile } from "./example-file"
-import { Snippet, programs } from "./snippet"
+import { ExampleFile, InstallCLI, NodeFile, SaveFile } from "./example-file"
+import { Snippet, programs, useNodeSnippet } from "./snippet"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 
 declare const REPO_INFO:{version:string,revision:string|null}
@@ -84,21 +84,24 @@ function Output({example}:{example:Example}) {
   return <samp><span>Expected output</span><b>{example.output}</b></samp>
 }
 
-function Source({example,copyInto}:{example:Example,copyInto?:HTMLElement|null}) {
-  const {language,label,source,id} = example
+function Source({example,copyInto,terminal}:{example:Example,copyInto?:HTMLElement|null,terminal?:ReturnType<typeof useNodeSnippet>}) {
+  const {language,label,source} = example
   return <div className="sample-source">
-    <Snippet language={language} label={label} code={source} copyInto={copyInto} terminal={id==="javascript" ? runNode : undefined}/>
+    <Snippet language={language} label={label} code={source} copyInto={copyInto} terminal={terminal}/>
     <Output example={example}/>
   </div>
 }
 
 function JavaScriptSetup({example,guide,copyInto}:{example:Example,guide:boolean,copyInto?:HTMLElement|null}) {
+  const terminal = useNodeSnippet()
   return <>
-    <p className="prerequisites">Use Node.js 22+ and curl. Paste into Bash or Zsh in an empty folder.</p>
+    <p className="prerequisites">{terminal.sourceOnly
+      ? <>Use Node.js 22+. <NodeFile example={example}/></>
+      : "Use Node.js 22+ and curl. Paste into Bash or Zsh in an empty folder."}</p>
     <p className="preset-note">This example uses a fresh key and <code>{example.output}</code>. The code never includes your edits.</p>
-    <Source example={example} copyInto={copyInto}/>
+    <Source example={example} copyInto={copyInto} terminal={terminal}/>
     {copyInto!==undefined && <p className="field-note">The <code>field</code> string identifies the tenant, alert and email column. The app uses the same string to read the address back.</p>}
-    <p className="file-option"><strong>Run from files</strong> Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <ExampleFile file={example}/> together. Run <code>{example.command}</code>.</p>
+    {!terminal.sourceOnly && <p className="file-option"><strong>Run from files</strong> Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <ExampleFile file={example}/> together. Run <code>{example.command}</code>.</p>}
     <div className="next-example">
       <a data-continue href={(guide ? "" : "./guides.html")+"#separate-rows"}>Find the rows in a shared table <ArrowRightIcon size={16} aria-hidden="true"/></a>
       <a data-continue href={(guide ? "" : "./guides.html")+"#javascript"}>Compare packed records <ArrowRightIcon size={16} aria-hidden="true"/></a>

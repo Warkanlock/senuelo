@@ -9,6 +9,7 @@ import javascript from "highlight.js/lib/languages/javascript"
 import python from "highlight.js/lib/languages/python"
 import rust from "highlight.js/lib/languages/rust"
 import { Button } from "./ui/button"
+import { runNode } from "./commands"
 
 type RustExample = "field" | "in_place" | "seat" | "quickstart" | "pickup" | "independent_stores" | "stores"
 declare const PROGRAMS: Record<RustExample, {command: string, output: string, source: string}> &
@@ -39,9 +40,15 @@ function token(node: RootContent, index: number): ReactNode {
   </span>
 }
 
+// The setup instructions and clipboard must follow the same JavaScript view.
+export function useNodeSnippet() {
+  const [sourceOnly, setSourceOnly] = useState(false)
+  return {sourceOnly, toggle:()=>setSourceOnly(value=>!value)}
+}
+
 type SnippetProps = {
   label:string, code:string, language:SnippetLanguage, preview?:string, copyInto?:HTMLElement|null,
-  terminal?:{before:string,after:string}}
+  terminal?:ReturnType<typeof useNodeSnippet>}
 
 export function Snippet({label, code, language, preview, terminal, copyInto}: SnippetProps) {
   const [showSource, setShowSource] = useState(false)
@@ -50,12 +57,14 @@ export function Snippet({label, code, language, preview, terminal, copyInto}: Sn
   const ref = useRef<HTMLPreElement>(null)
   const request = useRef(0)
   const [status, setStatus] = useState("")
-  const commands = showSource ? undefined : terminal
-  const action = commands ? "Copy commands" : preview ? "Copy file" : "Copy code"
+  const commands = terminal && !terminal.sourceOnly ? runNode : undefined
+  const action = commands ? "Copy commands" : terminal ? "Copy JavaScript" :
+    copyInto ? "Copy example" : preview ? "Copy file" : "Copy code"
   function toggle() {
     request.current++
     setStatus("")
-    setShowSource(!showSource)
+    if (terminal) terminal.toggle()
+    else setShowSource(!showSource)
     const block = ref.current
     if (!block) return
     block.scrollTop = 0
@@ -80,14 +89,14 @@ export function Snippet({label, code, language, preview, terminal, copyInto}: Sn
     }
   }
   const copyButton = <Button variant="ghost" type="button" onClick={copy}
-    aria-label={(copyInto ? "Copy example" : action)+" ("+label+")"}>
+    aria-label={action+" ("+label+")"}>
     {status === "Copied" ? <CheckIcon aria-hidden="true" size={15}/> : <CopyIcon aria-hidden="true" size={15}/>}
-    <span role="status">{status || (copyInto ? "Copy example" : "Copy")}</span>
+    <span role="status">{status || (copyInto || terminal ? action : "Copy")}</span>
   </Button>
   return <div className="snippet" data-language={language}>
     <div><span>{commands ? "Bash / Zsh" : label}</span>
       {terminal && <button type="button" className="snippet-toggle" onClick={toggle}>
-        <span className="toggle-prefix">Show </span>{commands ? "JavaScript only" : "terminal commands"}
+        {commands ? "Show JavaScript only" : "Show terminal commands"}
       </button>}
       {copyInto ? createPortal(copyButton,copyInto) : copyButton}
     </div>
