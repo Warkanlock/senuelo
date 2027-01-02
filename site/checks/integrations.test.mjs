@@ -44,7 +44,7 @@ test("Example addresses survive Cloudflare delivery without JavaScript", () => {
 test("The guide index links to every task before hydration", () => {
   const index = element("nav.guide-topics")
   for (const id of ["storage","start","javascript","configurable","permissions","separate-rows","store-keys",
-                    "independent-stores","recovery","uses","when","alternatives","faq","benchmarks"]) {
+                    "independent-stores","recovery","uses","when","alternatives","faq","maintenance","benchmarks"]) {
     assert.equal(index.querySelectorAll(`a[href="#${id}"]`).length,1,"Guide link for "+id)
     assert.ok(document.getElementById(id),"Missing guide "+id)
   }
@@ -142,7 +142,7 @@ test("Guide tabs show the checked-in examples, explain each diagram and copy com
       input.focus()
       set.call(input,value)
       input.dispatchEvent(new win.Event("input",{bubbles:true}))
-      await waitFor(()=>assert.equal(document.querySelectorAll(".guide-topics a").length,count))
+      await waitFor(()=>assert.equal(document.querySelectorAll(".guide-topics a").length,count,value))
     }
     await filter("no such guide",0)
     assert.match(element(".guide-empty").textContent,/No guides found/)
@@ -165,6 +165,20 @@ test("Guide tabs show the checked-in examples, explain each diagram and copy com
     assert.equal(element(".guide-topics a").hash,"#start-c")
     await filter("install CLI",1)
     assert.equal(element(".guide-topics a").hash,"#start-shell")
+    for (const [query,id] of [
+      ["rotate key","rotate-key"], ["key rotation","rotate-key"],
+      ["wrong key","wrong-key"], ["error","field-error"],
+      ["field operation failed","field-error"], ["  MIGRATE   v1 ","migrate-v1"]
+    ]) {
+      await filter(query,1)
+      await waitFor(()=>assert.equal(element(".guide-topics a").hash,"#"+id))
+      press("Enter")
+      await currentGuide("#maintenance")
+      assert.equal(win.location.hash,"#"+id)
+      assert.equal(win.location.search,"")
+      assert.equal(input.value,"")
+      assert.ok(document.activeElement===element("#"+id))
+    }
     await filter("PostgreSQL permissions",1)
     press("Enter")
     await currentGuide("#permissions")

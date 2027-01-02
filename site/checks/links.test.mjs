@@ -14,6 +14,10 @@ const files = globSync(["*.md", ".github/PULL_REQUEST_TEMPLATE.md", "docs/**/*.m
 test("Repository and wiki links reach the staged pages and Markdown sections", () => {
   const headings = new Map()
   const links = published.site.map(path => ["Published address",pages+path])
+  const guides = readFileSync(join(output,"guides.html"),"utf8")
+  for (const [,href] of guides.matchAll(/href="(https:\/\/github\.com\/Warkanlock\/senuelo\/blob\/main\/docs\/wiki\/[^"]+)"/g)) {
+    links.push(["guides.html",href])
+  }
   for (const file of files) {
     const ids = new Set()
     headings.set(file,ids)

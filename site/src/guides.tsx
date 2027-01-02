@@ -1,6 +1,7 @@
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
 import { Workflow, useWorkflow } from "./workflows"
 import { GuideHeader, GuideIndex } from "./guide-index"
+import { Maintenance } from "./maintenance"
 import { GuideSample, SampleControls, useGuideSample } from "./guide-sample"
 import { contextFor, fields, rowName } from "./demo"
 import { storageSizes } from "./fixture"
@@ -274,6 +275,7 @@ export function Guides({only}:{only?:GuidePage}) {
       <Quickstart/>
       <CaseFinder/>
       <Examples/>
+      <Maintenance/>
       <Questions/>
       <Alternatives/>
       <Benchmark/>
