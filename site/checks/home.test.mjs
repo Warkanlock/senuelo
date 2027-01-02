@@ -380,7 +380,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
     const revealed = await pond.locator(".alive").getAttribute("aria-label")
     assert.equal(await status.innerText(),revealed+" is the real one.")
     const position = Number(revealed.slice(-1))-1
-    assert.equal(await demo.locator(".pond-ducks [data-original]").getAttribute("aria-label"),"Slot "+position+", Real value")
+    assert.equal(await demo.locator(".pond-ducks [data-original]").getAttribute("aria-label"),"Slot "+position+", Real value "+phone)
     assert.equal(await pond.locator(".pond button:disabled").count(),4)
     await pond.getByRole("button",{name:"Reset"}).click()
     await pond.locator(".pond button:focus").waitFor()
@@ -628,7 +628,7 @@ test("Visitors can try a value locally, compare the database copy and run the in
       }
       await slots.getByRole("button",{name:"Recover"}).click()
       assert.equal(await slots.locator('[data-real="true"] code').innerText(),value)
-      assert.equal(await tab.locator("#flow .pond-ducks [data-original]").getAttribute("aria-label"),position)
+      assert.equal(await tab.locator("#flow .pond-ducks [data-original]").getAttribute("aria-label")+" "+value,position)
       assert.deepEqual(await slots.locator(".record-values code").allTextContents(),placed)
       assert.deepEqual((await slots.locator('[data-real="false"] code').allTextContents()).sort(),decoys.sort())
       await tab.goto(guides+"#use-cases")

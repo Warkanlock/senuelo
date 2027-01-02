@@ -25,7 +25,7 @@
 .first-look a:not(.primary-link):hover { text-decoration:underline; text-underline-offset:.25rem; color:var(--signal); }
 .first-look .purpose a { column-gap:0; color:var(--copy); }
 .purpose a span { margin-left:.25rem; }
-.purpose a::before { content:""; width:.5rem; height:.5rem; border-radius:50%; background:#ffbd38; margin-right:.5rem; }
+.purpose a::before { content:""; width:.5rem; height:.5rem; border-radius:50%; background:var(--gold); margin-right:.5rem; }
 .first-look h1 {
   font:560 clamp(2.25rem,4.25vw,3.625rem)/1.08 var(--display); color:var(--ink);
   letter-spacing:-.052em; margin:.625rem 0 1.375rem; text-wrap:balance;
@@ -82,11 +82,11 @@
 .pond button { position:absolute; width:31.25%; color:inherit; border-radius:40%; -webkit-tap-highlight-color:transparent; }
 .pond button:disabled { cursor:default; opacity:1; }
 .pond button svg { overflow:visible; pointer-events:none; transform-origin:50% 90%; }
-.pond .alive { --bill:#ffbd38; }
+.pond .alive { --bill:var(--gold); }
 .pond .alive span {
   position:absolute; left:10%; bottom:95%; pointer-events:none; color:var(--ink); font:var(--button-sm);
   font-size:clamp(.75rem,2.5cqi,.875rem); line-height:1.25;
-  background:#ffbd38; padding:.25em .625em; border-radius:.75rem .75rem .75rem 0;
+  background:var(--gold); padding:.25em .625em; border-radius:.75rem .75rem .75rem 0;
 }
 .duck-prompt,.duck-prompt button {
   display:flex; justify-content:center; align-items:center; gap:.5rem; min-height:2.75rem;
@@ -221,7 +221,7 @@
   border:1px solid #7b89a7; border-radius:.5rem; padding:.5rem .75rem;
   color:var(--ink); font:var(--code); font-size:1rem; width:100%; min-width:0;
 }
-.graph-input span { color:#9e1a2b; }
+.graph-input span { color:var(--failed); }
 .flow-inspector strong { font:var(--button-md); }
 .flow-inspector p { font:var(--body-6); margin-top:.25rem; max-width:72ch; }
 .inspected-values {
@@ -361,14 +361,12 @@
 }
 @container (width < 392px) {
   [data-view=lookup] .trace-card strong svg { display:none; }
-  .trace-output code,.trace-ref code { font-size:.6875rem; }
   .trace-row span { gap:.125rem; }
   .trace-card strong { font-size:.75rem; }
 }
 @container (width < 320px) {
   .trace-row span svg { display:none; }
-  [data-view=lookup] .trace-columns { font-size:.6875rem; }
-  .trace-output code { font-size:.625rem; }
+  [data-view=lookup] .trace-columns,[data-view=lookup] .trace-row { grid-template-columns:42% 1fr; }
 }
 .storage-graph .flow-canvas[data-linear] { height:auto; }
 .dag-list {
@@ -432,7 +430,7 @@
 .case-picker select:hover,.demo-value input:hover { border-color:var(--accent); }
 .demo-value input { font:var(--code); font-size:1rem; line-height:1.375rem; }
 .demo-value input::placeholder { color:var(--muted); opacity:1; }
-.demo-value input[aria-invalid=true] { border-color:#a22a36; outline-color:#a22a36; }
+.demo-value input[aria-invalid=true] { border-color:var(--failed); outline-color:var(--failed); }
 .demo-count .decoy-count { padding:0; }
 .demo-count .decoy-count label { flex:1; min-width:0; border-inline:1px solid var(--line); border-radius:0; }
 .demo-count .decoy-count input { text-align:center; font:500 1rem/1.25rem var(--mono); }
@@ -446,7 +444,7 @@
 .demo-input .text-link { min-height:2.75rem; justify-self:end; font:var(--title-4); }
 .demo-input .demo-privacy,.demo-status,.demo-input noscript { grid-column:1/-1; font:var(--body-6); max-width:none; }
 .demo-input .demo-privacy { color:var(--muted); }
-.demo-status { color:#962535; }
+.demo-status { color:var(--failed); }
 .demo-status button,.demo-status a { min-height:2.75rem; margin-left:.5rem; text-decoration:underline; color:var(--signal); }
 .demo-status button:hover { color:var(--ink); }
 .demo-status:empty { position:absolute; }
@@ -508,7 +506,7 @@
   border-bottom:1px solid var(--line); scroll-margin-bottom:1rem; overflow-wrap:anywhere;
 }
 .film-return strong { display:block; font:var(--button-md); }
-.film-return small { color:#136440; margin-top:.375rem; font:var(--title-4); }
+.film-return small { color:var(--verified); margin-top:.375rem; font:var(--title-4); }
 .film-return span { color:var(--copy); font:var(--body-6); }
 .recovered { display:block; min-width:0; white-space:pre-wrap; font:470 clamp(1.25rem,3.2cqi,2.375rem)/1.25 var(--mono); letter-spacing:-.045em; }
 .film-steps {

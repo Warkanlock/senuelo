@@ -119,6 +119,8 @@ const html = `<!doctype html>
 <title>Señuelo · ${edition.join(" · ")}</title>
 <link rel="canonical" href="https://blog.ignaciobrasca.com/senuelo/spec/">
 <link rel="icon" href="../senuelo.svg" type="image/svg+xml">
+<link rel="preload" href="../manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../geist-mono.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="./reader.css">
 <script defer src="./reader.js"></script>
@@ -151,6 +153,7 @@ const html = `<!doctype html>
       <nav id="sections" aria-label="Contents">${contents.join("")}<span class="nav-group">Test data</span><a class="level-2" href="#fixtures">Vector explorer</a></nav>
       <button type="button" hidden class="scope" aria-controls="sections" aria-expanded="false">Show all subsections</button>
     </details>
+    <script>if (matchMedia("(max-width: 56rem)").matches) document.querySelector(".index").open = false</script>
   </aside>
   <!--email_off--><main>
     <div class="edition"><strong>${edition[0]}</strong> <span>${edition[1]}</span></div>

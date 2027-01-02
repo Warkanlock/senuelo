@@ -1,0 +1,567 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2027-01-02T01:11:00Z",
+  "title": "Design System: Señuelo",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Warm Paper",
+        "canonical": "#fdfcf8",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#272624",
+          "#464542",
+          "#676663",
+          "#8a8985",
+          "#afaeab",
+          "#d1d1cf",
+          "#efeeed"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "White Panel",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Mist",
+        "canonical": "#f2f5fb",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#25262a",
+          "#43454a",
+          "#64666b",
+          "#86898f",
+          "#acaeb2",
+          "#cfd1d4",
+          "#eeeef0"
+        ]
+      },
+      "water": {
+        "role": "neutral",
+        "displayName": "Shallow Water",
+        "canonical": "#e9efff",
+        "tonalRamp": [
+          "#090b10",
+          "#23262f",
+          "#404551",
+          "#616673",
+          "#848997",
+          "#a9aeba",
+          "#ced1d9",
+          "#edeef2"
+        ]
+      },
+      "water-deep": {
+        "role": "neutral",
+        "displayName": "Shallow Water, hover",
+        "canonical": "#dce6ff",
+        "tonalRamp": [
+          "#080b13",
+          "#212634",
+          "#3d4558",
+          "#5d667b",
+          "#80899f",
+          "#a6aec1",
+          "#ccd1dd",
+          "#eceef5"
+        ]
+      },
+      "pond": {
+        "role": "neutral",
+        "displayName": "Pond Water",
+        "canonical": "#e5efff",
+        "tonalRamp": [
+          "#080b10",
+          "#21272f",
+          "#3e4552",
+          "#5e6774",
+          "#818a98",
+          "#a7aebb",
+          "#ccd1d9",
+          "#eceff3"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "#101b35",
+        "tonalRamp": [
+          "#060b16",
+          "#1d263a",
+          "#384560",
+          "#576685",
+          "#7a89aa",
+          "#a1aeca",
+          "#c9d1e3",
+          "#eaeff8"
+        ]
+      },
+      "copy": {
+        "role": "neutral",
+        "displayName": "Copy Slate",
+        "canonical": "#39465e",
+        "tonalRamp": [
+          "#060b15",
+          "#1e2637",
+          "#39455c",
+          "#586680",
+          "#7b8aa5",
+          "#a2aec5",
+          "#c9d1e0",
+          "#eaeff6"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Slate",
+        "canonical": "#56617b",
+        "tonalRamp": [
+          "#070b15",
+          "#1f2637",
+          "#3b455c",
+          "#5b6680",
+          "#7d89a5",
+          "#a4aec5",
+          "#cad1e0",
+          "#ebeef6"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Etching Blue",
+        "canonical": "#244adc",
+        "tonalRamp": [
+          "#010035",
+          "#060b77",
+          "#122ab5",
+          "#2952e4",
+          "#517eff",
+          "#88abfe",
+          "#bdd1fe",
+          "#e7effe"
+        ]
+      },
+      "primary-deep": {
+        "role": "primary",
+        "displayName": "Deep Etching Blue",
+        "canonical": "#1837b0",
+        "tonalRamp": [
+          "#010133",
+          "#06166c",
+          "#1634a5",
+          "#3159d3",
+          "#517ffd",
+          "#88abff",
+          "#bcd1fe",
+          "#e7effe"
+        ]
+      },
+      "signal": {
+        "role": "primary",
+        "displayName": "Signal Blue",
+        "canonical": "#2143cc",
+        "tonalRamp": [
+          "#010035",
+          "#071073",
+          "#152eaf",
+          "#2d54de",
+          "#517eff",
+          "#88abff",
+          "#bdd1fe",
+          "#e7efff"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#d8dce4",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#24262b",
+          "#42454b",
+          "#63666d",
+          "#868991",
+          "#abaeb4",
+          "#cfd1d5",
+          "#edeef0"
+        ]
+      },
+      "control": {
+        "role": "neutral",
+        "displayName": "Field Edge",
+        "canonical": "#71809c",
+        "tonalRamp": [
+          "#060b15",
+          "#1d2638",
+          "#38455d",
+          "#586681",
+          "#7a8aa6",
+          "#a2aec6",
+          "#c9d1e1",
+          "#eaeff7"
+        ]
+      },
+      "gold": {
+        "role": "secondary",
+        "displayName": "Sun Gold",
+        "canonical": "#ffbf39",
+        "tonalRamp": [
+          "#120900",
+          "#342300",
+          "#5a4002",
+          "#845f05",
+          "#b17f03",
+          "#d6a545",
+          "#eccc96",
+          "#fcecd1"
+        ]
+      },
+      "verified": {
+        "role": "tertiary",
+        "displayName": "Verified Green",
+        "canonical": "#056054",
+        "tonalRamp": [
+          "#000f0c",
+          "#012e27",
+          "#015147",
+          "#267568",
+          "#4e998b",
+          "#82bbaf",
+          "#b6dad2",
+          "#e1f3ef"
+        ]
+      },
+      "verified-surface": {
+        "role": "tertiary",
+        "displayName": "Verified Green, surface",
+        "canonical": "#dff7f1",
+        "tonalRamp": [
+          "#060d0b",
+          "#1c2a27",
+          "#374a45",
+          "#566b66",
+          "#798f89",
+          "#a0b3ae",
+          "#c8d4d1",
+          "#eaf0ee"
+        ]
+      },
+      "failed": {
+        "role": "tertiary",
+        "displayName": "Failed Rust",
+        "canonical": "#873816",
+        "tonalRamp": [
+          "#1a0400",
+          "#461400",
+          "#742b08",
+          "#9c4b2b",
+          "#c46f4e",
+          "#e19a7f",
+          "#f4c5b4",
+          "#fee9e2"
+        ]
+      },
+      "failed-surface": {
+        "role": "tertiary",
+        "displayName": "Failed Rust, surface",
+        "canonical": "#fff0e8",
+        "tonalRamp": [
+          "#0f0a08",
+          "#2d2420",
+          "#4e423c",
+          "#70635c",
+          "#93867f",
+          "#b7aba5",
+          "#d7cfcb",
+          "#f1eeec"
+        ]
+      },
+      "queue": {
+        "role": "neutral",
+        "displayName": "Queue Night",
+        "canonical": "#11162a",
+        "tonalRamp": [
+          "#080b14",
+          "#212636",
+          "#3e445a",
+          "#5e657e",
+          "#8088a2",
+          "#a6adc3",
+          "#ccd1df",
+          "#eceef6"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Home headline only."
+      },
+      "page-title": {
+        "displayName": "Page title",
+        "purpose": "Guide chapters and the specification title."
+      },
+      "section-title": {
+        "displayName": "Section title",
+        "purpose": "Chapters on the landing page."
+      },
+      "subsection": {
+        "displayName": "Subsection",
+        "purpose": "Headings inside a guide or a demo."
+      },
+      "step-title": {
+        "displayName": "Step title",
+        "purpose": "Numbered steps and exercise headings."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "The paragraph below a title."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Actions."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Navigation, field labels and captions."
+      },
+      "reference": {
+        "displayName": "Reference",
+        "purpose": "Code, references and values."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Ticks, slot labels and index group names."
+      }
+    },
+    "shadows": [
+      {
+        "name": "movable-node",
+        "value": "0 2px 5px #1e407715",
+        "purpose": "Steps on the storage graph."
+      },
+      {
+        "name": "graph-tools",
+        "value": "0 2px 4px #101b350a",
+        "purpose": "Zoom controls over the graph canvas."
+      },
+      {
+        "name": "active-segment",
+        "value": "0 2px 4px #10264610",
+        "purpose": "Selected tab inside a tinted track."
+      },
+      {
+        "name": "selected-halo",
+        "value": "0 0 0 3px #244adc24",
+        "purpose": "Ring around the selected graph step."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.22,1,.36,1)",
+        "purpose": "Shared easing for controls and illustration."
+      },
+      {
+        "name": "control",
+        "value": "transform .5s var(--ease),color .3s var(--ease),background-color .3s var(--ease)",
+        "purpose": "Links, buttons and summaries. Press scales to 0.98."
+      },
+      {
+        "name": "icon-nudge",
+        "value": "transform .2s var(--ease)",
+        "purpose": "Arrows move 2px on hover."
+      },
+      {
+        "name": "pond-ring",
+        "value": "pond-ring .8s ease-out",
+        "purpose": "Ring on the water when a duck is hovered or focused."
+      },
+      {
+        "name": "result-in",
+        "value": "result-in .3s var(--ease)",
+        "purpose": "Icon in the worker result."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "gutter-32",
+        "value": "72rem"
+      },
+      {
+        "name": "reader-narrow",
+        "value": "68rem"
+      },
+      {
+        "name": "gutter-24",
+        "value": "58rem"
+      },
+      {
+        "name": "reader-disclosure",
+        "value": "56rem"
+      },
+      {
+        "name": "stack-and-menu",
+        "value": "50rem"
+      },
+      {
+        "name": "gutter-20",
+        "value": "30rem"
+      },
+      {
+        "name": "gutter-16",
+        "value": "22rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled action in a decision.",
+      "html": "<button class=\"ds-primary\" type=\"button\">Run order 84 <svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 12h16m-6-6 6 6-6 6\"/></svg></button>",
+      "css": ".ds-primary { display:inline-flex; align-items:center; justify-content:center; gap:.875rem; min-height:2.75rem; padding:.625rem 1.25rem; border:0; border-radius:var(--radius); background:var(--accent); color:white; font:var(--button-sm); cursor:pointer; transition:transform .5s var(--ease),background-color .3s var(--ease); } .ds-primary:hover { background:#1837b0; } .ds-primary:focus-visible { outline:2px solid var(--accent); outline-offset:3px; } .ds-primary:active { transform:scale(.98); } .ds-primary:disabled { background:var(--muted); cursor:default; } @media (prefers-reduced-motion:reduce) { .ds-primary { transition:none; } .ds-primary:active { transform:none; } }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "A second action beside the filled one.",
+      "html": "<button class=\"ds-outline\" type=\"button\">Try order 85</button>",
+      "css": ".ds-outline { min-height:2.75rem; padding:.5rem .75rem; border:1px solid var(--control); border-radius:var(--radius); background:white; color:var(--signal); font:var(--button-sm); cursor:pointer; transition:transform .5s var(--ease),background-color .3s var(--ease); } .ds-outline:hover { background:var(--frost); border-color:var(--signal); } .ds-outline:focus-visible { outline:2px solid var(--accent); outline-offset:3px; } .ds-outline:active { transform:scale(.98); } @media (prefers-reduced-motion:reduce) { .ds-outline { transition:none; } .ds-outline:active { transform:none; } }"
+    },
+    {
+      "name": "Value Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Holds a value that goes into a record.",
+      "html": "<label class=\"ds-field\">Pickup phone<input type=\"text\" value=\"+1 202 555 0184\"></label>",
+      "css": ".ds-field { display:grid; gap:.5rem; max-width:20rem; color:var(--ink); font:var(--title-4); } .ds-field input { width:100%; box-sizing:border-box; min-height:2.75rem; padding:.625rem .75rem; border:1px solid var(--control); border-radius:var(--radius); background:var(--paper); color:var(--ink); font:400 1rem/1.375rem var(--mono); } .ds-field input:hover,.ds-field input:active { border-color:var(--accent); } .ds-field input:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }"
+    },
+    {
+      "name": "Underlined Tabs",
+      "kind": "nav",
+      "description": "Switches between examples.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button role=\"tab\" aria-selected=\"true\" type=\"button\">Browser</button><button role=\"tab\" aria-selected=\"false\" type=\"button\">Node.js</button><button role=\"tab\" aria-selected=\"false\" type=\"button\">Rust</button></div>",
+      "css": ".ds-tabs { display:flex; gap:1.5rem; border-bottom:1px solid var(--line); } .ds-tabs button { min-height:2.75rem; padding:.5rem 0; border:0; background:none; color:var(--muted); font:var(--title-3); cursor:pointer; } .ds-tabs button:hover,.ds-tabs button:active { color:var(--ink); } .ds-tabs [aria-selected=true] { color:var(--accent); box-shadow:inset 0 -2px; } .ds-tabs button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }"
+    },
+    {
+      "name": "Segmented Tabs",
+      "kind": "nav",
+      "description": "Switches views inside a diagram or chart.",
+      "html": "<div class=\"ds-segments\" role=\"tablist\"><button role=\"tab\" aria-selected=\"true\" type=\"button\">Write</button><button role=\"tab\" aria-selected=\"false\" type=\"button\">Read</button></div>",
+      "css": ".ds-segments { display:flex; width:fit-content; padding:.25rem; border-radius:.75rem; background:var(--frost); } .ds-segments button { min-height:2.75rem; padding:.5rem .75rem; border:0; border-radius:.5rem; background:none; color:var(--muted); font:var(--button-sm); cursor:pointer; } .ds-segments button:hover,.ds-segments button:active { color:var(--ink); } .ds-segments [aria-selected=true] { background:white; color:var(--accent); box-shadow:0 2px 4px #10264610; } .ds-segments button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }"
+    },
+    {
+      "name": "Slot Pager",
+      "kind": "button",
+      "refersTo": "stepper",
+      "description": "Moves through the stored entries in small steps.",
+      "html": "<div class=\"ds-pager\"><button type=\"button\" aria-label=\"Previous entries\" disabled>‹</button><span>1–4 of 8</span><button type=\"button\" aria-label=\"Next entries\">›</button></div>",
+      "css": ".ds-pager { display:flex; align-items:center; gap:.375rem; color:var(--signal); font:var(--button-sm); } .ds-pager span { padding:0 .5rem; } .ds-pager button { display:grid; place-items:center; min-width:2.75rem; min-height:2.75rem; border:0; border-radius:.5rem; background:var(--frost); color:inherit; font:inherit; cursor:pointer; } .ds-pager button:enabled:is(:hover,:active) { background:#dce6ff; } .ds-pager button:disabled { opacity:.4; cursor:default; } .ds-pager button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }"
+    },
+    {
+      "name": "Code Block",
+      "kind": "custom",
+      "refersTo": "snippet",
+      "description": "Runnable code with a label and a copy action.",
+      "html": "<div class=\"ds-snippet\"><div><span>lookup.mjs</span><button type=\"button\" aria-label=\"Copy lookup.mjs\">Copy</button></div><pre tabindex=\"0\"><code>const job = { order: 84 }</code></pre></div>",
+      "css": ".ds-snippet { border-radius:var(--radius); background:var(--surface); color:var(--ink); } .ds-snippet > div { display:flex; align-items:center; justify-content:space-between; padding:.25rem .75rem .25rem 1.25rem; border-bottom:1px solid var(--line); font:var(--button-sm); } .ds-snippet button { min-width:5rem; min-height:2.75rem; border:0; border-radius:var(--radius); background:none; color:var(--signal); font:var(--title-4); cursor:pointer; } .ds-snippet button:is(:hover,:active) { background:var(--frost); text-decoration:underline; } .ds-snippet pre { margin:0; padding:1rem 1.25rem; overflow:auto; font:400 .875rem/1.55 var(--mono); } .ds-snippet :is(button,pre):focus-visible { outline:2px solid var(--accent); outline-offset:-3px; }"
+    },
+    {
+      "name": "Job Trace",
+      "kind": "card",
+      "refersTo": "worker-result-opened",
+      "description": "Follows one job from the queue to the worker’s result.",
+      "html": "<div class=\"ds-trace\"><div class=\"ds-queue\"><span>Queue</span><code>{ \"order\": 84 }</code></div><dl><div><dt>Orders</dt><dd>fld_84</dd></div><div><dt>Encrypted rows</dt><dd>4 rows</dd></div></dl><div class=\"ds-result\"><strong>Notification worker</strong><code>+1 202 555 0184</code></div></div>",
+      "css": ".ds-trace { max-width:30rem; overflow:hidden; border-radius:1rem; background:white; box-shadow:inset 0 0 0 1px var(--line); } .ds-queue,.ds-result,.ds-trace dl > div { display:flex; align-items:center; justify-content:space-between; gap:.625rem; } .ds-queue { padding:1rem 1.5rem; background:#11162a; color:white; font:var(--button-md); } .ds-queue code { color:#ccd9ff; font:var(--code); } .ds-trace dl { margin:0; padding:0 1.5rem; } .ds-trace dl > div { position:relative; padding:1.125rem 0 1.125rem 2rem; } .ds-trace dl > div + div { border-top:1px solid var(--line); } .ds-trace dl > div::before { content:\"\"; position:absolute; left:.625rem; top:0; bottom:0; border-left:1px solid #acbdf5; } .ds-trace dl > div::after { content:\"\"; position:absolute; left:.625rem; top:50%; width:.5rem; height:.5rem; border:2px solid var(--accent); border-radius:50%; background:white; transform:translate(-50%,-50%); } .ds-trace dt { color:var(--ink); font:var(--button-md); } .ds-trace dd { margin:0; color:var(--signal); font:var(--code); } .ds-result { padding:1.25rem 1.5rem; border-top:1px dashed #80bdb0; background:#dff7f1; color:#056054; } .ds-result strong { font:var(--button-md); } .ds-result code { font:var(--code); font-weight:600; }"
+    },
+    {
+      "name": "Data Rows",
+      "kind": "custom",
+      "description": "Comparable values, with the returned row marked.",
+      "html": "<dl class=\"ds-rows\"><div><dt>Order ID</dt><dd>84</dd></div><div><dt>Amount</dt><dd>$120</dd></div><div data-returned=\"true\"><dt>Returned phone</dt><dd>+1 202 555 0184</dd></div></dl>",
+      "css": ".ds-rows { max-width:26rem; margin:0; border-top:1px solid var(--line); } .ds-rows div { display:flex; justify-content:space-between; gap:.5rem; padding:.75rem; border-bottom:1px solid var(--line); } .ds-rows dt { color:var(--copy); font:var(--title-4); } .ds-rows dd { margin:0; color:var(--ink); font:var(--code); } .ds-rows [data-returned] { background:var(--frost); } .ds-rows [data-returned] > * { color:var(--signal); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Etched Pond",
+    "overview": "Señuelo looks like a print pulled in one blue ink on warm paper. Four ducks sit on the water and look alike, which is the point of the product: the original value hides among its decoys. One gold sun is the only warm color in the scene. Everything around the pond stays quiet so a backend developer can follow one phone number from the order to the worker.\n\nThe mood is calm and exact. Pages hold still until someone interacts, and a value appears only after the read that verifies it. Explanation is set in Manrope. Anything a reader might compare, copy or check is set in Geist Mono and aligned in rows. Thin rules and pale blue fills group the content, so the etching never competes with decoration.",
+    "keyCharacteristics": [
+      "One blue ink on off-white paper, with a single gold accent.",
+      "Etched line illustration that carries the decoy analogy.",
+      "Aligned rows of monospace data that readers can verify.",
+      "Thin rules and tints in place of raised cards.",
+      "Stillness by default, with short motion in answer to an action."
+    ],
+    "rules": [
+      {
+        "name": "The One Ink Rule",
+        "body": "Blue is the only color used for action and selection. Add a tint of water before adding a hue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Single Sun Rule",
+        "body": "Gold belongs to the scene and the alpha notice. A gold button, heading or chart series is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Earned Green Rule",
+        "body": "Green appears only after a read succeeds. It never decorates a heading, a button or a marketing claim.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Voices Rule",
+        "body": "Manrope explains and Geist Mono shows evidence. If a reader could copy it or compare it with another row, it is mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The Medium Weight Rule",
+        "body": "Headings stay between 540 and 560, apart from the two smallest levels of the specification (580 and 620). Create hierarchy with size and tracking. Keep 600 and above for table headers and for a selected or returned value inside a row.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Water Rule",
+        "body": "Only something that moves or slides may cast a shadow: a graph node, the graph tools or the active segment. A static panel with a drop shadow is wrong.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do reuse the `font` and color variables in [`site/style.css`](site/style.css) before writing a literal value.",
+      "Do use `control` (#71809c) for the edge of anything a reader can operate.",
+      "Do pair green and rust with words, such as the worker’s name and the number of verified rows.",
+      "Do put motion behind `prefers-reduced-motion: no-preference` and use `cubic-bezier(.22, 1, .36, 1)`.",
+      "Do provide a forced-colors outline wherever selection relies on a fill."
+    ],
+    "donts": [
+      "Don't use gold for text, actions or chart data.",
+      "Don't add a drop shadow to a static panel.",
+      "Don't set text below 12px.",
+      "Don't introduce another green, red or gold. Use `verified`, `failed` and `gold`.",
+      "Don't draw one duck differently to hint at the original before the reader has recovered it."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "071d0808dc87b40af15ce2b348854eb2f486896c06cd947b11c728618b2cb534"
+  }
+}

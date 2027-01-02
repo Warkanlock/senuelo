@@ -166,7 +166,7 @@ export function GuideIndex() {
     if (expanded && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) expand(false)
   }}>
     <button ref={button} className="guide-toggle" type="button" aria-expanded={expanded} aria-controls="guide-topics"
-      aria-label="All guides" aria-describedby="current-guide" onClick={()=>expand(!expanded)}>
+      onClick={()=>expand(!expanded)}>
       All guides <span id="current-guide">{active?.title}</span><CaretDownIcon aria-hidden="true" size={16}/>
     </button>
     <nav id="guide-topics" aria-label="Guide topics" className="guide-topics">

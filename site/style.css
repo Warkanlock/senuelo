@@ -10,7 +10,9 @@
   --paper:#fdfcf8; --ink:#101b35; --copy:#39465e; --muted:#56617b;
   --accent:#244adc; --signal:#2143cc; --frost:#e9efff; --line:#d8dce4;
   --page-width:min(76rem,100% - 2 * var(--gutter)); --bar:4rem;
-  --control:#71809c; --radius:.375rem; --surface:#f2f5fb;
+  --control:#71809c; --radius:.375rem; --surface:#f2f5fb; --gold:#ffbf39;
+  --verified:#056054; --verified-surface:#dff7f1; --verified-line:#80bdb0;
+  --failed:#873816; --failed-surface:#fff0e8; --failed-line:#d6a68d;
   --reader-grid:17rem minmax(0,1fr); --reader-gap:clamp(2rem,4vw,3.5rem);
   --display:Manrope,system-ui,sans-serif; --mono:"Geist Mono",monospace;
   --heading-1:560 3.625rem/1.08 var(--display);
@@ -74,7 +76,7 @@ code,samp,dd { overflow-wrap:anywhere; }
 }
 .brand,.text-link,nav a,[data-slot="button"] { text-decoration:none; }
 .brand { font:var(--heading-5); letter-spacing:-.05em; color:var(--ink); }
-.text-link { font:var(--title-3); padding:.5rem 0; }
+.text-link { font:var(--title-3); min-height:2.75rem; padding:.5rem 0; }
 .text-link:hover,nav a:hover { text-decoration:underline; }
 [data-slot="button"] {
   justify-content:center; background:var(--accent); color:white; min-height:2.75rem; width:fit-content;

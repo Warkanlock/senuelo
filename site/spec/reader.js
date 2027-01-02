@@ -9,6 +9,7 @@ const locationLabel = index.querySelector(".current-section")
 const matches = document.querySelector("#matches")
 const scope = index.querySelector(".scope")
 const mobile = matchMedia("(max-width: 56rem)")
+// An inline script after the index already folded it on small screens, before first paint.
 const fitIndex = () => { index.open = !mobile.matches }
 fitIndex()
 mobile.addEventListener("change", fitIndex)

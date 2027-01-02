@@ -32,20 +32,21 @@ export function SamplePond(props:PondProps) {
     <div ref={pond} className="pond-ducks" role="group" aria-label={input ? "Inspect an input" : "Inspect a slot"}>
       {slots.map(({index})=>{
         const role = candidates?.[index].role
+        const value = props.showValues && candidates?.[index].text
         return <button type="button" key={index} aria-pressed={index===selected}
           onClick={()=>inspect(index)} data-original={original===index || undefined}
-          aria-label={label+" "+index+", "+(role ?? "encrypted")}>
+          aria-label={label+" "+index+", "+(role ?? "encrypted")+(value ? " "+value : "")}>
           <svg viewBox="-23 -5 254 165" aria-hidden="true" fill="none" stroke="currentColor" strokeLinejoin="round" strokeLinecap="round">
             <Duck/>
           </svg>
           <span>{role ?? "Slot "+index}</span>
-          {props.showValues && role && <code dir="auto">{candidates?.[index].text}</code>}
+          {value && <code dir="auto">{value}</code>}
         </button>
       })}
     </div>
     <figcaption aria-live="polite" aria-atomic="true">
       <strong>{label} {selected}</strong>
-      {item ? <code dir="auto">{item.text || "Enter a value"}</code> : <code aria-label="Shortened encrypted value">{sample.slots[selected].preview}</code>}
+      {item ? <code dir="auto">{item.text || "Enter a value"}</code> : <><span className="sr-only">Shortened encrypted value</span><code>{sample.slots[selected].preview}</code></>}
     </figcaption>
   </figure>
 }

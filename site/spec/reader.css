@@ -56,16 +56,18 @@
 .index nav a:focus-visible { outline-offset:-2px; }
 .index nav a:has(small) { padding-block:.65rem; }
 .index nav small { display:block; margin-top:.3rem; font:var(--body-6); color:var(--copy); overflow-wrap:anywhere; }
+/* Hold the search field's space until the script enables it. */
+@media (scripting:enabled) { .index .search[hidden] { display:flex; visibility:hidden; } }
 .index nav mark { background:#ffedb9; color:var(--ink); }
 .edition {
   display:flex; align-items:center; flex-wrap:wrap; gap:.5rem 1.25rem; min-height:2.75rem;
   font:var(--button-sm); color:var(--ink); margin-bottom:1.25rem;
 }
 .edition strong { display:inline-flex; align-items:center; gap:.625rem; font:inherit; }
-.edition strong::before { content:""; width:.5rem; height:.5rem; background:#ffbd38; border-radius:50%; }
+.edition strong::before { content:""; width:.5rem; height:.5rem; background:var(--gold); border-radius:50%; }
 .edition span { color:var(--muted); border-left:1px solid var(--line); padding-left:1.25rem; }
 article { margin-bottom:4.5rem; font-size:var(--reading); line-height:1.65; color:var(--copy); overflow-wrap:anywhere; }
-article p,article li { max-width:73ch; }
+article p,article li { max-width:55ch; }
 article :is(p,ul,ol,pre,blockquote,.table-frame) { margin-block:1.1rem; }
 article li { margin-block:.45rem; }
 article ol,article ul { padding-left:1.45rem; }
@@ -76,10 +78,10 @@ article :is(h1,h2,h3,h4):focus-visible { outline:2px solid var(--signal); outlin
 article h1 {
   font:540 clamp(1.875rem,3vw,2.625rem)/1.14 var(--display); letter-spacing:-.04em; margin-bottom:1.5rem;
 }
-article h1 + p { font:var(--title-1); line-height:1.55; max-width:70ch; }
+article h1 + p { font:var(--title-1); line-height:1.55; max-width:55ch; }
 .reading-path {
   display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 1rem;
-  max-width:73ch; border-block:1px solid var(--line); margin:2rem 0; padding:.5rem 0;
+  max-width:55ch; border-block:1px solid var(--line); margin:2rem 0; padding:.5rem 0;
 }
 .reading-path a {
   display:flex; align-items:center; gap:.5rem; min-height:2.75rem; text-decoration:none; font:var(--button-md);
