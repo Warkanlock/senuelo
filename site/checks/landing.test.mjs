@@ -164,18 +164,27 @@ test("Each language copies the downloadable email example, with a runnable JavaS
     Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{window.copied=text}}})
   })
   const form = page.locator("#start")
-  const copy = form.getByRole("button",{name:/^Copy example/})
+  const copy = form.locator(".example-copy button")
   const panel = form.getByRole("tabpanel")
   await page.getByRole("link",{name:"Get started"}).click()
   await page.waitForURL(base+"#start")
   assert.deepEqual(await form.getByRole("tab").allInnerTexts(),languages)
   await page.getByLabel("Sample email",{exact:true}).fill("private@example.org")
+  assert.equal(await copy.innerText(),"Copy commands")
+  assert.match(await panel.locator(".prerequisites").innerText(),/Bash or Zsh/)
   await copy.click()
   const command = await page.evaluate(()=>window.copied)
   assert.equal(command,await panel.locator("pre").textContent())
   assert.ok(readFileSync("../README.md","utf8").includes(command))
   const js = await panel.locator("pre code").textContent()
   assert.equal(execFileSync(process.execPath,["--input-type=module"],{cwd:root,input:js,encoding:"utf8"}).trim(),original)
+  await form.getByRole("button",{name:"Show JavaScript only"}).click()
+  assert.equal(await copy.innerText(),"Copy JavaScript")
+  assert.match(await panel.locator(".prerequisites").innerText(),/sample_alert_rows\.mjs.*senuelo\.mjs.*node sample_alert_rows\.mjs/)
+  assert.doesNotMatch(await panel.innerText(),/Bash|Zsh|curl/)
+  await form.getByRole("button",{name:"Show terminal commands"}).click()
+  assert.equal(await copy.innerText(),"Copy commands")
+  assert.match(await panel.locator(".prerequisites").innerText(),/Bash or Zsh/)
   await form.getByRole("button",{name:"Show JavaScript only"}).click()
   for (const lang of languages) {
     await form.getByRole("tab",{name:lang,exact:true}).click()
@@ -202,6 +211,32 @@ test("Each language copies the downloadable email example, with a runnable JavaS
   // Browsers may omit the final newline when serializing a selection as text.
   const range = await page.evaluate(()=>getSelection().getRangeAt(0).cloneContents().textContent)
   assert.equal(range,await panel.locator(".sample-source pre").textContent())
+})
+
+test("Snippet copy text stays readable on hover, including clipboard feedback",async t=>{
+  const page = await open(t,{},()=>{
+    Object.defineProperty(navigator,"clipboard",{value:{writeText:async()=>{}}})
+  })
+  await page.locator("#start").getByRole("tab",{name:"Python"}).click()
+  const copy = page.locator("#start .snippet button[data-slot]").first()
+  for (const status of ["Copy","Copied","Use the copy shortcut"]) {
+    if (status==="Use the copy shortcut") await page.evaluate(()=>{
+      navigator.clipboard.writeText=()=>Promise.reject(new Error("Denied"))
+    })
+    if (status!=="Copy") await copy.click()
+    await copy.getByText(status,{exact:true}).waitFor()
+    await copy.hover()
+    const contrast = await copy.evaluate(button=>{
+      function luminance(rgb) {
+        const [r,g,b] = rgb.match(/\d+/g).map(n=>n/255).map(c=>c<=.04045 ? c/12.92 : ((c+.055)/1.055)**2.4)
+        return .2126*r+.7152*g+.0722*b
+      }
+      const style = getComputedStyle(button)
+      const [dark,light] = [luminance(style.color),luminance(style.backgroundColor)].sort((a,b)=>a-b)
+      return (light+.05)/(dark+.05)
+    })
+    assert.ok(contrast>=4.5,status+" contrast was "+contrast)
+  }
 })
 
 test("The page and the expanded inspector fit phones, tablets, desktop and double text",async t=>{

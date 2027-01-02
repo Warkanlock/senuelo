@@ -15,7 +15,13 @@ export function ExampleFile({file}:{file:Pick<Example,"source"|"label">}) {
   return url ? <a href={url} download={label}>{label}</a> : <code>{label}</code>
 }
 
-export function NodeSetup({example,children}:{example:Pick<Example,"source"|"label"|"command">,children:React.ReactNode}) {
+type NodeExample = Pick<Example,"source"|"label"|"command">
+
+export function NodeFile({example}:{example:NodeExample}) {
+  return <>Save the JavaScript as <ExampleFile file={example}/> next to <a href="./senuelo.mjs" download>senuelo.mjs</a>. Run <code>{example.command}</code>.</>
+}
+
+export function NodeSetup({example,children}:{example:NodeExample,children:React.ReactNode}) {
   return <>
     <p>In an empty folder, paste the commands into Bash or Zsh. They download the module and {children}.</p>
     <p>To run from files, save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <ExampleFile file={example}/> together. Then run <code>{example.command}</code>.</p>

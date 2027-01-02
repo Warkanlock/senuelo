@@ -6,7 +6,7 @@
 }
 .snippet button { min-height:2.75rem; color:var(--signal); font:var(--title-4); }
 .snippet button[data-slot] { margin-left:auto; min-width:5rem; }
-.snippet button:hover { background:var(--frost); text-decoration:underline; }
+.snippet button:hover { background:var(--frost); color:var(--signal); text-decoration:underline; }
 .snippet > .snippet-toggle { width:100%; border-top:1px solid var(--line); padding:.75rem; }
 .snippet pre { max-height:26rem; padding:1rem 1.25rem; line-height:1.55; }
 .snippet pre code { font:inherit; }
@@ -100,7 +100,6 @@ pre:focus-visible,.snippet button:focus-visible { outline-offset:-3px; }
   .install-meta > span { display:flex; flex-wrap:wrap; gap:.25rem .75rem; }
   .install-meta > span a { margin:0; }
   .interfaces .snippet > div { column-gap:.5rem; }
-  .interfaces .toggle-prefix { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
   .interfaces .snippet button[data-slot] { min-width:2.75rem; padding-inline:.375rem; }
   .interfaces .snippet button svg { display:none; }
 }
