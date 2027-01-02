@@ -59,6 +59,7 @@
   text-wrap:balance; margin-bottom:1.25rem;
 }
 .guide-reader h3 { font:var(--heading-5); letter-spacing:-.035em; }
+#maintenance h3:target { border-inline-start:2px solid var(--accent); padding-inline-start:.625rem; }
 .guide-reader :is(p,dl,ul,table) + h3,.guide-reader figure + h3 { margin-top:2rem; }
 .guide-reader p { line-height:1.6; max-width:55ch; }
 .guide-reader .guide-intro { font:var(--title-2); line-height:1.52; max-width:57ch; }
