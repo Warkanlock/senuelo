@@ -98,8 +98,8 @@
 .email-result svg,.map-process svg { color:var(--signal); flex:none; }
 .email-result code { margin-left:auto; }
 .no-sample { padding-block:1.5rem; }
-.no-sample [role=alert] { color:#882438; font-weight:560; }
-.email-entry input[aria-invalid=true] { border-color:#882438; }
+.no-sample [role=alert] { color:var(--failed); font-weight:560; }
+.email-entry input[aria-invalid=true] { border-color:var(--failed); }
 @media (prefers-reduced-motion:no-preference) {
   @keyframes reveal-label {
     from { opacity:.55; transform:translateY(.25rem); }

@@ -1,9 +1,9 @@
 .rows-heading,.rows-start,.rows-origin,.rows-actions,.rows-pager {
   display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.75rem 1rem;
 }
-.rows-heading { margin-bottom:1rem; }
-.rows-heading a { font:var(--button-sm); }
-.rows-start [role=alert] { color:#873816; font:var(--body-6); margin-top:.625rem; }
+.rows-heading { margin-bottom:.5rem; }
+.rows-heading a { display:inline-flex; align-items:center; min-height:2.75rem; font:var(--button-sm); }
+.rows-start [role=alert] { color:var(--failed); font:var(--body-6); margin-top:.625rem; }
 .rows-compare {
   display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); grid-template-rows:auto 1fr;
   gap:1.5rem clamp(2rem,5vw,5rem);
@@ -37,7 +37,7 @@
 .rows-copy td div { display:flex; align-items:center; gap:1rem; }
 .rows-copy td svg { width:0; flex:1; height:1rem; color:var(--signal); }
 .rows-copy td code { flex:none; font:var(--data); }
-.rows-copy [data-fetched] { color:#056054; background:#dff7f1; }
+.rows-copy [data-fetched] { color:var(--verified); background:var(--verified-surface); }
 .rows-copy [data-fetched] td:first-child { position:relative; }
 .rows-copy [data-fetched] svg { color:inherit; }
 .rows-copy td:first-child svg {
@@ -45,7 +45,7 @@
 }
 .rows-legend,.rows-legend span { display:flex; align-items:center; gap:.375rem; }
 .rows-legend {
-  flex-wrap:wrap; justify-content:space-between; color:#056054; margin-top:.5rem; font:var(--button-sm);
+  flex-wrap:wrap; justify-content:space-between; color:var(--verified); margin-top:.5rem; font:var(--button-sm);
 }
 .rows-legend button { color:var(--signal); text-decoration:underline; text-underline-offset:.22em; padding-block:.5rem; }
 .rows-legend button:hover { color:var(--ink); }
@@ -65,8 +65,8 @@
 .rows-actions [data-variant=outline]:hover { background:var(--frost); border-color:var(--signal); }
 .rows-read [role=status] { display:flex; align-items:flex-start; gap:.375rem; min-height:2.5rem; }
 .rows-read [role=status] svg { flex:none; }
-.rows-read [data-outcome=verified] { color:#056054; }
-.rows-read [data-outcome=failed] { color:#873816; }
+.rows-read [data-outcome=verified] { color:var(--verified); }
+.rows-read [data-outcome=failed] { color:var(--failed); }
 @media (max-width:64rem) {
   .rows-actions button,.rows-switch button { font:var(--button-sm); }
   .rows-copy :is(td,th) { padding-inline:.75rem; }

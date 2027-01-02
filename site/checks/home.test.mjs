@@ -585,7 +585,7 @@ test("Field explorer, guides and published bookmarks", async t=>{
       }
       await slots.getByRole("button",{name:"Recover"}).click()
       assert.equal(await slots.locator('[data-real="true"] code').innerText(),value)
-      assert.equal(await tab.locator("#flow .pond-ducks [data-original]").getAttribute("aria-label"),position)
+      assert.equal(await tab.locator("#flow .pond-ducks [data-original]").getAttribute("aria-label")+" "+value,position)
       assert.deepEqual(await slots.locator(".record-values code").allTextContents(),placed)
       assert.deepEqual((await slots.locator('[data-real="false"] code').allTextContents()).sort(),decoys.sort())
       await tab.goto(guides+"#use-cases")

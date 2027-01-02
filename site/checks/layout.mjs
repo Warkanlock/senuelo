@@ -92,7 +92,7 @@ try {
       }), `${link} did not scroll to ${target} at ${width}px`)
     }
     const topics = page.locator(".guide-topics")
-    const toggle = page.getByRole("button",{name:"All guides",exact:true})
+    const toggle = page.getByRole("button",{name:/^All guides /})
     const compact = width <= 896
     const checkGuide = async hash => {
       await topics.locator(`a[href="${hash}"][aria-current="page"]`).waitFor({state:"attached"})

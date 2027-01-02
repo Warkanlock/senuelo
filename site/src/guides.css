@@ -60,7 +60,7 @@
 }
 .guide-reader h3 { font:var(--heading-5); letter-spacing:-.035em; }
 .guide-reader :is(p,dl,ul,table) + h3,.guide-reader figure + h3 { margin-top:2rem; }
-.guide-reader p { line-height:1.6; max-width:70ch; }
+.guide-reader p { line-height:1.6; max-width:55ch; }
 .guide-reader .guide-intro { font:var(--title-2); line-height:1.52; max-width:57ch; }
 .guide-reader .implementation { margin-top:1.5rem; }
 .guide-reader .implementation .steps { margin-block:1.5rem; }
@@ -88,7 +88,7 @@
 }
 .flock-setting button:hover { background:white; }
 .flock-setting button[aria-pressed=true] { background:var(--signal); color:white; }
-.flock > svg { display:block; width:100%; margin-block:1rem; --bill:#ffbf39; }
+.flock > svg { display:block; width:100%; margin-block:1rem; --bill:var(--gold); }
 .flock figcaption { color:var(--copy); }
 .flock figcaption strong { font:var(--button-md); color:var(--ink); }
 .flock figcaption span { flex:1 1 19rem; }
@@ -386,7 +386,7 @@
   .lesson-index span { max-width:100%; }
 }
 .lesson-flock {
-  --bill:#ffbf39; background:var(--surface); border-radius:.875rem; padding:1.25rem 1.5rem;
+  --bill:var(--gold); background:var(--surface); border-radius:.875rem; padding:1.25rem 1.5rem;
   color:var(--ink); margin:0 0 1.5rem; font:var(--title-3);
 }
 .lesson-flock { display:flex; gap:1.5rem; align-items:center; }
