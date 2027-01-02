@@ -1,8 +1,8 @@
 // Build outside the publish directory. check-docs.py copies only named files.
 import { programs, templates } from "./programs.mjs"
-import { buildSync, transformSync } from "esbuild"
+import { build, buildSync, transformSync } from "esbuild"
 import { createRequire } from "node:module"
-import { readFileSync, writeFileSync } from "node:fs"
+import { readFileSync, readdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { renderMermaidSVG } from "beautiful-mermaid"
 import { Window } from "happy-dom"
@@ -71,6 +71,23 @@ const settings = {
     TIMES: execFileSync("python3", ["../scripts/benchmark-chart.py", "--json"], {encoding: "utf8"}).trim()
   }
 }
+// Each icon ships six weights. The browser bundles keep only the ones the site draws.
+const weights = new Set(["regular"])
+for (const file of readdirSync("src",{recursive:true})) {
+  if (!file.endsWith(".tsx")) continue
+  for (const [,name] of text(join("src",file)).matchAll(/\bweight="(\w+)"/g)) weights.add(name)
+}
+const iconWeights = {name:"icon-weights", setup({onLoad}) {
+  onLoad({filter:/@phosphor-icons[\\/]react[\\/]dist[\\/]defs[\\/].+\.es\.js$/}, ({path}) => {
+    let entries = 0
+    const contents = text(path).replace(/^  \[\n    "(\w+)",\n[\s\S]*?^  \],?\n/gm, (entry,name) => {
+      entries++
+      return weights.has(name) ? entry : ""
+    })
+    if (entries !== 6) throw Error("Unexpected icon format: "+path)
+    return {contents, loader:"js"}
+  })
+}}
 // The example and the landing page use the same public module.
 const notices = ["../LICENSE", "node_modules/@noble/ciphers/LICENSE", "node_modules/@noble/hashes/LICENSE"]
 const sdk = join(output,"senuelo.mjs")
@@ -112,7 +129,7 @@ for (const item of landing.presets) {
 }
 writeFileSync(join(output, "locations.svg"), landing.locations)
 writeFileSync(join(output, "index.html"), text("index.html").replace("<!--home-->", () => landing.html))
-buildSync({...settings, entryPoints: ["src/home-client.tsx"], outfile: join(output, "home.js"),
+await build({...settings, plugins: [iconWeights], entryPoints: ["src/home-client.tsx"], outfile: join(output, "home.js"),
   banner: { js: text("src/https.js") }})
 
 for (const page of ["storage.html", "explorer.html"]) {
@@ -123,6 +140,6 @@ const guides = join(output, "guides.cjs")
 buildSync({...settings, entryPoints:["src/guide-render.tsx"], platform:"node", outfile:guides})
 const rendered = createRequire(import.meta.url)(guides)
 writeFileSync(join(output,"guides.html"),text("guides.html").replace("<!--guides-->",()=>rendered.html))
-buildSync({...settings, entryPoints:["src/guide-client.tsx"], outfile:join(output,"guides.js"),
+await build({...settings, plugins:[iconWeights], entryPoints:["src/guide-client.tsx"], outfile:join(output,"guides.js"),
   banner:{js:text("src/https.js")}})
 writeFileSync(join(output,"style.css"),["style.css","src/demo.css","src/value-rows.css","src/costs.css","src/snippet.css","src/workflows.css"].map(text).join("\n"))

@@ -24,7 +24,7 @@ export function SampleControls() {
   return <div className="sample-controls">
     <span role="status" aria-label="Sample in this tab">{notice || <>
       <strong>{current.name}</strong> · {count}&nbsp;{count===1?"decoy":"decoys"}
-      {saved && <code aria-label="Sample reference">{short(saved.sample.code)}</code>}
+      {saved && <><span className="sr-only">Sample reference</span><code>{short(saved.sample.code)}</code></>}
     </>}</span>
     <button type="button" disabled={!ready} onClick={resetSample}>
       <ArrowCounterClockwiseIcon aria-hidden="true" size={16}/>Reset sample

@@ -73,7 +73,7 @@
   .storage-sizes dl > div { grid-template-columns:1fr 5em 5.75em; }
   .storage-sizes dd { font:var(--data); }
 }
-.quick-link { color:var(--accent); width:fit-content; text-decoration:none; font:var(--button-sm); margin-top:1.25rem; padding:.375rem 0; }
+.quick-link { color:var(--accent); width:fit-content; text-decoration:none; font:var(--button-sm); margin-top:.875rem; min-height:2.75rem; }
 .quick-link:hover,.try-heading a:hover { text-decoration:underline; }
 .stack[data-stage=field] [data-face] { cursor:pointer; }
 .stack figcaption { gap:.25rem 1rem; }
@@ -144,8 +144,8 @@
 }
 .job-context code { margin:0; text-align:right; color:inherit; }
 .job-context code.calculated { color:var(--ink); font-weight:600; }
-.worker-result[data-outcome=opened] { color:#056054; background:#dff7f1; border-color:#80bdb0; }
-.worker-result[data-outcome=miss] { color:#873816; background:#fff0e8; border-color:#d6a68d; }
+.worker-result[data-outcome=opened] { color:var(--verified); background:var(--verified-surface); border-color:var(--verified-line); }
+.worker-result[data-outcome=miss] { color:var(--failed); background:var(--failed-surface); border-color:var(--failed-line); }
 @media (prefers-reduced-motion:no-preference) {
   .worker-result { transition:background-color .25s ease; }
   .worker-result svg { animation:result-in .3s var(--ease); }
@@ -215,7 +215,7 @@
 .placement-note strong { color:var(--signal); }
 .show-position { text-decoration:underline; text-underline-offset:.22em; }
 .flow-note { margin-top:1rem; gap:1rem; justify-content:space-between; flex-wrap:wrap; }
-.flow-note a { font:var(--button-sm); }
+.flow-note a { display:inline-flex; align-items:center; min-height:2.75rem; font:var(--button-sm); }
 .hive { position:relative; margin-top:2rem; border-top:1px solid var(--line); padding-top:2rem; align-items:center; }
 .hive h3 { font:var(--heading-4); margin-bottom:.75rem; }
 .slot-picks { display:grid; grid-template-columns:1fr 1fr; gap:.625rem; margin:1.25rem 0; }
@@ -250,7 +250,7 @@
 @media (max-width:50rem) {
   .try { max-width:none; margin-top:1rem; }
   .try-value { gap:.5rem; padding-left:.75rem; }
-  .quick-link { margin-top:.5rem; }
+  .quick-link { margin-top:.125rem; }
   .job:not([hidden]) { grid-template-columns:minmax(0,1fr); gap:1.25rem; margin-top:1.5rem; }
   .job-story p { max-width:65ch; }
   .job-controls { margin-top:1rem; }
@@ -370,7 +370,7 @@
 
 /* One duck per value in the landing demo and guide exercises. */
 .sample-pond {
-  --bill:#ffbf39; background:#e5efff; border-radius:.875rem; padding:1.25rem 1.5rem;
+  --bill:var(--gold); background:#e5efff; border-radius:.875rem; padding:1.25rem 1.5rem;
   color:var(--ink); margin:0 0 1.5rem; font:var(--title-3);
 }
 .pond-ducks button { color:var(--signal); }
