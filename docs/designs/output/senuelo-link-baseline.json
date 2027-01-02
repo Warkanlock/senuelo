@@ -1,0 +1,2556 @@
+{
+  "sourceCommit": "11a90dda34b94dca3d04e9d56fb4389b73b140d1",
+  "siteBase": "https://blog.ignaciobrasca.com/senuelo/",
+  "pagesRun": "https://github.com/Warkanlock/senuelo/actions/runs/53200815281",
+  "wikiCommit": "8d82b5cc01c0193a0f0d3e1656d0a9e3b90ec93d",
+  "scope": "Review baseline before redesign. Paths are relative to the repository or siteBase. An empty site path denotes home. Markdown IDs use the repository link checker. Confirm rendered GitHub anchors before changing headings. The static ID lists exclude generated React and Radix IDs. They also include controls and SVG IDs, so review those lists as references. Only documented URLs and supported bookmarks are link commitments.",
+  "environment": "Offline deployed artifact, Chrome 159.0.8154.113 at 390 x 844 CSS pixels, reduced motion and touch enabled, one fresh page per link.",
+  "counts": {
+    "projectDocuments": 51,
+    "headings": 394,
+    "siteLinks": 169,
+    "deepLinks": 125,
+    "uniqueDeepLinks": 45,
+    "caseProbes": 30,
+    "titleMismatches": 5,
+    "legacyFallbacks": 4
+  },
+  "documentedFragments": [
+    {
+      "address": "#demo",
+      "sources": [
+        "CHANGELOG.md",
+        "PRODUCTION_READINESS.md",
+        "README.md",
+        "docs/wiki/Examples.md",
+        "docs/wiki/Home.md",
+        "docs/wiki/Integration-checks.md",
+        "docs/wiki/_Sidebar.md",
+        "site/src/sdk/README.md"
+      ],
+      "observedTarget": "demo",
+      "inViewport": true
+    },
+    {
+      "address": "#key-lookup",
+      "sources": [
+        "README.md",
+        "docs/wiki/Home.md",
+        "site/src/sdk/README.md"
+      ],
+      "observedTarget": "key-lookup",
+      "inViewport": true
+    },
+    {
+      "address": "#start",
+      "sources": [
+        "CHANGELOG.md",
+        "PRODUCTION_READINESS.md",
+        "README.md",
+        "docs/wiki/Home.md",
+        "docs/wiki/_Sidebar.md",
+        "site/src/sdk/README.md"
+      ],
+      "observedTarget": "start",
+      "inViewport": true
+    },
+    {
+      "address": "#when",
+      "sources": [
+        "CHANGELOG.md",
+        "README.md",
+        "docs/wiki/Examples.md",
+        "docs/wiki/Home.md",
+        "docs/wiki/Integration-checks.md",
+        "site/src/sdk/README.md"
+      ],
+      "observedTarget": "when",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#alternatives",
+      "sources": [
+        "docs/wiki/Home.md",
+        "docs/wiki/How-it-works.md"
+      ],
+      "observedTarget": "alternatives",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#benchmarks",
+      "sources": [
+        "docs/wiki/Home.md",
+        "docs/wiki/_Sidebar.md"
+      ],
+      "observedTarget": "benchmarks",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#bytes",
+      "sources": [
+        "docs/wiki/How-it-works.md"
+      ],
+      "observedTarget": "bytes",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#configurable",
+      "sources": [
+        "docs/wiki/Choosing-decoys.md",
+        "docs/wiki/Examples.md"
+      ],
+      "observedTarget": "configurable",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#decoy-costs",
+      "sources": [
+        "README.md",
+        "SPEC.md",
+        "docs/benchmarks.md",
+        "docs/wiki/Choosing-decoys.md",
+        "docs/wiki/Command-line.md",
+        "docs/wiki/Home.md"
+      ],
+      "observedTarget": "decoy-costs",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#faq",
+      "sources": [
+        "README.md",
+        "docs/wiki/Home.md"
+      ],
+      "observedTarget": "faq",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#flow",
+      "sources": [
+        "PRODUCTION_READINESS.md"
+      ],
+      "observedTarget": "flow",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#independent-stores",
+      "sources": [
+        "README.md",
+        "docs/wiki/Use-cases.md"
+      ],
+      "observedTarget": "independent-stores",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#javascript",
+      "sources": [
+        "docs/wiki/Choosing-decoys.md",
+        "docs/wiki/Examples.md",
+        "docs/wiki/Home.md"
+      ],
+      "observedTarget": "javascript",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#packed-examples",
+      "sources": [
+        "CHANGELOG.md",
+        "README.md",
+        "docs/wiki/Examples.md",
+        "site/src/sdk/README.md"
+      ],
+      "observedTarget": "packed-examples",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#permissions",
+      "sources": [
+        "docs/implementation-guide.md"
+      ],
+      "observedTarget": "permissions",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#recovery",
+      "sources": [
+        "README.md",
+        "docs/implementation-guide.md"
+      ],
+      "observedTarget": "recovery",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#sample",
+      "sources": [
+        "CHANGELOG.md",
+        "README.md",
+        "docs/wiki/Choosing-decoys.md",
+        "docs/wiki/Examples.md",
+        "docs/wiki/Integration-checks.md",
+        "site/src/sdk/README.md"
+      ],
+      "observedTarget": "sample",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#separate-rows",
+      "sources": [
+        "docs/wiki/Examples.md",
+        "docs/wiki/Storage.md"
+      ],
+      "observedTarget": "separate-rows",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#slots",
+      "sources": [
+        "docs/wiki/How-it-works.md"
+      ],
+      "observedTarget": "slots",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#start-python",
+      "sources": [
+        "PRODUCTION_READINESS.md",
+        "docs/wiki/Examples.md"
+      ],
+      "observedTarget": "start-python",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#store-keys",
+      "sources": [
+        "CHANGELOG.md",
+        "README.md",
+        "crates/senuelo-postgres/README.md",
+        "crates/senuelo-sqlite/README.md",
+        "docs/wiki/Home.md",
+        "docs/wiki/Use-cases.md"
+      ],
+      "observedTarget": "store-keys",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#use-cases",
+      "sources": [
+        "docs/architecture.md",
+        "docs/wiki/How-it-works.md",
+        "docs/wiki/Integration-checks.md"
+      ],
+      "observedTarget": "use-cases",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#uses",
+      "sources": [
+        "README.md"
+      ],
+      "observedTarget": "uses",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#value-rows",
+      "sources": [
+        "README.md",
+        "docs/architecture.md",
+        "docs/wiki/Home.md",
+        "docs/wiki/Integration-checks.md"
+      ],
+      "observedTarget": "value-rows",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#when",
+      "sources": [
+        "CHANGELOG.md",
+        "README.md",
+        "docs/wiki/Home.md",
+        "docs/wiki/Use-cases.md",
+        "docs/wiki/_Sidebar.md"
+      ],
+      "observedTarget": "when",
+      "inViewport": true
+    },
+    {
+      "address": "guides.html#workloads",
+      "sources": [
+        "README.md",
+        "docs/benchmarks.md"
+      ],
+      "observedTarget": "workloads",
+      "inViewport": true
+    },
+    {
+      "address": "spec/#101-public-header-and-size",
+      "sources": [
+        "docs/wiki/Choosing-decoys.md"
+      ],
+      "observedTarget": "101-public-header-and-size",
+      "inViewport": true
+    },
+    {
+      "address": "spec/#104-read-and-migration",
+      "sources": [
+        "docs/wiki/Storage.md"
+      ],
+      "observedTarget": "104-read-and-migration",
+      "inViewport": true
+    },
+    {
+      "address": "spec/#105-scope-and-limits",
+      "sources": [
+        "docs/wiki/Home.md",
+        "docs/wiki/How-it-works.md"
+      ],
+      "observedTarget": "105-scope-and-limits",
+      "inViewport": true
+    },
+    {
+      "address": "spec/#107-measured-costs",
+      "sources": [
+        "docs/wiki/Choosing-decoys.md"
+      ],
+      "observedTarget": "107-measured-costs",
+      "inViewport": true
+    },
+    {
+      "address": "spec/#108-separate-value-rows",
+      "sources": [
+        "docs/wiki/Storage.md"
+      ],
+      "observedTarget": "108-separate-value-rows",
+      "inViewport": true
+    },
+    {
+      "address": "spec/#109-sqlite-layout-measurements",
+      "sources": [
+        "docs/wiki/Storage.md"
+      ],
+      "observedTarget": "109-sqlite-layout-measurements",
+      "inViewport": true
+    },
+    {
+      "address": "spec/#25-automatic-decoys",
+      "sources": [
+        "docs/wiki/Choosing-decoys.md"
+      ],
+      "observedTarget": "25-automatic-decoys",
+      "inViewport": true
+    },
+    {
+      "address": "spec/#31-record-layout",
+      "sources": [
+        "docs/wiki/Choosing-decoys.md"
+      ],
+      "observedTarget": "31-record-layout",
+      "inViewport": true
+    },
+    {
+      "address": "spec/#81-observer",
+      "sources": [
+        "docs/wiki/Home.md",
+        "docs/wiki/Storage.md"
+      ],
+      "observedTarget": "81-observer",
+      "inViewport": true
+    },
+    {
+      "address": "spec/#84-limits",
+      "sources": [
+        "docs/wiki/Choosing-decoys.md",
+        "docs/wiki/Home.md",
+        "docs/wiki/Key-management.md"
+      ],
+      "observedTarget": "84-limits",
+      "inViewport": true
+    },
+    {
+      "address": "spec/#9-conformance",
+      "sources": [
+        "docs/wiki/Integration-checks.md"
+      ],
+      "observedTarget": "9-conformance",
+      "inViewport": true
+    },
+    {
+      "address": "spec/#92-worked-example",
+      "sources": [
+        "CHANGELOG.md",
+        "docs/wiki/_Sidebar.md"
+      ],
+      "observedTarget": "92-worked-example",
+      "inViewport": true
+    },
+    {
+      "address": "spec/#94-conformance-checklist",
+      "sources": [
+        "README.md"
+      ],
+      "observedTarget": "94-conformance-checklist",
+      "inViewport": true
+    },
+    {
+      "address": "spec/#fixtures",
+      "sources": [
+        "docs/wiki/Integration-checks.md",
+        "docs/wiki/_Sidebar.md"
+      ],
+      "observedTarget": "fixtures",
+      "inViewport": true
+    },
+    {
+      "address": "spec/#implementation-guide",
+      "sources": [
+        "docs/wiki/Home.md",
+        "docs/wiki/Integration-checks.md",
+        "docs/wiki/_Sidebar.md",
+        "site/src/sdk/README.md"
+      ],
+      "observedTarget": "implementation-guide",
+      "inViewport": true
+    },
+    {
+      "address": "spec/#prior-art-from-three-tables-to-a-computed-lookup",
+      "sources": [
+        "docs/wiki/How-it-works.md"
+      ],
+      "observedTarget": "prior-art-from-three-tables-to-a-computed-lookup",
+      "inViewport": true
+    },
+    {
+      "address": "spec/#recovery",
+      "sources": [
+        "docs/wiki/Integration-checks.md",
+        "docs/wiki/Key-management.md"
+      ],
+      "observedTarget": "recovery",
+      "inViewport": true
+    },
+    {
+      "address": "spec/#recovery-provision",
+      "sources": [
+        "docs/wiki/Key-management.md"
+      ],
+      "observedTarget": "recovery-provision",
+      "inViewport": true
+    },
+    {
+      "address": "spec/#threat-model",
+      "sources": [
+        "docs/wiki/_Sidebar.md"
+      ],
+      "observedTarget": "threat-model",
+      "inViewport": true
+    }
+  ],
+  "additionalCaseChecks": [
+    {
+      "address": "guides.html#run-order",
+      "observedFragment": "#run-order",
+      "heading": "Keep phone numbers out of the queue",
+      "tabTitle": "Keep phone numbers out of the queue | Señuelo guides",
+      "finding": null
+    },
+    {
+      "address": "guides.html#run-deploy",
+      "observedFragment": "#run-deploy",
+      "heading": "Keep API tokens out of job history",
+      "tabTitle": "Keep phone numbers out of the queue | Señuelo guides",
+      "finding": "stale-title"
+    },
+    {
+      "address": "guides.html#run-alert",
+      "observedFragment": "#run-alert",
+      "heading": "Retry alerts without copying addresses",
+      "tabTitle": "Keep phone numbers out of the queue | Señuelo guides",
+      "finding": "stale-title"
+    },
+    {
+      "address": "guides.html#run-member",
+      "observedFragment": "#run-member",
+      "heading": "Keep member numbers out of reports",
+      "tabTitle": "Keep phone numbers out of the queue | Señuelo guides",
+      "finding": "stale-title"
+    },
+    {
+      "address": "guides.html#run-supplier",
+      "observedFragment": "#run-supplier",
+      "heading": "Approve invoices without sharing bank details",
+      "tabTitle": "Keep phone numbers out of the queue | Señuelo guides",
+      "finding": "stale-title"
+    },
+    {
+      "address": "guides.html#run-integration",
+      "observedFragment": "#run-integration",
+      "heading": "Keep credentials out of rotation jobs",
+      "tabTitle": "Keep phone numbers out of the queue | Señuelo guides",
+      "finding": "stale-title"
+    },
+    {
+      "address": "guides.html#workflow-order",
+      "observedFragment": "#workflow-order",
+      "heading": "Trace a field from write to read",
+      "tabTitle": "Trace a field from write to read | Señuelo guides",
+      "finding": null
+    },
+    {
+      "address": "guides.html#workflow-deploy",
+      "observedFragment": "#workflow-deploy",
+      "heading": "Trace a field from write to read",
+      "tabTitle": "Trace a field from write to read | Señuelo guides",
+      "finding": null
+    },
+    {
+      "address": "guides.html#workflow-alert",
+      "observedFragment": "#workflow-alert",
+      "heading": "Trace a field from write to read",
+      "tabTitle": "Trace a field from write to read | Señuelo guides",
+      "finding": null
+    },
+    {
+      "address": "guides.html#workflow-member",
+      "observedFragment": "#workflow-member",
+      "heading": "Trace a field from write to read",
+      "tabTitle": "Trace a field from write to read | Señuelo guides",
+      "finding": null
+    },
+    {
+      "address": "guides.html#workflow-supplier",
+      "observedFragment": "#workflow-supplier",
+      "heading": "Trace a field from write to read",
+      "tabTitle": "Trace a field from write to read | Señuelo guides",
+      "finding": null
+    },
+    {
+      "address": "guides.html#workflow-integration",
+      "observedFragment": "#workflow-integration",
+      "heading": "Trace a field from write to read",
+      "tabTitle": "Trace a field from write to read | Señuelo guides",
+      "finding": null
+    },
+    {
+      "address": "storage.html#workflow-order",
+      "observedFragment": "#workflow-order",
+      "heading": "Trace a field from write to read",
+      "tabTitle": "Trace a field from write to read | Señuelo guides",
+      "finding": null
+    },
+    {
+      "address": "storage.html#workflow-deploy",
+      "observedFragment": "#workflow-deploy",
+      "heading": "Trace a field from write to read",
+      "tabTitle": "Trace a field from write to read | Señuelo guides",
+      "finding": null
+    },
+    {
+      "address": "storage.html#workflow-alert",
+      "observedFragment": "#workflow-alert",
+      "heading": "Trace a field from write to read",
+      "tabTitle": "Trace a field from write to read | Señuelo guides",
+      "finding": null
+    },
+    {
+      "address": "storage.html#workflow-member",
+      "observedFragment": "#workflow-member",
+      "heading": "Trace a field from write to read",
+      "tabTitle": "Trace a field from write to read | Señuelo guides",
+      "finding": null
+    },
+    {
+      "address": "storage.html#workflow-supplier",
+      "observedFragment": "#separate-rows",
+      "heading": "Keep each value in its own row",
+      "tabTitle": "Keep each value in its own row | Señuelo guides",
+      "finding": "fallback-to-storage"
+    },
+    {
+      "address": "storage.html#workflow-integration",
+      "observedFragment": "#separate-rows",
+      "heading": "Keep each value in its own row",
+      "tabTitle": "Keep each value in its own row | Señuelo guides",
+      "finding": "fallback-to-storage"
+    },
+    {
+      "address": "explorer.html#workflow-order",
+      "observedFragment": "#workflow-order",
+      "heading": "Trace a field from write to read",
+      "tabTitle": "Trace a field from write to read | Señuelo guides",
+      "finding": null
+    },
+    {
+      "address": "explorer.html#workflow-deploy",
+      "observedFragment": "#workflow-deploy",
+      "heading": "Trace a field from write to read",
+      "tabTitle": "Trace a field from write to read | Señuelo guides",
+      "finding": null
+    },
+    {
+      "address": "explorer.html#workflow-alert",
+      "observedFragment": "#workflow-alert",
+      "heading": "Trace a field from write to read",
+      "tabTitle": "Trace a field from write to read | Señuelo guides",
+      "finding": null
+    },
+    {
+      "address": "explorer.html#workflow-member",
+      "observedFragment": "#workflow-member",
+      "heading": "Trace a field from write to read",
+      "tabTitle": "Trace a field from write to read | Señuelo guides",
+      "finding": null
+    },
+    {
+      "address": "explorer.html#workflow-supplier",
+      "observedFragment": "#separate-rows",
+      "heading": "Keep each value in its own row",
+      "tabTitle": "Keep each value in its own row | Señuelo guides",
+      "finding": "fallback-to-storage"
+    },
+    {
+      "address": "explorer.html#workflow-integration",
+      "observedFragment": "#separate-rows",
+      "heading": "Keep each value in its own row",
+      "tabTitle": "Keep each value in its own row | Señuelo guides",
+      "finding": "fallback-to-storage"
+    },
+    {
+      "address": "#workflow-order",
+      "observedFragment": "#workflow-order",
+      "heading": "Trace a field from write to read",
+      "tabTitle": "Trace a field from write to read | Señuelo guides",
+      "finding": null
+    },
+    {
+      "address": "#workflow-deploy",
+      "observedFragment": "#workflow-deploy",
+      "heading": "Trace a field from write to read",
+      "tabTitle": "Trace a field from write to read | Señuelo guides",
+      "finding": null
+    },
+    {
+      "address": "#workflow-alert",
+      "observedFragment": "#workflow-alert",
+      "heading": "Trace a field from write to read",
+      "tabTitle": "Trace a field from write to read | Señuelo guides",
+      "finding": null
+    },
+    {
+      "address": "#workflow-member",
+      "observedFragment": "#workflow-member",
+      "heading": "Trace a field from write to read",
+      "tabTitle": "Trace a field from write to read | Señuelo guides",
+      "finding": null
+    },
+    {
+      "address": "#workflow-supplier",
+      "observedFragment": "#workflow-supplier",
+      "heading": "Trace a field from write to read",
+      "tabTitle": "Trace a field from write to read | Señuelo guides",
+      "finding": null
+    },
+    {
+      "address": "#workflow-integration",
+      "observedFragment": "#workflow-integration",
+      "heading": "Trace a field from write to read",
+      "tabTitle": "Trace a field from write to read | Señuelo guides",
+      "finding": null
+    }
+  ],
+  "wikiFilesDifferentFromSource": [
+    "Command-line.md",
+    "Examples.md",
+    "Home.md",
+    "Integration-checks.md"
+  ],
+  "projectMarkdown": [
+    {
+      "source": "CHANGELOG.md",
+      "headingIds": [
+        "changes",
+        "cli-100-alpha2",
+        "cli-100-alpha1",
+        "unreleased",
+        "command-bindings-and-protocol",
+        "website",
+        "rust",
+        "storage",
+        "distribution",
+        "100"
+      ],
+      "siteLinks": [
+        "#when",
+        "#demo",
+        "spec/",
+        "spec/#92-worked-example",
+        "spec/senuelo-v1.zip",
+        "#demo",
+        "guides.html#sample",
+        "guides.html",
+        "guides.html#when",
+        "guides.html#store-keys",
+        "#start",
+        "guides.html#packed-examples",
+        "#demo",
+        "verify-email.zip"
+      ],
+      "markdownLinks": [
+        "SPEC.md",
+        "README.md#install",
+        "docs/decoys.md#automatic-decoys",
+        "protocol/recovery.md",
+        "SPEC.md#10-configurable-records",
+        "docs/benchmarks.md#decoy-counts",
+        "docs/rust-api.md#in-place-encryption-on-main",
+        "docs/benchmarks.md#in-place-writes",
+        "docs/architecture.md#separate-postgresql-permissions",
+        "SPEC.md#108-separate-value-rows",
+        "docs/benchmarks.md#separate-value-rows-in-sqlite",
+        "docs/wiki/Storage.md",
+        "docs/adr/0008-storage-consistency.md",
+        "docs/benchmarks.md#cost-of-checking-writes",
+        "SECURITY.md#upgrade-the-sqlite-adapter"
+      ]
+    },
+    {
+      "source": "CONTRIBUTING.md",
+      "headingIds": [
+        "contributing-to-señuelo",
+        "start-with-a-small-change",
+        "local-checks",
+        "test-a-distribution",
+        "standalone-cli",
+        "documentation",
+        "postgresql",
+        "codec-tests",
+        "pull-requests"
+      ],
+      "siteLinks": [
+        "spec/"
+      ],
+      "markdownLinks": [
+        "docs/architecture.md",
+        "SPEC.md",
+        "SECURITY.md#report-a-concern",
+        "SPEC.md#81-observer",
+        "SPEC.md#84-limits",
+        "SPEC.md#10-configurable-records",
+        "docs/implementation-guide.md#independent-data-sources",
+        "site/src/sdk/README.md",
+        "SPEC.md",
+        "docs/implementation-guide.md",
+        "protocol/README.md",
+        "docs/benchmarks.md#database-reads"
+      ]
+    },
+    {
+      "source": "DESIGN.md",
+      "headingIds": [
+        "name-señuelocolorspaper-fdfcf8water-e9efffink-101b35primary-244adctypographyheadlinefontfamily-manropefontsize-64pxfontweight-650lineheight-102bodyfontfamily-manropefontsize-16pxfontweight-400lineheight-15referencefontfamily-geist-monofontsize-14pxfontweight-400lineheight-143spacingunit-8pxsection-64px",
+        "direction",
+        "reading-order",
+        "guides-and-specification",
+        "checks"
+      ],
+      "siteLinks": [],
+      "markdownLinks": []
+    },
+    {
+      "source": "GLOSSARY.md",
+      "headingIds": [
+        "señuelo",
+        "language"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "SPEC.md#11-terminology",
+        "docs/implementation-guide.md#independent-data-sources",
+        "SPEC.md#25-automatic-decoys",
+        "SPEC.md#10-configurable-records",
+        "SPEC.md#101-public-header-and-size",
+        "SPEC.md#95-versioning",
+        "SPEC.md#108-separate-value-rows"
+      ]
+    },
+    {
+      "source": "PRODUCTION_READINESS.md",
+      "headingIds": [
+        "señuelo-release-review",
+        "decision--2027-01-01",
+        "customer-journey",
+        "release-checklist",
+        "scorecard",
+        "release-verification",
+        "browser-comparison",
+        "local-verification-before-release",
+        "next-customer-test"
+      ],
+      "siteLinks": [
+        "",
+        "senuelo.mjs",
+        "#demo",
+        "#start",
+        "guides.html#flow",
+        "guides.html#start-python"
+      ],
+      "markdownLinks": [
+        "SECURITY.md",
+        "SECURITY.md",
+        "CONTRIBUTING.md#local-checks"
+      ]
+    },
+    {
+      "source": "README.md",
+      "headingIds": [
+        "señuelo",
+        "try-one-field",
+        "how-it-works",
+        "try-separate-postgresql-permissions",
+        "why-does-this-protect-the-number",
+        "how-safe-is-it",
+        "why-decoys",
+        "is-it-stronger-than-encrypting-one-column",
+        "one-report-across-two-databases",
+        "getting-started",
+        "install-the-cli",
+        "choose-a-decoy-count",
+        "choose-how-to-store-a-field",
+        "examples-by-language",
+        "store-and-retrieve",
+        "limits",
+        "install",
+        "command-line",
+        "recover-a-lost-key",
+        "protect-a-field-in-rust",
+        "in-place-writes-on-main",
+        "applications",
+        "time-and-storage-per-field",
+        "references"
+      ],
+      "siteLinks": [
+        "#demo",
+        "#start",
+        "guides.html#when",
+        "guides.html",
+        "spec/",
+        "#when",
+        "#demo",
+        "#start",
+        "#key-lookup",
+        "senuelo.mjs",
+        "phone.mjs",
+        "senuelo.mjs",
+        "guides.html#sample",
+        "guides.html#decoy-costs",
+        "#key-lookup",
+        "guides.html#value-rows",
+        "#demo",
+        "#start",
+        "guides.html#packed-examples",
+        "senuelo.mjs",
+        "example.mjs",
+        "guides.html#faq",
+        "senuelo.mjs",
+        "guides.html#store-keys",
+        "guides.html#independent-stores",
+        "spec/recovery.json",
+        "spec/senuelo-spec.zip",
+        "spec/#94-conformance-checklist",
+        "guides.html#when",
+        "guides.html#store-keys",
+        "guides.html#uses",
+        "guides.html#recovery",
+        "guides.html#decoy-costs",
+        "guides.html#workloads"
+      ],
+      "markdownLinks": [
+        "SPEC.md",
+        "docs/architecture.md#separate-postgresql-permissions",
+        "SPEC.md#23-field-context",
+        "docs/prior-art.md#from-three-tables-to-a-computed-lookup",
+        "docs/architecture.md",
+        "SPEC.md#63-failure-behavior",
+        "docs/threat-model.md",
+        "SECURITY.md#check-a-build",
+        "SPEC.md#105-scope-and-limits",
+        "docs/benchmarks.md#decoy-counts",
+        "SPEC.md#84-limits",
+        "SPEC.md#75-independent-databases",
+        "README.md#recover-a-lost-key",
+        "SPEC.md#10-configurable-records",
+        "README.md#install-the-cli",
+        "README.md#install",
+        "docs/decoys.md#automatic-decoys",
+        "README.md#choose-how-to-store-a-field",
+        "README.md#install-the-cli",
+        "README.md#install",
+        "README.md#command-line",
+        "README.md#command-line",
+        "SPEC.md#108-separate-value-rows",
+        "GLOSSARY.md",
+        "docs/benchmarks.md#separate-value-rows-in-sqlite",
+        "site/src/sdk/README.md#store-each-value-in-a-separate-row",
+        "docs/wiki/Storage.md#separate-value-rows",
+        "README.md#install",
+        "README.md#install-the-cli",
+        "docs/wiki/Examples.md",
+        "site/src/sdk/README.md#find-the-pickup-number-by-order-id",
+        "docs/decoys.md",
+        "docs/wiki/Storage.md#read-one-version-of-a-field",
+        "docs/implementation-guide.md",
+        "SPEC.md#23-field-context",
+        "CONTRIBUTING.md#postgresql",
+        "SPEC.md#81-observer",
+        "SPEC.md#1-scope",
+        "SPEC.md#84-limits",
+        "SPEC.md#73-key-management",
+        "SPEC.md#82-leakage",
+        "docs/threat-model.md",
+        "README.md#install-the-cli",
+        "README.md#command-line",
+        "docs/rust-api.md",
+        "bindings/python/README.md#run-the-example",
+        "README.md#recover-a-lost-key",
+        "README.md#getting-started",
+        "README.md#install-the-cli",
+        "README.md#install",
+        "protocol/recovery.md#release-and-restore",
+        "protocol/recovery.md",
+        "docs/rust-api.md#in-place-encryption-on-main",
+        "docs/wiki/Key-management.md",
+        "docs/wiki/Storage.md",
+        "README.md#one-report-across-two-databases",
+        "README.md#recover-a-lost-key",
+        "docs/wiki/Use-cases.md",
+        "CONTRIBUTING.md#postgresql",
+        "docs/benchmarks.md#decoy-counts",
+        "docs/benchmarks.md#database-reads",
+        "SPEC.md#24-randomness",
+        "README.md#recover-a-lost-key",
+        "docs/prior-art.md#design-foundations",
+        "docs/architecture.md",
+        "docs/wiki/Key-management.md",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "CHANGELOG.md"
+      ]
+    },
+    {
+      "source": "SECURITY.md",
+      "headingIds": [
+        "security-and-upgrades",
+        "what-the-design-covers",
+        "report-a-concern",
+        "identify-your-build",
+        "upgrade-the-sqlite-adapter",
+        "deployment-checklist",
+        "check-a-build"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "docs/engineering-review.md",
+        "docs/threat-model.md#what-a-copy-reveals",
+        "docs/decoys.md",
+        "docs/threat-model.md#beyond-a-single-copy",
+        "README.md#install",
+        "CHANGELOG.md#unreleased",
+        "README.md#install",
+        "SPEC.md#104-read-and-migration",
+        "docs/wiki/Key-management.md",
+        "docs/implementation-guide.md#independent-data-sources",
+        "protocol/recovery.md",
+        "docs/wiki/Storage.md",
+        "SPEC.md#101-public-header-and-size",
+        "SPEC.md#108-separate-value-rows",
+        "docs/wiki/Choosing-decoys.md",
+        "SPEC.md#93-rejection-cases"
+      ]
+    },
+    {
+      "source": "SPEC.md",
+      "headingIds": [
+        "señuelo-field-protection-specification",
+        "1-scope",
+        "11-terminology",
+        "12-conformance-language",
+        "13-operations",
+        "2-inputs-and-domain",
+        "21-notation",
+        "22-input-validation",
+        "23-field-context",
+        "24-randomness",
+        "25-automatic-decoys",
+        "3-binary-objects",
+        "31-record-layout",
+        "32-slot-layout",
+        "33-plaintext-frame",
+        "4-derivation-and-lookup",
+        "41-primitives",
+        "42-derive",
+        "43-lookup",
+        "44-associated-data",
+        "5-write",
+        "51-frame",
+        "52-placement",
+        "53-seal",
+        "6-read-and-failures",
+        "61-open",
+        "62-resolve",
+        "63-failure-behavior",
+        "7-storage-and-lifecycle",
+        "71-relational-profile",
+        "72-transactions",
+        "73-key-management",
+        "74-rotation",
+        "75-independent-databases",
+        "8-security-argument-and-limits",
+        "81-observer",
+        "82-leakage",
+        "83-security-argument",
+        "84-limits",
+        "9-conformance",
+        "91-test-vectors",
+        "92-worked-example",
+        "93-rejection-cases",
+        "94-conformance-checklist",
+        "95-versioning",
+        "10-configurable-records",
+        "101-public-header-and-size",
+        "102-derivation-and-lookup",
+        "103-write",
+        "104-read-and-migration",
+        "105-scope-and-limits",
+        "106-conformance",
+        "107-measured-costs",
+        "108-separate-value-rows",
+        "109-sqlite-layout-measurements"
+      ],
+      "siteLinks": [
+        "guides.html#decoy-costs"
+      ],
+      "markdownLinks": [
+        "SPEC.md#23-field-context",
+        "docs/implementation-guide.md#separate-postgresql-permissions",
+        "SPEC.md#25-automatic-decoys",
+        "SPEC.md#81-observer",
+        "SPEC.md#83-security-argument",
+        "SPEC.md#84-limits",
+        "SPEC.md#10-configurable-records",
+        "SPEC.md#101-public-header-and-size",
+        "SPEC.md#108-separate-value-rows",
+        "SPEC.md#106-conformance",
+        "docs/implementation-guide.md#independent-data-sources",
+        "SPEC.md#92-worked-example",
+        "SPEC.md#95-versioning",
+        "protocol/recovery.md",
+        "docs/prior-art.md#design-foundations",
+        "SPEC.md#1-scope",
+        "SPEC.md#2-inputs-and-domain",
+        "SPEC.md#3-binary-objects",
+        "SPEC.md#4-derivation-and-lookup",
+        "SPEC.md#5-write",
+        "SPEC.md#6-read-and-failures",
+        "SPEC.md#7-storage-and-lifecycle",
+        "SPEC.md#8-security-argument-and-limits",
+        "SPEC.md#9-conformance",
+        "SPEC.md#10-configurable-records",
+        "SPEC.md#108-separate-value-rows",
+        "SPEC.md#25-automatic-decoys",
+        "SPEC.md#81-observer",
+        "SPEC.md#73-key-management",
+        "SPEC.md#92-worked-example",
+        "SPEC.md#52-placement",
+        "SPEC.md#9-conformance",
+        "SPEC.md#73-key-management",
+        "SPEC.md#53-seal",
+        "SPEC.md#43-lookup",
+        "SPEC.md#61-open",
+        "SPEC.md#62-resolve",
+        "SPEC.md#108-separate-value-rows",
+        "SPEC.md#63-failure-behavior",
+        "SPEC.md#71-relational-profile",
+        "SPEC.md#23-field-context",
+        "SPEC.md#31-record-layout",
+        "SPEC.md#84-limits",
+        "SPEC.md#43-lookup",
+        "SPEC.md#52-placement",
+        "SPEC.md#91-test-vectors",
+        "SPEC.md#10-configurable-records",
+        "SPEC.md#24-randomness",
+        "SPEC.md#84-limits",
+        "SPEC.md#101-public-header-and-size",
+        "SPEC.md#61-open",
+        "SPEC.md#108-separate-value-rows",
+        "SPEC.md#22-input-validation",
+        "SPEC.md#42-derive",
+        "SPEC.md#33-plaintext-frame",
+        "SPEC.md#22-input-validation",
+        "SPEC.md#31-record-layout",
+        "SPEC.md#24-randomness",
+        "SPEC.md#42-derive",
+        "SPEC.md#52-placement",
+        "SPEC.md#72-transactions",
+        "SPEC.md#31-record-layout",
+        "SPEC.md#42-derive",
+        "SPEC.md#32-slot-layout",
+        "SPEC.md#33-plaintext-frame",
+        "SPEC.md#108-separate-value-rows",
+        "SPEC.md#43-lookup",
+        "SPEC.md#61-open",
+        "SPEC.md#72-transactions",
+        "SPEC.md#72-transactions",
+        "docs/implementation-guide.md",
+        "SPEC.md#108-separate-value-rows",
+        "SPEC.md#104-read-and-migration",
+        "SPEC.md#108-separate-value-rows",
+        "SPEC.md#62-resolve",
+        "SPEC.md#74-rotation",
+        "protocol/recovery.md",
+        "protocol/recovery.md",
+        "docs/threat-model.md",
+        "docs/prior-art.md",
+        "docs/threat-model.md#equal-leakage-experiment",
+        "docs/threat-model.md#plausibility-is-a-separate-claim",
+        "SPEC.md#106-conformance",
+        "SPEC.md#92-worked-example",
+        "SPEC.md#52-placement",
+        "SPEC.md#42-derive",
+        "SPEC.md#43-lookup",
+        "SPEC.md#106-conformance",
+        "SPEC.md#108-separate-value-rows",
+        "SPEC.md#91-test-vectors",
+        "SPEC.md#93-rejection-cases",
+        "SPEC.md#22-input-validation",
+        "SPEC.md#33-plaintext-frame",
+        "SPEC.md#53-seal",
+        "SPEC.md#61-open",
+        "SPEC.md#62-resolve",
+        "SPEC.md#71-relational-profile",
+        "SPEC.md#73-key-management",
+        "SPEC.md#104-read-and-migration",
+        "SPEC.md#31-record-layout",
+        "SPEC.md#32-slot-layout",
+        "SPEC.md#41-primitives",
+        "SPEC.md#23-field-context",
+        "SPEC.md#53-seal",
+        "SPEC.md#61-open",
+        "SPEC.md#108-separate-value-rows",
+        "SPEC.md#71-relational-profile",
+        "SPEC.md#81-observer",
+        "SPEC.md#108-separate-value-rows",
+        "SPEC.md#71-relational-profile",
+        "SPEC.md#102-derivation-and-lookup",
+        "SPEC.md#103-write",
+        "SPEC.md#104-read-and-migration",
+        "SPEC.md#63-failure-behavior",
+        "SPEC.md#72-transactions",
+        "SPEC.md#81-observer"
+      ]
+    },
+    {
+      "source": "bindings/python/README.md",
+      "headingIds": [
+        "señuelo-for-python",
+        "run-the-example",
+        "choose-a-wire-format",
+        "write-with-automatic-decoys",
+        "protect-a-field",
+        "check-compatibility"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "SPEC.md",
+        "docs/decoys.md",
+        "docs/benchmarks.md",
+        "SPEC.md#25-automatic-decoys",
+        "cmd/senuelo/README.md#build-from-source-instead"
+      ]
+    },
+    {
+      "source": "cmd/senuelo/README.md",
+      "headingIds": [
+        "senuelo",
+        "install",
+        "build-from-source-instead",
+        "encrypt-one-value",
+        "try-a-seat-assignment",
+        "choose-a-decoy-count",
+        "exchange-a-field",
+        "recover-a-key-with-two-custodians",
+        "back-up-one-key-generation",
+        "release-two-shares",
+        "restore-and-verify"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "docs/decoys.md",
+        "docs/rust-api.md",
+        "SPEC.md#25-automatic-decoys",
+        "SPEC.md#10-configurable-records",
+        "protocol/recovery.md",
+        "SPEC.md#74-rotation"
+      ]
+    },
+    {
+      "source": "crates/senuelo-ffi/README.md",
+      "headingIds": [
+        "señuelo-for-c",
+        "build-and-run",
+        "choose-a-wire-format",
+        "write-with-automatic-decoys",
+        "integration",
+        "check-the-binding"
+      ],
+      "siteLinks": [],
+      "markdownLinks": []
+    },
+    {
+      "source": "crates/senuelo-postgres/README.md",
+      "headingIds": [
+        "señuelo-for-postgresql",
+        "try-separate-postgresql-logins",
+        "integrate-an-application",
+        "store-each-value-in-a-separate-row",
+        "store-a-packed-record",
+        "migrate-a-fixed-count-record",
+        "try-a-billing-email"
+      ],
+      "siteLinks": [
+        "guides.html#store-keys"
+      ],
+      "markdownLinks": [
+        "docs/decoys.md",
+        "docs/architecture.md#separate-postgresql-permissions",
+        "SPEC.md#108-separate-value-rows",
+        "SPEC.md#104-read-and-migration"
+      ]
+    },
+    {
+      "source": "crates/senuelo-recovery/README.md",
+      "headingIds": [
+        "señuelo-key-recovery",
+        "run-a-recovery-drill",
+        "integrate-with-a-key-manager"
+      ],
+      "siteLinks": [],
+      "markdownLinks": []
+    },
+    {
+      "source": "crates/senuelo-sqlite/README.md",
+      "headingIds": [
+        "señuelo-for-sqlite",
+        "try-an-in-memory-database",
+        "store-each-value-in-a-separate-row",
+        "store-a-packed-record",
+        "migrate-a-fixed-count-record"
+      ],
+      "siteLinks": [
+        "guides.html#store-keys"
+      ],
+      "markdownLinks": [
+        "docs/decoys.md",
+        "docs/benchmarks.md#separate-value-rows-in-sqlite",
+        "SPEC.md#108-separate-value-rows",
+        "SPEC.md#104-read-and-migration"
+      ]
+    },
+    {
+      "source": "crates/senuelo/README.md",
+      "headingIds": [
+        "señuelo-for-rust",
+        "try-a-field-in-memory",
+        "generate-decoys-automatically",
+        "store-and-recover-a-value",
+        "choose-a-layout-on-main"
+      ],
+      "siteLinks": [],
+      "markdownLinks": []
+    },
+    {
+      "source": "docs/adr/0001-project-name-and-language.md",
+      "headingIds": [
+        "0001-project-name-and-language"
+      ],
+      "siteLinks": [],
+      "markdownLinks": []
+    },
+    {
+      "source": "docs/adr/0002-package-boundaries.md",
+      "headingIds": [
+        "0002-rust-package-boundaries",
+        "single-crate-with-optional-features",
+        "decision",
+        "precedents"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "docs/architecture.md"
+      ]
+    },
+    {
+      "source": "docs/adr/0003-v1-record-profile.md",
+      "headingIds": [
+        "0003-one-record-per-constellation"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "SPEC.md",
+        "docs/decoys.md"
+      ]
+    },
+    {
+      "source": "docs/adr/0004-record-resolution.md",
+      "headingIds": [
+        "0004-resolve-a-record-through-one-lookup"
+      ],
+      "siteLinks": [],
+      "markdownLinks": []
+    },
+    {
+      "source": "docs/adr/0005-v1-performance.md",
+      "headingIds": [
+        "0005-reduce-the-cost-of-a-v1-record",
+        "one-operation-at-a-time",
+        "check-padding-without-indexing-by-length",
+        "evidence-and-limits"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "SPEC.md",
+        "docs/benchmarks.md"
+      ]
+    },
+    {
+      "source": "docs/adr/0006-database-statements.md",
+      "headingIds": [
+        "0006-keep-statement-handling-in-each-database-driver",
+        "sqlite",
+        "postgresql",
+        "boundaries"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "SPEC.md",
+        "docs/benchmarks.md#database-reads",
+        "CONTRIBUTING.md#postgresql",
+        "docs/benchmarks.md#how-to-reproduce"
+      ]
+    },
+    {
+      "source": "docs/adr/0007-in-place-writes.md",
+      "headingIds": [
+        "0007-encrypt-in-a-reusable-rust-record-buffer"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "SPEC.md#5-write",
+        "docs/rust-api.md#in-place-encryption-on-main",
+        "docs/benchmarks.md#in-place-writes"
+      ]
+    },
+    {
+      "source": "docs/adr/0008-storage-consistency.md",
+      "headingIds": [
+        "0008-keep-field-reads-consistent-during-rotation",
+        "a-read-spans-two-queries",
+        "mutation-rules"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "SPEC.md",
+        "docs/benchmarks.md#cost-of-checking-writes"
+      ]
+    },
+    {
+      "source": "docs/adr/0009-tool-and-language-boundaries.md",
+      "headingIds": [
+        "0009-separate-the-command-libraries-and-protocol-in-one-repository",
+        "context",
+        "decision",
+        "consequences"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "SPEC.md"
+      ]
+    },
+    {
+      "source": "docs/adr/0010-configurable-decoys.md",
+      "headingIds": [
+        "0010-configurable-decoys-in-a-separate-wire-format",
+        "context",
+        "decision",
+        "consequences"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "SPEC.md#10-configurable-records",
+        "docs/benchmarks.md#decoy-counts"
+      ]
+    },
+    {
+      "source": "docs/adr/0011-separate-value-rows.md",
+      "headingIds": [
+        "0011-store-v2-slots-in-a-shared-value-table"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "docs/adr/0010-configurable-decoys.md",
+        "docs/adr/0008-storage-consistency.md"
+      ]
+    },
+    {
+      "source": "docs/adr/0012-threshold-recovery.md",
+      "headingIds": [
+        "0012-recover-one-master-key-with-two-custodians"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "protocol/recovery.md"
+      ]
+    },
+    {
+      "source": "docs/adr/0013-automatic-decoys.md",
+      "headingIds": [
+        "0013-generate-decoys-before-sealing"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "SPEC.md#25-automatic-decoys",
+        "docs/decoys.md"
+      ]
+    },
+    {
+      "source": "docs/architecture.md",
+      "headingIds": [
+        "architecture",
+        "follow-one-order",
+        "what-a-copy-reveals",
+        "separate-postgresql-permissions",
+        "components",
+        "one-logical-record-two-storage-layouts",
+        "one-write",
+        "one-read",
+        "independent-databases",
+        "extending-the-implementation"
+      ],
+      "siteLinks": [
+        "guides.html#use-cases",
+        "guides.html#value-rows"
+      ],
+      "markdownLinks": [
+        "SPEC.md#101-public-header-and-size",
+        "docs/prior-art.md#from-three-tables-to-a-computed-lookup",
+        "docs/threat-model.md#what-a-copy-reveals",
+        "docs/decoys.md",
+        "SPEC.md",
+        "docs/adr/0010-configurable-decoys.md",
+        "docs/adr/0009-tool-and-language-boundaries.md",
+        "GLOSSARY.md",
+        "docs/adr/0011-separate-value-rows.md",
+        "SPEC.md#10-configurable-records",
+        "docs/wiki/Storage.md#migrate-a-fixed-count-record",
+        "docs/decoys.md",
+        "docs/wiki/Storage.md#replace-or-delete-a-field",
+        "docs/rust-api.md#in-place-encryption-on-main",
+        "docs/adr/0008-storage-consistency.md",
+        "docs/threat-model.md",
+        "docs/rust-api.md",
+        "CONTRIBUTING.md#local-checks",
+        "docs/adr/0002-package-boundaries.md",
+        "docs/adr/0005-v1-performance.md",
+        "docs/adr/0006-database-statements.md",
+        "docs/engineering-review.md",
+        "docs/benchmarks.md"
+      ]
+    },
+    {
+      "source": "docs/benchmarks.md",
+      "headingIds": [
+        "field-protection-benchmarks",
+        "decoy-counts",
+        "reproduce-the-count-comparison",
+        "separate-value-rows-in-sqlite",
+        "fixed-count-records-and-direct-encryption",
+        "time-per-field",
+        "what-changed",
+        "in-place-writes",
+        "which-interface-fits",
+        "database-reads",
+        "cost-of-checking-writes",
+        "earlier-statement-optimizations",
+        "sqlite-file-size",
+        "how-to-reproduce"
+      ],
+      "siteLinks": [
+        "guides.html#decoy-costs",
+        "guides.html#workloads"
+      ],
+      "markdownLinks": [
+        "docs/benchmarks.md#decoy-counts",
+        "docs/benchmarks.md#separate-value-rows-in-sqlite",
+        "docs/benchmarks.md#fixed-count-records-and-direct-encryption",
+        "SPEC.md#10-configurable-records",
+        "docs/benchmarks.md#separate-value-rows-in-sqlite",
+        "SPEC.md#101-public-header-and-size",
+        "SPEC.md#108-separate-value-rows",
+        "docs/adr/0005-v1-performance.md",
+        "docs/adr/0007-in-place-writes.md",
+        "docs/rust-api.md",
+        "docs/wiki/Use-cases.md",
+        "docs/decoys.md#automatic-decoys",
+        "docs/rust-api.md#in-place-encryption-on-main",
+        "docs/adr/0008-storage-consistency.md",
+        "docs/adr/0006-database-statements.md",
+        "docs/adr/0006-database-statements.md",
+        "CONTRIBUTING.md#postgresql"
+      ]
+    },
+    {
+      "source": "docs/decoys.md",
+      "headingIds": [
+        "why-use-decoys",
+        "automatic-decoys",
+        "a-decoy-model-for-64-seats",
+        "sampling-the-field-and-its-decoys",
+        "why-the-positions-are-exchangeable",
+        "where-the-model-stops"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "docs/threat-model.md#what-a-copy-reveals",
+        "SPEC.md#63-failure-behavior",
+        "SPEC.md#1-scope",
+        "docs/benchmarks.md#decoy-counts",
+        "SPEC.md#10-configurable-records",
+        "docs/implementation-guide.md#share-a-table-of-encrypted-values",
+        "site/src/sdk/README.md#generate-decoys-when-writing",
+        "cmd/senuelo/README.md#encrypt-one-value",
+        "bindings/python/README.md",
+        "crates/senuelo-ffi/README.md",
+        "SPEC.md#25-automatic-decoys",
+        "docs/threat-model.md#plausibility-is-a-separate-claim",
+        "SPEC.md#52-placement"
+      ]
+    },
+    {
+      "source": "docs/engineering-review.md",
+      "headingIds": [
+        "engineering-review-of-the-v1-implementation",
+        "priorities",
+        "storage-and-correctness",
+        "maintenance-and-evidence",
+        "changes-that-need-workload-evidence"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "docs/adr/0008-storage-consistency.md",
+        "docs/benchmarks.md#cost-of-checking-writes",
+        "docs/benchmarks.md#database-reads",
+        "docs/adr/0006-database-statements.md",
+        "docs/wiki/Storage.md#replace-or-delete-a-field",
+        "docs/benchmarks.md#sqlite-file-size",
+        "docs/architecture.md"
+      ]
+    },
+    {
+      "source": "docs/implementation-guide.md",
+      "headingIds": [
+        "implementation-guide",
+        "decide-whether-this-fits",
+        "divide-the-work",
+        "separate-postgresql-permissions",
+        "independent-data-sources",
+        "restore-a-branch-key",
+        "define-the-field",
+        "prepare-storage",
+        "sqlite",
+        "postgresql",
+        "provision-once-and-restart",
+        "write-the-email",
+        "read-after-a-restart",
+        "replace-rotate-or-delete",
+        "migrate-an-existing-field",
+        "test-the-integration",
+        "troubleshoot-an-operation",
+        "operational-checklist",
+        "migrate-fixed-count-records",
+        "share-a-table-of-encrypted-values"
+      ],
+      "siteLinks": [
+        "guides.html#permissions",
+        "guides.html#recovery"
+      ],
+      "markdownLinks": [
+        "SPEC.md#1-scope",
+        "docs/implementation-guide.md#share-a-table-of-encrypted-values",
+        "docs/implementation-guide.md#migrate-fixed-count-records",
+        "docs/threat-model.md#what-a-copy-reveals",
+        "SPEC.md#8-security-argument-and-limits",
+        "SPEC.md#73-key-management",
+        "SPEC.md#73-key-management",
+        "docs/implementation-guide.md#share-a-table-of-encrypted-values",
+        "SPEC.md#75-independent-databases",
+        "protocol/recovery.md",
+        "protocol/recovery.md",
+        "docs/implementation-guide.md#share-a-table-of-encrypted-values",
+        "SPEC.md#107-measured-costs",
+        "SPEC.md#2-inputs-and-domain",
+        "docs/threat-model.md",
+        "SPEC.md#101-public-header-and-size",
+        "SPEC.md#103-write",
+        "SPEC.md#102-derivation-and-lookup",
+        "SPEC.md#104-read-and-migration",
+        "SPEC.md#7-storage-and-lifecycle",
+        "SPEC.md#8-security-argument-and-limits",
+        "SPEC.md#106-conformance",
+        "docs/implementation-guide.md#prepare-storage",
+        "SPEC.md#106-conformance",
+        "SPEC.md#108-separate-value-rows",
+        "SPEC.md#109-sqlite-layout-measurements"
+      ]
+    },
+    {
+      "source": "docs/prior-art.md",
+      "headingIds": [
+        "prior-art",
+        "design-foundations",
+        "from-three-tables-to-a-computed-lookup",
+        "what-to-borrow-and-what-to-reject",
+        "honeywords",
+        "honey-encryption",
+        "format-preserving-encryption",
+        "tokenization-vaults",
+        "searchable-encryption",
+        "oblivious-ram"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "SPEC.md#11-terminology",
+        "docs/implementation-guide.md#restore-a-branch-key",
+        "protocol/recovery.md#provision",
+        "SPEC.md#11-terminology",
+        "SPEC.md#4-derivation-and-lookup",
+        "SPEC.md#52-placement",
+        "SPEC.md#2-inputs-and-domain",
+        "docs/implementation-guide.md#separate-postgresql-permissions",
+        "docs/prior-art.md#honeywords",
+        "docs/prior-art.md#honey-encryption",
+        "docs/prior-art.md#format-preserving-encryption",
+        "docs/prior-art.md#tokenization-vaults",
+        "docs/prior-art.md#searchable-encryption",
+        "docs/prior-art.md#oblivious-ram"
+      ]
+    },
+    {
+      "source": "docs/rust-api.md",
+      "headingIds": [
+        "reference-interfaces",
+        "core",
+        "generate-decoys",
+        "packed-records",
+        "separate-value-rows",
+        "in-place-encryption-on-main",
+        "database-adapters",
+        "key-backup-and-recovery-on-main",
+        "c-binding",
+        "fixed-count-compatibility"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "SPEC.md#10-configurable-records",
+        "docs/rust-api.md#fixed-count-compatibility",
+        "docs/implementation-guide.md",
+        "docs/decoys.md",
+        "docs/decoys.md#automatic-decoys",
+        "docs/adr/0004-record-resolution.md",
+        "docs/benchmarks.md#decoy-counts",
+        "docs/adr/0008-storage-consistency.md",
+        "crates/senuelo-recovery/README.md",
+        "protocol/recovery.md"
+      ]
+    },
+    {
+      "source": "docs/threat-model.md",
+      "headingIds": [
+        "threat-model",
+        "trust-boundary",
+        "what-a-copy-reveals",
+        "separate-value-rows",
+        "equal-leakage-experiment",
+        "plausibility-is-a-separate-claim",
+        "beyond-a-single-copy",
+        "evidence-required"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "SPEC.md#8-security-argument-and-limits",
+        "SPEC.md#105-scope-and-limits",
+        "docs/implementation-guide.md#independent-data-sources",
+        "docs/threat-model.md#separate-value-rows",
+        "SPEC.md#10-configurable-records",
+        "docs/implementation-guide.md#share-a-table-of-encrypted-values",
+        "SPEC.md#108-separate-value-rows"
+      ]
+    },
+    {
+      "source": "docs/wiki/Choosing-decoys.md",
+      "headingIds": [
+        "choose-decoys-for-a-field",
+        "what-a-decoy-does",
+        "choose-a-count",
+        "generate-the-values",
+        "define-the-rules-for-one-field",
+        "try-the-64-seat-example",
+        "check-the-policy-against-your-application"
+      ],
+      "siteLinks": [
+        "guides.html#sample",
+        "spec/#84-limits",
+        "spec/#101-public-header-and-size",
+        "spec/#31-record-layout",
+        "guides.html#sample",
+        "guides.html#decoy-costs",
+        "spec/#107-measured-costs",
+        "guides.html#configurable",
+        "spec/#25-automatic-decoys",
+        "guides.html#javascript"
+      ],
+      "markdownLinks": [
+        "docs/wiki/Storage.md#separate-value-rows",
+        "docs/wiki/Command-line.md#choose-the-count",
+        "docs/wiki/Storage.md#migrate-a-fixed-count-record",
+        "docs/wiki/Examples.md#store-each-value-in-its-own-row",
+        "docs/wiki/Command-line.md#generate-decoys-automatically",
+        "docs/wiki/How-it-works.md",
+        "docs/wiki/Getting-started.md"
+      ]
+    },
+    {
+      "source": "docs/wiki/Command-line.md",
+      "headingIds": [
+        "use-señuelo-from-the-terminal",
+        "install-the-cli",
+        "generate-decoys-automatically",
+        "choose-the-count",
+        "write-and-read-one-field",
+        "install-from-main"
+      ],
+      "siteLinks": [
+        "guides.html#decoy-costs"
+      ],
+      "markdownLinks": [
+        "docs/wiki/Command-line.md#install-the-cli",
+        "docs/wiki/Key-management.md#recover-a-lost-master-key",
+        "docs/wiki/Command-line.md#install-from-main",
+        "docs/wiki/Choosing-decoys.md#generate-the-values",
+        "docs/wiki/Choosing-decoys.md#what-a-decoy-does",
+        "docs/wiki/Storage.md",
+        "docs/wiki/Key-management.md",
+        "docs/wiki/Integration-checks.md#build-the-offline-protocol-kit",
+        "docs/wiki/How-it-works.md"
+      ]
+    },
+    {
+      "source": "docs/wiki/Examples.md",
+      "headingIds": [
+        "examples-by-language",
+        "run-the-same-case-in-another-language",
+        "choose-the-writer-for-new-fields",
+        "javascript",
+        "pack-the-values-into-one-record",
+        "store-each-value-in-its-own-row",
+        "native-setup",
+        "python",
+        "rust",
+        "shell",
+        "c",
+        "database-adapters",
+        "sqlite",
+        "postgresql"
+      ],
+      "siteLinks": [
+        "#when",
+        "workflow.mjs",
+        "senuelo.mjs",
+        "#demo",
+        "guides.html#sample",
+        "guides.html#packed-examples",
+        "guides.html#start-python",
+        "guides.html#configurable",
+        "senuelo.mjs",
+        "example.mjs",
+        "guides.html#javascript",
+        "phone.mjs",
+        "senuelo.mjs",
+        "guides.html#separate-rows"
+      ],
+      "markdownLinks": [
+        "docs/wiki/Examples.md#javascript",
+        "docs/wiki/Examples.md#python",
+        "docs/wiki/Examples.md#rust",
+        "docs/wiki/Examples.md#shell",
+        "docs/wiki/Examples.md#c",
+        "docs/wiki/Examples.md#sqlite",
+        "docs/wiki/Examples.md#postgresql",
+        "docs/wiki/Examples.md#store-each-value-in-its-own-row",
+        "docs/wiki/Getting-started.md#run-the-sqlite-example",
+        "docs/wiki/Integration-checks.md#use-the-python-binding",
+        "docs/wiki/Integration-checks.md#call-the-c-interface",
+        "docs/wiki/Storage.md#packed-records",
+        "docs/wiki/Command-line.md#install-the-cli",
+        "docs/wiki/Use-cases.md#report-across-two-databases",
+        "docs/wiki/Choosing-decoys.md#choose-a-count",
+        "docs/wiki/Examples.md#database-adapters",
+        "docs/wiki/Key-management.md",
+        "docs/wiki/Choosing-decoys.md#what-a-decoy-does",
+        "docs/wiki/Key-management.md",
+        "docs/wiki/Storage.md#packed-records",
+        "docs/wiki/Command-line.md#install-the-cli",
+        "docs/wiki/Command-line.md",
+        "docs/wiki/Storage.md",
+        "docs/wiki/Integration-checks.md#call-the-c-interface",
+        "docs/wiki/Use-cases.md#notify-a-customer-about-a-pickup",
+        "docs/wiki/Examples.md#native-setup",
+        "docs/wiki/Storage.md#read-one-version-of-a-field",
+        "docs/wiki/Storage.md#sqlite",
+        "docs/wiki/Storage.md#postgresql"
+      ]
+    },
+    {
+      "source": "docs/wiki/Getting-started.md",
+      "headingIds": [
+        "protect-a-billing-email-in-sqlite",
+        "run-the-sqlite-example",
+        "check-the-database-boundary",
+        "install-the-rust-crates",
+        "keep-data-across-restarts",
+        "write-into-a-reusable-buffer-on-main"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "docs/wiki/Use-cases.md#report-across-two-databases",
+        "docs/wiki/Command-line.md",
+        "docs/wiki/How-it-works.md",
+        "docs/wiki/Key-management.md",
+        "docs/wiki/Storage.md",
+        "docs/wiki/How-it-works.md",
+        "docs/wiki/Choosing-decoys.md",
+        "docs/wiki/Troubleshooting.md"
+      ]
+    },
+    {
+      "source": "docs/wiki/Home.md",
+      "headingIds": [
+        "señuelo-developer-guide",
+        "how-it-works",
+        "who-sees-what",
+        "why-decoys",
+        "how-safe-is-it",
+        "follow-one-field",
+        "where-the-design-fits",
+        "run-the-phone-example",
+        "choose-an-interface",
+        "choose-a-task"
+      ],
+      "siteLinks": [
+        "#demo",
+        "#start",
+        "spec/",
+        "spec/#105-scope-and-limits",
+        "spec/#84-limits",
+        "guides.html#alternatives",
+        "spec/#81-observer",
+        "#when",
+        "#demo",
+        "#key-lookup",
+        "guides.html#value-rows",
+        "senuelo.mjs",
+        "workflow.mjs",
+        "guides.html#javascript",
+        "guides.html#when",
+        "guides.html#store-keys",
+        "guides.html#decoy-costs",
+        "spec/senuelo-spec.zip",
+        "spec/#implementation-guide",
+        "guides.html#benchmarks",
+        "guides.html#faq"
+      ],
+      "markdownLinks": [
+        "docs/wiki/Examples.md",
+        "docs/wiki/Choosing-decoys.md#generate-the-values",
+        "docs/wiki/How-it-works.md#how-the-service-finds-the-right-rows",
+        "docs/wiki/Storage.md#try-separate-postgresql-logins",
+        "docs/wiki/Storage.md#separate-value-rows",
+        "docs/wiki/Choosing-decoys.md#choose-a-count",
+        "docs/wiki/Use-cases.md",
+        "docs/wiki/Key-management.md",
+        "docs/wiki/Use-cases.md#report-across-two-databases",
+        "docs/wiki/Examples.md",
+        "docs/wiki/Examples.md#javascript",
+        "docs/wiki/Examples.md#python",
+        "docs/wiki/Examples.md#rust",
+        "docs/wiki/Getting-started.md#install-the-rust-crates",
+        "docs/wiki/Examples.md#shell",
+        "docs/wiki/Command-line.md#install-the-cli",
+        "docs/wiki/Examples.md#c",
+        "docs/wiki/Examples.md#sqlite",
+        "docs/wiki/Examples.md#postgresql",
+        "docs/wiki/Use-cases.md#report-across-two-databases",
+        "docs/wiki/Use-cases.md#restore-a-branch-key",
+        "docs/wiki/Key-management.md#recover-a-lost-master-key",
+        "docs/wiki/Choosing-decoys.md",
+        "docs/wiki/Storage.md",
+        "docs/wiki/Storage.md#migrate-a-fixed-count-record",
+        "docs/wiki/Key-management.md#rotate-one-field",
+        "docs/wiki/Key-management.md#resume-an-interrupted-rotation",
+        "docs/wiki/Getting-started.md#write-into-a-reusable-buffer-on-main",
+        "docs/wiki/Troubleshooting.md",
+        "docs/wiki/Integration-checks.md#check-a-record-without-the-library",
+        "docs/wiki/Integration-checks.md#build-the-offline-protocol-kit"
+      ]
+    },
+    {
+      "source": "docs/wiki/How-it-works.md",
+      "headingIds": [
+        "how-señuelo-reads-a-billing-email",
+        "what-a-write-stores",
+        "how-the-service-finds-the-right-rows",
+        "what-a-read-does",
+        "what-remains-visible"
+      ],
+      "siteLinks": [
+        "guides.html#slots",
+        "guides.html#bytes",
+        "spec/#prior-art-from-three-tables-to-a-computed-lookup",
+        "guides.html#use-cases",
+        "spec/#105-scope-and-limits",
+        "guides.html#alternatives"
+      ],
+      "markdownLinks": [
+        "docs/wiki/Getting-started.md",
+        "docs/wiki/Choosing-decoys.md#choose-a-count",
+        "docs/wiki/Storage.md#separate-value-rows",
+        "docs/wiki/Key-management.md",
+        "docs/wiki/Storage.md#read-one-version-of-a-field",
+        "docs/wiki/Troubleshooting.md",
+        "docs/wiki/Storage.md#packed-records"
+      ]
+    },
+    {
+      "source": "docs/wiki/Integration-checks.md",
+      "headingIds": [
+        "check-a-field-implementation",
+        "check-configurable-decoys",
+        "follow-a-supplier-payment",
+        "check-separate-rows",
+        "check-a-record-without-the-library",
+        "check-the-rust-implementation",
+        "call-the-c-interface",
+        "use-the-python-binding",
+        "build-the-offline-protocol-kit",
+        "check-key-recovery"
+      ],
+      "siteLinks": [
+        "spec/v2.json",
+        "#when",
+        "guides.html#use-cases",
+        "#demo",
+        "guides.html#value-rows",
+        "guides.html#sample",
+        "spec/rows-v2.json",
+        "verify-email.zip",
+        "spec/senuelo-spec.zip",
+        "spec/#implementation-guide",
+        "spec/#fixtures",
+        "spec/#9-conformance",
+        "spec/#recovery",
+        "spec/recovery.json"
+      ],
+      "markdownLinks": [
+        "docs/wiki/Integration-checks.md#check-configurable-decoys",
+        "docs/wiki/Integration-checks.md#check-separate-rows",
+        "docs/wiki/Integration-checks.md#check-the-rust-implementation",
+        "docs/wiki/Integration-checks.md#call-the-c-interface",
+        "docs/wiki/Integration-checks.md#use-the-python-binding",
+        "docs/wiki/Integration-checks.md#build-the-offline-protocol-kit",
+        "docs/wiki/Integration-checks.md#build-the-offline-protocol-kit",
+        "docs/wiki/Storage.md#separate-value-rows",
+        "docs/wiki/Getting-started.md#write-into-a-reusable-buffer-on-main",
+        "docs/wiki/Key-management.md",
+        "docs/wiki/Storage.md",
+        "docs/wiki/Storage.md#read-one-version-of-a-field",
+        "docs/wiki/Storage.md#read-one-version-of-a-field",
+        "docs/wiki/Integration-checks.md#build-the-offline-protocol-kit",
+        "docs/wiki/Key-management.md#recover-a-lost-master-key"
+      ]
+    },
+    {
+      "source": "docs/wiki/Key-management.md",
+      "headingIds": [
+        "manage-the-master-key",
+        "keep-branch-keys-independent",
+        "provision-the-first-key",
+        "recover-a-lost-master-key",
+        "prepare-readers-and-writers",
+        "rotate-one-field",
+        "resume-an-interrupted-rotation",
+        "retire-a-key"
+      ],
+      "siteLinks": [
+        "spec/#84-limits",
+        "spec/#recovery-provision",
+        "spec/#recovery"
+      ],
+      "markdownLinks": [
+        "docs/wiki/Storage.md",
+        "docs/wiki/Storage.md#separate-value-rows",
+        "docs/wiki/Use-cases.md#report-across-two-databases",
+        "docs/wiki/Storage.md#separate-value-rows",
+        "docs/wiki/Use-cases.md#restore-a-branch-key",
+        "docs/wiki/Command-line.md#install-the-cli",
+        "docs/wiki/Integration-checks.md#check-key-recovery",
+        "docs/wiki/Storage.md#read-one-version-of-a-field",
+        "docs/wiki/Storage.md#sqlite",
+        "docs/wiki/Choosing-decoys.md",
+        "docs/wiki/Storage.md#separate-value-rows",
+        "docs/wiki/Troubleshooting.md"
+      ]
+    },
+    {
+      "source": "docs/wiki/Storage.md",
+      "headingIds": [
+        "store-and-retrieve-a-protected-field",
+        "choose-a-layout",
+        "try-separate-postgresql-logins",
+        "separate-value-rows",
+        "packed-records",
+        "plan-the-two-writes",
+        "read-one-version-of-a-field",
+        "sqlite",
+        "postgresql",
+        "replace-or-delete-a-field",
+        "migrate-a-fixed-count-record"
+      ],
+      "siteLinks": [
+        "spec/#109-sqlite-layout-measurements",
+        "spec/#81-observer",
+        "spec/#108-separate-value-rows",
+        "guides.html#separate-rows",
+        "spec/#104-read-and-migration"
+      ],
+      "markdownLinks": [
+        "docs/wiki/Key-management.md",
+        "docs/wiki/Storage.md#sqlite",
+        "docs/wiki/Storage.md#postgresql",
+        "docs/wiki/Storage.md#separate-value-rows",
+        "docs/wiki/Storage.md#packed-records",
+        "docs/wiki/Storage.md#migrate-a-fixed-count-record",
+        "docs/wiki/Choosing-decoys.md#choose-a-count",
+        "docs/wiki/Home.md#follow-one-field",
+        "docs/wiki/Examples.md#native-setup",
+        "docs/wiki/Storage.md#read-one-version-of-a-field",
+        "docs/wiki/Examples.md#sqlite",
+        "docs/wiki/Examples.md#postgresql",
+        "docs/wiki/Storage.md#migrate-a-fixed-count-record",
+        "docs/wiki/Key-management.md",
+        "docs/wiki/Getting-started.md",
+        "docs/wiki/Choosing-decoys.md",
+        "docs/wiki/Storage.md#packed-records",
+        "docs/wiki/Getting-started.md",
+        "docs/wiki/Key-management.md#rotate-one-field",
+        "docs/wiki/Examples.md#postgresql",
+        "docs/wiki/Troubleshooting.md"
+      ]
+    },
+    {
+      "source": "docs/wiki/Troubleshooting.md",
+      "headingIds": [
+        "troubleshoot-a-field-operation",
+        "git-cannot-find-the-source",
+        "the-example-fails-to-build",
+        "a-write-returns-field-operation-failed",
+        "a-read-fails-after-a-restart-or-deployment",
+        "a-separate-row-is-missing"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "docs/wiki/Getting-started.md",
+        "docs/wiki/Storage.md",
+        "docs/wiki/Storage.md#separate-value-rows",
+        "docs/wiki/Choosing-decoys.md#choose-a-count",
+        "docs/wiki/Key-management.md",
+        "docs/wiki/Storage.md#read-one-version-of-a-field",
+        "docs/wiki/Integration-checks.md#check-separate-rows",
+        "docs/wiki/Home.md",
+        "docs/wiki/How-it-works.md",
+        "docs/wiki/Storage.md"
+      ]
+    },
+    {
+      "source": "docs/wiki/Use-cases.md",
+      "headingIds": [
+        "when-to-use-señuelo",
+        "decide-who-needs-the-value",
+        "share-work-across-systems",
+        "report-across-two-databases",
+        "restore-a-branch-key",
+        "run-an-example",
+        "send-an-invoice-by-customer-id",
+        "notify-a-customer-about-a-pickup",
+        "replay-a-simulated-seat-assignment",
+        "account-for-storage-and-access",
+        "when-to-choose-another-design"
+      ],
+      "siteLinks": [
+        "guides.html#when",
+        "guides.html#store-keys",
+        "branches.mjs",
+        "senuelo.mjs",
+        "guides.html#independent-stores"
+      ],
+      "markdownLinks": [
+        "docs/wiki/Use-cases.md#run-an-example",
+        "docs/wiki/Choosing-decoys.md",
+        "docs/wiki/How-it-works.md",
+        "docs/wiki/Key-management.md",
+        "docs/wiki/Storage.md",
+        "docs/wiki/Storage.md#separate-value-rows",
+        "docs/wiki/Key-management.md#recover-a-lost-master-key",
+        "docs/wiki/Getting-started.md",
+        "docs/wiki/Getting-started.md",
+        "docs/wiki/Use-cases.md#send-an-invoice-by-customer-id",
+        "docs/wiki/Use-cases.md#notify-a-customer-about-a-pickup",
+        "docs/wiki/Use-cases.md#replay-a-simulated-seat-assignment",
+        "docs/wiki/Key-management.md",
+        "docs/wiki/Choosing-decoys.md#choose-a-count",
+        "docs/wiki/Storage.md",
+        "docs/wiki/Storage.md#read-one-version-of-a-field",
+        "docs/wiki/Choosing-decoys.md#try-the-64-seat-example",
+        "docs/wiki/Choosing-decoys.md#choose-a-count",
+        "docs/wiki/Storage.md#packed-records"
+      ]
+    },
+    {
+      "source": "docs/wiki/_Sidebar.md",
+      "headingIds": [],
+      "siteLinks": [
+        "#demo",
+        "guides.html#when",
+        "#start",
+        "spec/",
+        "spec/#threat-model",
+        "spec/#implementation-guide",
+        "spec/#92-worked-example",
+        "spec/#fixtures",
+        "guides.html#benchmarks"
+      ],
+      "markdownLinks": [
+        "docs/wiki/Home.md",
+        "docs/wiki/Use-cases.md",
+        "docs/wiki/Home.md#why-decoys",
+        "docs/wiki/Home.md#follow-one-field",
+        "docs/wiki/How-it-works.md",
+        "docs/wiki/Choosing-decoys.md#choose-a-count",
+        "docs/wiki/Storage.md#try-separate-postgresql-logins",
+        "docs/wiki/Command-line.md#install-the-cli",
+        "docs/wiki/Command-line.md#choose-the-count",
+        "docs/wiki/Examples.md",
+        "docs/wiki/Getting-started.md",
+        "docs/wiki/Storage.md",
+        "docs/wiki/Storage.md#separate-value-rows",
+        "docs/wiki/Storage.md#packed-records",
+        "docs/wiki/Storage.md#sqlite",
+        "docs/wiki/Storage.md#postgresql",
+        "docs/wiki/Storage.md#migrate-a-fixed-count-record",
+        "docs/wiki/Getting-started.md#write-into-a-reusable-buffer-on-main",
+        "docs/wiki/Use-cases.md#report-across-two-databases",
+        "docs/wiki/Key-management.md#recover-a-lost-master-key",
+        "docs/wiki/Key-management.md#rotate-one-field",
+        "docs/wiki/Key-management.md#resume-an-interrupted-rotation",
+        "docs/wiki/Troubleshooting.md",
+        "docs/wiki/Integration-checks.md",
+        "docs/wiki/Integration-checks.md#build-the-offline-protocol-kit"
+      ]
+    },
+    {
+      "source": "protocol/README.md",
+      "headingIds": [
+        "implementing-señuelo",
+        "implement-one-operation-at-a-time",
+        "coverage",
+        "connect-a-store",
+        "use-the-kit-offline"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "SPEC.md",
+        "docs/implementation-guide.md",
+        "docs/threat-model.md",
+        "docs/prior-art.md",
+        "docs/implementation-guide.md#decide-whether-this-fits",
+        "SPEC.md#83-security-argument",
+        "SPEC.md",
+        "SPEC.md#92-worked-example",
+        "SPEC.md#31-record-layout",
+        "SPEC.md#4-derivation-and-lookup",
+        "SPEC.md#61-open",
+        "SPEC.md#53-seal",
+        "SPEC.md#106-conformance",
+        "SPEC.md#108-separate-value-rows",
+        "SPEC.md#93-rejection-cases",
+        "SPEC.md#94-conformance-checklist",
+        "docs/implementation-guide.md",
+        "SPEC.md#7-storage-and-lifecycle",
+        "docs/threat-model.md#what-a-copy-reveals",
+        "SPEC.md#75-independent-databases",
+        "protocol/recovery.md"
+      ]
+    },
+    {
+      "source": "protocol/recovery.md",
+      "headingIds": [
+        "two-of-three-key-recovery",
+        "trust-and-scope",
+        "binary-objects",
+        "provision",
+        "release-and-restore",
+        "guarantees-and-limits",
+        "conformance"
+      ],
+      "siteLinks": [],
+      "markdownLinks": [
+        "SPEC.md#1-scope",
+        "docs/implementation-guide.md#independent-data-sources",
+        "protocol/recovery.md#provision",
+        "docs/implementation-guide.md#restore-a-branch-key",
+        "SPEC.md#108-separate-value-rows",
+        "SPEC.md#102-derivation-and-lookup",
+        "SPEC.md#10-configurable-records",
+        "SPEC.md#108-separate-value-rows",
+        "SPEC.md#81-observer",
+        "SPEC.md#74-rotation"
+      ]
+    },
+    {
+      "source": "site/src/sdk/README.md",
+      "headingIds": [
+        "señuelo-for-javascript",
+        "run-the-example",
+        "generate-the-phone-decoys-automatically",
+        "generate-decoys-when-writing",
+        "find-the-pickup-number-by-order-id",
+        "choose-the-decoy-count",
+        "store-each-value-in-a-separate-row",
+        "report-across-two-databases",
+        "api",
+        "fixed-count-compatibility",
+        "limits"
+      ],
+      "siteLinks": [
+        "#when",
+        "workflow.mjs",
+        "senuelo.mjs",
+        "senuelo.mjs",
+        "phone.mjs",
+        "lookup.mjs",
+        "spec/#implementation-guide",
+        "example.mjs",
+        "configurable.mjs",
+        "rows.mjs",
+        "branches.mjs",
+        "#demo",
+        "#start",
+        "guides.html#packed-examples",
+        "#key-lookup",
+        "#demo",
+        "guides.html#sample"
+      ],
+      "markdownLinks": [
+        "docs/decoys.md",
+        "SPEC.md#10-configurable-records",
+        "SPEC.md",
+        "site/src/sdk/README.md#store-each-value-in-a-separate-row",
+        "SPEC.md#25-automatic-decoys",
+        "docs/benchmarks.md",
+        "SPEC.md#108-separate-value-rows"
+      ]
+    }
+  ],
+  "publicFiles": [
+    "404.html",
+    "branches.mjs",
+    "configurable.mjs",
+    "example.mjs",
+    "explorer.html",
+    "geist-mono.woff2",
+    "guides.css",
+    "guides.html",
+    "guides.js",
+    "home.css",
+    "home.js",
+    "index.html",
+    "licenses.txt",
+    "locations.svg",
+    "lookup.mjs",
+    "manrope.woff2",
+    "open.svg",
+    "phone.mjs",
+    "read.svg",
+    "rows.mjs",
+    "senuelo.mjs",
+    "senuelo.svg",
+    "share-106ffe339e7c3aa4.png",
+    "share.png",
+    "spec/index.html",
+    "spec/reader.css",
+    "spec/reader.js",
+    "spec/recovery.json",
+    "spec/rows-v2.json",
+    "spec/senuelo-spec.zip",
+    "spec/senuelo-v1.zip",
+    "spec/v1.json",
+    "spec/v2.json",
+    "storage.html",
+    "style.css",
+    "verify-email.zip",
+    "workflow.mjs",
+    "write.svg"
+  ],
+  "staticIds": {
+    "index.html": [
+      "top",
+      "root",
+      "mast-links",
+      "main",
+      "storage",
+      "etch",
+      "dots",
+      "duck",
+      "wing",
+      "wake",
+      "shoreline",
+      "when",
+      "when-title",
+      "case-order",
+      "case-supplier",
+      "case-integration",
+      "case-member",
+      "case-deploy",
+      "case-alert",
+      "how",
+      "how-title",
+      "demo",
+      "try-title",
+      "demo-value",
+      "use-key",
+      "demo-privacy",
+      "demo-status",
+      "key-playback",
+      "demo-export",
+      "tip-reference",
+      "demo-copy",
+      "tip-rows",
+      "demo-app",
+      "tip-service",
+      "graph-intro",
+      "key-lookup",
+      "start",
+      "install-title",
+      "compatibility",
+      "limits",
+      "access"
+    ],
+    "guides.html": [
+      "top",
+      "root",
+      "etch",
+      "dots",
+      "duck",
+      "wing",
+      "wake",
+      "current-guide",
+      "guide-topics",
+      "main",
+      "storage",
+      "quickstart",
+      "run-order",
+      "run-deploy",
+      "run-member",
+      "run-alert",
+      "run-supplier",
+      "run-integration",
+      "why-decoys",
+      "flow",
+      "slots",
+      "bytes",
+      "security",
+      "permissions",
+      "javascript",
+      "configurable",
+      "sample",
+      "decoy-count",
+      "secret",
+      "demo-help",
+      "dot-grid",
+      "soft",
+      "pin",
+      "automatic-decoys",
+      "cost",
+      "separate-rows",
+      "value-rows",
+      "rows-title",
+      "row-costs",
+      "row-example",
+      "locker-example",
+      "store-keys",
+      "keys-title",
+      "independent-stores",
+      "recovery",
+      "start",
+      "versions",
+      "packed-examples",
+      "start-title",
+      "start-javascript",
+      "start-python",
+      "start-rust",
+      "start-shell",
+      "start-c",
+      "start-sqlite",
+      "start-postgresql",
+      "examples",
+      "when",
+      "cases-title",
+      "case-results",
+      "uses",
+      "use-cases",
+      "uses-title",
+      "workflow-order",
+      "workflow-deploy",
+      "workflow-member",
+      "workflow-alert",
+      "workflow-supplier",
+      "workflow-integration",
+      "faq",
+      "alternatives",
+      "benchmarks",
+      "decoy-costs",
+      "workloads"
+    ],
+    "spec/index.html": [
+      "search-help",
+      "matches",
+      "sections",
+      "introduction",
+      "1-scope",
+      "11-terminology",
+      "12-conformance-language",
+      "13-operations",
+      "2-inputs-and-domain",
+      "21-notation",
+      "22-input-validation",
+      "23-field-context",
+      "24-randomness",
+      "25-automatic-decoys",
+      "3-binary-objects",
+      "31-record-layout",
+      "32-slot-layout",
+      "33-plaintext-frame",
+      "4-derivation-and-lookup",
+      "41-primitives",
+      "42-derive",
+      "43-lookup",
+      "44-associated-data",
+      "5-write",
+      "51-frame",
+      "52-placement",
+      "53-seal",
+      "6-read-and-failures",
+      "61-open",
+      "62-resolve",
+      "63-failure-behavior",
+      "7-storage-and-lifecycle",
+      "71-relational-profile",
+      "72-transactions",
+      "73-key-management",
+      "74-rotation",
+      "75-independent-databases",
+      "8-security-argument-and-limits",
+      "81-observer",
+      "82-leakage",
+      "83-security-argument",
+      "84-limits",
+      "9-conformance",
+      "91-test-vectors",
+      "92-worked-example",
+      "93-rejection-cases",
+      "94-conformance-checklist",
+      "95-versioning",
+      "10-configurable-records",
+      "10-wire-format-v2",
+      "101-public-header-and-size",
+      "102-derivation-and-lookup",
+      "103-write",
+      "104-read-and-migration",
+      "105-scope-and-limits",
+      "106-conformance",
+      "107-measured-costs",
+      "108-separate-value-rows",
+      "109-sqlite-layout-measurements",
+      "implementation-guide",
+      "implementation-guide-decide-whether-this-fits",
+      "implementation-guide-divide-the-work",
+      "implementation-guide-separate-postgresql-permissions",
+      "implementation-guide-independent-data-sources",
+      "implementation-guide-restore-a-branch-key",
+      "implementation-guide-define-the-field",
+      "implementation-guide-prepare-storage",
+      "implementation-guide-sqlite",
+      "implementation-guide-postgresql",
+      "implementation-guide-provision-once-and-restart",
+      "implementation-guide-write-the-email",
+      "implementation-guide-read-after-a-restart",
+      "implementation-guide-replace-rotate-or-delete",
+      "implementation-guide-migrate-an-existing-field",
+      "implementation-guide-test-the-integration",
+      "implementation-guide-troubleshoot-an-operation",
+      "implementation-guide-operational-checklist",
+      "implementation-guide-migrate-fixed-count-records",
+      "implementation-guide-migrate-to-v2",
+      "implementation-guide-share-a-table-of-encrypted-values",
+      "threat-model",
+      "threat-model-trust-boundary",
+      "threat-model-what-a-copy-reveals",
+      "threat-model-separate-value-rows",
+      "threat-model-equal-leakage-experiment",
+      "threat-model-plausibility-is-a-separate-claim",
+      "threat-model-beyond-a-single-copy",
+      "threat-model-evidence-required",
+      "prior-art",
+      "prior-art-design-foundations",
+      "prior-art-from-three-tables-to-a-computed-lookup",
+      "prior-art-what-to-borrow-and-what-to-reject",
+      "prior-art-honeywords",
+      "prior-art-honey-encryption",
+      "prior-art-format-preserving-encryption",
+      "prior-art-tokenization-vaults",
+      "prior-art-searchable-encryption",
+      "prior-art-oblivious-ram",
+      "recovery",
+      "recovery-trust-and-scope",
+      "recovery-binary-objects",
+      "recovery-provision",
+      "recovery-release-and-restore",
+      "recovery-guarantees-and-limits",
+      "recovery-conformance",
+      "fixtures",
+      "vector-v2-empty",
+      "vector-v2-retry",
+      "vector-v2-binary",
+      "vector-v2-many",
+      "vector-email",
+      "vector-binary",
+      "vector-empty",
+      "vector-repeat"
+    ]
+  }
+}
