@@ -132,7 +132,7 @@ The command creates files with mode `0600` and the field directory with mode `07
 | `field/record` from `spawn` or `seal-v2` | 597 to 75,781 | Five-byte header and one encrypted slot per candidate |
 | `field/record` from `seal` | 1,188 | Fixed-count header and four encrypted slots |
 
-An existing key path or output directory stops creation. On failure, check the nonzero exit status and discard any incomplete output. File writes are separate operations.
+An existing key path or output directory stops creation. On failure, check the nonzero exit status and discard any incomplete output. In builds after `1.0.0-alpha.2`, status 2 means the command line was wrong and nothing ran. The message names the expected form and never repeats your input. Status 1 is a failed operation and always prints `field operation failed`. File writes are separate operations.
 
 ## Recover a key with two custodians
 
