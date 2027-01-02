@@ -20,13 +20,16 @@ import { Snippet, RustProgram } from "./snippet"
 import { StoreKeys } from "./store-keys"
 import { repo, runNode } from "./commands"
 import { Installer } from "./install"
+import { GuidePageLink, GuideTitle, OnlyGuide } from "./guide-title"
+import type { GuidePage } from "./guide-pages"
+import type { ComponentType } from "react"
 
 function JavaScript() {
   const {current,count,programs:{lookup}} = useGuideSample()
   const row = rowName(current).toLowerCase()
   return <section id="javascript" className="spread">
     <div>
-      <h2>Find the {current.name.toLowerCase()} by {row} ID</h2>
+      <GuideTitle>Find the {current.name.toLowerCase()} by {row} ID</GuideTitle>
       <p>Here the worker fetches one packed v2 record. For the original flow, <a href="#quickstart">run the separate rows example</a>.</p>
       <ExampleNote field={current} count={count}/>
       <p>{current.use} Two JavaScript maps stand in for the database tables.</p>
@@ -44,6 +47,7 @@ function JavaScript() {
       <p className="hint">Señuelo accepts UTF-8 strings up to 253 bytes per value. The key, reference, token and record are <code>Uint8Array</code> values. JavaScript runtimes cannot guarantee constant-time execution or complete memory erasure.</p>
       <p className="hint">The demo key lasts for one run. Keep persistent keys outside the database. Never embed them in browser code.</p>
     </div>
+    <GuidePageLink id="javascript"/>
   </section>
 }
 
@@ -98,7 +102,7 @@ function Storage() {
 function Permissions() {
   return <section id="permissions" className="spread">
     <div>
-      <h2>Who can read the phone number?</h2>
+      <GuideTitle>Who can read the phone number?</GuideTitle>
       <p>Order 84 is a $120 sale. Finance can count the sale without access to the phone number. The messaging service can send the pickup text without seeing the amount.</p>
       <dl className="locations">
         <div><dt>Writer</dt><dd>Insert the order and four encrypted rows</dd></div>
@@ -115,6 +119,7 @@ function Permissions() {
       <p>The messenger recovers the number for order 84. Using that reference for order 85 fails. The script sends no texts and removes the container on exit.</p>
       <p className="hint">These grants cover whole columns. Your service still has to authorize each order. <a href="./spec/#implementation-guide-separate-postgresql-permissions">Review the checks</a> or <a href={repo+"/blob/main/docs/architecture.md#follow-one-order"}>follow one order through the system</a>.</p>
     </div>
+    <GuidePageLink id="permissions"/>
   </section>
 }
 
@@ -196,58 +201,81 @@ function FieldGuides() {
   </>
 }
 
-export function Guides() {
-  return <div className="guides">
+function IndependentStores() {
+  return <section className="spread" id="independent-stores">
+    <div>
+      <GuideTitle>Give each database its own key</GuideTitle>
+      <p>Give each branch a separate key in an external key manager. Authorize the request before choosing the database and key. Include the branch, customer and field in the context. A customer ID can appear in both databases and refer to different people.</p>
+      <p>Keep each reference and all its encrypted rows in one database. Write them in one transaction and read them in one snapshot. The SQLite and PostgreSQL adapters cannot commit across databases.</p>
+      <p>Each worker needs its complete key for normal reads. A <a href="#recovery">split backup</a> lets custodians recover a lost key.</p>
+      <p><a href="./spec/#implementation-guide-independent-data-sources">Plan access, rotation and recovery</a> or <a href="#store-keys">test a misrouted invoice in your browser</a>.</p>
+    </div>
+    <div>
+      <h3>Run the two-store check</h3>
+      <p>The Rust example stores a billing email and three decoys in separate rows in each SQLite database. It verifies both reads, swaps only the keys and requires both reads to fail.</p>
+      <RustProgram name="independent_stores"/>
+    </div>
+    <GuidePageLink id="independent-stores"/>
+  </section>
+}
+
+function Recovery() {
+  return <section className="spread" id="recovery">
+    <div>
+      <GuideTitle>Recover a key when one store is offline</GuideTitle>
+      <p>A billing service has lost its key. Its database still holds the encrypted addresses. A backup prepared in advance lets two of three custodians restore access.</p>
+      <p>The service stores <a href="https://arxiv.org/abs/2409.07490">recovery points in separate stores</a>. Each of three custodians holds one Shamir share encrypted among three decoys. Only the genuine share contributes to recovery.</p>
+      <p>The drill removes a row from the first store. That custodian can no longer verify its package. Two copies of the second custodian’s release fail. With releases from custodians 2 and 3, the service restores the key and verifies the original email.</p>
+      <p>In deployment, keep each custodian’s key outside its database and pin the current manifest separately. The worker uses the full key for ordinary reads.</p>
+
+      <p><a href="./spec/#recovery">Read the alpha recovery profile</a> or <a href={repo + "/tree/main/cmd/senuelo#recover-a-key-with-two-custodians"}>run the CLI drill</a>.</p>
+    </div>
+    <div>
+      <h3>Try three SQLite databases</h3>
+      <p>Run from a source checkout with Rust and Cargo. One process simulates the three custodians with temporary keys and in-memory databases.</p>
+      <RustProgram name="stores"/>
+    </div>
+    <GuidePageLink id="recovery"/>
+  </section>
+}
+
+function Questions() {
+  return <section id="faq" className="questions">
+    <GuideTitle>Frequently asked questions</GuideTitle>
+    <QuestionTabs/>
+    <GuidePageLink id="faq"/>
+  </section>
+}
+
+const pages:Record<GuidePage,ComponentType> = {
+  javascript:JavaScript, permissions:Permissions, "store-keys":StoreKeys,
+  "independent-stores":IndependentStores, recovery:Recovery, faq:Questions
+}
+
+export function Guides({only}:{only?:GuidePage}) {
+  const Page = only && pages[only]
+  return <OnlyGuide value={only}><div className="guides">
     <GuideHeader/>
     <svg width="0" height="0" aria-hidden="true" style={{position:"absolute"}}><DuckArt/></svg>
     <GuideSample>
     <div className="guide-book">
       <GuideIndex/>
       <main className="guide-reader" id="main" tabIndex={-1}>
+      {Page ? <Page/> : <>
       <Storage/>
       <Permissions/>
       <JavaScript/>
       <FieldGuides/>
       <StoreKeys/>
-      <section className="spread" id="independent-stores">
-        <div>
-          <h2>Give each database its own key</h2>
-          <p>Give each branch a separate key in an external key manager. Authorize the request before choosing the database and key. Include the branch, customer and field in the context. A customer ID can appear in both databases and refer to different people.</p>
-          <p>Keep each reference and all its encrypted rows in one database. Write them in one transaction and read them in one snapshot. The SQLite and PostgreSQL adapters cannot commit across databases.</p>
-          <p>Each worker needs its complete key for normal reads. A <a href="#recovery">split backup</a> lets custodians recover a lost key.</p>
-          <p><a href="./spec/#implementation-guide-independent-data-sources">Plan access, rotation and recovery</a> or <a href="#store-keys">test a misrouted invoice in your browser</a>.</p>
-        </div>
-        <div>
-          <h3>Run the two-store check</h3>
-          <p>The Rust example stores a billing email and three decoys in separate rows in each SQLite database. It verifies both reads, swaps only the keys and requires both reads to fail.</p>
-          <RustProgram name="independent_stores"/>
-        </div>
-      </section>
-      <section className="spread" id="recovery">
-        <div>
-          <h2>Recover a key when one store is offline</h2>
-          <p>A billing service has lost its key. Its database still holds the encrypted addresses. A backup prepared in advance lets two of three custodians restore access.</p>
-          <p>The service stores <a href="https://arxiv.org/abs/2409.07490">recovery points in separate stores</a>. Each of three custodians holds one Shamir share encrypted among three decoys. Only the genuine share contributes to recovery.</p>
-          <p>The drill removes a row from the first store. That custodian can no longer verify its package. Two copies of the second custodian’s release fail. With releases from custodians 2 and 3, the service restores the key and verifies the original email.</p>
-          <p>In deployment, keep each custodian’s key outside its database and pin the current manifest separately. The worker uses the full key for ordinary reads.</p>
-
-          <p><a href="./spec/#recovery">Read the alpha recovery profile</a> or <a href={repo + "/tree/main/cmd/senuelo#recover-a-key-with-two-custodians"}>run the CLI drill</a>.</p>
-        </div>
-        <div>
-          <h3>Try three SQLite databases</h3>
-          <p>Run from a source checkout with Rust and Cargo. One process simulates the three custodians with temporary keys and in-memory databases.</p>
-          <RustProgram name="stores"/>
-        </div>
-      </section>
+      <IndependentStores/>
+      <Recovery/>
       <Quickstart/>
       <CaseFinder/>
       <Examples/>
-      <section id="faq" className="questions">
-        <h2>Frequently asked questions</h2>
-        <QuestionTabs/>
-      </section>
+      <Questions/>
       <Alternatives/>
       <Benchmark/>
+      </>}
       </main>
     </div>
     </GuideSample>
@@ -256,5 +284,5 @@ export function Guides() {
       <a href="./spec/#implementation-guide">Database integration guide</a>
       <a href="./licenses.txt">Site licenses</a>
     </footer>
-  </div>
+  </div></OnlyGuide>
 }

@@ -39,10 +39,10 @@ fn run(dir: &TempDir, args: &[&str], input: &[u8]) -> Output {
         .unwrap();
     let written = child.stdin.take().unwrap().write_all(input);
     let output = child.wait_with_output().unwrap();
-    // Rejecting a decoy file can close stdin before the parent writes the value.
+    // Invalid arguments or files can close stdin early. The caller checks the exit code.
     if let Err(error) = written {
         assert_eq!(error.kind(), std::io::ErrorKind::BrokenPipe);
-        assert_eq!(output.status.code(), Some(1));
+        assert!(!output.status.success());
     }
     output
 }
@@ -54,7 +54,7 @@ fn accepted(output: Output) -> Vec<u8> {
 }
 
 fn rejected(output: Output) {
-    assert!(!output.status.success());
+    assert_eq!(output.status.code(), Some(1));
     assert!(output.stdout.is_empty());
     assert_eq!(output.stderr, b"senuelo: field operation failed\n");
 }

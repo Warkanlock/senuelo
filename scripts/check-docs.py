@@ -21,6 +21,11 @@ fonts = {
 }
 example = site / "verify-email"
 previous_cards = ("share-106ffe339e7c3aa4.png", "share-0a7d4891c4921a03.png")
+address = "https://blog.ignaciobrasca.com/senuelo/"
+guide_pages = (
+    "javascript.html", "postgresql-permissions.html", "branch-keys.html",
+    "separate-databases.html", "recover-a-key.html", "faq.html",
+)
 
 
 def check_examples():
@@ -75,6 +80,8 @@ def check_bundle(output):
         "explorer.html",
         "storage.html",
         "guides.html",
+        *guide_pages,
+        "sitemap.xml",
         "guides.js",
         "guides.css",
         "senuelo.mjs",
@@ -169,12 +176,17 @@ def check_pages(output):
     pages = {path: path.read_text(encoding="utf-8") for path in output.rglob("*.html")}
     for path, html in pages.items():
         ids = re.findall(r' id="([^"]+)"', html)
+        base = re.search(r'<base href="([^"]+)">', html)
+        icons = re.findall(r'<use href="#([^"]+)"', html)
         if len(ids) != len(set(ids)):
             raise SystemExit(f"Duplicate anchor in {path.name}")
         for link in re.findall(r'(?:href|src)="([^"]+)"', html):
             if link.startswith("https://") or link == "/datathor/":
                 continue
             relative, _, anchor = link.partition("#")
+            # The skip link moves focus without following its address.
+            if not relative and base and anchor not in ("main", *icons):
+                relative = base[1]
             relative = re.sub(r"\?v=[0-9a-f]{16}$", "", relative)
             target = (path.parent / relative).resolve() if relative else path
             if target.is_dir():
@@ -183,6 +195,19 @@ def check_pages(output):
                 raise SystemExit(f"Missing or external site file {link}")
             if anchor and f'id="{anchor}"' not in pages.get(target, ""):
                 raise SystemExit(f"Missing anchor {link} in {path.name}")
+
+    # Search engines should learn about every page that names itself as canonical.
+    listed = re.findall(r"<loc>([^<]+)</loc>", (output / "sitemap.xml").read_text(encoding="utf-8"))
+    indexed = []
+    for path, html in pages.items():
+        if 'name="robots" content="noindex"' in html:
+            continue
+        canonical = address + path.relative_to(output).as_posix().removesuffix("index.html")
+        if f'<link rel="canonical" href="{canonical}">' not in html:
+            raise SystemExit(f"Missing canonical address in {path.name}")
+        indexed.append(canonical)
+    if sorted(listed) != sorted(indexed):
+        raise SystemExit(f"Update site/sitemap.xml: {sorted(set(listed) ^ set(indexed))}")
 
 
 def stage_card(output):
@@ -196,7 +221,7 @@ def stage_card(output):
     card = card_name(image)
     (output / "share.png").write_bytes(image)
     (output / card).write_bytes(image)
-    for name in ("index.html", "guides.html"):
+    for name in ("index.html", "guides.html", *guide_pages):
         page = output / name
         html = public_bytes(page)
         if html.count(b'/share.png"') != 2:
@@ -206,7 +231,8 @@ def stage_card(output):
 
 def stage_assets(output):
     stage_card(output)
-    (output / "404.html").write_bytes(public_bytes(site / "404.html"))
+    for name in ("404.html", "sitemap.xml"):
+        (output / name).write_bytes(public_bytes(site / name))
     for name in ("home.css", "lab.css", "guides.css"):
         (output / name).write_bytes(public_bytes(site / "src" / name))
     (output / "senuelo.svg").write_bytes(public_bytes(root / "docs/assets/senuelo.svg"))
@@ -233,7 +259,7 @@ def stage_assets(output):
     for page, assets in (
         ("index.html", ("style.css", "home.css", "home.js")),
         ("lab.html", ("style.css", "lab.css", "lab.js")),
-        ("guides.html", ("style.css", "guides.css", "guides.js")),
+        *((page, ("style.css", "guides.css", "guides.js")) for page in ("guides.html", *guide_pages)),
         ("spec/index.html", ("style.css", "spec/reader.css", "spec/reader.js")),
     ):
         path = output / page
@@ -257,7 +283,7 @@ def stage(output):
         reference(output, build)
         for name in (
             "index.html", "home.js", "lab.html", "lab.js", "explorer.html", "storage.html", "style.css", "locations.svg", "write.svg", "read.svg", "open.svg",
-            "guides.html", "guides.js", "senuelo.mjs", "example.mjs", "phone.mjs", "workflow.mjs", "branches.mjs", "lookup.mjs", "configurable.mjs", "rows.mjs",
+            "guides.html", *guide_pages, "guides.js", "senuelo.mjs", "example.mjs", "phone.mjs", "workflow.mjs", "branches.mjs", "lookup.mjs", "configurable.mjs", "rows.mjs",
         ):
             (output / name).write_bytes(public_bytes(build / name))
     stage_assets(output)

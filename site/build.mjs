@@ -142,7 +142,25 @@ for (const page of ["storage.html", "explorer.html"]) {
 const guides = join(output, "guides.cjs")
 buildSync({...settings, entryPoints:["src/guide-render.tsx"], platform:"node", outfile:guides})
 const rendered = createRequire(import.meta.url)(guides)
-writeFileSync(join(output,"guides.html"),text("guides.html").replace("<!--guides-->",()=>rendered.html))
+const template = text("guides.html")
+writeFileSync(join(output,"guides.html"),template.replace("<!--guides-->",()=>rendered.html))
+const attribute = value => value.replaceAll("&","&amp;").replaceAll('"',"&quot;")
+for (const {id,file,title,description,html} of rendered.pages) {
+  let page = template
+  for (const [from,to,count] of [
+    [template.match(/<meta name="description" content="([^"]+)"/)[1],attribute(description),3],
+    ["Integration guides | Señuelo",attribute(title)+" | Señuelo",3],
+    ["/senuelo/guides.html","/senuelo/"+file,2],
+    // Fragments on this page belong to the chapters and exercises in guides.html.
+    ['<meta charset="utf-8">','<meta charset="utf-8">\n  <base href="./guides.html">',1],
+    ['<div id="root">','<div id="root" data-guide="'+id+'">',1],
+    ["<!--guides-->",html,1]
+  ]) {
+    if (page.split(from).length !== count+1) throw Error("Unexpected guide template near "+from)
+    page = page.replaceAll(from,()=>to)
+  }
+  writeFileSync(join(output,file),page)
+}
 await build({...settings, plugins:[iconWeights], entryPoints:["src/guide-client.tsx"], outfile:join(output,"guides.js"),
   banner:{js:text("src/https.js")}})
 writeFileSync(join(output,"style.css"),["style.css","src/demo.css","src/value-rows.css","src/costs.css","src/snippet.css","src/workflows.css"].map(text).join("\n"))

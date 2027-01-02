@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr"
 import { generateKey, openRowsV2, rowIdsV2, sealRowsV2 } from "./sdk"
 import { Snippet } from "./snippet"
+import { GuidePageLink, GuideTitle } from "./guide-title"
 
 declare const BRANCH_EXAMPLE: string
 
@@ -70,7 +71,7 @@ export function StoreKeys() {
     requestAnimationFrame(()=>result.current?.scrollIntoView?.({block:"nearest"}))
   }
   return <section id="store-keys" tabIndex={-1} aria-labelledby="keys-title">
-    <h2 id="keys-title">Which customer 42 gets the invoice?</h2>
+    <GuideTitle id="keys-title">Which customer 42 gets the invoice?</GuideTitle>
     <p className="guide-intro">Both branches have a customer 42. North’s worker gets a job for South. Will separate keys prevent a mix-up?</p>
     <div className="branch-test">
       <dl className="branch-input">
@@ -122,5 +123,6 @@ export function StoreKeys() {
       <Snippet label="branches.mjs" language="javascript" code={BRANCH_EXAMPLE} preview={preview}/>
     </details>
     <a className="plan-access" href="#independent-stores">Plan access for each branch <ArrowRightIcon aria-hidden="true" size={16}/></a>
+    <GuidePageLink id="store-keys"/>
   </section>
 }
