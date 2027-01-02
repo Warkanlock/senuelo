@@ -2,6 +2,7 @@ use senuelo::{v2, Error, MasterKey, MAX_VALUE_LEN, TOKEN_LEN};
 use std::{
     env,
     ffi::{OsStr, OsString},
+    fmt,
     fs::{DirBuilder, File, OpenOptions},
     io::{self, Read, Write},
     os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt},
@@ -41,6 +42,31 @@ Give each holder a separate key and package. Pin the manifest independently.
 'release' takes a holder number (1, 2 or 3) and its key. Keep the output secret.
 'restore' needs two different holders' releases and a new key file path.";
 
+/// A mistake in the command line, found before reading any file.
+/// Arguments can hold secrets. Name the command and its usage, never the input.
+#[derive(Debug)]
+pub struct UsageError(String);
+
+impl fmt::Display for UsageError {
+    fn fmt(&self, output: &mut fmt::Formatter<'_>) -> fmt::Result {
+        output.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for UsageError {}
+
+fn usage(command: &OsStr, problem: &str) -> Box<dyn std::error::Error> {
+    let form = USAGE.lines().map(str::trim).find(|line| {
+        let mut words = line.split(' ');
+        words.next() == Some("senuelo") && words.next().is_some_and(|word| command == word)
+    });
+    UsageError(match form {
+        Some(form) => format!("{problem}\nUsage: {form}"),
+        None => "unknown command or option\nRun 'senuelo --help' to list the commands.".into(),
+    })
+    .into()
+}
+
 pub fn run() -> Result<()> {
     let args: Vec<_> = env::args_os().skip(1).collect();
     match args.as_slice() {
@@ -64,15 +90,12 @@ pub fn run() -> Result<()> {
             recovery::restore(scope, manifest, a, b, out)?;
         }
         [cmd, key, context, dir, options @ ..] if cmd == "spawn" => {
-            let (count, profile) = spawn_options(options)?;
+            let (count, profile) = spawn_options(options).map_err(|problem| usage(cmd, problem))?;
             let key = load_key(key)?;
             let context = context.to_str().ok_or(Error)?;
             let value = candidate(io::stdin().lock())?;
             let field = key.seal_auto_v2(context.as_bytes(), &value, profile, count)?;
             store(dir, &field.code, &field.token, &field.record)?;
-        }
-        [cmd, ..] if cmd == "backup" || cmd == "release" || cmd == "restore" || cmd == "spawn" => {
-            return Err(Error.into());
         }
         [cmd, key, context, dir, a, b, c] if cmd == "seal" => {
             let key = load_key(key)?;
@@ -87,7 +110,7 @@ pub fn run() -> Result<()> {
             store(dir, &field.code, &field.token, &field.record)?;
         }
         [cmd, key, context, dir, paths @ ..] if cmd == "seal-v2" => {
-            v2::record_len(paths.len())?;
+            v2::record_len(paths.len()).map_err(|_| usage(cmd, "supply 1 to 255 decoy files"))?;
             let key = load_key(key)?;
             let context = context.to_str().ok_or(Error)?;
             let files = paths
@@ -129,31 +152,34 @@ pub fn run() -> Result<()> {
             out.write_all(&value)?;
             out.flush()?;
         }
-        _ => {
+        [] => {
             eprintln!("{USAGE}");
-            return Err(Error.into());
+            return Err(UsageError("choose a command".into()).into());
         }
+        [cmd, ..] => return Err(usage(cmd, "wrong number of arguments")),
     }
     Ok(())
 }
 
-fn spawn_options(options: &[OsString]) -> Result<(usize, v2::DecoyProfile)> {
+fn spawn_options(
+    options: &[OsString],
+) -> std::result::Result<(usize, v2::DecoyProfile), &'static str> {
     let (count, profile) = match options {
-        [] => ("3", "opaque"),
-        [count] => (count.to_str().ok_or(Error)?, "opaque"),
-        [count, profile] => (count.to_str().ok_or(Error)?, profile.to_str().ok_or(Error)?),
-        _ => return Err(Error.into()),
+        [] => (Some("3"), Some("opaque")),
+        [count] => (count.to_str(), Some("opaque")),
+        [count, profile] => (count.to_str(), profile.to_str()),
+        _ => return Err("wrong number of arguments"),
     };
-    if !count.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(Error.into());
-    }
-    let count = count.parse()?;
-    v2::record_len(count)?;
+    let count = count
+        .filter(|count| count.bytes().all(|b| b.is_ascii_digit()))
+        .and_then(|count| count.parse().ok())
+        .filter(|count| v2::record_len(*count).is_ok())
+        .ok_or("COUNT must be a number from 1 to 255")?;
     let profile = match profile {
-        "opaque" => v2::DecoyProfile::Opaque,
-        "email" => v2::DecoyProfile::Email,
-        "phone" => v2::DecoyProfile::Phone,
-        _ => return Err(Error.into()),
+        Some("opaque") => v2::DecoyProfile::Opaque,
+        Some("email") => v2::DecoyProfile::Email,
+        Some("phone") => v2::DecoyProfile::Phone,
+        _ => return Err("PROFILE must be opaque, email or phone"),
     };
     Ok((count, profile))
 }

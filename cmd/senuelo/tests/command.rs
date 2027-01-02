@@ -59,6 +59,12 @@ fn rejected(output: Output) {
     assert_eq!(output.stderr, b"senuelo: field operation failed\n");
 }
 
+fn misused(output: Output, message: &str) {
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    assert_eq!(String::from_utf8(output.stderr).unwrap(), message);
+}
+
 fn setup() -> TempDir {
     let dir = tempdir().unwrap();
     for (name, decoy) in [("one", "C4"), ("two", "A2"), ("three", "D5")] {
@@ -121,9 +127,10 @@ fn spawn_rejects_invalid_options_and_inputs_before_creating_files() {
         &["3", "unknown"],
         &["3", "phone", "extra"],
     ] {
-        rejected(run(&dir, &[SPAWN, options].concat(), b"B3"));
+        let output = run(&dir, &[SPAWN, options].concat(), b"B3");
+        assert_eq!(output.status.code(), Some(2), "{options:?}");
+        assert!(output.stdout.is_empty());
     }
-    rejected(run(&dir, &SPAWN[..3], b"B3"));
     rejected(run(&dir, &["spawn", "key", "", "field"], b"B3"));
     rejected(run(&dir, SPAWN, &[0; MAX_VALUE_LEN + 1]));
     assert!(!dir.path().join("field").exists());
@@ -169,7 +176,11 @@ fn v2_is_opt_in_even_with_three_decoys_and_interoperates_with_rust() {
 fn v2_validates_all_inputs_before_creating_the_directory() {
     let dir = setup();
     for count in [0, v2::MAX_DECOYS + 1] {
-        rejected(run(&dir, &seal_v2(count), b""));
+        misused(
+            run(&dir, &seal_v2(count), b""),
+            "senuelo: supply 1 to 255 decoy files\n\
+             Usage: senuelo seal-v2 KEYFILE CONTEXT DIR DECOY [DECOY ...] < VALUE\n",
+        );
     }
     let too_long = [0; MAX_VALUE_LEN + 1];
     rejected(run(&dir, &seal_v2(1), &too_long));
@@ -210,6 +221,46 @@ fn demo_round_trips_a_fixed_sample_without_files() {
     assert!(!invalid.status.success());
     assert!(invalid.stdout.is_empty());
     assert!(!String::from_utf8_lossy(&invalid.stderr).contains("unexpected-value"));
+    assert!(fs::read_dir(dir.path()).unwrap().next().is_none());
+}
+
+#[test]
+fn usage_errors_name_the_problem_without_repeating_the_input() {
+    let dir = tempdir().unwrap();
+    let spawn = "Usage: senuelo spawn KEYFILE CONTEXT DIR [COUNT [PROFILE]] < VALUE\n";
+    for (args, problem, form) in [
+        (
+            &["--secret-9421"][..],
+            "unknown command or option",
+            "Run 'senuelo --help' to list the commands.\n",
+        ),
+        (
+            &["open", "secret-9421"],
+            "wrong number of arguments",
+            "Usage: senuelo open KEYFILE CONTEXT DIR\n",
+        ),
+        (
+            &["restore", "secret-9421"],
+            "wrong number of arguments",
+            "Usage: senuelo restore SCOPE MANIFEST RELEASE1 RELEASE2 KEYFILE\n",
+        ),
+        (&SPAWN[..3], "wrong number of arguments", spawn),
+        (
+            &["spawn", "key", "field", "out", "secret-9421"],
+            "COUNT must be a number from 1 to 255",
+            spawn,
+        ),
+        (
+            &["spawn", "key", "field", "out", "3", "secret-9421"],
+            "PROFILE must be opaque, email or phone",
+            spawn,
+        ),
+    ] {
+        misused(run(&dir, args, b""), &format!("senuelo: {problem}\n{form}"));
+    }
+    let output = run(&dir, &[], b"");
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stderr.ends_with(b"\nsenuelo: choose a command\n"));
     assert!(fs::read_dir(dir.path()).unwrap().next().is_none());
 }
 
