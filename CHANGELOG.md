@@ -16,6 +16,7 @@ The [alpha specification](SPEC.md) defines the v1 and v2 record formats. Softwar
 ## Unreleased
 
 - Run the [pickup workflow](https://blog.ignaciobrasca.com/senuelo/#when) in the browser or with Node.js. Edit the queue message, reject extra fields and retry a lookup after a wrong ID or missing row. Follow order 84 from the [field demo](https://blog.ignaciobrasca.com/senuelo/#demo) into the five guide exercises. The specification links directly to the current format, separate rows and the interactive sample.
+- Share a guide by its own address, such as [key recovery](https://blog.ignaciobrasca.com/senuelo/recover-a-key.html) or [PostgreSQL permissions](https://blog.ignaciobrasca.com/senuelo/postgresql-permissions.html). Links into `guides.html` still work.
 
 Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...main) retain the v1 test vectors and C ABI. Existing records need no conversion. [Pin one revision](README.md#install) for the core and adapters.
 

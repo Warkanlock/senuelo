@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react"
+import { useContext, useEffect, useRef, useState } from "react"
 import { CaretDownIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react/ssr"
 import { useGuideSample } from "./guide-sample"
+import { guidePages, isGuidePage } from "./guide-pages"
+import { OnlyGuide } from "./guide-title"
 
 const groups = [
   ["Start here", [
@@ -56,6 +58,7 @@ function searchGuides(term:string, examples:{id:string,name:string}[]) {
 }
 
 export function GuideHeader() {
+  const only = useContext(OnlyGuide)
   return <>
     <a href="#main" className="skip" onClick={event=>{
       event.preventDefault()
@@ -63,7 +66,7 @@ export function GuideHeader() {
     }}>Skip to guide</a>
     <header className="doc-header">
       <a className="brand" href="./"><img alt="" width="32" height="32" src="./senuelo.svg"/>Señuelo</a>
-      <h1>Guides</h1>
+      {only ? <p className="doc-title"><a href="./guides.html">Guides</a></p> : <h1>Guides</h1>}
       <nav aria-label="Resources">
         <a href="./#demo">Try the demo</a>
         <a className="guide-extra" href="#when">Use cases</a>
@@ -77,7 +80,8 @@ export function GuideHeader() {
 export function GuideIndex() {
   const {programs,current:sample} = useGuideSample()
   const [expanded, expand] = useState(false)
-  const [current, select] = useState<string>()
+  const only = useContext(OnlyGuide)
+  const [current, select] = useState<string|undefined>(only)
   const [query, setQuery] = useState("")
   const search = useRef<HTMLInputElement>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -99,10 +103,11 @@ export function GuideIndex() {
   },[current,term])
   // A restored or bookmarked sample can change the heading after navigation.
   useEffect(()=>{
-    if (!current) return
+    // A page with one chapter keeps the title in its HTML.
+    if (!current || only) return
     const heading = document.getElementById(current)?.querySelector("h2")
     document.title = (heading?.textContent || "Integration") + " | Señuelo guides"
-  },[current,sample])
+  },[current,only,sample])
   useEffect(()=>{
     function shortcut(event:KeyboardEvent) {
       if (event.key!=="/" || event.isComposing || event.defaultPrevented ||
@@ -123,7 +128,7 @@ export function GuideIndex() {
     function follow() {
       const target = document.querySelector<HTMLElement>(".guide-reader :target")
       const chapter = target?.closest<HTMLElement>(".guide-reader > section")
-      const active = chapter ?? document.getElementById("storage")
+      const active = chapter ?? document.getElementById(only ?? "storage")
       select(active?.id)
       expand(false)
       setQuery("")
@@ -142,7 +147,7 @@ export function GuideIndex() {
     follow()
     window.addEventListener("hashchange",follow)
     return ()=>window.removeEventListener("hashchange",follow)
-  },[])
+  },[only])
   return <div className="chapter-list" onKeyDown={e=>{
     if (e.altKey || e.metaKey || e.ctrlKey || e.nativeEvent.isComposing) return
     if (e.key==="ArrowUp" || e.key==="ArrowDown") {
@@ -190,7 +195,7 @@ export function GuideIndex() {
         if (!items.length) return null
         return <div key={group}>
           <strong>{group}</strong>
-          {items.map(({id,title})=><a key={id} href={"#"+id} aria-current={id===current ? "page" : undefined}
+          {items.map(({id,title})=><a key={id} href={only && isGuidePage(id) ? "./"+guidePages[id].file : "#"+id} aria-current={id===current ? "page" : undefined}
             onClick={e=>{
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
               expand(false)

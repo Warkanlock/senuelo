@@ -54,7 +54,7 @@
 .guide-reader > :is(#benchmarks,#uses,#when,#separate-rows,#configurable,#start) { max-width:none; }
 .guide-reader > .spread { grid-template-columns:minmax(0,1fr); gap:1.75rem; }
 .guide-reader :is(section,h3,div)[tabindex="-1"]:focus,.guide-reader:focus { outline:none; }
-.guide-reader h2 {
+.guide-reader :is(h1,h2) {
   font:540 clamp(1.75rem,3vw,2.625rem)/1.14 var(--display); letter-spacing:-.04em;
   text-wrap:balance; margin-bottom:1.25rem;
 }
@@ -66,13 +66,15 @@
 .guide-reader .implementation .steps { margin-block:1.5rem; }
 .guide-reader .steps h3 { font:var(--heading-6); }
 .guide-actions { margin-top:2rem; }
+.guide-page-link a { display:inline-flex; align-items:center; min-height:2.75rem; font:var(--button-sm); }
+.guides .doc-title a { color:inherit; }
 .guide-actions a { display:inline-flex; align-items:center; min-height:2.75rem; font:var(--button-sm); }
 .guide-actions a:first-child { color:white; background:var(--accent); padding:.625rem 1rem; border-radius:var(--radius); text-decoration:none; }
 .guide-actions a:first-child:hover { background:var(--ink); }
 
 /* Keep every article and fragment available in the static document. */
 @supports selector(:has(:target)) {
-  .guide-reader > section:not(#storage):not(:target):not(:has(:target)),
+  .guide-reader > section:not(#storage):not(:only-child):not(:target):not(:has(:target)),
   .guide-reader:has(> section:not(#storage):target, > section:not(#storage) :target) > #storage { display:none; }
 }
 .flock {
@@ -170,8 +172,8 @@
 }
 .guides h3 + p { margin-top:.5rem; }
 .guides :is(#security,#cost) { margin-top:1.75rem; }
-.guides #alternatives table,.guides #faq h2 { margin-block:1rem; }
-.guides #faq h2 { margin-top:0; }
+.guides #alternatives table,.guides #faq :is(h1,h2) { margin-block:1rem; }
+.guides #faq :is(h1,h2) { margin-top:0; }
 .guides #alternatives th:first-child { width:33%; font-weight:600; }
 .guides #alternatives :is(th,td) { vertical-align:top; padding-right:.75rem; }
 .guides #alternatives td { color:var(--copy); }
