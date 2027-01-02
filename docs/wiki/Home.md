@@ -1,8 +1,10 @@
 # Señuelo developer guide
 
-Choose **Run order 84** on the [homepage](https://blog.ignaciobrasca.com/senuelo/). See what support, finance and the notification worker receive when a customer asks for another pickup text. The example uses fictional data and sends no message.
+Start with the [email demo](https://blog.ignaciobrasca.com/senuelo/#demo). Expand a row to inspect its ID and encrypted bytes. Choose **Read with app key** to see the original email and the three decoys. [Run the same example in your language](https://blog.ignaciobrasca.com/senuelo/#start).
 
 ## Run the phone example
+
+The [field explorer](https://blog.ignaciobrasca.com/senuelo/lab.html#when) shows how an app uses a reference. A shop sends a text when a purchase is ready for pickup. In this example the shop recorded a $120 purchase as order 84. The job queue needs only its order number.
 
 Save [`workflow.mjs`](https://blog.ignaciobrasca.com/senuelo/workflow.mjs) and [`senuelo.mjs`](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) in one folder. In that folder, use Node.js 22 or later.
 
@@ -10,7 +12,7 @@ Save [`workflow.mjs`](https://blog.ignaciobrasca.com/senuelo/workflow.mjs) and [
 node workflow.mjs order
 ```
 
-The report shows $120. The queue carries order 84. The worker recovers `+12025550142`. Trying ID 85 or removing a row returns no value. [Read the program](https://github.com/Warkanlock/senuelo/blob/main/site/src/workflow.ts).
+The notification service recovers `+12025550142`. Trying ID 85 or removing a row returns no value. [Read the program](https://github.com/Warkanlock/senuelo/blob/main/site/src/workflow.ts).
 
 ## Choose an interface
 
@@ -48,7 +50,7 @@ Finance can read the ID and amount. An orders export may include the reference. 
 
 ## Follow one field
 
-Open the [editable sample](https://blog.ignaciobrasca.com/senuelo/#demo) in a fresh tab. Choose **Recover value**, then **Trace the encrypted rows**. **Key lookup** highlights four of eight rows. **Database copy** removes the service annotations. [Trace a billing email](How-it-works.md) to see how the same approach works in SQLite.
+Open the [field editor](https://blog.ignaciobrasca.com/senuelo/lab.html#demo) in a fresh tab. Choose **Recover value**, then **Trace the encrypted rows**. **Key lookup** highlights four of eight rows. **Database copy** removes the service annotations. [Trace a billing email](How-it-works.md) to see how the same approach works in SQLite.
 
 **Continue in guides** saves the encrypted sample and temporary key in that tab. Same-origin scripts can read both. Use sample data only. **Reset sample** clears both and restores order 84.
 
@@ -62,4 +64,4 @@ Use a reference for a known row and field of up to 253 bytes. A reference cannot
 
 ## How safe is it?
 
-**Alpha, awaiting independent review.** The [threat model](https://blog.ignaciobrasca.com/senuelo/spec/#threat-model) covers one database copy without the key. Counts and sizes stay visible. Queries can reveal groups. A full restore can bring back an older value. Keep keys outside the database and [report concerns privately](https://github.com/Warkanlock/senuelo/blob/main/SECURITY.md#report-a-concern).
+Señuelo is in alpha. Use sample data for evaluation. The [threat model](https://blog.ignaciobrasca.com/senuelo/spec/#threat-model) covers one database copy without the key. Counts and sizes stay visible. Queries can reveal groups. A full restore can bring back an older value. Keep keys outside the database and [report concerns privately](https://github.com/Warkanlock/senuelo/blob/main/SECURITY.md#report-a-concern).

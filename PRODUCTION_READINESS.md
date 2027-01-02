@@ -1,8 +1,21 @@
 # Señuelo release review
 
+## Email demo and field explorer · 2027-01-01
+
+The [current walkthrough](README.md#try-one-field) starts with a sample email. The homepage uses separate rows. Select one, inspect its stored bytes and read the email with the app key. Each row keeps the same ID and bytes when its verified label appears. The field explorer holds the six longer workflows.
+
+The following checks used a local build based on [`fc87348`](https://github.com/Warkanlock/senuelo/commit/fc87348).
+
+- Chrome, WebKit and Firefox passed the [landing tests](site/checks/landing.test.mjs). These cover sample edits, row inspection, the diagram, copied code, downloads, browser storage, navigation and the static page.
+- The downloaded JavaScript, Python, Rust, shell, C, SQLite and PostgreSQL examples each returned `alerts@example.org`. The database exercises used an in-memory SQLite database and an isolated PostgreSQL 16 container.
+- The explorer, guides, reference, historical links, social image URLs and the downloadable email project passed local checks. The examples continue to use synthetic data.
+- Automated accessibility checks covered 23 configurations at 390 and 1440 CSS pixels. Keyboard, reduced motion, forced colors and 200% text checks covered the demo and row selection. Real devices, screen readers and independent user testing remain open.
+
+This is a website review. The protocol remains in alpha. [Security limitations](SECURITY.md) and the [deployment checklist](SECURITY.md#deployment-checklist) still apply. Publication and live verification are separate from these local results.
+
 ## Local redesign verification · 2027-01-01
 
-The [current walkthrough](README.md#try-one-field) starts with order 84. On a local build based on [`11a90dd`](https://github.com/Warkanlock/senuelo/commit/11a90dd), one activation showed the report, queue, worker result and two failed reads at 320 × 660 and 390 × 844. Chrome layout checks also covered 768, 1024 and 1440 CSS pixels. The Node.js examples reproduced the six preset transcripts.
+The previous walkthrough opened with the pickup notification. On a local build based on [`11a90dd`](https://github.com/Warkanlock/senuelo/commit/11a90dd), one activation showed the report, queue, worker result and two failed reads at 320 × 660 and 390 × 844. Chrome layout checks also covered 768, 1024 and 1440 CSS pixels. The Node.js examples reproduced the six preset transcripts.
 
 The checks covered both protocol ZIPs, the v1 email download, five crate packages, native bindings and database examples. The local wiki comparison found 11 changed pages and one unchanged page against [the last synchronization](https://github.com/Warkanlock/senuelo/commit/036ab33). A local rollback restored all 12.
 
@@ -70,7 +83,7 @@ Scores describe evidence for this release. Five means the basic path worked, eig
 
 On the previous public site, the 1440 × 900 and 390 × 844 homepages led with “Use sensitive data without passing it around.” On the phone, choosing **Try it in your browser** and **Recover value** started a four-step sequence with a second **Show result** button. At 320 × 660, entering 255 bytes disabled recovery and **Use example value** restored the preset. The installer presented the module download and JavaScript program as two separate copy actions.
 
-The deployed homepage now says “Keep secrets out of reports and queues.” It identifies the alpha above the first action. The following checks used responsive browser viewports.
+At the time of this release, the deployed homepage said “Keep secrets out of reports and queues.” It identified the alpha above the first action. The following checks used responsive browser viewports.
 
 | Live surface | Observed behavior |
 | --- | --- |
@@ -92,6 +105,6 @@ No browser console errors or warnings were observed during these checks. Respons
 
 ## Next customer test
 
-Ask five backend developers who currently remove sensitive fields from reports to start at the homepage with no coaching. In five minutes, count how many recover the member number, explain what stays in the export and reproduce the result locally. Divide by all five starters. Record only completion and the first sticking point. Stop if anyone tries to enter real data or takes the alpha demo as assurance for production use.
+Ask five backend developers who currently remove sensitive fields from reports to start at the homepage with no coaching. In five minutes, count how many inspect a row, recover the email, explain which information remains visible in a database copy and reproduce the result locally. Divide by all five starters. Record only completion and the first sticking point. Stop if anyone tries to enter real data or takes the alpha demo as assurance for production use.
 
 A proposed threshold is four of five completing all three tasks. Below that, revise the step where people stop. At or above it, ask whether they would try one synthetic field in their own development environment before adding more examples. This tests comprehension first. A voluntary integration trial would provide stronger evidence of demand.

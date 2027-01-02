@@ -16,7 +16,7 @@ test("From a new tab to a local run and a fresh sample", async t=>{
   const {document,sessionStorage} = win
   const find = selector=>document.querySelector(selector)
   const wait = check=>t.waitFor(check,{interval:5,timeout:2000})
-  document.write(readFileSync(join(root,"index.html"),"utf8"))
+  document.write(readFileSync(join(root,"lab.html"),"utf8"))
   for (const name of ["window","document","location","navigator","Node","Element","HTMLElement","HTMLInputElement",
     "MutationObserver","CustomEvent","Event","NodeFilter","getComputedStyle","requestAnimationFrame",
     "cancelAnimationFrame","ResizeObserver","matchMedia"]) {
@@ -24,7 +24,7 @@ test("From a new tab to a local run and a fresh sample", async t=>{
   }
   const errors = []
   win.addEventListener("error",event=>errors.push(event.message))
-  await import(pathToFileURL(join(root,"home.js")))
+  await import(pathToFileURL(join(root,"lab.js")))
   const input = find("#demo-value")
   await wait(()=>assert.equal(input.disabled,false))
   const edit = text=>{

@@ -73,7 +73,7 @@ function Storage() {
     <SampleControls/>
     <h3 id="why-decoys">Why add decoys?</h3>
     <p>A decoy is a made-up value. Señuelo puts the original in a random position and encrypts each value with its label. The ducks look alike because a database copy shows no labels. You can store each duck in its own row or pack them together in one record.</p>
-    <p>The {current.worker.toLowerCase()} uses its key and the reference to find the rows. It checks all of them and returns only the original. <a href="#configurable">Choose your decoys</a> or <a href="./#demo">open the demo</a>.</p>
+    <p>The {current.worker.toLowerCase()} uses its key and the reference to find the rows. It checks all of them and returns only the original. <a href="#configurable">Choose your decoys</a> or <a href="./lab.html#demo">open the field explorer</a>.</p>
     <details className="practice">
       <summary>Follow the original and its decoys</summary>
       <Trace/>
@@ -158,7 +158,7 @@ function FieldGuides() {
         <h2>Choose a decoy count</h2>
         <Walkthrough/>
         <h3 id="automatic-decoys">Generate decoys from one input</h3>
-        <p>Try typing <code>Testing</code> in the demo. You might see <code>Tes-7B21C</code> or <code>C91D2-ing</code>. The demo keeps part of your input so you can follow each decoy through the rows. Keep real secrets out of decoys.</p>
+        <p>Enter <code>Testing</code> in the field above. You might see <code>Tes-7B21C</code> or <code>C91D2-ing</code>. The demo keeps part of your input so you can follow each decoy through the rows. Keep real secrets out of decoys.</p>
         <p>The <a href="./phone.mjs" download>standalone phone example</a> calls <code>encryptAuto</code> with one value and a phone profile. For a packed record, use <code>sealAutoV2</code> with the same arguments. Both default to three decoys. Set <code>count</code> to change it.</p>
         <p>Choose <code>phone</code> for fictional US numbers, <code>email</code> for addresses ending in <code>@example.invalid</code> or the default <code>opaque</code> for 32 hexadecimal characters. The <a href="./spec/#25-automatic-decoys">generator</a> draws independently of the input. Repeats are possible. Supply your own list for stricter rules or realistic local distributions.</p>
         <h3>Supply your own decoys</h3>

@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { ArrowRightIcon, ArrowUpRightIcon } from "@phosphor-icons/react/ssr"
 import { addCrate, buildCLI, cliTag, cloneSource, repo, runNode } from "./commands"
 import { useInterface } from "./use-interface"
@@ -84,19 +84,20 @@ function Output({example}:{example:Example}) {
   return <samp><span>Expected output</span><b>{example.output}</b></samp>
 }
 
-function Source({example}:{example:Example}) {
+function Source({example,copyInto}:{example:Example,copyInto?:HTMLElement|null}) {
   const {language,label,source,id} = example
   return <div className="sample-source">
-    <Snippet language={language} label={label} code={source} terminal={id==="javascript" ? runNode : undefined}/>
+    <Snippet language={language} label={label} code={source} copyInto={copyInto} terminal={id==="javascript" ? runNode : undefined}/>
     <Output example={example}/>
   </div>
 }
 
-function JavaScriptSetup({example,guide}:{example:Example,guide:boolean}) {
+function JavaScriptSetup({example,guide,copyInto}:{example:Example,guide:boolean,copyInto?:HTMLElement|null}) {
   return <>
     <p className="prerequisites">Use Node.js 22+ and curl. Paste into Bash or Zsh in an empty folder.</p>
-    <p className="preset-note">Uses a fresh key and the preset <code>{example.output}</code>. Edits stay out of the code.</p>
-    <Source example={example}/>
+    <p className="preset-note">This example uses a fresh key and <code>{example.output}</code>. The code never includes your edits.</p>
+    <Source example={example} copyInto={copyInto}/>
+    {copyInto!==undefined && <p className="field-note">The <code>field</code> string identifies the tenant, alert and email column. The app uses the same string to read the address back.</p>}
     <p className="file-option"><strong>Run from files</strong> Save <a href="./senuelo.mjs" download>senuelo.mjs</a> and <ExampleFile file={example}/> together. Run <code>{example.command}</code>.</p>
     <div className="next-example">
       <a data-continue href={(guide ? "" : "./guides.html")+"#separate-rows"}>Find the rows in a shared table <ArrowRightIcon size={16} aria-hidden="true"/></a>
@@ -179,6 +180,43 @@ export function Installer({field,count,programs,selection,children,guide=false}:
     {guide && (active==="javascript" || active==="shell") &&
       <details id="source-setup"><summary>Set up the source examples</summary><Checkout/></details>}
     {children}
+  </section>
+}
+
+// The landing example always uses a public fixture, even after editing the demo.
+export function Quickstart({field,count}:{field:Field,count:number}) {
+  const {examples,separate} = usePrograms(field,count)
+  const {language,choose} = useInterface(examples,()=>{})
+  const [copyInto,setCopyInto] = useState<HTMLDivElement|null>(null)
+  return <section id="start" className="install" aria-labelledby="install-title">
+    <h2 id="install-title">Examples by language</h2>
+    <p>Choose a language and copy the code to encrypt and read back the sample email.</p>
+    <Tabs id="examples" className="interfaces" value={language} onValueChange={id=>choose(id)}>
+      <div className="language-bar">
+        <TabsList aria-label="Language, CLI or database">
+          {examples.map(({id,name})=><TabsTrigger key={id} value={id}>{id==="shell" ? "Shell" : name}</TabsTrigger>)}
+        </TabsList>
+        <div className="example-copy" ref={setCopyInto}/>
+      </div>
+      {examples.map(item=><TabsContent key={item.id} value={item.id}>
+        {item.id==="javascript"
+          ? <JavaScriptSetup example={{...item,...separate}} guide={false} copyInto={copyInto}/>
+          : <>
+            <p className="preset-note">This example uses <code>{field.value}</code> and stores the four encrypted entries in one packed v2 record.</p>
+            <div className="spread">
+              <div className="run-example">
+                <NativeSetup example={item} guide={false}/>
+                <a className="text-link" href={"./guides.html#start-"+item.id}>
+                  {item.name} guide <ArrowUpRightIcon size={16} aria-hidden="true"/>
+                </a>
+              </div>
+              <Source example={item} copyInto={copyInto}/>
+            </div>
+          </>}
+      </TabsContent>)}
+    </Tabs>
+    <noscript><p><a href={repo+"/blob/main/docs/wiki/Examples.md"}>All seven examples with setup instructions</a></p></noscript>
+    <Compatibility guide={false}/>
   </section>
 }
 

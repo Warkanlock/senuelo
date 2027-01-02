@@ -8,9 +8,10 @@
 
 **Try it**
 
-- [Run order 84 in Node.js](Home.md#run-the-phone-example)
+- [Run a pickup notification in Node.js](Home.md#run-the-phone-example)
 - [Run the six presets](Use-cases.md#run-the-six-presets)
-- [Browser demo](https://blog.ignaciobrasca.com/senuelo/#demo)
+- [Inspect an encrypted email](https://blog.ignaciobrasca.com/senuelo/#demo)
+- [Field explorer](https://blog.ignaciobrasca.com/senuelo/lab.html)
 - [Separate PostgreSQL logins](Storage.md#try-separate-postgresql-logins)
 - [Search use cases](https://blog.ignaciobrasca.com/senuelo/guides.html#when)
 - [Choose an interface](https://blog.ignaciobrasca.com/senuelo/#start)

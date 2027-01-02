@@ -314,7 +314,6 @@ thead th { font-weight:600; }
 caption { text-align:left; }
 table+p { margin-top:1rem; }
 footer { padding:2rem 0; }
-#access { display:grid; align-items:start; gap:2rem; grid-template-columns:2fr 1fr 1fr 1fr; }
 footer a { text-decoration:none; }
 footer a:hover { text-decoration:underline; }
 .doc-header,.doc-header nav,.manual-page footer {
@@ -366,7 +365,6 @@ footer a:hover { text-decoration:underline; }
   h2 { font:var(--heading-3); }
   .spread { grid-template-columns:repeat(2,minmax(0,1fr)); gap:2rem; }
   .flow { padding:1rem; }
-  #access { grid-template-columns:1fr 1fr; }
 }
 @media (max-width:50rem) {
   .spread { grid-template-columns:minmax(0,1fr); gap:2rem; }
@@ -382,7 +380,6 @@ footer a:hover { text-decoration:underline; }
   .flow { padding:1rem .5rem; }
   table { font-size:.75rem; }
   th,td { padding-inline:.125rem; overflow-wrap:anywhere; }
-  #access { gap:1.5rem 1rem; }
 }
 @media (max-width:22rem) {
   .scenarios > [data-slot="tabs-list"] button { font:var(--data); }

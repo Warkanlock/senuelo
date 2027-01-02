@@ -20,7 +20,7 @@ fonts = {
     "geist-mono": "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2",
 }
 example = site / "verify-email"
-previous_card = "share-106ffe339e7c3aa4.png"
+previous_cards = ("share-106ffe339e7c3aa4.png", "share-0a7d4891c4921a03.png")
 
 
 def check_examples():
@@ -69,6 +69,9 @@ def check_bundle(output):
         "index.html",
         "home.js",
         "home.css",
+        "lab.html",
+        "lab.js",
+        "lab.css",
         "explorer.html",
         "storage.html",
         "guides.html",
@@ -84,7 +87,7 @@ def check_bundle(output):
         "rows.mjs",
         "404.html",
         "share.png",
-        previous_card,
+        *previous_cards,
         card_name(public_bytes(site / "share.png")),
         "locations.svg",
         "licenses.txt",
@@ -183,13 +186,14 @@ def check_pages(output):
 
 
 def stage_card(output):
-    # Cached links can still request the old digest. Only copy this named image.
-    old = public_bytes(site / previous_card)
-    if card_name(old) != previous_card:
-        raise SystemExit("The previous social image must keep its original bytes")
+    # Old social links are content-addressed. Only retain the named originals.
+    for name in previous_cards:
+        old = public_bytes(site / name)
+        if card_name(old) != name:
+            raise SystemExit(f"{name} must keep its original bytes")
+        (output / name).write_bytes(old)
     image = public_bytes(site / "share.png")
     card = card_name(image)
-    (output / previous_card).write_bytes(old)
     (output / "share.png").write_bytes(image)
     (output / card).write_bytes(image)
     for name in ("index.html", "guides.html"):
@@ -203,7 +207,7 @@ def stage_card(output):
 def stage_assets(output):
     stage_card(output)
     (output / "404.html").write_bytes(public_bytes(site / "404.html"))
-    for name in ("home.css", "guides.css"):
+    for name in ("home.css", "lab.css", "guides.css"):
         (output / name).write_bytes(public_bytes(site / "src" / name))
     (output / "senuelo.svg").write_bytes(public_bytes(root / "docs/assets/senuelo.svg"))
     notices = [
@@ -228,6 +232,7 @@ def stage_assets(output):
     # Keep the rendered HTML and its browser code in sync across CDN updates.
     for page, assets in (
         ("index.html", ("style.css", "home.css", "home.js")),
+        ("lab.html", ("style.css", "lab.css", "lab.js")),
         ("guides.html", ("style.css", "guides.css", "guides.js")),
         ("spec/index.html", ("style.css", "spec/reader.css", "spec/reader.js")),
     ):
@@ -251,7 +256,7 @@ def stage(output):
         output.mkdir()
         reference(output, build)
         for name in (
-            "index.html", "home.js", "explorer.html", "storage.html", "style.css", "locations.svg", "write.svg", "read.svg", "open.svg",
+            "index.html", "home.js", "lab.html", "lab.js", "explorer.html", "storage.html", "style.css", "locations.svg", "write.svg", "read.svg", "open.svg",
             "guides.html", "guides.js", "senuelo.mjs", "example.mjs", "phone.mjs", "workflow.mjs", "branches.mjs", "lookup.mjs", "configurable.mjs", "rows.mjs",
         ):
             (output / name).write_bytes(public_bytes(build / name))

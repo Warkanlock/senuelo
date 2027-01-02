@@ -180,8 +180,7 @@ function useSampleState() {
   return {
     field, current, programs, count, draft, decoys, saved, opened, result, error, stage, selection, ready, resetSample,
     notice:persistent ? message : "This tab couldn’t save changes. Refreshing may lose your sample.",
-    // The guides and landing page start with different examples. A reader
-    // can pick a language before ever editing the initial guide draft.
+    // A reader may choose a language before editing the initial guide draft.
     continueExample() { if (!saved) setDraftActive(true) },
     changeField:reset, changeCount, advance, run, viewStored,
     edit(text:string) {

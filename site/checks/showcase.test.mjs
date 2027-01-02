@@ -48,13 +48,13 @@ test("A late clipboard response belongs only to the source that was copied",asyn
   await page.goto("https://example.invalid/index.html#start")
   const snippet = page.locator("#start .snippet").first()
   for (const outcome of ["resolve","reject"]) {
-    await snippet.getByRole("button",{name:/Copy commands/}).click()
+    await page.getByRole("button",{name:/Copy example/}).click()
     await snippet.getByRole("button",{name:"Show JavaScript only"}).click()
     await page.evaluate(async outcome=>{
       window.pending[outcome]()
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
     },outcome)
-    assert.doesNotMatch(await snippet.innerText(),/Copied|Use the copy shortcut/)
+    assert.doesNotMatch(await page.locator(".example-copy").innerText(),/Copied|Use the copy shortcut/)
     assert.equal(await page.evaluate(()=>getSelection().toString()),"")
     await snippet.getByRole("button",{name:"Show terminal commands"}).click()
   }
@@ -126,7 +126,7 @@ test("All seven interfaces copy and download the current example", async t=>{
   await button("Play examples").waitFor()
 })
 
-test("Changing the use case updates every file across the landing page and guides",async t=>{
+test("Changing the use case updates every file across the field explorer and guides",async t=>{
   const browser = await chromium.launch({channel:"chrome"})
   t.after(()=>browser.close())
   const page = await browser.newPage({offline:true,reducedMotion:"reduce",viewport:{width:390,height:844}})
@@ -164,7 +164,7 @@ test("Changing the use case updates every file across the landing page and guide
     }
     return source
   }
-  await page.goto(origin+"/index.html#demo")
+  await page.goto(origin+"/lab.html#demo")
   for (const row of ["supplier","integration","alert","member","deploy","order"]) {
     await page.locator(".case-picker select:enabled").selectOption(row)
     const value=await page.locator("#demo-value").inputValue()
@@ -180,7 +180,7 @@ test("Changing the use case updates every file across the landing page and guide
       const program=await check(packed,name==="CLI"?"Shell":name,context,value,decoys)
       if(name!=="JavaScript") assert.equal(program,expected.get(name))
     }
-    await page.locator("header").getByRole("link",{name:"Try the demo"}).click()
+    await page.locator("header").getByRole("link",{name:"Field explorer"}).click()
     await page.locator(".case-picker select:enabled").waitFor()
     assert.equal(await page.locator("#demo-value").inputValue(),edited)
   }
@@ -211,7 +211,7 @@ for(const width of [1440,390]) test("The interface follows a use case across pag
     await active("#packed-examples",name==="CLI" ? "Shell" : name==="In place" ? "Rust" : name)
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   }
-  await page.goto(origin+"/#demo")
+  await page.goto(origin+"/lab.html#demo")
   await page.locator(".case-picker select:enabled").selectOption("supplier")
   const reference=await page.locator("#demo .film-source dd code").first().innerText()
   await tab("#start","JavaScript").press("ArrowRight")
@@ -228,7 +228,7 @@ for(const width of [1440,390]) test("The interface follows a use case across pag
   await guide("SQLite")
   await tab("#packed-examples","C").click()
   await guide("C")
-  await page.locator("header").getByRole("link",{name:"Try the demo"}).click()
+  await page.locator("header").getByRole("link",{name:"Field explorer"}).click()
   await active("#start","C")
   await page.reload()
   await active("#start","C")
@@ -255,7 +255,7 @@ for(const width of [1440,390]) test("The interface follows a use case across pag
   await tab("#examples","In place").click()
   await page.reload()
   await guide("In place")
-  await page.locator("header").getByRole("link",{name:"Try the demo"}).click()
+  await page.locator("header").getByRole("link",{name:"Field explorer"}).click()
   await active("#start","Rust")
   await page.locator("#start").getByRole("link",{name:"Integration guides"}).click()
   await guide("In place")
@@ -265,7 +265,7 @@ for(const width of [1440,390]) test("The interface follows a use case across pag
   await guide("PostgreSQL")
   assert.equal(await page.locator("#examples samp b").first().innerText(),"+12025550142")
   await tab("#examples","JavaScript").click()
-  await page.locator("header").getByRole("link",{name:"Try the demo"}).click()
+  await page.locator("header").getByRole("link",{name:"Field explorer"}).click()
   await active("#start","JavaScript")
   await page.locator(".case-picker select:enabled").waitFor()
   assert.equal(await page.locator("#demo-value").inputValue(),"+12025550142")
@@ -288,7 +288,7 @@ test("Guide-first selection, invalid preferences and denied storage",async t=>{
   })
   await page.goto(origin+"/guides.html#start")
   await page.locator("#examples").getByRole("tab",{name:"Python"}).click()
-  await page.locator("header").getByRole("link",{name:"Try the demo"}).click()
+  await page.locator("header").getByRole("link",{name:"Field explorer"}).click()
   await page.locator('#start a[download="sample_order.py"]').waitFor()
   assert.equal(await page.locator("#demo-value").inputValue(),"+12025550142")
   await page.evaluate(()=>sessionStorage.setItem("senuelo.examples.interface","missing"))

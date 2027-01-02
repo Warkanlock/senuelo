@@ -6,7 +6,7 @@ Use Señuelo when a service must recover a value later and other systems can wor
 
 ## Run the six presets
 
-Choose an example in the [queue test](https://blog.ignaciobrasca.com/senuelo/#when). Select **Test message** to compare the report and queue with the worker’s result. Edit the JSON or try a failure. For pickup alerts, **Include phone** stops the job before lookup. **Try ID 85** finds no matching rows. **Omit one row** finds three of four. Each failure offers a retry.
+Choose an example in the [field explorer](https://blog.ignaciobrasca.com/senuelo/lab.html#when). Select **Test message** to compare the report and queue with the worker’s result. Edit the JSON or try a failure. For pickup alerts, **Include phone** stops the job before lookup. **Try ID 85** finds no matching rows. **Omit one row** finds three of four. Each failure offers a retry.
 
 Run the original preset locally with `node workflow.mjs` and the argument below. [Get both files](Home.md#run-the-phone-example) first. Each example checks a wrong ID and a missing row without contacting an external service.
 

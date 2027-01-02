@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 import { CheckIcon, CopyIcon } from "@phosphor-icons/react/ssr"
 import { createLowlight } from "lowlight"
 import type { RootContent } from "hast"
@@ -39,10 +40,10 @@ function token(node: RootContent, index: number): ReactNode {
 }
 
 type SnippetProps = {
-  label:string, code:string, language:SnippetLanguage, preview?:string,
+  label:string, code:string, language:SnippetLanguage, preview?:string, copyInto?:HTMLElement|null,
   terminal?:{before:string,after:string}}
 
-export function Snippet({label, code, language, preview, terminal}: SnippetProps) {
+export function Snippet({label, code, language, preview, terminal, copyInto}: SnippetProps) {
   const [showSource, setShowSource] = useState(false)
   const visible = preview && !showSource ? preview : code
   const content = useMemo(() => highlighter.highlight(language, visible).children.map(token), [visible, language])
@@ -78,15 +79,17 @@ export function Snippet({label, code, language, preview, terminal}: SnippetProps
       setStatus("Use the copy shortcut")
     }
   }
+  const copyButton = <Button variant="ghost" type="button" onClick={copy}
+    aria-label={(copyInto ? "Copy example" : action)+" ("+label+")"}>
+    {status === "Copied" ? <CheckIcon aria-hidden="true" size={15}/> : <CopyIcon aria-hidden="true" size={15}/>}
+    <span role="status">{status || (copyInto ? "Copy example" : "Copy")}</span>
+  </Button>
   return <div className="snippet" data-language={language}>
     <div><span>{commands ? "Bash / Zsh" : label}</span>
       {terminal && <button type="button" className="snippet-toggle" onClick={toggle}>
         <span className="toggle-prefix">Show </span>{commands ? "JavaScript only" : "terminal commands"}
       </button>}
-      <Button variant="ghost" type="button" onClick={copy} aria-label={action+" ("+label+")"}>
-        <span role="status">{status || "Copy"}</span>
-        {status === "Copied" ? <CheckIcon aria-hidden="true" size={15}/> : <CopyIcon aria-hidden="true" size={15}/>}
-      </Button>
+      {copyInto ? createPortal(copyButton,copyInto) : copyButton}
     </div>
     <pre ref={ref} tabIndex={0} className={commands && "language-bash"}>
       {commands && <span className="terminal-line">{commands.before}</span>}
