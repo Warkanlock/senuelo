@@ -30,6 +30,15 @@ export const integrationToken = {
   use:"An engineer schedules a rotation by integration ID. The rotation worker retrieves the current token to request a replacement. The queue and job history never need the token."
 }
 
+export const emailField = {
+  name:"Email", value:"alerts@example.org", decoys:["lee@example.net","jobs@example.com","info@cove.example"],
+  extra:(i:number)=>`alias${i+1}@example.org`,
+  scenario:"Email delivery", row:"alert", id:31, field:"email", column:"alerts.email_ref",
+  messageKey:"alert_id", worker:"Mail worker",
+  heading:"Retry alerts without copying addresses",
+  use:"An email provider goes offline. Operators can reschedule failed alerts by ID. The authorized mail worker retrieves each address when the provider comes back online."
+}
+
 // The pickup example uses the same test data and field identity as pickup.rs.
 export const fields = [
   {
@@ -38,7 +47,7 @@ export const fields = [
     scenario:"Pickup alerts", row:"order", id:84, field:"pickup-phone", column:"orders.pickup_phone_ref",
     messageKey:"order_id", worker:"Notification worker",
     heading:"Keep phone numbers out of the queue",
-    use:"The SMS provider times out. Support retries the job by order ID. Even a full export of the orders table shows a reference in the phone column. The authorized worker recovers the number when it sends the text."
+    use:"A shop needs to resend a pickup text. The queue holds the order number. The notification service looks up the phone number when it sends the text."
   },
   {
     name:"API token", value:"deploy_7mQ2kL", decoys:["deploy_b4X9vS","deploy_a2J6cW","deploy_h5R8tK"],
@@ -49,14 +58,7 @@ export const fields = [
     use:"A deployment times out. An engineer can inspect the job history and retry by ID. The authorized runner retrieves the API token just before it contacts the deployment service."
   },
   memberNumber,
-  {
-    name:"Email", value:"alerts@example.org", decoys:["lee@example.net","jobs@example.com","info@cove.example"],
-    extra:(i:number)=>`alias${i+1}@example.org`,
-    scenario:"Email delivery", row:"alert", id:31, field:"email", column:"alerts.email_ref",
-    messageKey:"alert_id", worker:"Mail worker",
-    heading:"Retry alerts without copying addresses",
-    use:"An email provider goes offline. Operators can reschedule failed alerts by ID. The authorized mail worker retrieves each address when the provider comes back online."
-  },
+  emailField,
   supplierAccount,
   integrationToken
 ]

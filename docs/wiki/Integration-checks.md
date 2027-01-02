@@ -33,16 +33,16 @@ Even with three decoys, the configurable and fixed-count formats have different 
 
 ## Follow a supplier payment
 
-1. Choose **Supplier payments** in the [queue test](https://blog.ignaciobrasca.com/senuelo/#when) and select **Test message**. Check that the invoice register omits the account number. The payment service gets `ACCT-4827`.
+1. Choose **Supplier payments** in the [field explorer](https://blog.ignaciobrasca.com/senuelo/lab.html#when) and select **Test message**. Check that the invoice register omits the account number. The payment service gets `ACCT-4827`.
 2. Select **Try ID 43**. Expect zero matches. **Retry ID 42** returns the account. **Omit one row** stops the worker after three matches. Select **Fetch all 4 rows** to recover.
 3. Select **Edit the sample** or **Return to demo** if the sample is already open. Note the reference for supplier 42 and the account number `ACCT-4827`.
 4. Select **Recover value**. Open **See how the key finds your value** and check that the payment service reads `suppliers.account_ref` and uses `tenant/7/supplier/42/account`.
 5. Select **Continue in guides** in the same tab. Compare the reference and decoys, then open [Try a different ID](https://blog.ignaciobrasca.com/senuelo/guides.html#use-cases). Supplier 43 should return no value. Supplier 42 should return `ACCT-4827`.
-6. Choose **Try the demo**. The reference should match. Change **Use case** to **Credential rotation**. Expect an integration token, new decoys and a different reference. The rotation worker waits for **Recover value**.
+6. Choose **Field explorer**. The reference should match. Change **Use case** to **Credential rotation**. Expect an integration token, new decoys and a different reference. The rotation worker waits for **Recover value**.
 
 ## Check separate rows
 
-In a fresh tab, enter `Testing` in the [landing demo](https://blog.ignaciobrasca.com/senuelo/#demo). Look for three variations such as `Tes-7B21C` and `C91D2-ing`. The demo uses fragments of your input to make the rows easy to follow. The library generates decoys independently.
+In a fresh tab, enter `Testing` in the [field editor](https://blog.ignaciobrasca.com/senuelo/lab.html#demo). Look for three variations such as `Tes-7B21C` and `C91D2-ing`. The demo uses fragments of your input to make the rows easy to follow. The library generates decoys independently.
 
 Before you select **Recover value**, confirm the service shows **Ready to recover** and the graph hides the labels. Select **Recover value** to see the result. Choose **Replay** to follow the read. Select **Find rows** to pause on the matches. **Open rows** shows which values are decoys after verification. **Return** sends only `Testing` to the app. Replay the read and confirm the same rows match. With reduced motion enabled, choose **View steps** after recovery. The walkthrough starts at **Reference** and waits for you to choose each step.
 
@@ -54,7 +54,7 @@ Open the [storage comparison](https://blog.ignaciobrasca.com/senuelo/guides.html
 
 Choose **Save and compare** if prompted. Select **Separate rows** and then **Read field**. With three decoys, the service fetches four of eight rows and returns one value. Choose **Show database copy** to remove the service annotations. Then select **Try a missing row**. Expect `Incomplete record. No value returned.`
 
-In [Choose decoys](https://blog.ignaciobrasca.com/senuelo/guides.html#sample), select **Change decoy count** and increase the count to five. The guide keeps the value and the first three decoys, adds two more and writes a new reference. Select **Try the demo** in the same tab. Check that the new reference matches and the two records share a table of 12 encrypted rows. In **Trace the encrypted rows**, select **Decoys** to compare all five values.
+In [Choose decoys](https://blog.ignaciobrasca.com/senuelo/guides.html#sample), select **Change decoy count** and increase the count to five. The guide keeps the value and the first three decoys, adds two more and writes a new reference. Select **Field explorer** in the same tab. Check that the new reference matches and the two records share a table of 12 encrypted rows. In **Trace the encrypted rows**, select **Decoys** to compare all five values.
 
 To switch fields, select **Reset sample** in any interactive guide. Choose **API token**, enter `demo_8142` and select **Encrypt**. Return to the demo and check the reference again. If you return with a valid draft before selecting **Encrypt**, the demo creates its first reference.
 

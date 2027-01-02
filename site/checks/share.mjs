@@ -1,4 +1,4 @@
-// Render the share image from a staged homepage. Keep the artboard out of the public bundle.
+// Render the social preview from a staged homepage. Keep the artboard out of the public bundle.
 import { writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -15,37 +15,34 @@ try {
   await page.route("**/*", route=>{
     const url = new URL(route.request().url())
     if (!url.href.startsWith(origin)) return route.abort()
-    if (url.pathname.endsWith(".js")) return route.fulfill({body:"",contentType:"text/javascript"})
     return route.fulfill({path:join(root,url.pathname.slice("/senuelo/".length) || "index.html")})
   })
   await page.goto(origin)
+  await page.locator("#demo .db-row").last().waitFor()
   await page.evaluate(()=>{
-    const board = document.createElement("section")
+    const board = document.createElement("div")
+    board.className = "landing cover"
     const copy = document.createElement("div")
-    const purpose = document.createElement("p")
-    purpose.textContent = document.querySelector(".purpose").firstChild.textContent
-    copy.append(document.querySelector(".mast .brand"),document.querySelector(".hero h1"),purpose)
-    board.append(copy,document.querySelector(".habitat .pond"))
+    copy.append(document.querySelector(".mast .brand"),document.querySelector(".hero h1"))
+    board.append(copy,document.querySelector("#demo"))
     document.body.replaceChildren(board)
   })
   await page.addStyleTag({content:`
-    section { display:grid; width:1200px; height:630px; padding:0 48px 0 68px;
-      grid-template-columns:500px 1fr; align-items:center; background:var(--paper); }
-    .brand { width:fit-content; gap:13px; color:var(--ink); font:580 38px/1.2 var(--display); }
-    .brand img { width:44px; height:44px; }
-    h1 { margin:42px 0 35px; font:550 73px/1.06 var(--display); letter-spacing:-.046em;
-      text-wrap:balance; color:var(--ink); }
-    p { color:var(--signal); font:470 25px/1.3 var(--display); letter-spacing:-.022em; }
+    .cover { display:grid; width:1200px; height:630px; padding:0 52px 0 60px;
+      grid-template-columns:1fr 542px; gap:38px; align-items:center; background:var(--paper); }
+    .cover .brand { width:fit-content; gap:13px; font-size:36px; }
+    .cover .brand img { width:46px; height:46px; }
+    .cover h1 { margin:36px 0 16px; font-size:68px; line-height:1.07; }
   `})
   await page.evaluate(async()=>{
-    await document.fonts.load("550 73px Manrope")
     await document.fonts.ready
     await document.querySelector(".brand img").decode()
-    if (!document.fonts.check("550 73px Manrope") || document.querySelectorAll(".pond button").length!==4) {
-      throw Error("Expected the local font and four ducks")
+    if (!document.fonts.check("600 68px Manrope") || document.querySelectorAll(".db-row").length!==4 ||
+        document.querySelector(".email-result") || document.querySelector("#sample-email").value!=="alerts@example.org") {
+      throw Error("Expected the local font, sample email and four encrypted rows")
     }
   })
-  const png = await page.locator("section").screenshot({animations:"disabled"})
+  const png = await page.locator(".cover").screenshot({animations:"disabled"})
   await writeFile(output,png,{flag:"wx"})
 } finally {
   await browser.close()

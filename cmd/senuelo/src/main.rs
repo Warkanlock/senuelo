@@ -5,10 +5,14 @@ use std::process::ExitCode;
 
 fn main() -> ExitCode {
     #[cfg(unix)]
-    if unix::run().is_ok() {
-        return ExitCode::SUCCESS;
-    } else {
-        eprintln!("senuelo: field operation failed");
+    match unix::run() {
+        Ok(()) => return ExitCode::SUCCESS,
+        // Nothing ran, so the message can name the mistake.
+        Err(error) if error.is::<unix::UsageError>() => {
+            eprintln!("senuelo: {error}");
+            return ExitCode::from(2);
+        }
+        Err(_) => eprintln!("senuelo: field operation failed"),
     }
 
     #[cfg(not(unix))]

@@ -1,9 +1,3 @@
-import { memo, useRef, useState } from "react"
-import { ArrowCounterClockwiseIcon, KeyIcon } from "@phosphor-icons/react/ssr"
-import { Marsh } from "./marsh"
-
-const ducks = [[247,51],[109,156],[340,213],[171,317]]
-
 export function DuckArt() {
   return <defs>
       <pattern id="etch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(33)"><path d="M0 0V3" strokeWidth="2.5"/></pattern>
@@ -34,62 +28,4 @@ export function DuckArt() {
         <path d="M-10 93Q4 85 28 84M12 81l17-3M183 88q55 7 46 23M178 140q48-9 61-23M-7 121q10 15 48 23M36 148l18 3M47 145q71 10 124-6M68 151q26 2 45 1"/>
       </g>
     </defs>
-}
-
-const Pond = memo(function Pond() {
-  return <svg viewBox="0 0 640 490" aria-hidden="true">
-    <DuckArt/>
-    <g className="shallows">
-      <path id="shoreline" d="M139 103C62 112 9 142 56 187C98 227 91 236 57 270C1 326 50 388 141 386C173 385 157 453 270 470C382 486 434 437 486 430C561 421 643 368 594 302C558 253 634 213 591 162C547 110 502 103 386 103Z"/>
-      <use href="#shoreline" transform="translate(12 10) scale(.96 .945)"/>
-      <use href="#shoreline" transform="translate(26 19) scale(.92 .89)"/>
-      <use href="#shoreline" transform="translate(39 29) scale(.88 .84)"/>
-    </g>
-    <Marsh/>
-    <g className="water">
-      {ducks.map(([x,y])=><use key={x} href="#wake" x={x} y={y}/>)}
-    </g>
-  </svg>
-})
-
-// The four-duck illustration can reveal a position only for a four-slot sample.
-export function Ducks({reference,count,onUseKey}:{reference?:string,count:number,onUseKey:()=>number|undefined}) {
-  const first = useRef<HTMLButtonElement>(null)
-  // An edit invalidates the guess, but the etched scene can stay mounted.
-  const [guess,setGuess] = useState<{reference?:string,attempts:number,real?:number}>()
-  const attempts = guess && guess.reference===reference ? guess.attempts : 0
-  const real = attempts ? guess?.real : undefined
-  const playable = !!reference && count+1===ducks.length
-  function reset() {
-    setGuess(undefined)
-    requestAnimationFrame(()=>first.current?.focus())
-  }
-  return <div role={playable ? "group" : undefined} aria-label={playable ? "Find the real duck" : undefined}>
-    <div className="pond">
-      <Pond/>
-      {ducks.map(([x,y],i)=><button type="button" key={i} ref={i===0 ? first : undefined}
-        aria-label={"Duck "+(i+1)} disabled={!playable || real!==undefined} onClick={()=>setGuess({reference,attempts:attempts+1})}
-        style={{left:x/640*100+"%", top:y/490*100+"%"}} className={i===real ? "alive" : undefined}>
-        <svg viewBox="0 0 200 120" aria-hidden="true">
-          <ellipse className="ripple" cx="98" cy="104" rx="93" ry="14"/>
-          <use href="#duck"/>
-          <use href="#wing"/>
-        </svg>
-        {i===real && <span aria-hidden="true">Quack!</span>}
-      </button>)}
-    </div>
-    <div className="duck-prompt">
-      {!reference ? <a href="#demo">Try the editable sample</a> :
-      count+1!==ducks.length ? <a href="#demo">Follow all {count+1} ducks in your sample</a> : <>
-        <span role="status" aria-atomic="true">
-          <span key={attempts}>{real!==undefined ? `Duck ${real+1} is the real one.` :
-            attempts ? "You can’t tell without the key." : "Can you spot the real duck?"}</span>
-        </span>
-        {attempts>0 && <button type="button" onClick={real!==undefined ? reset : ()=>setGuess({reference,attempts,real:onUseKey()})}>
-          {real===undefined ? <><KeyIcon size={18} aria-hidden="true"/>Use the key</> :
-            <><ArrowCounterClockwiseIcon size={18} aria-hidden="true"/>Reset</>}
-        </button>}
-      </>}
-    </div>
-  </div>
 }

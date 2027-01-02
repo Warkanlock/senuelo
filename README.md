@@ -4,35 +4,37 @@
 
 # Señuelo
 
-**Keep secrets out of reports and queues.**
+**Encrypt database fields with decoys.**
 
-[Try order 84](https://blog.ignaciobrasca.com/senuelo/) · [Install](#getting-started) · [Examples](#examples-by-language) · [Guides](https://blog.ignaciobrasca.com/senuelo/guides.html) · [Specification](https://blog.ignaciobrasca.com/senuelo/spec/)
+[Try the email demo](https://blog.ignaciobrasca.com/senuelo/#demo) · [Run an example](https://blog.ignaciobrasca.com/senuelo/#start) · [Install](#getting-started) · [Guides](https://blog.ignaciobrasca.com/senuelo/guides.html) · [Specification](https://blog.ignaciobrasca.com/senuelo/spec/)
 
 </div>
 
-Support can retry a pickup text with order ID **84**. Finance can count the **$120** sale. The phone number stays out of both jobs. Señuelo puts a random reference on the order and encrypts the number alongside decoys in a separate table. The notification worker recovers the number with a key kept outside the database.
+Señuelo stores a reference in place of a sensitive field. For an email address, the app can put the original and three made-up addresses in a second table. Each row encrypts both the address and its label. Someone reading the table sees four rows of the same size. The app uses its key to check all four and return the original.
 
-**Alpha.** The [protocol](SPEC.md) awaits independent review. Read the [limits](#how-safe-is-it) and [report concerns privately](SECURITY.md#report-a-concern).
+Señuelo is in alpha. Use sample data while you evaluate it. Read the [limits](#how-safe-is-it) and [report concerns privately](SECURITY.md#report-a-concern).
 
 ## Try one field
 
-Choose **Run order 84** on the [homepage](https://blog.ignaciobrasca.com/senuelo/). It runs in this tab and sends no text. To get the same five lines locally, start in an empty folder with Node.js 22 or later and curl.
+Open the [email demo](https://blog.ignaciobrasca.com/senuelo/#demo). Expand any row to inspect the stored bytes. Choose **Read with app key** to see which row contains `alerts@example.org`. Encrypt the sample again to get a fresh reference and four new rows.
+
+To run the same example locally, paste these commands into Bash or Zsh in an empty folder. You’ll need Node.js 22 or later and curl.
 
 ```sh
 curl -fsSLO https://blog.ignaciobrasca.com/senuelo/senuelo.mjs &&
-  curl -fsSLO https://blog.ignaciobrasca.com/senuelo/workflow.mjs &&
-  node workflow.mjs order
+node --input-type=module <<'JS'
+import { generateKey, encrypt, recover } from "./senuelo.mjs"
+
+const key = generateKey()
+const field = "tenant/7/alert/31/email"
+const decoys = ["lee@example.net", "jobs@example.com", "info@cove.example"]
+const { reference, rows } = encrypt(key, field, "alerts@example.org", decoys)
+
+console.log(recover(key, field, reference, decoys.length, rows))
+JS
 ```
 
-```text
-Report  {"order_id":84,"amount_usd":120}
-Queue   {"order_id":84}
-Notification worker  +12025550142
-Wrong ID 85  No value returned
-Missing row  No value returned
-```
-
-The [program](site/src/workflow.ts) creates a temporary key and four encrypted rows. Try **Include phone** in the [queue test](https://blog.ignaciobrasca.com/senuelo/#when). The app rejects the extra field before lookup. A wrong ID finds no rows. A missing row leaves three of four. Both reads stop. [Edit a sample](https://blog.ignaciobrasca.com/senuelo/#demo) or run `node workflow.mjs supplier` for an invoice. Other presets are `member`, `integration`, `deploy` and `alert`.
+The program prints `alerts@example.org`. The `field` string identifies the tenant, alert and email column. Use the same string, key and decoy count to read the address back. This example creates a temporary key and sends no email.
 
 ## Getting started
 
@@ -73,7 +75,9 @@ git clone --branch v1.0.0 https://github.com/Warkanlock/senuelo.git
 
 ## Examples by language
 
-The first five programs recover the pickup phone from a packed v2 record. The two database programs read a billing email. Each link includes the command and the checked program or read transaction.
+To run the email demo in any of the seven languages or interfaces below, use the [browser examples](https://blog.ignaciobrasca.com/senuelo/#start).
+
+The following integration guides use two other examples. The first five programs recover a pickup phone number from a packed v2 record. The two database programs read a billing email. Each link includes the command and the checked program or read transaction.
 
 | Example | What you need | Expected result |
 | --- | --- | --- |
@@ -89,11 +93,27 @@ The browser and `workflow.mjs` use **separate rows**. [Compare the two layouts](
 
 ## How it works
 
-1. The writer stores a random 32-byte [reference](GLOSSARY.md) on order 84. It grants no permission and contains no part of the phone number.
-2. In the same transaction, the writer saves four shuffled, encrypted entries. One holds the phone number. Three hold fictional numbers called decoys. Each entry includes its encrypted role.
-3. The application authorizes the job. The worker uses its key, the reference, the [field context](SPEC.md#23-field-context) and the configured count to find all four rows. It checks every entry before returning the original.
+1. The app replaces the email address with a random 32-byte [reference](GLOSSARY.md). The reference contains no part of the address.
+2. In the same transaction, the app saves four shuffled rows. Each row encrypts an address and a label that identifies it as the original or a decoy.
+3. The app checks access. It uses its key, the reference, the [field details](SPEC.md#23-field-context) and the configured count to find all four rows. It returns the original only after checking every entry.
 
-[Follow the lookup](https://blog.ignaciobrasca.com/senuelo/#key-lookup) · [Read the architecture](docs/architecture.md) · [See the design origins](docs/prior-art.md#from-three-tables-to-a-computed-lookup)
+[Follow the email lookup](https://blog.ignaciobrasca.com/senuelo/#how) · [Read the architecture](docs/architecture.md) · [See the design origins](docs/prior-art.md#from-three-tables-to-a-computed-lookup)
+
+### Try a background job
+
+A shop sends a text when a purchase is ready for pickup. In this example, the shop recorded a $120 sale as order 84. A retry needs only that order number. The notification service looks up the phone number when it sends the text.
+
+Choose **Test message** in the [field explorer](https://blog.ignaciobrasca.com/senuelo/lab.html#when). To reproduce the result locally, save [workflow.mjs](https://blog.ignaciobrasca.com/senuelo/workflow.mjs) beside `senuelo.mjs` and run `node workflow.mjs order`. This simulation sends no texts.
+
+```text
+Report  {"order_id":84,"amount_usd":120}
+Queue   {"order_id":84}
+Notification worker  +12025550142
+Wrong ID 85  No value returned
+Missing row  No value returned
+```
+
+[Trace the four rows](https://blog.ignaciobrasca.com/senuelo/lab.html#key-lookup) or run the [program](site/src/workflow.ts) with `supplier`, `member`, `integration`, `deploy` or `alert`.
 
 ## Try separate PostgreSQL permissions
 

@@ -8,73 +8,56 @@ web
 
 ## Users
 
-**Primary: a backend developer** deciding how to keep a sensitive field out of reports, exports or queue payloads. Their service must recover the original later, while other systems can work with an ID. They are weighing Señuelo against encrypting one column or using a separate vault. They need to see who can read the value, what it costs and where the protection stops.
+Backend developers evaluating how to keep a sensitive field out of a shared database record. A reader should be able to follow a single value through a write and a read without knowing the example application.
 
-**Secondary:**
-- Security reviewers who judge the claims against the [threat model](docs/threat-model.md) and [limits](SPEC.md#84-limits).
-- Implementers who build a compatible reader or writer from the [specification](SPEC.md) and [test vectors](vectors/v2.json).
+Security reviewers and implementers can follow the [threat model](docs/threat-model.md), [specification](SPEC.md) and [test vectors](vectors/v2.json).
 
 ## Product Purpose
 
-Señuelo is database field encryption. It puts a random reference on the application row and encrypts the value alongside decoys in a separate table. An authorized worker recovers the value with a key kept outside the database.
+Señuelo is a field encryption library. An application can keep a random reference in a business record while storing the encrypted value elsewhere. Developers can encrypt a sample email, inspect each stored row, recover the address with an application key and copy a runnable example for their language.
 
-It exists so that routine work can carry an ID and leave the sensitive value behind. Support retries a text with order 84, Finance counts the $120 sale, and only the notification worker reads the phone number.
-
-Success during the alpha means developers understand it without help. The [planned test](PRODUCTION_READINESS.md#next-customer-test) gives five backend developers five minutes from the homepage with no coaching. Four of five should recover the value, explain what stays in the export and reproduce the result locally. The test has not been run.
+The [planned user test](PRODUCTION_READINESS.md#next-customer-test) gives five backend developers five minutes to inspect a row, recover the email, explain the database view and run the example. The target is four completions. The test has not run.
 
 ## Positioning
 
-The application recovers a field locally from a reference, with the reference and encrypted rows committed in one database transaction. It needs no separate vault service. The position of the original among its decoys is encrypted too.
-
-State the alternatives fairly. One encrypted column costs less and is often enough. A vault can authorize each lookup in a separate service. Decoys have no proven confidentiality gain over encrypting one padded value.
+Señuelo encrypts the original value alongside fictional values called decoys. The reader needs the key, reference, field context and configured decoy count. A successful read returns only the original. The application controls access and manages its own keys.
 
 ## Operating Context
 
-- **Evaluation:** a developer runs order 84 in the browser, then gets the same five lines from `node workflow.mjs order`. The browser demo needs no account or setup and sends no text.
-- **Adoption:** JavaScript, Python, Rust, C and a shell command, with adapters for SQLite and PostgreSQL. The CLI runs on macOS and Linux.
-- **Public surfaces:** the landing page, guides and specification on GitHub Pages, the GitHub README and wiki, and an offline specification kit.
-- **Six presets:** pickup alerts, supplier payments, membership checks, credential rotation, deployments and email delivery. Order 84 comes first.
-- **Project model:** MIT-licensed. There is no checkout, hosted service or Señuelo account.
+The browser example uses synthetic data and a temporary key. The guides cover JavaScript, Python, Rust, the command line, C, SQLite and PostgreSQL. Install instructions distinguish the source revision, library tag, CLI version and record format.
+
+The [field explorer](site/src/lab.tsx) covers six background jobs. Keep those longer exercises available from the homepage and guides. The MIT-licensed project has no hosted account or checkout.
 
 ## Capabilities and Constraints
 
-- **Status:** alpha. The protocol awaits independent review. Use synthetic data until the protocol and the deployment have been reviewed.
-- **Record formats:** v1 always uses three decoys. v2 allows 1 to 255. Tagged libraries at `v1.0.0` support v1, and `main` supports both. Software releases and record formats have separate version numbers.
-- **Layouts:** packed records or separate rows. Every read checks the full group and returns only the original. If any entry is missing or fails verification, it returns nothing.
-- **Limits to state plainly:** each value holds up to 253 bytes. Searching by the protected value needs a separate index. Counts, sizes and public fields stay visible. Live queries can reveal groups, and restoring an older backup can bring back an old value.
-- **The application owns** authorization, key storage and rotation, and backup consistency.
-- **Terms:** follow the [glossary](GLOSSARY.md). Keep the application ID, reference, lookup token and key distinct. A reference grants no access. A decoy never receives a message.
+- The separate-row layout stores one encrypted row per value. The packed layout stores a single record. Name the layout used by an example.
+- Current source supports v1 and v2. The fixed-count v1 format uses three decoys. The configurable v2 format allows 1 to 255.
+- A reference locates data. It grants no permission. A failed check must not return a value.
+- The project is in alpha. Describe what the example demonstrates and link to the documented limitations. Do not claim independent validation, extra security from decoys or suitability for production data.
+- Each value holds up to 253 bytes. Searching by the value requires an index. Counts and sizes remain visible. Queries can reveal groups and a full restore can bring back old values.
+- The application owns access control, key management, rotation and backup consistency. Use [glossary terms](GLOSSARY.md) to distinguish the application ID, reference, lookup token and key.
 
 ## Brand Commitments
 
-- **Name:** Señuelo in prose, `senuelo` in code, paths and package names. It means “decoy”.
-- **Language:** English for documentation, examples and identifiers.
-- **Headline:** “Keep secrets out of reports and queues.”
-- **Lead example:** order 84, the $120 sale and the phone number `+12025550142`.
-- **Assets:** the [wave mark](docs/assets/senuelo.svg) and the etched duck pond. The ducks are an analogy, and choosing one never discloses its role. [DESIGN.md](DESIGN.md) holds the visual system.
-- **Voice:** calm and exact. Name the person, the job and the value before the mechanism.
+Keep the name Señuelo and its existing palette. Use plain language and name each action, input and result. Explain any identifier where it first appears.
 
 ## Evidence on Hand
 
-- [Six runnable presets](docs/wiki/Use-cases.md#run-the-six-presets) with fixed expected output, each including a wrong ID and a missing row.
-- [Measured time and storage](docs/benchmarks.md) by layout, machine and decoy count.
-- [Test vectors](vectors/v2.json), including the [separate row IDs](vectors/rows-v2.json).
-- A [PostgreSQL permissions example](README.md#try-separate-postgresql-permissions) with separate writer, reporter and messenger logins.
-- A [release review](PRODUCTION_READINESS.md) that records what was and was not checked.
-- Ignacio Brasca’s 2018 essay and 2024 paper, credited as [design origins](docs/prior-art.md).
+- [Origins and changes since Figure 5 of the original essay](docs/prior-art.md#from-three-tables-to-a-computed-lookup)
+- [Email demo](site/src/email-demo.tsx) and [runnable examples](site/src/interfaces.ts)
+- [Six job presets](docs/wiki/Use-cases.md#run-the-six-presets) and [measured time and storage](docs/benchmarks.md)
+- [SQLite tutorial](docs/wiki/Getting-started.md) and [PostgreSQL permissions example](crates/senuelo-postgres/examples/permissions.rs)
+- [Specification](SPEC.md), [limits](docs/threat-model.md) and [release readiness](PRODUCTION_READINESS.md)
 
-**Absent. Do not invent:** customers, testimonials, case studies, adoption figures, an independent audit or certification, and production performance data. Demand is unknown.
+Do not invent customers, testimonials, adoption figures, audit results or production performance data.
 
 ## Product Principles
 
-1. **Show the job before the cryptography.** Start with who needs the value and who does not.
-2. **State the limit beside the claim.** Recommend one encrypted column when it is enough.
-3. **Let readers check it.** Every published result comes from a program they can run.
-4. **Fail closed and say why.** Distinguish a rejected job, a wrong ID and a missing row, and give each a recovery step.
-5. **Keep real data out.** Use synthetic values everywhere. Keep sample keys and edits out of URLs, logs and analytics.
+- Let a developer check a claim with a working example.
+- Distinguish what a database stores from what an authorized application returns.
+- Use fictional data. Keep edits, references and temporary keys out of links, logs and downloadable examples.
+- Explain the operational cost and limitations wherever a reader makes a deployment decision.
 
 ## Accessibility & Inclusion
 
-The site targets **WCAG 2.2 AA**. Conformance has not been audited, and screen readers and physical phones remain untested.
-
-Keep the existing requirements: full keyboard use, reduced motion, forced colors, text at 200%, layouts from 320px wide, and readable guides and specification without JavaScript.
+Target WCAG 2.2 AA. Check 320 px layouts and 200% text. Full conformance and assistive technology testing remain unverified. The public site supports keyboard use, reduced motion, forced colors, enlarged text and narrow screens. Keep the main explanation, source examples and document links readable without JavaScript.

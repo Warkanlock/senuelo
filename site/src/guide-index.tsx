@@ -68,7 +68,7 @@ export function GuideHeader() {
       <a className="brand" href="./"><img alt="" width="32" height="32" src="./senuelo.svg"/>Señuelo</a>
       {only ? <p className="doc-title"><a href="./guides.html">Guides</a></p> : <h1>Guides</h1>}
       <nav aria-label="Resources">
-        <a href="./#demo">Try the demo</a>
+        <a href="./lab.html#demo">Field explorer</a>
         <a className="guide-extra" href="#when">Use cases</a>
         <a href="./spec/">Spec<span>ification</span></a>
         <a className="guide-extra doc-action" href="#start">Install</a>

@@ -6,17 +6,17 @@ import { Snippet } from "./snippet"
 
 const stories:Record<string,{report:string, action:string, lead:string, secret:string}> = {
   order:{report:"Finance export",action:"Retry a pickup text",secret:"phone",
-    lead:"A failed text leaves its job in the queue. Can the worker retry with just the order ID?"},
+    lead:"A shop texts customers when an order is ready. Order 84 is a $120 purchase. Send its order number to the queue so the notification worker can look up the phone number."},
   supplier:{report:"Invoice register",action:"Pay an approved invoice",secret:"account",
-    lead:"Finance approved $860. Can the payment service find the account using just the supplier ID?"},
+    lead:"The accounts team approved an $860 payment. Send the supplier ID so the payment service can retrieve the bank account when it pays the invoice."},
   integration:{report:"Change log",action:"Rotate a credential",secret:"token",
-    lead:"The change log records every job. Can the worker rotate a token without putting it in that log?"},
+    lead:"An integration needs a new token. Send the integration ID to the rotation worker so the change log can omit the token."},
   member:{report:"Benefits report",action:"Check a member’s coverage",secret:"member_number",
-    lead:"Can the service check coverage while keeping the member number out of the benefits report?"},
+    lead:"A benefits report needs the coverage decision. Send the record ID so the eligibility service can retrieve the member number privately."},
   deploy:{report:"Deployment history",action:"Retry a deployment",secret:"token",
-    lead:"A failed deployment stays in job history. Can the runner retry without copying its API token there?"},
+    lead:"Retry a failed deployment by sending its ID. The runner retrieves the API token when it connects to the deployment service."},
   alert:{report:"Delivery report",action:"Retry an email",secret:"email",
-    lead:"Operators need to retry a failed alert. Can the mail worker find the address using just the alert ID?"}
+    lead:"Retry a failed email by sending the alert ID. The mail worker retrieves the address when it sends the message."}
 }
 const base = "https://blog.ignaciobrasca.com/senuelo/"
 function LocalRun({field,result}:{field:Field,result?:ReturnType<typeof runWorkflow>|null}) {
@@ -43,7 +43,7 @@ type Outcome =
   | {kind:"unavailable",title:string,message:string}
   | {kind:"miss",title:string,message:string,id:number,found:number,expected:number}
   | {kind:"verified",result:ReturnType<typeof runWorkflow>}
-type Attempt = {number:number, from:"hero"|"inline", outcome:Outcome}
+type Attempt = {number:number, outcome:Outcome}
 
 // The example application accepts one integer ID. The SDK never sees raw
 // queue input. Build fresh display and lookup values from the validated ID.
@@ -94,12 +94,11 @@ export function useWorkflow(sample:Field) {
     change(preset)
     return clear
   },[preset])
-  function run(next:Field,from:Attempt["from"],input=payload(next),omit=false) {
-    if (next!==field || from==="hero") change(next)
+  function run(input:string,omit=false) {
     edit(input)
-    const attempt = {from,number:++sequence.current}
+    const attempt = {number:++sequence.current}
     try {
-      const outcome = check(next,input,omit,()=>stored.current ??= prepareWorkflow(next))
+      const outcome = check(field,input,omit,()=>stored.current ??= prepareWorkflow(field))
       setLast({...attempt,outcome})
     } catch {
       clear()
@@ -148,12 +147,11 @@ function Receipt({field,attempt}:{field:Field,attempt?:Attempt}) {
 export function Workflow({field,workflow,ready,children}:{
   field:Field,workflow:ReturnType<typeof useWorkflow>,ready:boolean,children?:ReactNode
 }) {
-  const {draft,last:attempt,run,update} = workflow
+  const {draft,last:attempt,run:tryJob,update} = workflow
   const story = stories[field.row]
   const outcome = attempt?.outcome
   const result = outcome?.kind==="verified" ? outcome.result : undefined
   const region = useRef<HTMLDivElement>(null)
-  const heading = useRef<HTMLHeadingElement>(null)
   const help = "queue-hint-"+field.row
   const issue = "queue-error-"+field.row
   useLayoutEffect(()=>{
@@ -161,17 +159,9 @@ export function Workflow({field,workflow,ready,children}:{
     const frame = requestAnimationFrame(()=>{
       const block = region.current
       if (!block || !block.getClientRects().length) return
-      const hero = attempt.from==="hero"
-      if (hero) heading.current?.focus({preventScroll:true})
-      const target = block.closest("#when")
       const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)
-      if (hero && target && block.getBoundingClientRect().bottom-target.getBoundingClientRect().top+padding+
-            parseFloat(getComputedStyle(target).scrollMarginTop)<=window.innerHeight) {
-        target.scrollIntoView({block:"start"})
-        return
-      }
       const receipt = block.querySelector<HTMLElement>(".receipt")!
-      if (block.offsetHeight+padding+8<=window.innerHeight) block.scrollIntoView({block:hero ? "start" : "nearest"})
+      if (block.offsetHeight+padding+8<=window.innerHeight) block.scrollIntoView({block:"nearest"})
       else receipt.scrollIntoView({block:"start"})
       const focus = document.activeElement?.getBoundingClientRect()
       if (focus && (focus.bottom<=padding || focus.top>=window.innerHeight)) receipt.focus({preventScroll:true})
@@ -182,7 +172,6 @@ export function Workflow({field,workflow,ready,children}:{
   const note = !attempt || !outcome ? "" : outcome.kind==="verified"
     ? "Run "+attempt.number+" complete. "+field.worker+" received "+outcome.result.recovered+". Wrong ID and missing row returned no value."
     : outcome.title+". "+outcome.message
-  const tryJob = (input:string,missing=false)=>run(field,"inline",input,missing)
   const original = ()=>tryJob(payload(field))
   function action() {
     switch (outcome?.kind) {
@@ -197,7 +186,7 @@ export function Workflow({field,workflow,ready,children}:{
   return <div className="workflow">
     <div className="workflow-run" ref={region}>
       <div className="workflow-story">
-        <h3 ref={heading} tabIndex={-1}>{story.action}</h3>
+        <h3>{story.action}</h3>
         <p>{result
           ? <>The queue kept only <code>{field.messageKey}</code>. The worker used its key to recover the {field.name.toLowerCase()}.</>
           : story.lead}</p>

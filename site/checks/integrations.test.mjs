@@ -35,7 +35,7 @@ test("Example addresses survive Cloudflare delivery without JavaScript", () => {
   assert.match(page, /billing@example\.org/)
   assert.match(spec, /billing@example\.org/)
   assert.match(spec, /@example\.invalid/)
-  for (const html of [page,source(join(root,"index.html")),spec]) {
+  for (const html of [page,source(join(root,"index.html")),source(join(root,"lab.html")),spec]) {
     const exposed = html.replace(/<!--email_off-->[\s\S]*?<!--\/email_off-->/g, "")
     assert.doesNotMatch(exposed, /@example\.(?:org|invalid)\b/)
   }
@@ -109,7 +109,7 @@ test("The static guides link to the public example and identify the source check
   assert.match(element("#examples pre code").textContent,/encrypt\(key, field,/)
   assert.match(element("#examples pre code").textContent,/recover\(key, field,/)
   const home = new Window({settings:{disableJavaScriptFileLoading:true,disableCSSFileLoading:true}})
-  home.document.write(source(join(root,"index.html")))
+  home.document.write(source(join(root,"lab.html")))
   assert.equal(element("#examples pre code").textContent,home.document.querySelector("#start pre code").textContent)
   assert.equal(element("#quickstart pre").textContent,home.document.querySelector("#case-order pre").textContent)
   home.close()

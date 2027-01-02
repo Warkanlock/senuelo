@@ -1,21 +1,21 @@
 # Examples by language
 
-Use a reference to retry a pickup text. Support queues an order ID. The messaging worker checks the encrypted values and gets the phone number. The examples send no texts.
+[Run the sample email](https://blog.ignaciobrasca.com/senuelo/#start) to compare the same field across all seven interfaces. The examples below also show how a shop can send a pickup notification without placing a phone number in its job queue.
 
 [JavaScript](#javascript) · [Python](#python) · [Rust](#rust) · [Shell](#shell) · [C](#c) · [SQLite](#sqlite) · [PostgreSQL](#postgresql)
 
 ## Run the same case in another language
 
-Choose **Run order 84** on the [homepage](https://blog.ignaciobrasca.com/senuelo/). Save [workflow.mjs](https://blog.ignaciobrasca.com/senuelo/workflow.mjs) and [senuelo.mjs](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) together and run `node workflow.mjs order` on Node.js 22 or later. Finance sees the $120 sale. The queue carries order 84. The worker returns the phone number for 84. An attempt with ID 85 or an incomplete set of rows returns no value.
+In the [field explorer](https://blog.ignaciobrasca.com/senuelo/lab.html#when), choose **Pickup alerts** and select **Test message**. The example shop uses order number 84 to look up the customer’s phone just before sending the pickup text. Try a different order number or omit a row. Both reads return no phone number. To run the same job locally, save [workflow.mjs](https://blog.ignaciobrasca.com/senuelo/workflow.mjs) and [senuelo.mjs](https://blog.ignaciobrasca.com/senuelo/senuelo.mjs) together and run `node workflow.mjs order` on Node.js 22 or later.
 
-1. In the [demo](https://blog.ignaciobrasca.com/senuelo/#demo), choose **Pickup alerts**, then select **Install Señuelo**.
+1. In the [field editor](https://blog.ignaciobrasca.com/senuelo/lab.html#demo), choose **Pickup alerts**, then select **Install Señuelo**.
 2. In **JavaScript**, save the module and `sample_order_rows.mjs` together. Run `node sample_order_rows.mjs`. The service recovers `+12025550142` from separate rows.
 3. Choose **SQLite** and follow the setup commands. Save `sample_order_sqlite.rs` in `crates/senuelo-sqlite/examples/`. Run the displayed command from the repository root. The read returns the same pickup phone from a packed record.
 4. Open **Integration guides** in that tab. SQLite stays selected. [Change the count](https://blog.ignaciobrasca.com/senuelo/guides.html#sample) and return to the [language examples](https://blog.ignaciobrasca.com/senuelo/guides.html#packed-examples). Download the updated file before running it again.
 
-With tab storage available, both pages remember your last interface in this tab, including after a refresh or a trip back to the demo. A direct link to a [Python example](https://blog.ignaciobrasca.com/senuelo/guides.html#start-python) selects Python. **Reset sample** clears the saved example and keeps the interface. The guides also offer **In place**. On the landing page that choice appears as **Rust**.
+With tab storage available, both pages remember your last interface in this tab, including after a refresh or a trip back to the demo. A direct link to a [Python example](https://blog.ignaciobrasca.com/senuelo/guides.html#start-python) selects Python. **Reset sample** clears the saved example and keeps the interface. The guides also offer **In place**. On the homepage and in the field explorer that choice appears as **Rust**.
 
-Choosing an interface saves the current example and its temporary key in tab storage. The code uses the selected case’s preset value and decoys. Each run generates a new key and reference. Personal edits, browser keys and stored records stay out of copied code and downloads. The examples below use fixed inputs so they also work offline.
+The homepage keeps the sample in memory. In the field explorer and guides, choosing an interface can save the current example and its temporary key in tab storage. The code uses the selected case’s preset value and decoys. Each run generates a new key and reference. Personal edits, browser keys and stored records stay out of copied code and downloads. The examples below use fixed inputs so they also work offline.
 
 ## Choose the writer for new fields
 

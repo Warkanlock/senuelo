@@ -22,6 +22,8 @@ Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...
 
 ### Command, bindings and protocol
 
+- The CLI explains a mistyped command and exits with status 2 before it reads any file. It never repeats the input. Failed operations keep status 1 and the message `field operation failed`.
+
 - [Automatic decoys](docs/decoys.md#automatic-decoys) let a writer seal one value with a public count and a profile. Rust, JavaScript, Python, C and the source CLI support the same profiles. Existing readers and storage formats work unchanged.
 
 - [R1 recovery](protocol/recovery.md) lets two of three custodians restore an existing master key. Run the [SQLite drill](crates/senuelo-recovery/examples/stores.rs) or use `backup`, `release` and `restore` in the [source CLI](cmd/senuelo/#recover-a-key-with-two-custodians).

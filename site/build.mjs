@@ -129,6 +129,9 @@ for (const item of landing.presets) {
 }
 writeFileSync(join(output, "locations.svg"), landing.locations)
 writeFileSync(join(output, "index.html"), text("index.html").replace("<!--home-->", () => landing.html))
+writeFileSync(join(output, "lab.html"), text("lab.html").replace("<!--lab-->", () => landing.lab))
+await build({...settings, plugins: [iconWeights], entryPoints: ["src/lab-client.tsx"], outfile: join(output, "lab.js"),
+  banner: { js: text("src/https.js") }})
 await build({...settings, plugins: [iconWeights], entryPoints: ["src/home-client.tsx"], outfile: join(output, "home.js"),
   banner: { js: text("src/https.js") }})
 

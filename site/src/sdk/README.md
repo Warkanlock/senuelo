@@ -32,8 +32,8 @@ Build the field context from trusted tenant, row and field identifiers. Keep the
 
 | To compare | Run beside `senuelo.mjs` |
 | --- | --- |
-| Report, queue, worker and two failed reads | `node workflow.mjs order` with [workflow.mjs](https://blog.ignaciobrasca.com/senuelo/workflow.mjs). Compare the five lines with **Run order 84** on the [homepage](https://blog.ignaciobrasca.com/senuelo/). |
-| A separate-row example with supplied decoys | `node sample_order_rows.mjs` after downloading the [order 84 JavaScript sample](https://blog.ignaciobrasca.com/senuelo/#start). |
+| Report, queue, worker and two failed reads | `node workflow.mjs order` with [workflow.mjs](https://blog.ignaciobrasca.com/senuelo/workflow.mjs). Compare the five lines with **Test message** in the [field explorer](https://blog.ignaciobrasca.com/senuelo/lab.html#when). |
+| A separate-row example with supplied decoys | `node sample_order_rows.mjs` after downloading the [pickup example](https://blog.ignaciobrasca.com/senuelo/lab.html#start). |
 | A packed lookup by order ID | [`node lookup.mjs`](#find-the-pickup-number-by-order-id) |
 | Two independent stores | [`node branches.mjs`](#report-across-two-databases) on Node.js 22.13 or later |
 
@@ -227,15 +227,17 @@ Use these calls for older packed records with exactly three decoys.
 
 Never embed a persistent master key in a web page. Code running in the same page can access secrets used by that page.
 
-Use synthetic data in the [demo](https://blog.ignaciobrasca.com/senuelo/#demo). A fresh tab opens on order 84. Select **Recover value** to see the phone number, then **Replay** or **View steps** to follow the read. Open **Trace the encrypted rows**. **Key lookup** traces four of the eight rows shared by two orders. **Database copy** removes the service annotations.
+Use the [email demo](https://blog.ignaciobrasca.com/senuelo/#demo) to compare four encrypted rows and the address returned by **Read with app key**. The demo keeps the sample and key in memory. The [seven examples](https://blog.ignaciobrasca.com/senuelo/#start) use the preset email.
+
+Use synthetic data in the [field explorer](https://blog.ignaciobrasca.com/senuelo/lab.html#demo). A fresh tab opens on the pickup example. Select **Recover value** to see the phone number, then **Replay** or **View steps** to follow the read. Open **Trace the encrypted rows**. **Key lookup** traces four of the eight rows shared by two orders. **Database copy** removes the service annotations.
 
 Changing the value creates a fresh reference and hides the previous result. The demo may use fragments of your input for teaching. The [module generator](../../../docs/adr/0013-automatic-decoys.md) uses only the profile and count.
 
 **Continue in guides** saves the encrypted sample and temporary key in `sessionStorage` for this tab. Changing the count or selecting an interface can also save it. Same-origin scripts can read both. **Reset sample** clears them and restores the pickup example.
 
-[Install Señuelo](https://blog.ignaciobrasca.com/senuelo/#start) uses the selected preset and count. Copied code and downloads exclude your edits. Each run generates a new key and reference. The JavaScript sample uses separate rows. The [packed examples](https://blog.ignaciobrasca.com/senuelo/guides.html#packed-examples) cover the other layout.
+[Install Señuelo](https://blog.ignaciobrasca.com/senuelo/lab.html#start) in the field explorer uses the selected preset and count. Copied code and downloads exclude your edits. Each run generates a new key and reference. The JavaScript sample uses separate rows. The [packed examples](https://blog.ignaciobrasca.com/senuelo/guides.html#packed-examples) cover the other layout.
 
-In [Choose decoys](https://blog.ignaciobrasca.com/senuelo/guides.html#sample), choose a field and 1 to 255 decoys. Select **Encrypt**, then **Try the demo** in the same tab. The demo reuses the reference and rows. If you return with a valid draft, the demo creates its first reference.
+In [Choose decoys](https://blog.ignaciobrasca.com/senuelo/guides.html#sample), choose a field and 1 to 255 decoys. Select **Encrypt**, then **Field explorer** in the same tab. The demo reuses the reference and rows. If you return with a valid draft, the demo creates its first reference.
 
 For a saved sample, select **Change decoy count**. Increasing the count adds decoys and decreasing it drops the last ones. Each change creates a new reference. Following a link or refreshing the page keeps that reference.
 
