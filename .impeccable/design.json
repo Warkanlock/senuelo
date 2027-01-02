@@ -1,0 +1,452 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2027-01-02T01:20:34.259Z",
+  "title": "Design System: Señuelo",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#fdfcf8",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#262524",
+          "#434240",
+          "#63625e",
+          "#848380",
+          "#a7a6a4",
+          "#cbcac9",
+          "#eeeeee"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#101b35",
+        "tonalRamp": [
+          "#080b12",
+          "#1f2533",
+          "#384258",
+          "#536280",
+          "#77839d",
+          "#9da6b9",
+          "#c5cbd6",
+          "#edeef2"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Action blue",
+        "canonical": "#244adc",
+        "tonalRamp": [
+          "#020727",
+          "#0a1c5e",
+          "#18349b",
+          "#264dde",
+          "#517beb",
+          "#82a3f4",
+          "#b5cafb",
+          "#e7effe"
+        ]
+      },
+      "signal": {
+        "role": "primary",
+        "displayName": "Signal blue",
+        "canonical": "#2143cc",
+        "tonalRamp": [
+          "#020726",
+          "#0c1d5b",
+          "#1a3597",
+          "#2a50d7",
+          "#547ce6",
+          "#84a4f0",
+          "#b6caf8",
+          "#e8effd"
+        ]
+      },
+      "water": {
+        "role": "secondary",
+        "displayName": "Water",
+        "canonical": "#e9efff",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#23252b",
+          "#3f424c",
+          "#5d626f",
+          "#7f838e",
+          "#a3a6ae",
+          "#c8cacf",
+          "#eeeef0"
+        ]
+      },
+      "gold": {
+        "role": "tertiary",
+        "displayName": "Gold",
+        "canonical": "#ffbf39",
+        "tonalRamp": [
+          "#110a00",
+          "#322202",
+          "#573d05",
+          "#7e5b0b",
+          "#a87a0d",
+          "#c2a166",
+          "#dcc8a6",
+          "#f4eee3"
+        ]
+      },
+      "status": {
+        "role": "tertiary",
+        "displayName": "Status gold",
+        "canonical": "#ffbd38",
+        "tonalRamp": [
+          "#120900",
+          "#322202",
+          "#573d05",
+          "#7f5a0c",
+          "#a9790e",
+          "#c3a066",
+          "#dcc8a6",
+          "#f4eee3"
+        ]
+      },
+      "copy": {
+        "role": "neutral",
+        "displayName": "Copy",
+        "canonical": "#39465e",
+        "tonalRamp": [
+          "#080b11",
+          "#1f2531",
+          "#394355",
+          "#54627b",
+          "#788499",
+          "#9ea7b6",
+          "#c6cbd4",
+          "#edeef1"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#56617b",
+        "tonalRamp": [
+          "#090b11",
+          "#202531",
+          "#3a4255",
+          "#57617b",
+          "#7a8398",
+          "#9fa6b6",
+          "#c6cad4",
+          "#edeef1"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "#d8dce4",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#242528",
+          "#404247",
+          "#5e6269",
+          "#808389",
+          "#a4a6aa",
+          "#c9cacd",
+          "#eeeeef"
+        ]
+      },
+      "control": {
+        "role": "neutral",
+        "displayName": "Control",
+        "canonical": "#71809c",
+        "tonalRamp": [
+          "#080b11",
+          "#1f2531",
+          "#384356",
+          "#54627d",
+          "#78849a",
+          "#9ea7b7",
+          "#c5cbd5",
+          "#edeef2"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#f2f5fb",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242527",
+          "#414246",
+          "#5f6267",
+          "#818387",
+          "#a5a6a9",
+          "#c9cacc",
+          "#eeeeef"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#626262",
+          "#838383",
+          "#a6a6a6",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary",
+        "displayName": "Pressed blue",
+        "canonical": "#1837b0",
+        "tonalRamp": [
+          "#020823",
+          "#0d1f56",
+          "#1d398f",
+          "#2d54cd",
+          "#587edd",
+          "#87a4ea",
+          "#b8caf4",
+          "#e8effc"
+        ]
+      },
+      "invalid": {
+        "role": "error",
+        "displayName": "Invalid input",
+        "canonical": "#a22a36",
+        "tonalRamp": [
+          "#1b0304",
+          "#450f14",
+          "#741f27",
+          "#a7313b",
+          "#c16364",
+          "#d79190",
+          "#eabebd",
+          "#f9ebea"
+        ]
+      },
+      "verified": {
+        "role": "success",
+        "displayName": "Verified value",
+        "canonical": "#0c6248",
+        "tonalRamp": [
+          "#020f09",
+          "#092c20",
+          "#164d3a",
+          "#247157",
+          "#5a917a",
+          "#8ab09f",
+          "#bad1c6",
+          "#e9f0ed"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Maximum homepage heading"
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Maximum homepage section heading"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Brand and subsection heading"
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Opening paragraph"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Explanations in the readers and demo"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels and navigation"
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Filled action text"
+      },
+      "field": {
+        "displayName": "Field",
+        "purpose": "Editable sample value"
+      },
+      "reference": {
+        "displayName": "Reference",
+        "purpose": "References and source text"
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Small measurements and index groups"
+      }
+    },
+    "shadows": [
+      {
+        "name": "language-selection",
+        "value": "inset 0 -2px currentColor",
+        "purpose": "Underline the active language."
+      },
+      {
+        "name": "guide-selection",
+        "value": "0 2px 4px #10264610",
+        "purpose": "Selected guide segment."
+      },
+      {
+        "name": "diagram-control",
+        "value": "0 2px 5px #1e407715",
+        "purpose": "Position a control above a diagram."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.22,1,.36,1)",
+        "purpose": "Timing for changes initiated by the reader."
+      },
+      {
+        "name": "press",
+        "value": "transform .5s cubic-bezier(.22,1,.36,1)",
+        "purpose": "Press feedback when motion is enabled."
+      },
+      {
+        "name": "color",
+        "value": "color .3s cubic-bezier(.22,1,.36,1)",
+        "purpose": "Interactive text when motion is enabled."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "72rem"
+      },
+      {
+        "name": "reader-compact",
+        "value": "68rem"
+      },
+      {
+        "name": "tablet",
+        "value": "58rem"
+      },
+      {
+        "name": "contents",
+        "value": "56rem"
+      },
+      {
+        "name": "navigation",
+        "value": "50rem"
+      },
+      {
+        "name": "snippet",
+        "value": "36rem"
+      },
+      {
+        "name": "phone",
+        "value": "30rem"
+      },
+      {
+        "name": "narrow",
+        "value": "22rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Run the main operation on the current field.",
+      "html": "<button type=\"button\" class=\"ds-primary\">Encrypt email</button>",
+      "css": ".ds-primary{box-sizing:border-box;display:inline-flex;gap:.5rem;align-items:center;justify-content:center;min-height:2.75rem;border:0;border-radius:var(--radius,.375rem);cursor:pointer;padding:.625rem 1.25rem;background:var(--accent,#244adc);color:white;font:560 .875rem/1.25rem var(--display,Manrope,system-ui,sans-serif)}.ds-primary:enabled:hover{background:#1837b0}.ds-primary:disabled{background:var(--muted,#56617b);cursor:default}.ds-primary:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-primary:active{transform:scale(.98)}}@media(forced-colors:active){.ds-primary{border:1px solid ButtonText}}"
+    },
+    {
+      "name": "Copy action",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Copy the labeled source or command.",
+      "html": "<button type=\"button\" class=\"ds-copy\" aria-label=\"Copy command\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5h9v9H5zM11 5V2H2v9h3\"/></svg> Copy</button>",
+      "css": ".ds-copy{box-sizing:border-box;display:inline-flex;gap:.5rem;align-items:center;justify-content:center;min-height:2.75rem;border:0;border-radius:var(--radius,.375rem);cursor:pointer;font:500 .875rem/1.25rem var(--display,Manrope,system-ui,sans-serif);color:var(--ink,#101b35);color:var(--signal,#2143cc);background:transparent;min-width:5rem;padding:.5rem .75rem}.ds-copy:hover{background:var(--frost,#e9efff);text-decoration:underline}.ds-copy:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-copy:active{transform:scale(.98)}}@media(forced-colors:active){.ds-copy{border:1px solid ButtonText}}"
+    },
+    {
+      "name": "Sample field",
+      "kind": "input",
+      "refersTo": "sample-input",
+      "description": "Use a clearly labeled example value.",
+      "html": "<label class=\"ds-input\">Sample email<input type=\"email\" autocomplete=\"off\" value=\"alerts@example.org\"></label>",
+      "css": ".ds-input{font:500 .875rem/1.25rem var(--display,Manrope,system-ui,sans-serif);color:var(--ink,#101b35);display:grid;gap:.5rem}.ds-input input{box-sizing:border-box;min-width:0;width:100%;min-height:2.875rem;padding:.625rem .75rem;border:1px solid var(--control,#71809c);border-radius:var(--radius,.375rem);color:var(--ink,#101b35);background:var(--paper,#fdfcf8);font:400 1rem/1.375rem var(--mono,\"Geist Mono\",monospace)}.ds-input input:hover{border-color:var(--accent,#244adc)}.ds-input input[aria-invalid=true]{border-color:#a22a36;outline-color:#a22a36}.ds-input input:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-input input:active{transform:scale(.98)}}@media(forced-colors:active){.ds-input input{border:1px solid ButtonText}}"
+    },
+    {
+      "name": "Decoy count",
+      "kind": "custom",
+      "refersTo": "count-stepper",
+      "description": "Choose a count between 1 and 255.",
+      "html": "<div class=\"ds-count\"><button type=\"button\" aria-label=\"Remove decoy\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 8h12\"/></svg></button><input type=\"number\" aria-label=\"Decoy count\" min=\"1\" max=\"255\" value=\"3\"><button type=\"button\" aria-label=\"Add decoy\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 8h12M8 2v12\"/></svg></button></div>",
+      "css": ".ds-count{display:inline-flex;background:var(--paper,#fdfcf8);border:1px solid var(--control,#71809c);border-radius:var(--radius,.375rem)}.ds-count button{box-sizing:border-box;display:inline-flex;gap:.5rem;align-items:center;justify-content:center;min-height:2.75rem;border:0;border-radius:var(--radius,.375rem);cursor:pointer;color:var(--signal,#2143cc);width:2.75rem;background:none}.ds-count input{width:4rem;font:500 1rem/1.25rem var(--mono,\"Geist Mono\",monospace);color:var(--ink,#101b35);text-align:center;border:none;border-inline:1px solid var(--line,#d8dce4);background:transparent;appearance:textfield}.ds-count button:enabled:hover{background:#dce6ff}.ds-count button:disabled{opacity:.55;cursor:default}.ds-count input:focus-visible{outline:2px solid var(--accent,#244adc)}.ds-count button:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-count button:active{transform:scale(.98)}}@media(forced-colors:active){.ds-count button{border:1px solid ButtonText}}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Find examples and the two reference readers.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Sections\"><a href=\"#start\">Examples</a><a href=\"./guides.html\">Guides</a><a href=\"./spec/\">Specification</a></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;gap:0 1.5rem;flex-wrap:wrap;padding:.375rem 0;border-bottom:1px solid var(--line,#d8dce4);background:var(--paper,#fdfcf8)}.ds-nav a{font:500 .875rem/1.25rem var(--display,Manrope,system-ui,sans-serif);color:var(--ink,#101b35);display:inline-flex;align-items:center;min-height:2.75rem;text-decoration:none}.ds-nav a:hover{color:var(--signal,#2143cc);text-decoration:underline;text-underline-offset:.35rem}.ds-nav a:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-nav a:active{transform:scale(.98)}}@media(forced-colors:active){.ds-nav a{border:1px solid ButtonText}}"
+    },
+    {
+      "name": "Language selector",
+      "kind": "nav",
+      "refersTo": "language-tab",
+      "description": "Choose the example language.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\" aria-label=\"Language\"><button role=\"tab\" aria-selected=\"true\">JavaScript</button><button role=\"tab\" aria-selected=\"false\">Python</button><button role=\"tab\" aria-selected=\"false\">Rust</button></div>",
+      "css": ".ds-tabs{display:flex;gap:.5rem 1.5rem;flex-wrap:wrap;border-bottom:1px solid var(--line,#d8dce4)}.ds-tabs button{font:500 .875rem/1.25rem var(--display,Manrope,system-ui,sans-serif);color:var(--ink,#101b35);color:var(--copy,#39465e);border:0;background:transparent;min-width:2.75rem;min-height:2.75rem;padding:.5rem 0;cursor:pointer}.ds-tabs button:hover,.ds-tabs button[aria-selected=true]{color:var(--signal,#2143cc)}.ds-tabs button[aria-selected=true]{font-weight:600;box-shadow:inset 0 -2px}.ds-tabs button:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-tabs button:active{transform:scale(.98)}}@media(forced-colors:active){.ds-tabs button{border:1px solid ButtonText}}"
+    },
+    {
+      "name": "Command sample",
+      "kind": "custom",
+      "refersTo": "snippet",
+      "description": "Keep the source and the copy action together.",
+      "html": "<div class=\"ds-code\"><div>Terminal<button type=\"button\" aria-label=\"Copy command\" class=\"ds-copy\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5h9v9H5zM11 5V2H2v9h3\"/></svg> Copy</button></div><pre tabindex=\"0\">node example.mjs</pre></div>",
+      "css": ".ds-copy{box-sizing:border-box;display:inline-flex;gap:.5rem;align-items:center;justify-content:center;min-height:2.75rem;border:0;border-radius:var(--radius,.375rem);cursor:pointer;font:500 .875rem/1.25rem var(--display,Manrope,system-ui,sans-serif);color:var(--ink,#101b35);color:var(--signal,#2143cc);background:transparent;min-width:5rem;padding:.5rem .75rem}.ds-copy:hover{background:var(--frost,#e9efff);text-decoration:underline}.ds-code{background:var(--surface,#f2f5fb);border-radius:var(--radius,.375rem);color:var(--ink,#101b35)}.ds-code>div{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;padding:.25rem .75rem .25rem 1.25rem;font:560 .875rem/1.25rem var(--display,Manrope,system-ui,sans-serif);border-bottom:1px solid var(--line,#d8dce4)}.ds-code pre{margin:0;overflow:auto;padding:1rem 1.25rem;font:400 .875rem/1.55 var(--mono,\"Geist Mono\",monospace)}.ds-code pre:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:-3px}.ds-copy:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-copy:active{transform:scale(.98)}}@media(forced-colors:active){.ds-copy{border:1px solid ButtonText}}"
+    },
+    {
+      "name": "Disclosure",
+      "kind": "custom",
+      "refersTo": "disclosure",
+      "description": "Show a practical question and reveal the answer on demand.",
+      "html": "<details class=\"ds-question\"><summary>What is a decoy?<span><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 8h12M8 2v12\"/></svg></span></summary><p>A decoy is a fictional value stored alongside the original.</p></details>",
+      "css": ".ds-question{border-bottom:1px solid var(--line,#d8dce4);color:var(--ink,#101b35);font:400 1rem/1.5 var(--display,Manrope,system-ui,sans-serif)}.ds-question summary{list-style:none;display:flex;align-items:center;gap:.75rem;justify-content:space-between;padding:1rem 0;font-weight:560;letter-spacing:-.02em;cursor:pointer}.ds-question summary:hover{color:var(--signal,#2143cc)}.ds-question span{display:flex;color:var(--accent,#244adc)}.ds-question[open] span path{d:path(\"M2 8h12\")}.ds-question p{margin:0 0 1rem;color:var(--copy,#39465e)}.ds-question summary:focus-visible{outline:2px solid var(--accent,#244adc);outline-offset:3px}@media(prefers-reduced-motion:no-preference){.ds-question summary:active{transform:scale(.98)}}@media(forced-colors:active){.ds-question summary{border:1px solid ButtonText}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Technical manual",
+    "overview": "Set explanations in crisp type on warm paper. Keep controls flat and use blue to show where the reader can act. Give the field, command or result enough room to read at a glance.\n\nAn illustration earns space when it explains something about the example. Keep labels and values readable on their own. A visitor using a keyboard or a screen reader should reach the same answer.",
+    "keyCharacteristics": [
+      "Dark ink on paper, fine dividers and blue actions.",
+      "Manrope for explanations and Geist Mono for exact values.",
+      "Restrained linework, with motion the reader controls."
+    ],
+    "rules": [],
+    "dos": [
+      "Do give standalone controls a target of at least 44 × 44 CSS pixels.",
+      "Do pair color with a visible label, underline or icon.",
+      "Do keep long code and tables scrollable within their container.",
+      "Do provide an immediate result and manual steps when motion is reduced."
+    ],
+    "donts": [
+      "Don't require a reader to interpret an illustration to use the demo.",
+      "Don't use gold for text on paper or faint rules for input boundaries.",
+      "Don't place an edited sample, reference or temporary key in a URL, source listing or log.",
+      "Don't make the reader wait for an animation to see a result."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "3f6ad8245e576dd246fdfc5e0e063446a1c9d6fa8edbdf110b25959df1ae4995"
+  }
+}

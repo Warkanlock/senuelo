@@ -1,77 +1,244 @@
 ---
 name: Señuelo
+description: Visual language for the browser demo, guides and protocol reference.
 colors:
   paper: "#fdfcf8"
-  water: "#e9efff"
   ink: "#101b35"
   primary: "#244adc"
   signal: "#2143cc"
+  water: "#e9efff"
+  gold: "#ffbf39"
+  status: "#ffbd38"
   copy: "#39465e"
   muted: "#56617b"
   rule: "#d8dce4"
   control: "#71809c"
   surface: "#f2f5fb"
+  white: "#ffffff"
+  primary-hover: "#1837b0"
+  invalid: "#a22a36"
+  verified: "#0c6248"
 typography:
   headline:
-    fontFamily: Manrope
-    fontSize: 58px
+    fontFamily: "Manrope, system-ui, sans-serif"
+    fontSize: "3.625rem"
     fontWeight: 560
     lineHeight: 1.08
+    letterSpacing: "-0.052em"
+  section:
+    fontFamily: "Manrope, system-ui, sans-serif"
+    fontSize: "2.125rem"
+    fontWeight: 540
+    lineHeight: 1.2
+    letterSpacing: "-0.04em"
+  title:
+    fontFamily: "Manrope, system-ui, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 560
+    lineHeight: 1.28
+  lead:
+    fontFamily: "Manrope, system-ui, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 440
+    lineHeight: "1.75rem"
+    letterSpacing: "-0.012em"
   body:
-    fontFamily: Manrope
-    fontSize: 16px
+    fontFamily: "Manrope, system-ui, sans-serif"
+    fontSize: "1rem"
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: "1.5rem"
+  label:
+    fontFamily: "Manrope, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 500
+    lineHeight: "1.25rem"
+  action:
+    fontFamily: "Manrope, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 560
+    lineHeight: "1.25rem"
+  field:
+    fontFamily: "Geist Mono, monospace"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: "1.375rem"
   reference:
-    fontFamily: Geist Mono
-    fontSize: 14px
+    fontFamily: "Geist Mono, monospace"
+    fontSize: "0.875rem"
     fontWeight: 400
-    lineHeight: 1.43
+    lineHeight: "1.25rem"
+  data:
+    fontFamily: "Geist Mono, monospace"
+    fontSize: "0.75rem"
+    fontWeight: 500
+    lineHeight: "1rem"
+rounded:
+  control: "0.375rem"
+  tab: "0.5rem"
+  group: "0.75rem"
 spacing:
-  unit: 8px
-  section: 64px
+  unit: "0.5rem"
+  gutter: "3rem"
+  section: "4rem"
+  bar: "4rem"
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.white}"
+    rounded: "{rounded.control}"
+    typography: "{typography.action}"
+    padding: "0.625rem 1.25rem"
+  button-primary-hover:
+    backgroundColor: "{colors.primary-hover}"
+  button-primary-disabled:
+    backgroundColor: "{colors.muted}"
+  button-ghost:
+    textColor: "{colors.signal}"
+    rounded: "{rounded.control}"
+    typography: "{typography.label}"
+    padding: "0.5rem 0.75rem"
+  button-ghost-hover:
+    backgroundColor: "{colors.water}"
+  sample-input:
+    typography: "{typography.field}"
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    padding: "0.625rem 0.75rem"
+  count-stepper:
+    textColor: "{colors.signal}"
+    backgroundColor: "{colors.paper}"
+    rounded: "{rounded.control}"
+  navigation:
+    typography: "{typography.label}"
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    padding: "0.375rem 0"
+  language-tab:
+    typography: "{typography.label}"
+    textColor: "{colors.copy}"
+    padding: "0.5rem 0"
+  language-tab-selected:
+    textColor: "{colors.signal}"
+  snippet:
+    textColor: "{colors.ink}"
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.control}"
+    padding: "1rem 1.25rem"
+  disclosure:
+    textColor: "{colors.ink}"
+    padding: "1rem 0"
 ---
 
-# Direction
+# Design System: Señuelo
 
-Show a backend developer where a phone number goes when support retries a text. **Run order 84** runs a preset in the browser. The editable sample has its own controls and result.
+## Overview
 
-- Give the copy 47 parts of the available width and the etched pond 53. Preserve the illustration’s proportions. At 50 rem and below, stack the copy first and collapse the navigation into a menu.
-- Use Manrope for the explanation and Geist Mono for data that readers can compare. Reserve gold for the sun, the duck and the alpha notice.
-- The four ducks are a visual analogy. Choosing a duck must never disclose its role. The service animation uses the actual sample and its configured count.
-- Keep the headline and pond still until someone interacts. **Recover value** always shows the result immediately. With reduced motion, replace **Replay** with **View steps** and let the reader advance.
+**Creative North Star: "Technical manual"**
 
-Avoid floating navigation, decorative gradients, interchangeable feature cards and unverified claims about security or adoption.
+Set explanations in crisp type on warm paper. Keep controls flat and use blue to show where the reader can act. Give the field, command or result enough room to read at a glance.
 
-## Reading order
+An illustration earns space when it explains something about the example. Keep labels and values readable on their own. A visitor using a keyboard or a screen reader should reach the same answer.
 
-1. Lead with order 84. Support retries the text, finance sees $120 and the notification worker needs the phone number.
-2. Let the visitor run the same preset in the browser and Node.js. Let readers change the queue message. Distinguish a job rejected before lookup, an ID that finds zero rows and a partial result. Give each failure a specific recovery action.
-3. Keep editable samples separate from runnable presets. Carry the selected case to the guides. Keep personal edits, keys and references out of source files and URLs.
-4. Pair each installation command with its output. Distinguish the source revision, record format, tagged libraries and CLI. Use separate rows in both JavaScript quickstarts. Label the packed variant.
-5. Keep the project status near the headline and link to the limits, comparison and specification.
+**Key Characteristics:**
 
-## Layout and controls
+- Dark ink on paper, fine dividers and blue actions.
+- Manrope for explanations and Geist Mono for exact values.
+- Restrained linework, with motion the reader controls.
 
-Use the variables in [`site/style.css`](site/style.css). The page is at most 76 rem wide. Align the header, content, dividers and footer to the same edges. At default text size, use 32 px gutters at 1024 px, 20 px at 390 px and 16 px at 320 px. Leave 16–24 px within a group and 48–64 px between chapters.
+### Direction
 
-Use a 58 px maximum for the home headline, 36 px on most phones and a smaller size where needed on narrow screens. Home section titles range from 26 to 34 px at weight 540. Set body copy at 16–18 px. Reserve 14 px for labels and secondary copy, and 12 px for compact chart ticks and index group names. Keep runnable code at 14 px or larger.
+This reference describes the [shared styles](site/style.css), [homepage](site/src/home.css), [guides](site/src/guides.css) and [specification](site/spec/reader.css). The recorded sizes describe the current implementation. They leave the composition and sample content open.
 
-- Give standalone controls at least 44 × 44 CSS px and a 6 px corner radius. Use dark field borders and one filled action per decision. Show selected options with a line or a written state as well as color. Keep the two-pixel focus outline visible beside adjacent controls.
-- Use thin rules to group content. Align comparable values in rows. Keep long source listings and two-dimensional tables scrollable inside the page. Soft wrapping must leave selected and copied bytes intact.
-- Name the copied object in the button’s accessible label. Announce success only for the current snippet. On clipboard failure, select the source and offer the system copy shortcut.
-- Show a value only after the read succeeds. Name the worker and the number of verified rows. Keep keyboard focus on the control unless showing the result would scroll it out of view. In that case focus the returned value. Clear the result when the sample changes and offer a way to restore an invalid value.
+## Colors
 
-## Guides and specification
+Paper and ink carry most of the page. Small changes in blue distinguish a link, a selected control and a code surface.
 
-Align both readers to a shared grid. At the widest size the contents column has 240 px of usable space and 32 px to the divider. Keep prose near 65–75 characters per line. At 56 rem and below, put a disclosure above the article. The chapter search and the scenario filter have separate labels and clear actions.
+### Primary
 
-Keep the specification readable without scripts and preserve its section links. Show the current chapter’s subsections on demand. Search the whole document even when a subsection is folded. List exact section titles first, then partial titles and mentions in the text. Keep the keyboard order identical to the list. Keep navigation separate from the printable protocol text.
+- **Action blue** (`primary`, CSS `--accent`) fills the main action and draws the keyboard focus ring. Use white on the filled control. Its hover state uses the deeper `primary-hover`.
+- **Signal blue** (`signal`) marks text actions and the selected language. An underline or edge also marks the selection.
+- **Water** (`water`, CSS `--frost`) fills control groups and the hover area of a copy button. **Gold** belongs to the small details in the linework. The separate `status` dot accompanies a written label.
 
-In the branch guide, compare a misrouted job with the corrected handler. Count database reads so the reader can check that permission comes first.
+### Neutral
 
-Follow one sample through encryption, placement, storage and a read with a different ID. The final step uses fixed code examples so readers can reproduce their output. Label the order ID, pickup phone and random reference separately. Explain the service key without showing its bytes.
+- **Paper** holds the page. **White** distinguishes a selected surface. **Surface** backs code and supporting data.
+- **Ink** carries headings and values, **Copy** carries paragraphs and **Muted** carries hints.
+- **Rule** (`--line`) separates related rows. **Control** outlines editable fields so their edges remain visible on paper.
 
-## Checks
+### Feedback
 
-Run the [site tests and browser checks](CONTRIBUTING.md) against one staged build. Check the first result and the installer at 320 × 660 and 390 × 844, then review 768, 1024 and 1440 px. Verify keyboard order, reduced motion, forced colors, 200% text, mobile navigation and static links without JavaScript. Review real devices and screen readers before release. Keep sample keys and edits out of URLs, logs and analytics.
+An invalid sample uses the `invalid` border and a written correction. A successful workflow uses `verified` for its returned value. A word, icon or line conveys the same state without color.
+
+## Typography
+
+Load the locally bundled Manrope and Geist Mono variable fonts. The fallbacks are the system sans serif and monospace families. Keep tabular numerals for comparable data.
+
+| Role | Measured treatment at 1440 px | Use |
+| --- | --- | --- |
+| Headline | Manrope 560, 58 px, 1.08 line height | Page title. The current size drops to 36 px at 390 and 32 px at 320. |
+| Section | Manrope 540, 34 px, 1.2 | Section headings, down to 26 px on phones. |
+| Lead | Manrope 440, 18/28 px | Opening paragraph. Below the wide layout it uses the body style. |
+| Body | Manrope 400, 16/24 px | Explanations with a usual measure of 65 characters. |
+| Labels and actions | Manrope 500 and 560, 14/20 px | Field labels, navigation and buttons. |
+| Data | Geist Mono 400, 16/22 px for input and 14/20 px for references | Exact values and commands. Snippet line height is 1.55. Reserve 12/16 px for ticks and index groups. |
+
+## Layout
+
+The shared content width caps at 76 rem. The header, main content, rules and footer line up. Default gutters are 48 px and step down to 32, 24, 20 and 16 px at widths of 72, 58, 30 and 22 rem. The section spacing variable changes from 64 to 48 px at 58 rem.
+
+### Reading order
+
+Put a label next to the field it describes, an action next to its input and the result next to that action. Keep source order consistent with visual order when a row wraps. Preserve the reader’s place when a result changes.
+
+### Guides and specification
+
+The two readers share a 17 rem contents column and a flexible article. At 68 rem the column drops to 14 rem. At 56 rem a disclosure above the article replaces the side column. Guide sections cap at 47 rem. Preserve section addresses, including when a disclosure opens. Keep search controls out of printed protocol text.
+
+## Elevation & Depth
+
+The page and controls sit flat. Separate content with space, fine rules and pale fills. A selected language uses a two-pixel inset underline. In a segmented guide control, a raised selection uses the small shadow `0 2px 4px #10264610`. Diagram controls use `0 2px 5px #1e407715` over their drawing. Keep those shadows local to the control.
+
+## Shapes
+
+Fields, buttons and code use the shared 6 px radius. A grouped tab strip has a 12 px outer radius and an 8 px selection. Use one-pixel borders for dividers and input edges. The standard keyboard outline is two pixels wide with a three-pixel offset. In scrolling code, move the outline inside to prevent clipping.
+
+## Components
+
+### Navigation
+
+The [masthead](site/src/navigation.tsx) pairs the wave mark with the name. On wide screens the bar is 64 px high before its lower rule. At 50 rem or less, the compact bar is 56 px high. With scripting, the menu keeps focus inside until a link or Escape closes it. Without scripting the links remain visible.
+
+### Actions and input
+
+The [primary control](site/src/home.css) pairs blue with white text. Default padding is 10 px vertically and 20 px horizontally. A disabled demo action uses the muted fill. Give each decision a single primary action and name its effect.
+
+Use the [sample field](site/src/home-demo.tsx) for an editable value and the [stepper](site/src/decoy-count.tsx) for the decoy count. Give the field a persistent label and show a correction beside an invalid value. The stepper has 44 px controls and disables the relevant button at either limit.
+
+### Code and selection
+
+The [language tabs](site/src/ui/tabs.tsx) underline the active item. Keep its label heavier and expose selection to assistive technology. The [snippet](site/src/snippet.tsx) uses a pale background and a separate, text-labeled copy button. Copy exactly the displayed source even when it wraps. On clipboard failure, select the source and offer the system shortcut.
+
+### Results and disclosures
+
+Show the returned value only after a successful read. Clear an old result when the input changes. Announce the update and keep focus on the action if the result is visible. A native disclosure pairs its question with a plus or minus and separates entries with a fine rule.
+
+### Checks
+
+Run the [site checks](CONTRIBUTING.md#documentation) against the same staged build. Inspect 320, 390, 768, 1024 and 1440 px, keyboard order, focus, forced colors, reduced motion, 200% text, static links and script-free instructions. Check real devices and screen readers before release.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** give standalone controls a target of at least 44 × 44 CSS pixels.
+- **Do** pair color with a visible label, underline or icon.
+- **Do** keep long code and tables scrollable within their container.
+- **Do** provide an immediate result and manual steps when motion is reduced.
+
+### Don't:
+
+- **Don't** require a reader to interpret an illustration to use the demo.
+- **Don't** use gold for text on paper or faint rules for input boundaries.
+- **Don't** place an edited sample, reference or temporary key in a URL, source listing or log.
+- **Don't** make the reader wait for an animation to see a result.
