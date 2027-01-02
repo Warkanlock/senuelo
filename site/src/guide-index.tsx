@@ -3,6 +3,7 @@ import { CaretDownIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react
 import { useGuideSample } from "./guide-sample"
 import { guidePages, isGuidePage } from "./guide-pages"
 import { OnlyGuide } from "./guide-title"
+import { maintenance } from "./maintenance"
 
 const groups = [
   ["Start here", [
@@ -23,6 +24,7 @@ const groups = [
     ["recovery", "Recover a key"],
   ]],
   ["Reference", [
+    ["maintenance", "Field maintenance"],
     ["faq", "Frequently asked questions"],
     ["alternatives", "Compare alternatives"],
     ["benchmarks", "Storage and speed"],
@@ -54,7 +56,9 @@ function searchGuides(term:string, examples:{id:string,name:string}[]) {
   const steps = exercises.filter(([,title,keywords])=>matches(title+" "+keywords))
     .map(([id,title])=>({id,title,group:"Protect a field"}))
   const chapters = topics.filter(({id,title,group})=>matches([group,title,id].join(" ")))
-  return [...chapters, ...programs, ...steps]
+  const answers = maintenance.filter(({title,text,link})=>matches([title,text,link].join(" ")))
+    .map(({id,title})=>({id,title,group:"Reference"}))
+  return [...chapters, ...programs, ...steps, ...answers]
 }
 
 export function GuideHeader() {

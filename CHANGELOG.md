@@ -40,6 +40,7 @@ Changes since [`v1.0.0`](https://github.com/Warkanlock/senuelo/compare/v1.0.0...
 
 ### Website
 
+- Search the guides for [field maintenance](https://blog.ignaciobrasca.com/senuelo/guides.html#maintenance) to troubleshoot an error, check a key, rotate it or migrate a v1 record.
 - [Search use cases](https://blog.ignaciobrasca.com/senuelo/guides.html#when) by task or field. [Test a misrouted invoice](https://blog.ignaciobrasca.com/senuelo/guides.html#store-keys) to see why a worker checks branch access before selecting a key.
 - [Choose an interface](https://blog.ignaciobrasca.com/senuelo/#start) to see setup commands, highlighted source and expected output. The JavaScript example uses separate v2 rows. The [examples under Install](https://blog.ignaciobrasca.com/senuelo/guides.html#packed-examples) use packed v2 records.
 - The [field demo](https://blog.ignaciobrasca.com/senuelo/#demo) compares a customer export, a database copy and the messaging service. Follow the service as it finds four of eight encrypted rows.
